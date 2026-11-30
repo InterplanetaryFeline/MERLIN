@@ -111,6 +111,42 @@ def evaluate(get, paths, ctx: Ctx):
                                            {"label": "Split by fraction instead", "path": "vehicle.dv_allocation_mode",
                                             "value": "fractions", "note": "and let the optimiser choose it"}]))
 
+    # 3b. thrust-to-weight is optimised inside the split search, so it needs that search on; and with the book's loss
+    # regression the T/W reaches the losses only through the ascent time, so the answer means more with the simulated
+    # losses - a warning, because the search still runs and its answer is still the model's
+    tw_path = "vehicle.optimise_thrust_to_weight"
+    if tw_path in paths:
+        if get("vehicle.optimise_dv_split") is not True:
+            why = "it is optimised inside the delta-v split search, which is off"
+            rule_out(tw_path, True, why)
+            if get(tw_path) is True:
+                conflicts.append(dict(field=tw_path, severity="warning",
+                                      message=f"Optimise thrust-to-weight: {why}, so the T/W are used as written.",
+                                      options=[{"label": "Optimise the split too", "path": "vehicle.optimise_dv_split",
+                                                "value": True, "note": "the T/W is searched with it"},
+                                               {"label": "Do not optimise T/W", "path": tw_path, "value": False}]))
+        elif get(tw_path) is True and get("mission.losses.model") not in (None, "simulated"):
+            conflicts.append(dict(field=tw_path, severity="warning",
+                                  message=("Optimise thrust-to-weight: with the book's loss regression the T/W changes the "
+                                           "losses only through the total ascent time, so the optimum leans on that fit; "
+                                           "the simulated losses fly each candidate and give the meaningful answer."),
+                                  options=[{"label": "Use the simulated losses", "path": "mission.losses.model",
+                                            "value": "simulated", "note": "slower: every candidate is flown"}]))
+
+    # 3c. engine mass is what charges for thrust in the T/W search, and the book's engine relation is light against
+    # real engines (mer.engine_calibration_factor, measured over the database): offer the calibrated one
+    if get(tw_path) is True and get("vehicle.optimise_dv_split") is True:
+        for i in range(_n_stages(get, paths)):
+            mp = f"stages[{i}].engine.mass_method"
+            if mp in paths and get(mp) == "mer" and get(f"stages[{i}].stage_type") != "solid":
+                conflicts.append(dict(
+                    field=mp, severity="warning", gui_only=True,
+                    message=(f"Stage {i + 1} engine mass: the T/W search trades engine mass against losses, and the "
+                             "book's engine relation comes out light against real engines (median -24 % over the 16 "
+                             "database engines with a published mass), which pushes the optimum T/W up."),
+                    options=[{"label": "Use the calibrated engine relation", "path": mp, "value": "mer_calibrated",
+                              "note": "the book relation times the measured correction (x1.221)"}]))
+
     for i in range(_n_stages(get, paths)):
         s = f"stages[{i}]"
         if get(f"{s}.stage_type") == "solid":
@@ -225,7 +261,8 @@ def spec_conflicts(spec) -> list:
             combo_of[int(mm.group(1))] = note.get("entry")
     flat = {"mission.orbit.type": m.get("orbit_type"), "mission.losses.model": m.get("loss_model"),
             "mission.air_launch": m.get("air_launch"), "vehicle.dv_allocation_mode": spec.dv_mode,
-            "vehicle.optimise_dv_split": bool(spec.optimise_dv)}
+            "vehicle.optimise_dv_split": bool(spec.optimise_dv),
+            "vehicle.optimise_thrust_to_weight": bool(getattr(spec, "optimise_tw", False))}
     for i, st in enumerate(spec.stages):
         s = f"stages[{i}]"
         flat[f"{s}.stage_type"] = st.stage_type

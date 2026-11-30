@@ -66,6 +66,30 @@ def thrust_mode(st) -> str:
     return "tw" if p.tw_ignition is not None else "fixed"
 
 
+def throttled_burn(F_vac_N, mdot_kgs, m_start_kg, m_end_kg, limit_g, throttle_min):
+    """(burn time [s], highest acceleration [g]) of one constant-Isp burn whose engines throttle down to hold the
+    acceleration at `limit_g` once full thrust would exceed it, as far as `throttle_min` allows - the law the simulated
+    ascent flies (ascent.Flight.throttle). Without a limit, or an engine that cannot throttle, it is the full-thrust burn.
+
+    Full thrust to the mass m1 = F/(L g0) at which the limit is reached; then thrust proportional to mass, so
+    dm/dt = -(L g0 / F) mdot m and m falls exponentially, for t2 = F/(L g0 mdot) ln(m1/m2); below m2 = f_min F/(L g0) the
+    engines are at their minimum and the burn finishes at f_min mdot. The delta-v is unchanged (same Isp, same masses);
+    only the time, and so the losses, grow."""
+    t_full = (m_start_kg - m_end_kg) / mdot_kgs
+    a_full = F_vac_N / (m_end_kg * G0)
+    if not limit_g or throttle_min >= 1.0 or a_full <= limit_g or F_vac_N <= 0:
+        return t_full, a_full
+    m1 = F_vac_N / (limit_g * G0)
+    if m1 >= m_start_kg:                     # over the limit from ignition: throttled from the start
+        m1 = m_start_kg
+    t1 = (m_start_kg - m1) / mdot_kgs
+    m2 = max(throttle_min * F_vac_N / (limit_g * G0), m_end_kg)
+    t2 = F_vac_N / (limit_g * G0 * mdot_kgs) * math.log(m1 / m2) if m1 > m2 else 0.0
+    t3 = (m2 - m_end_kg) / (throttle_min * mdot_kgs) if m2 > m_end_kg else 0.0
+    # held at the limit, unless the minimum throttle still pushes harder by burnout
+    return t1 + t2 + t3, min(a_full, max(limit_g, throttle_min * F_vac_N / (m_end_kg * G0)))
+
+
 def _thrust_block(st, pre_kg, isp_ref_s, boost_mass_kg, boost_thrust_ref_N, mp_kg):
     """Return (mdot, m_startup, M0_at_ignition, T_ref_of_this_stage) for one stage.
 
@@ -200,10 +224,17 @@ def _stage_pass(spec, st, dv, U, dry_prev, wiring_kg, avionics_kg, next_stage, n
     else:
         comps, dry_new = {}, dry
     ox_fuel = (0.0, 0.0) if st.is_solid else ts.split_propellant(loaded, st.of_ratio)
+    # an engine that can throttle holds the acceleration limit, as the simulated ascent flies it: the burn is longer
+    # and the highest acceleration is the limit (or what the minimum throttle leaves); a solid, or a burn alongside
+    # strap-ons, burns at full thrust
+    thr_min = 1.0 if st.is_solid or phases else float(getattr(p, "throttle_min", 1.0) or 1.0)
+    m_bs_, m_bo_ = M0 - startup, M0 - startup - mp
+    burn_s, accel_g = throttled_burn(F_vac, mdot, m_bs_, m_bo_, (spec.constraints or {}).get("max_accel_g"), thr_min) \
+        if mdot > 0 and m_bo_ > 0 else (mp / mdot if mdot else 0.0, F_vac / (max(m_bo_, 1e-9) * G0))
     return dict(isp_eff=isp_eff, mu=mu, mp=mp, res=res_p, mar=mar_p, startup=startup, loaded=loaded, dry=dry,
                 dry_new=dry_new, M0=M0, T_ref=T_ref, cond=cond, mdot=mdot, F_vac=F_vac, F_sl=F_sl, tanks=tanks,
                 layout=layout, len=stage_len, comps=comps, eng_each=eng_each, ox_fuel=ox_fuel, env=env, phases=phases,
-                isp_sl_next=isp_sl_next)
+                isp_sl_next=isp_sl_next, burn_s=burn_s, accel_g=accel_g, throttled=burn_s > mp / mdot + 1e-6 if mdot else False)
 
 
 def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
@@ -350,7 +381,7 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
             lens = [passes[j][0]["len"] for j in range(N)]
             L0 = sum(lens) + envs[1].protrusion_m + paf_len + fair_len
             glom = spec.payload_mass_kg + paf_m + fair_m + sum(new_dry) + sum(new_loaded) + boost_mass
-            t_asc = sum(passes[j][0]["mp"] / passes[j][0]["mdot"] + spec.stages[j].startup_time_s for j in range(N)) \
+            t_asc = sum(passes[j][0]["burn_s"] + spec.stages[j].startup_time_s for j in range(N)) \
                 + mission["staging_delay_s"] * (N - 1)
             if mission.get("ascent_time_override_s"):
                 # vehicles whose last stage circularises after a long coast (e.g. a low-thrust storable upper
@@ -446,8 +477,8 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
             m_burn_start_kg=m_bs, m_burnout_kg=m_bo, m_after_sep_kg=U,
             structural_factor_s=m_inert / (m_inert + p["mp"]), dv_check_mps=dv_chk,
             thrust_ref_N=p["T_ref"], thrust_ref_condition=p["cond"], thrust_vac_N=p["F_vac"], thrust_sl_N=p["F_sl"],
-            mdot_kgs=p["mdot"], burn_time_s=p["mp"] / p["mdot"], tw_ignition=(p["T_ref"] + (boost_T_sl if (spec.boosters and spec.boosters.attach_stage == st.index) else 0.0)) / (m_ign * G0),
-            tw_burnout=p["F_vac"] / (m_bo * G0), accel_max_g=p["F_vac"] / (m_bo * G0), engine_mass_each_kg=p["eng_each"],
+            mdot_kgs=p["mdot"], burn_time_s=p["burn_s"], tw_ignition=(p["T_ref"] + (boost_T_sl if (spec.boosters and spec.boosters.attach_stage == st.index) else 0.0)) / (m_ign * G0),
+            tw_burnout=p["F_vac"] / (m_bo * G0), accel_max_g=p["accel_g"], engine_mass_each_kg=p["eng_each"],
             prop_masses=dict(oxidizer=p["ox_fuel"][0], fuel=p["ox_fuel"][1]), components=p["comps"], tanks=p["tanks"],
             layout=p["layout"], length_m=p["len"], stage_type=st.stage_type, phases=p["phases"],
             nozzle_dims=p["env"].dims)

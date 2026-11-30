@@ -22,6 +22,26 @@ So the search now SAMPLES the simplex first, keeps the feasible points, and refi
 That is also what the MDO literature does for the same reason (Balesdent 2011, App. B.1, measured a 10 %
 success rate for a local search started at random on this problem; our own measurement is in ACCURACY.md).
 
+THRUST-TO-WEIGHT (vehicle.optimise_thrust_to_weight, SUPPLEMENTARY - the book gives the mass and loss relations,
+not this search). When asked, each stage whose thrust follows from a T/W joins the search as one more variable, bounded
+by vehicle.tw_liftoff_range for the first stage and vehicle.tw_upper_range for the others. More thrust is heavier
+engines, gimbals and thrust structure (Table 8.9 scales with thrust); less is longer burns and larger losses. With the
+book's loss regression T/W reaches the losses only through the total ascent time, so the simulated loss model, which
+flies each candidate, is the one that makes the answer mean something; the validation says so. A stage with a fixed
+thrust (a real engine, or a thrust typed in) keeps it.
+
+With T/W free, the burnout acceleration limit (constraints.max_accel_g) BINDS: a candidate whose stage exceeds it is
+ranked with the vehicles that carry a validation error, below every one that respects it. Without it the search ran to
+lift-off T/W of 2.2-2.5 and 8-9 g at burnout, because the mass model charges thrust only through engine, gimbal and
+thrust-structure mass and nothing else stops it. With the split alone the limit stays a warning, as it always was, so
+the split optimum and the accuracy figures measured for it do not move.
+
+With the simulated losses the maximum dynamic pressure binds as well (constraints.max_dynamic_pressure_Pa): every
+candidate's peak is interpolated from the flights, like its losses, and one over the limit is ranked the same way. More
+thrust low in the atmosphere is more speed in dense air. With the book's losses nothing is flown, so there is no peak to
+check, and the result says so. The same goes for the air loads: each flight's peak q-alpha in the design's winds
+(constraints.max_q_alpha_Pa_deg; the gust angle atan(wind / v) the Loads analysis uses) binds in the same way.
+
 OBJECTIVES are normalised before the penalties are added. The three objectives have wildly different scales
 - kilograms, dollars, kilograms of payload - so a fixed penalty of 1e9 that sits above GLOM sits BELOW a
 development cost, and the ordering silently inverts. Everything the search sees is divided by the baseline
@@ -64,13 +84,73 @@ def _glom(spec, fractions):
     return ev["glom_kg"] if ev["rung"] == 0 and ev["glom_kg"] else PENALTY
 
 
-def _sized(spec, fractions):
-    """Size the vehicle for one delta-v allocation. Returns the result, or None if it would not size."""
+def tw_stages(spec) -> list:
+    """Indices (0-based) of the stages whose thrust follows from a thrust-to-weight ratio, the only ones whose T/W is
+    free: a liquid stage with a T/W and no fixed thrust, a solid in T/W mode."""
+    out = []
+    for i, st in enumerate(spec.stages):
+        p = st.prop_system
+        if st.is_solid:
+            if getattr(p, "thrust_mode", None) == "tw_ignition" and getattr(p, "tw_ignition", None):
+                out.append(i)
+        elif getattr(p, "tw_ignition", None) is not None:
+            out.append(i)
+    return out
+
+
+def tw_bounds(spec, idx: list) -> list:
+    """(lo, hi) for each free stage: the lift-off range for stage 1 (never below the design's own minimum lift-off
+    T/W), the upper-stage range for the rest."""
+    lo1, hi1 = (getattr(spec, "tw_liftoff_range", None) or (1.2, 2.5))
+    lou, hiu = (getattr(spec, "tw_upper_range", None) or (0.5, 1.5))
+    floor = float((spec.constraints or {}).get("min_tw_liftoff", 0.0) or 0.0)
+    out = []
+    for i in idx:
+        lo, hi = (max(float(lo1), floor), float(hi1)) if i == 0 else (float(lou), float(hiu))
+        out.append((lo, max(hi, lo + 1e-6)))
+    return out
+
+
+def struct_factors(spec, fractions, tw) -> dict:
+    """{stage: factor on its tank and unpressurised-structure relations} when the structure follows the flight loads
+    (tick box, simulated losses): the shells' required thickness against the design as entered, interpolated from the
+    flights. Empty otherwise."""
+    m = spec.mission.get("simulated_loss_map")
+    if m is None or not hasattr(m, "value") or tw is None or "structure" not in set(getattr(spec, "tw_bind", ())):
+        return {}
+    out = {}
+    for k in range(1, len(spec.stages) + 1):
+        v = m.value(f"struct_f{k}", list(fractions), tw)
+        if v:
+            out[k] = max(0.3, min(3.0, v))
+    return out
+
+
+def tw_of(spec, idx: list) -> list:
+    return [float(spec.stages[i].prop_system.tw_ignition) for i in idx]
+
+
+def with_tw(spec, idx: list, tw):
+    """A copy of the design with these stages' T/W set; `tw=None` leaves the design as it is."""
+    if tw is None or not idx:
+        return spec
     s = copy.deepcopy(spec)
+    for i, v in zip(idx, tw):
+        s.stages[i].prop_system.tw_ignition = float(v)
+    return s
+
+
+def _sized(spec, fractions, tw=None):
+    """Size the vehicle for one delta-v allocation (and, when given, one T/W per free stage). Returns the result, or
+    None if it would not size."""
+    idx = tw_stages(spec) if tw is not None else []
+    s = copy.deepcopy(with_tw(spec, idx, tw))
     s.dv_mode, s.dv_fractions, s.dv_fixed = "fractions", list(fractions), None
     flown = spec.mission.get("simulated_loss_map")
     if flown is not None:
-        s.mission["simulated_loss_mps"] = flown(list(fractions))
+        s.mission["simulated_loss_mps"] = flown(list(fractions), tw)
+        for k, f in struct_factors(spec, fractions, tw).items():
+            s.stages[k - 1].structure_mass_factor *= f
     try:
         return size_vehicle(s, keep_history=False)
     except (SizingError, InputError):
@@ -95,7 +175,7 @@ def _cost_usd(res) -> float | None:
         return None
 
 
-def _payload_at_glom_cap(spec, fractions, cap_kg: float, tol_kg: float = 1.0, max_iter: int = 24):
+def _payload_at_glom_cap(spec, fractions, cap_kg: float, tol_kg: float = 1.0, max_iter: int = 24, tw=None):
     """The largest payload this allocation can carry without the vehicle exceeding `cap_kg` of lift-off mass.
 
     GLOM rises monotonically with payload at a fixed allocation, so a bisection is enough. This is what
@@ -104,12 +184,12 @@ def _payload_at_glom_cap(spec, fractions, cap_kg: float, tol_kg: float = 1.0, ma
     """
     lo_p, hi_p = 0.0, max(spec.payload_mass_kg * 4.0, 1.0)
     best = None
-    r0 = _sized(_with_payload(spec, hi_p), fractions)
+    r0 = _sized(_with_payload(spec, hi_p), fractions, tw)
     if r0 is not None and r0.converged and r0.glom_kg <= cap_kg:
         return hi_p, r0                                      # the cap does not bind inside the bracket
     for _ in range(max_iter):
         mid = 0.5 * (lo_p + hi_p)
-        r = _sized(_with_payload(spec, mid), fractions)
+        r = _sized(_with_payload(spec, mid), fractions, tw)
         if r is not None and r.converged and r.glom_kg <= cap_kg:
             best, lo_p = (mid, r), mid
         else:
@@ -125,7 +205,40 @@ def _with_payload(spec, payload_kg: float):
     return s
 
 
-def evaluate(spec, fractions, objective: str = "glom", glom_cap_kg: float | None = None) -> dict:
+def _over_accel(res, limit_g):
+    """(worst burnout acceleration over the limit, as a fraction of it, and the message), or (0, None)."""
+    if not limit_g:
+        return 0.0, None
+    worst = max(res.stages, key=lambda st: st.accel_max_g)
+    # a hair inside the limit, so the optimum that hugs it does not trip the validation's own (strict) check
+    over = worst.accel_max_g / (0.998 * limit_g) - 1.0
+    if over <= 0.0:
+        return 0.0, None
+    return over, f"stage {worst.index} burns out at {worst.accel_max_g:.1f} g, over the {limit_g:g} g limit"
+
+
+def _over_q(spec, fractions, tw, limit_pa, limit_qa=None):
+    """(how far the flown peaks are over their limits, as a fraction, and the message), or (0, None) - the peak dynamic
+    pressure and, when given, the peak q-alpha in the design's winds, both interpolated from the flights of the
+    simulated losses; nothing when there are none."""
+    m = spec.mission.get("simulated_loss_map")
+    if m is None or not hasattr(m, "max_q"):
+        return 0.0, None
+    over, msgs = 0.0, []
+    q = m.max_q(list(fractions), tw) if limit_pa else None
+    if q is not None and q > 0.998 * limit_pa:
+        over += q / (0.998 * limit_pa) - 1.0
+        msgs.append(f"peak dynamic pressure about {q / 1e3:,.1f} kPa, over the {limit_pa / 1e3:,.1f} kPa limit")
+    qa = m.max_qalpha(list(fractions), tw) if (limit_qa and hasattr(m, "max_qalpha")) else None
+    if qa is not None and qa > 0.998 * limit_qa:
+        over += qa / (0.998 * limit_qa) - 1.0
+        msgs.append(f"peak q-alpha in the design's winds about {qa:,.0f} Pa deg, over the {limit_qa:,.0f} Pa deg limit")
+    return (over, "; ".join(msgs)) if over > 0 else (0.0, None)
+
+
+def evaluate(spec, fractions, objective: str = "glom", glom_cap_kg: float | None = None, tw=None,
+             accel_limit_g: float | None = None, q_limit_pa: float | None = None,
+             qalpha_limit: float | None = None) -> dict:
     """One point of the search: size the vehicle and say how good and how legal it is.
 
     `rung` is the feasibility ladder - 0 feasible, 1 sized with validation ERRORs, 2 did not converge, 3
@@ -138,32 +251,44 @@ def evaluate(spec, fractions, objective: str = "glom", glom_cap_kg: float | None
     if objective == "payload":
         if not glom_cap_kg:
             raise InputError("maximising payload needs a lift-off mass to hold it under (glom_cap_kg)")
-        payload, res = _payload_at_glom_cap(spec, fractions, glom_cap_kg)
+        payload, res = _payload_at_glom_cap(spec, fractions, glom_cap_kg, tw=tw)
         if res is None:
-            return dict(fractions=list(fractions), rung=3, value=None, glom_kg=None, payload_kg=None,
+            return dict(fractions=list(fractions), tw=tw, rung=3, value=None, glom_kg=None, payload_kg=None,
                         cost_usd=None, errors=[], why="no payload at all fits under the lift-off mass cap")
         errs = [i for i in res.issues if i.level == "ERROR"]
-        return dict(fractions=list(fractions), rung=1 if errs else 0, value=-payload,
+        over, msg = _over_accel(res, accel_limit_g)
+        oq, mq = _over_q(spec, fractions, tw, q_limit_pa, qalpha_limit)
+        over, msg = over + oq, "; ".join(x for x in (msg, mq) if x) or None
+        return dict(fractions=list(fractions), tw=tw, rung=1 if (errs or over) else 0,
+                    value=-payload * (1.0 - over) if over else -payload,
                     glom_kg=res.glom_kg, payload_kg=payload, cost_usd=None,
-                    errors=[f"{i.code}: {i.message}" for i in errs],
-                    why="" if not errs else f"{len(errs)} validation error(s)")
+                    errors=[f"{i.code}: {i.message}" for i in errs] + ([msg] if msg else []),
+                    accel_max_g=max(st.accel_max_g for st in res.stages),
+                    why=msg or ("" if not errs else f"{len(errs)} validation error(s)"))
 
-    res = _sized(spec, fractions)
+    res = _sized(spec, fractions, tw)
     if res is None:
-        return dict(fractions=list(fractions), rung=3, value=None, glom_kg=None, payload_kg=None,
+        return dict(fractions=list(fractions), tw=tw, rung=3, value=None, glom_kg=None, payload_kg=None,
                     cost_usd=None, errors=[], why="the vehicle would not size")
     if not res.converged:
-        return dict(fractions=list(fractions), rung=2, value=None, glom_kg=res.glom_kg, payload_kg=None,
+        return dict(fractions=list(fractions), tw=tw, rung=2, value=None, glom_kg=res.glom_kg, payload_kg=None,
                     cost_usd=None, errors=[], why="the sizing loop did not converge")
     errs = [i for i in res.issues if i.level == "ERROR"]
     value = res.glom_kg if objective == "glom" else _cost_usd(res)
     if value is None:
-        return dict(fractions=list(fractions), rung=2, value=None, glom_kg=res.glom_kg, payload_kg=None,
+        return dict(fractions=list(fractions), tw=tw, rung=2, value=None, glom_kg=res.glom_kg, payload_kg=None,
                     cost_usd=None, errors=[], why="the cost model could not price this vehicle")
-    return dict(fractions=list(fractions), rung=1 if errs else 0, value=value, glom_kg=res.glom_kg,
+    over, msg = _over_accel(res, accel_limit_g)
+    oq, mq = _over_q(spec, fractions, tw, q_limit_pa, qalpha_limit)
+    over, msg = over + oq, "; ".join(x for x in (msg, mq) if x) or None
+    # an acceleration over the limit is ranked with the errors, still ordered by how far over, so a search that strays
+    # past the limit is pulled back towards it
+    return dict(fractions=list(fractions), tw=tw, rung=1 if (errs or over) else 0,
+                value=value * (1.0 + over) if over else value, glom_kg=res.glom_kg,
                 payload_kg=spec.payload_mass_kg, cost_usd=value if objective == "cost" else None,
-                errors=[f"{i.code}: {i.message}" for i in errs],
-                why="" if not errs else f"{len(errs)} validation error(s)")
+                errors=[f"{i.code}: {i.message}" for i in errs] + ([msg] if msg else []),
+                accel_max_g=max(st.accel_max_g for st in res.stages),
+                why=msg or ("" if not errs else f"{len(errs)} validation error(s)"))
 
 
 def _simplex_samples(n_stages: int, n: int, lo: float, hi: float, rng) -> list:
@@ -194,7 +319,8 @@ def _from_simplex(fr) -> np.ndarray:
 
 def optimize_dv_split(spec, lo: float = 0.05, hi: float = 0.95, objective: str = "glom",
                       samples: int = DEFAULT_SAMPLES, starts: int = DEFAULT_STARTS,
-                      seed: int = DEFAULT_SEED, glom_cap_kg: float | None = None) -> dict:
+                      seed: int = DEFAULT_SEED, glom_cap_kg: float | None = None, optimise_tw: bool | None = None,
+                      **_ignored) -> dict:
     """Search the stage delta-v allocation for the best `objective`.
 
     Explore then refine: sample the simplex, keep what is feasible, run a local search from the best few.
@@ -207,11 +333,40 @@ def optimize_dv_split(spec, lo: float = 0.05, hi: float = 0.95, objective: str =
     if objective not in OBJECTIVES:
         raise InputError(f"objective must be one of {OBJECTIVES}, not {objective!r}")
     m = spec.mission
+    if optimise_tw is None:
+        optimise_tw = bool(getattr(spec, "optimise_tw", False))
+    idx = tw_stages(spec) if optimise_tw else []
+    bounds = tw_bounds(spec, idx)
+    K = len(idx)
     if m.get("loss_model") == "simulated" and m.get("simulated_loss_map") is None and m.get("simulated_loss_mps") is None:
         from . import simulated_loss
         return simulated_loss.optimise_split(spec, optimize_dv_split, lo=lo, hi=hi, objective=objective, samples=samples,
-                                             starts=starts, seed=seed, glom_cap_kg=glom_cap_kg)
+                                             starts=starts, seed=seed, glom_cap_kg=glom_cap_kg, optimise_tw=optimise_tw,
+                                             tw_idx=idx, tw_bounds=bounds)
     rng = np.random.default_rng(seed)
+    # with T/W in the search the space has more dimensions, so it is sampled harder before it is refined
+    if K:
+        samples = int(samples * (1 + 0.5 * K))
+    base_tw = [min(max(v, b[0]), b[1]) for v, b in zip(tw_of(spec, idx), bounds)] if K else None
+    # with T/W free, the burnout acceleration limit binds (see the module notes); with the split alone it does not
+    binds = set(getattr(spec, "tw_bind", ("acceleration", "dynamic_pressure", "q_alpha")))   # the user's tick boxes
+    accel_limit = (float((spec.constraints or {}).get("max_accel_g") or 0.0) or None) \
+        if (K and "acceleration" in binds) else None
+    flown_map = m.get("simulated_loss_map")
+    q_limit = (float((spec.constraints or {}).get("max_dynamic_pressure_Pa") or 0.0) or None) \
+        if (K and "dynamic_pressure" in binds and flown_map is not None and hasattr(flown_map, "max_q")) else None
+    qa_limit = (float((spec.constraints or {}).get("max_q_alpha_Pa_deg") or 0.0) or None) \
+        if (K and "q_alpha" in binds and flown_map is not None and hasattr(flown_map, "max_qalpha")) else None
+
+    def to_tw(z):
+        return [b[0] + (b[1] - b[0]) / (1.0 + math.exp(-float(np.clip(x, -30, 30)))) for x, b in zip(z, bounds)]
+
+    def from_tw(tw):
+        out = []
+        for v, b in zip(tw, bounds):
+            u = min(max((v - b[0]) / (b[1] - b[0]), 1e-6), 1 - 1e-6)
+            out.append(math.log(u / (1 - u)))
+        return out
 
     # Maximising payload is only meaningful with something held fixed, and the honest thing to hold fixed is
     # the lift-off mass the design already has: "the same rocket, carrying as much as it can". Settle that
@@ -224,15 +379,15 @@ def optimize_dv_split(spec, lo: float = 0.05, hi: float = 0.95, objective: str =
                              "size, so there is no mass to hold it to. Give glom_cap_kg explicitly.")
 
     # the design as it stands, which is both the thing to beat and the scale everything is measured in
-    baseline = evaluate(spec, list(spec.dv_fractions), objective, glom_cap_kg) \
+    baseline = evaluate(spec, list(spec.dv_fractions), objective, glom_cap_kg, base_tw, accel_limit, q_limit, qa_limit) \
         if spec.dv_mode == "fractions" and spec.dv_fractions else None
 
     n_eval = 0
 
-    def look(fr):
+    def look(fr, tw=None):
         nonlocal n_eval
         n_eval += 1
-        return evaluate(spec, fr, objective, glom_cap_kg)
+        return evaluate(spec, fr, objective, glom_cap_kg, tw if K else None, accel_limit, q_limit, qa_limit)
 
     # ---- explore: find the feasible band before trying to walk down it, in batches so that an easy
     # vehicle stops early and a hard one keeps looking up to the cap
@@ -246,7 +401,7 @@ def optimize_dv_split(spec, lo: float = 0.05, hi: float = 0.95, objective: str =
             break
         drawn += len(pts)
         for f in pts:
-            e = look(f)
+            e = look(f, [float(rng.uniform(b[0], b[1])) for b in bounds] if K else None)
             seen.append(e)
             if e["rung"] == 0 and e["value"] is not None:
                 feasible.append(e)
@@ -268,7 +423,7 @@ def optimize_dv_split(spec, lo: float = 0.05, hi: float = 0.95, objective: str =
     ref = ref or 1.0
 
     def scalar(v):
-        e = look(_to_simplex(v, N))
+        e = look(_to_simplex(v[:N - 1], N), to_tw(v[N - 1:]) if K else None)
         if e["rung"] == 0:
             return e["value"] / ref
         rung_penalty = {1: PENALTY_ERRORS, 2: PENALTY_NO_CONVERGE, 3: PENALTY_NO_SIZE}[e["rung"]]
@@ -279,19 +434,21 @@ def optimize_dv_split(spec, lo: float = 0.05, hi: float = 0.95, objective: str =
     feasible.sort(key=lambda e: e["value"])
     seeds, used = [], []
     for e in feasible:
-        if any(np.allclose(e["fractions"], s, atol=0.02) for s in used):
+        key = list(e["fractions"]) + [t / 5.0 for t in (e.get("tw") or [])]
+        if any(len(key) == len(s) and np.allclose(key, s, atol=0.02) for s in used):
             continue                                        # do not spend a start on a near-duplicate
-        used.append(e["fractions"])
+        used.append(key)
         seeds.append(e)
         if len(seeds) >= max(1, starts):
             break
 
     runs = []
     for e in seeds:
-        res = minimize(scalar, _from_simplex(e["fractions"]), method="Nelder-Mead",
-                       options=dict(xatol=1e-4, fatol=1e-4, maxiter=400))
-        fr = _to_simplex(res.x, N)
-        got = look(fr)
+        x0 = np.concatenate([_from_simplex(e["fractions"]), from_tw(e["tw"]) if K else []])
+        res = minimize(scalar, x0, method="Nelder-Mead",
+                       options=dict(xatol=1e-4, fatol=1e-4, maxiter=400 + 200 * K))
+        fr = _to_simplex(res.x[:N - 1], N)
+        got = look(fr, to_tw(res.x[N - 1:]) if K else None)
         if got["rung"] == 0 and got["value"] is not None:
             runs.append(got)
         else:
@@ -306,10 +463,10 @@ def optimize_dv_split(spec, lo: float = 0.05, hi: float = 0.95, objective: str =
     # the warnings a design already carried are properties of that design and not of the optimisation -
     # listing them here would bury the one new constraint under housekeeping the user has already seen.
     final = _sized(spec if objective != "payload" else _with_payload(spec, best["payload_kg"]),
-                   best["fractions"])
+                   best["fractions"], best.get("tw") if K else None)
     base_codes = set()
     if baseline:
-        b = _sized(spec, list(spec.dv_fractions)) if spec.dv_fractions else None
+        b = _sized(spec, list(spec.dv_fractions), base_tw) if spec.dv_fractions else None
         if b is not None:
             base_codes = {i.code for i in b.issues if i.level in ("ERROR", "WARNING")}
     active = []
@@ -319,8 +476,47 @@ def optimize_dv_split(spec, lo: float = 0.05, hi: float = 0.95, objective: str =
 
     base_val = baseline["value"] if (baseline and baseline["value"] is not None) else None
     gain = (base_val - best["value"]) / abs(base_val) if base_val else None
+    at_bound = []
+    if accel_limit and best.get("accel_max_g") and best["accel_max_g"] >= 0.98 * accel_limit:
+        # an engine that can throttle holds the limit by easing off, which is not the limit holding the T/W down
+        can_throttle = all((not spec.stages[i].is_solid) and float(getattr(spec.stages[i].prop_system, "throttle_min", 1.0)
+                                                                     or 1.0) < 1.0 for i in idx)
+        at_bound.append(f"the engines throttle to hold the burnout acceleration limit ({accel_limit:g} g)" if can_throttle
+                        else f"the burnout acceleration limit ({accel_limit:g} g) binds: the T/W is held down by it")
+    best_q = flown_map.max_q(best["fractions"], best.get("tw")) if q_limit else None
+    if q_limit and best_q and best_q >= 0.98 * q_limit:
+        at_bound.append(f"the dynamic-pressure limit ({q_limit / 1e3:,.0f} kPa) binds: the T/W is held down by it")
+    best_qa = flown_map.max_qalpha(best["fractions"], best.get("tw")) if qa_limit else None
+    if qa_limit and best_qa and best_qa >= 0.98 * qa_limit:
+        at_bound.append(f"the q-alpha limit ({qa_limit:,.0f} Pa deg in the design's winds) binds: the T/W is held down by it")
+    off = [n for k, n in (("acceleration", "the acceleration limit"), ("dynamic_pressure", "the dynamic-pressure limit"),
+                          ("q_alpha", "the q-alpha limit")) if k not in binds]
+    best_sf = struct_factors(spec, best["fractions"], best.get("tw")) if K else {}
+    if best_sf:
+        at_bound.append("the structure follows the flight loads: " + ", ".join(
+            f"stage {k} x{f:.2f}" for k, f in best_sf.items()) + " on its relation mass, against the design as entered")
+    q_note = ("" if not K else
+              (" The maximum dynamic pressure and q-alpha were not checked: with the book's losses nothing is flown."
+               if flown_map is None else "")
+              + (f" Not held in the search, as chosen: {', '.join(off)}." if off else ""))
+    for i, (v, b) in enumerate(zip(best.get("tw") or [], bounds)):
+        if min(v - b[0], b[1] - v) < 0.01 * (b[1] - b[0]):
+            at_bound.append(f"stage {idx[i] + 1} T/W is at its {'lower' if v - b[0] < b[1] - v else 'upper'} bound "
+                            f"({b[0]:.2f}-{b[1]:.2f}): the optimum may lie beyond it")
     return dict(
         fractions=best["fractions"],
+        tw=best.get("tw") if K else None,
+        tw_stages=[i + 1 for i in idx],
+        tw_bounds=bounds if K else None,
+        accel_limit_g=accel_limit,
+        accel_max_g=best.get("accel_max_g"),
+        q_limit_pa=q_limit,
+        max_q_pa=best_q,
+        qalpha_limit=qa_limit,
+        max_qalpha=best_qa,
+        structure_factors=best_sf or None,
+        baseline_tw=base_tw,
+        tw_at_bound=at_bound,
         glom_kg=best["glom_kg"],
         baseline_glom_kg=(baseline or {}).get("glom_kg"),
         objective=objective,
@@ -336,11 +532,14 @@ def optimize_dv_split(spec, lo: float = 0.05, hi: float = 0.95, objective: str =
         spread_rel=spread,
         active_constraints=active,
         success=True,
-        note=(f"Local optimum of {objective} over the stage delta-v allocation, from {len(seeds)} start(s) "
+        note=(f"Local optimum of {objective} over the stage delta-v allocation"
+              + (f" and the thrust-to-weight of stage{'s' if K > 1 else ''} {', '.join(str(i + 1) for i in idx)}" if K else "")
+              + f", from {len(seeds)} start(s) "
               f"chosen out of {len(feasible)} feasible points in {len(seen)} sampled. Stage count, "
               f"propellants, diameters and the structural model are fixed. "
+              + " ".join(s_ + "." for s_ in at_bound) + (" " if at_bound else "")
               + (f"The {len(runs)} searches agreed to within {100 * spread:.2f} %. " if len(runs) > 1 else "")
-              + "This is a local optimum, not a global one."))
+              + "This is a local optimum, not a global one." + q_note))
 
 
 def apply_optimum(spec, **kw):
@@ -373,15 +572,28 @@ def apply_optimum(spec, **kw):
         return spec, {"applied": False, "why": out.get("note", "the search found no feasible allocation"),
                       "objective": objective}
     was = list(spec.dv_fractions) if spec.dv_fractions else None
-    s = copy.deepcopy(spec)
+    idx = [i - 1 for i in (out.get("tw_stages") or [])]
+    tw_was = tw_of(spec, idx) if out.get("tw") else None
+    s = copy.deepcopy(with_tw(spec, idx, out.get("tw")))
     s.dv_mode, s.dv_fractions, s.dv_fixed = "fractions", list(out["fractions"]), None
+    # the vehicle reported carries the structure its loads ask for, as the search sized it
+    for k, f in (out.get("structure_factors") or {}).items():
+        s.stages[int(k) - 1].structure_mass_factor *= float(f)
     pct = lambda fr: " / ".join(f"{100 * x:.1f} %" for x in fr)                           # noqa: E731
     gain = out.get("improvement_rel")
+    tw_txt = ""
+    if out.get("tw"):
+        tw_txt = "; thrust-to-weight " + ", ".join(f"stage {i + 1} {a:.2f} -> {b:.2f}"
+                                                  for i, a, b in zip(idx, tw_was, out["tw"]))
     note = {"applied": True, "objective": objective, "was": was, "now": list(out["fractions"]),
+            "tw_stages": out.get("tw_stages"), "tw_was": tw_was, "tw_now": out.get("tw"),
+            "tw_at_bound": out.get("tw_at_bound") or [],
             "improvement_rel": gain, "result": out,
-            "why": (f"the delta-v split was optimised for {objective} before sizing: "
-                    + (f"{pct(was)} -> " if was else "") + pct(out["fractions"])
+            "why": (f"the delta-v split{' and thrust-to-weight were' if out.get('tw') else ' was'} optimised for "
+                    f"{objective} before sizing: "
+                    + (f"{pct(was)} -> " if was else "") + pct(out["fractions"]) + tw_txt
                     + (f", {100 * gain:+.2f} %" if gain else "")
+                    + (". " + " ".join(out.get("tw_at_bound") or []) if out.get("tw_at_bound") else "")
                     + ". This design file is unchanged until you save it.")}
     return s, note
 

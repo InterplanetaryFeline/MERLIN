@@ -590,7 +590,10 @@ def ascent_vehicle_from_result(res, drag: aero.DragModel | None = None, atmosphe
                                   stoppable=stop and last))
         else:
             shapes.append((s.index, 0, False, ae))
-            burns.append(Burn(name=f"stage {s.index}", duration_s=s.burn_time_s, startup_kg=s.m_startup_kg,
+            # the propellant at FULL flow: the flight throttles on its own (ascent.Flight.throttle), while the stage's
+            # burn_time_s is already the throttled time, which would load more propellant than the stage carries
+            full_s = s.m_prop_mission_kg / s.mdot_kgs if s.mdot_kgs > 0 else s.burn_time_s
+            burns.append(Burn(name=f"stage {s.index}", duration_s=full_s, startup_kg=s.m_startup_kg,
                               thrust_vac_N=s.thrust_vac_N, mdot_kgs=s.mdot_kgs, exit_area_m2=ae,
                               isp_vac_s=st.prop_system.isp_vac_s, jettison_kg=jett,
                               jettison_note=f"stage {s.index} jettison", stoppable=stop, throttle_min=thr))

@@ -238,7 +238,8 @@ mission:
   cost_year:
     v: 2010
     u: year
-    d: Year whose constant dollars the cost estimate is reported in. 2010 is the book's own reference year for all its TRANSCOST examples (p.996). 1960 to 2007 use Koelle Table 1-II, 2010 the book's Table 17.3, and later years are escalated from 2010 by Eq. 17.1 at 3.1 %/yr
+    d: Year whose constant dollars the cost estimate is reported in. 2010 is the book's own reference year for all its TRANSCOST examples (p.996). Years from 1960 to 2007 use Koelle Table 1-II, 2010 the book's Table 17.3,
+      and later years are escalated from 2010 by Eq. 17.1 at 3.1 %/yr
     s: Book Sec. 17.6 and Table 17.3, p.1002
     t: reference
   pad_height_m:
@@ -346,6 +347,54 @@ vehicle:
     d: 'What to optimise towards when optimise_dv_split is on: glom (lightest vehicle) | cost (lowest development cost) | payload (most payload at the same lift-off mass)'
     s: User
     t: user
+  optimise_thrust_to_weight:
+    v: false
+    u: '-'
+    d: Let the search also choose the thrust-to-weight of every stage whose thrust follows from a T/W (a stage with a real engine or a fixed thrust keeps its own). More thrust means heavier engines; less means longer burns
+      and larger losses. Needs the split optimisation on. With the book's loss regression the T/W reaches the losses only through the ascent time, so the simulated loss model gives the meaningful answer (and takes longer)
+    s: Off unless chosen (SUPPLEMENTARY method M111)
+    t: user
+  tw_liftoff_range:
+    v:
+    - 1.2
+    - 2.5
+    u: '-'
+    d: Range the search may choose stage 1's lift-off thrust-to-weight from, [lowest, highest]; never below the minimum lift-off T/W
+    s: 'ASSUMED: wide, so that the burnout acceleration limit rather than the range decides; narrow it to what the engines can do'
+    t: assumed
+  tw_upper_range:
+    v:
+    - 0.5
+    - 1.5
+    u: '-'
+    d: Range the search may choose each upper stage's ignition thrust-to-weight from, [lowest, highest]
+    s: 'ASSUMED: spans the upper-stage ignition T/W of the check cases'
+    t: assumed
+  tw_bind_acceleration:
+    v: true
+    u: '-'
+    d: 'Hold the burnout acceleration limit (Limits to respect) in the thrust-to-weight search. Off: it is only a warning, as in a sizing without the search'
+    s: On unless unticked (M111)
+    t: user
+  tw_bind_dynamic_pressure:
+    v: true
+    u: '-'
+    d: Hold the maximum dynamic pressure (Limits to respect) in the thrust-to-weight search. Needs the simulated losses, which fly each candidate
+    s: On unless unticked (M111)
+    t: user
+  tw_bind_q_alpha:
+    v: true
+    u: '-'
+    d: Hold the maximum q-alpha in the design's winds (Limits to respect) in the thrust-to-weight search. Needs the simulated losses, which fly each candidate
+    s: On unless unticked (M111)
+    t: user
+  tw_bind_structure:
+    v: true
+    u: '-'
+    d: 'Let each candidate''s structure follow the loads it flies: every shell''s mass is scaled by its required thickness (book Chapter 10, from the flown loads) relative to the design as entered, so more thrust costs structure
+      as well as engines. The design as entered keeps its mass relations exactly. Needs the simulated losses'
+    s: On unless unticked (M111)
+    t: user
   dv_fractions:
     v:
     - 0.58
@@ -391,14 +440,14 @@ constraints:
     d: 'Dynamic pressure the vehicle may be flown to. Constrains the ascent optimisation (--optimise-ascent); not checked against the baseline trajectory. The default is what the book''s generic launch vehicle reaches, NOT
       a certified limit: Fig. 9.36 shows 920 lbf/ft2 = 44.0 kPa, against Saturn V 35.2 kPa (Sec. 9.2), the Shuttle''s high-q profile 695 lbf/ft2 = 33.3 kPa (p.405) and Pegasus 66.9 kPa, which the book flags as costing 322
       m/s of drag loss (p.414). Replace it with your vehicle''s number'
-    s: Book Fig. 9.36, p.572 (observed value, not a limit)
+    s: Book Fig. 9.36, p.574 (observed value, not a limit)
     t: assumed
   max_q_alpha_Pa_deg:
     v: 331800.0
     u: Pa deg
     d: 'Peak of dynamic pressure times angle of attack, the parameter that sets air loads. Constrains the ascent optimisation. The default is the book''s generic launch vehicle in Fig. 9.36: (q alpha)max = 6,930 lbf deg/ft2
       = 331.8 kPa deg. Again an observed value, not a certified limit'
-    s: Book Fig. 9.36, p.572 (observed value, not a limit)
+    s: Book Fig. 9.36, p.574 (observed value, not a limit)
     t: assumed
 stages:
 - name:

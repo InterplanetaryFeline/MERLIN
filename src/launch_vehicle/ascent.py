@@ -268,10 +268,25 @@ class Flight:
             s.steer += w * (i1[4] + 2 * i2[4] + 2 * i3[4] + i4[4])
             s.amax = max(s.amax, abs(k1[6]))
 
-    def throttle(self, b, m):
-        if self.a_lim and b.powered and b.throttle_min < 1.0 and b.thrust_vac_N > 0:
-            return min(1.0, max(b.throttle_min, self.a_lim * G0 * m / b.thrust_vac_N))
-        return 1.0
+    #: dynamic pressure, as a fraction of the limit, at which an engine that can throttle starts to throttle down; it
+    #: reaches its minimum at the limit (a proportional law - real vehicles fly a scheduled "throttle bucket")
+    Q_THROTTLE_START = 0.85
+
+    def throttle(self, b, m, s=None):
+        """Fraction of full thrust: held to the acceleration limit, and eased off through maximum dynamic pressure,
+        for an engine that can throttle (b.throttle_min < 1). SUPPLEMENTARY (M111)."""
+        if not (b.powered and b.throttle_min < 1.0 and b.thrust_vac_N > 0):
+            return 1.0
+        f = 1.0
+        if self.a_lim:
+            f = min(f, max(b.throttle_min, self.a_lim * G0 * m / b.thrust_vac_N))
+        if self.q_limit and s is not None and s.h < 80e3:
+            q = 0.5 * self.air.at(s.h)[0] * s.v * s.v
+            q0 = self.Q_THROTTLE_START * self.q_limit
+            if q > q0:
+                u = min(1.0, (q - q0) / (self.q_limit - q0))
+                f = min(f, max(b.throttle_min, 1.0 - u * (1.0 - b.throttle_min)))
+        return f
 
     def _event(self, log, s, name, **kw):
         if log is not None:
@@ -334,7 +349,7 @@ class Flight:
                                 return "no rise"
                 else:
                     d = dt if powered else max(dt, 1.0)
-                f = self.throttle(b, s.m) if powered else 1.0
+                f = self.throttle(b, s.m, s) if powered else 1.0
                 d = min(d, s.left / (f * b.mdot_kgs) if powered else s.left)
                 before = s.copy() if can_cut else None
                 self._step(s, d, b, dm, f, steer if mode == "exo" or self.start else None, vertical, losses)
@@ -1044,8 +1059,12 @@ def notes(f: Flight, sol: Solution, out) -> list:
         n.append(f"the launch site's {abs(f.w_out):.0f} m/s across the orbit plane is removed by a constant "
                  f"{out.yaw_deg:.1f} deg yaw of the thrust, charged to the steering loss")
     thr = [b.name for b in f.veh.burns if b.powered and b.throttle_min < 1.0]
-    if f.a_lim and thr:
-        n.append(f"throttled to stay under {f.a_lim:.1f} g where the engine allows it: " + ", ".join(thr))
+    if (f.a_lim or f.q_limit) and thr:
+        n.append("throttled where the engine allows it"
+                 + (f" to stay under {f.a_lim:.1f} g" if f.a_lim else "")
+                 + (f"{' and' if f.a_lim else ''} easing off from {f.Q_THROTTLE_START * f.q_limit / 1e3:,.0f} kPa to hold "
+                    f"the {f.q_limit / 1e3:,.0f} kPa dynamic-pressure limit" if f.q_limit else "")
+                 + ": " + ", ".join(thr))
     if f.plan.kind == "parking":
         n.append("the second burn starts at the next equator crossing; a plane change or a burn at the apogee is not flown")
     return n

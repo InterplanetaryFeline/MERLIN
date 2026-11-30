@@ -303,6 +303,25 @@ def design_inputs(design_path, assump_path, describe: bool = False):
         at = max((i for i, it in enumerate(items) if it["path"] in ("mission.vertical_rise_s", "mission.atmosphere_model")),
                  default=max((i for i, it in enumerate(items) if it["path"].startswith("mission.")), default=-1))
         items.insert(at + 1, row) if at >= 0 else items.append(row)
+    # Thrust-to-weight optimisation is newer than the design files, so its settings get rows whether or not the
+    # file states them, right after the split optimiser they extend.
+    declared = {it["path"] for it in items}
+    tw_rows = (("optimise_thrust_to_weight", False, "bool"), ("tw_liftoff_range", [1.2, 2.5], "list"),
+               ("tw_upper_range", [0.5, 1.5], "list"), ("tw_bind_acceleration", True, "bool"),
+               ("tw_bind_dynamic_pressure", True, "bool"), ("tw_bind_q_alpha", True, "bool"),
+               ("tw_bind_structure", True, "bool"))
+    for key, val, typ in reversed(tw_rows):
+        path = f"vehicle.{key}"
+        if path in declared:
+            continue
+        meta = _creatable_meta(["vehicle", key])
+        row = {"path": path, "value": val, "units": "-", "description": meta["d"],
+               "source": "Not stated in the design file; " + ("off" if val is False else "on" if val is True
+                                                              else str(val)) + " is the default",
+               "provenance": "assumed", "group": _group_of(path), "type": typ, "required": False}
+        at = max((i for i, it in enumerate(items) if it["path"] in ("vehicle.optimise_objective", "vehicle.optimise_dv_split")),
+                 default=max((i for i, it in enumerate(items) if it["path"].startswith("vehicle.")), default=-1))
+        items.insert(at + 1, row) if at >= 0 else items.append(row)
     for s in spec.stages:
         ix = s.index - 1
         path = f"stages[{ix}].engine.cstar_mps"
@@ -736,6 +755,7 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
         # computed from, rather than the ones the user typed and the optimiser then replaced
         if opt_note:
             out["optimised"] = {k: v for k, v in opt_note.items() if k != "result"}
+            out["optimised"]["result_tw_bounds"] = (opt_note.get("result") or {}).get("tw_bounds")
         return out
 
 

@@ -70,7 +70,7 @@ class EngineSpec:
     mass_user_kg: Optional[float]
     gimbal_method: str                         # mer | user | none
     gimbal_user_kg: Optional[float]
-    throttle_min: float = 1.0                  # informational only in v1
+    throttle_min: float = 1.0                  # below 1: throttles to hold the acceleration (and, flown, the q) limit
     geometry_method: str = "user"              # user | book_mer (Eqs. 8:28-8:33)
     cstar_mps: Optional[float] = None          # delivered c*, needed by book_mer (Table 8.12)
     cycle: Optional[str] = None                # power cycle (engine database); informational + a Pc sanity check
@@ -244,6 +244,10 @@ class VehicleSpec:
     #: else's design. See `optimization.apply_optimum`.
     optimise_dv: bool = False
     optimise_objective: str = "glom"           # glom | cost | payload
+    optimise_tw: bool = False                  # the T/W of stages sized by T/W joins the split search (SUPPLEMENTARY)
+    tw_liftoff_range: Optional[tuple] = None   # (lo, hi) for stage 1's T/W in that search; None = (1.2, 2.5)
+    tw_upper_range: Optional[tuple] = None     # (lo, hi) for the upper stages; None = (0.5, 1.5)
+    tw_bind: tuple = ("acceleration", "dynamic_pressure", "q_alpha", "structure")   # held in the T/W search
     solid_propellants: dict = field(default_factory=dict)   # name -> SolidPropellantSpec
     boosters: Optional[BoosterSpec] = None
     engine_db_notes: list = field(default_factory=list)     # one entry per resolved engine-database reference

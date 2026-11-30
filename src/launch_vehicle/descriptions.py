@@ -97,8 +97,10 @@ _STAGE = {
     "engine.gimbal_method": "How the gimbal (thrust-vector actuation) mass is found: the book's gimbal relation "
                             "(needs a chamber pressure), a mass you give, or none.",
     "engine.gimbal_user_per_engine_kg": "Gimbal mass per engine, used when the gimbal method is 'user'.",
-    "engine.throttle_min_fraction": "Lowest throttle setting the engine can run at, as a fraction of full thrust. "
-                                    "Recorded only: the sizing assumes constant thrust.",
+    "engine.throttle_min_fraction": "Lowest throttle setting the engine can run at, as a fraction of full thrust "
+                                    "(1 = it cannot throttle). Below 1, the engines ease off to hold the burnout "
+                                    "acceleration limit - in the sizing and in the simulated ascent - and, in the "
+                                    "simulated ascent, through maximum dynamic pressure; the burn gets longer.",
     "engine.cycle": "The engine's power cycle (gas generator, staged combustion, expander...). Recorded only.",
     # --- the solid motor
     "motor.name": "A name for the motor, used in tables and reports.",
@@ -276,6 +278,9 @@ DESCRIPTIONS.update({
                                        "carried.",
     "constraints.max_vehicle_length_m": "Longest the whole vehicle may be (a transport, hangar or pad limit). A "
                                         "longer vehicle is refused.",
+    "constraints.max_accel_g": "Highest axial acceleration allowed at a stage's burnout (vacuum thrust over burnout mass; "
+                               "constant thrust, no throttling). Exceeding it is a warning; when the thrust-to-weight is "
+                               "optimised, it is a limit the search must keep to.",
     "constraints.min_tw_liftoff": "Lowest acceptable lift-off thrust-to-weight ratio, with sea-level thrust; a "
                                   "design below it is refused.",
     "convergence.max_iter": "Most passes the sizing loop may take before it gives up without converging.",

@@ -347,14 +347,14 @@ constraints:
     d: 'Dynamic pressure the vehicle may be flown to. Constrains the ascent optimisation (--optimise-ascent); not checked against the baseline trajectory. The default is what the book''s generic launch
       vehicle reaches, NOT a certified limit: Fig. 9.36 shows 920 lbf/ft2 = 44.0 kPa, against Saturn V 35.2 kPa (Sec. 9.2), the Shuttle''s high-q profile 695 lbf/ft2 = 33.3 kPa (p.405) and Pegasus 66.9
       kPa, which the book flags as costing 322 m/s of drag loss (p.414). Replace it with your vehicle''s number'
-    s: Book Fig. 9.36, p.572 (observed value, not a limit)
+    s: Book Fig. 9.36, p.574 (observed value, not a limit)
     t: assumed
   max_q_alpha_Pa_deg:
     v: 331800.0
     u: Pa deg
     d: 'Peak of dynamic pressure times angle of attack, the parameter that sets air loads. Constrains the ascent optimisation. The default is the book''s generic launch vehicle in Fig. 9.36: (q alpha)max
       = 6,930 lbf deg/ft2 = 331.8 kPa deg. Again an observed value, not a certified limit'
-    s: Book Fig. 9.36, p.572 (observed value, not a limit)
+    s: Book Fig. 9.36, p.574 (observed value, not a limit)
     t: assumed
 stages:
 - name:

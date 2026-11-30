@@ -33,10 +33,11 @@ ENGINE_FIELDS = {
     "exit_diameter_m": "exit_diameter_m",
     "cycle": "cycle",
     "name": "name",
+    "throttle_min_fraction": "throttle_min",     # the deepest documented throttle, from throttle_source
 }
 UNITS = {"thrust_vac_per_engine_N": "N", "thrust_vac_total_N": "N", "isp_vac_s": "s", "isp_sl_s": "s",
          "chamber_pressure_Pa": "Pa", "expansion_ratio": "-", "mass_user_per_engine_kg": "kg", "length_m": "m",
-         "exit_diameter_m": "m", "cycle": "-", "name": "-", "burn_time_s": "s", "casing_mass_fraction": "-",
+         "exit_diameter_m": "m", "cycle": "-", "name": "-", "throttle_min_fraction": "-", "burn_time_s": "s", "casing_mass_fraction": "-",
          "prop_mass_each_kg": "kg", "inert_mass_fraction": "-", "diameter_m": "m",
          "fuel": "-", "oxidizer": "-", "mixture_ratio_OF": "-"}
 #: stage-level fields an engine row can also supply. A real engine comes with its propellants and the mixture
@@ -142,7 +143,7 @@ def _fill(target: dict, mapping: dict, entry: dict, reg: list, ctx: str) -> tupl
                 overridden.append(dict(field=design_key, design=target[design_key], database=val))
             continue                       # the design file wins, always
         if val is None:
-            if db_key not in ("length_m", "exit_diameter_m", "name"):
+            if db_key not in ("length_m", "exit_diameter_m", "name", "throttle_min"):    # most rows have none
                 missing.append(db_key)
             continue
         target[design_key] = val

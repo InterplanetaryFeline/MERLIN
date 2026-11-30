@@ -118,16 +118,71 @@ def size(spec, keep_history: bool = True, memory: Memory | None = None, tol_mps:
 
 
 # --------------------------------------------------------------------------------------------- the stage split
+#: thrust-to-weight is divided by this before it joins the split shares as a coordinate of the loss map, so a
+#: change of 0.5 in T/W weighs about as much as a 10 % change of split
+TW_SCALE = 5.0
+
+
+def _spline(xs, ys):
+    """Thin-plate spline through the points, or None. A coordinate that never varied (a T/W held at one value) makes
+    the linear part singular, so the constant-only form is tried next, then nothing (the caller uses the nearest)."""
+    from numpy.linalg import LinAlgError
+    from scipy.interpolate import RBFInterpolator
+    for degree in (1, 0):
+        try:
+            return RBFInterpolator(xs, ys, kernel="thin_plate_spline", degree=degree)
+        except (LinAlgError, ValueError):
+            continue
+    return None
+
+
 class LossMap:
-    """Losses flown at some splits, interpolated between them (thin-plate spline on all shares but the last)."""
+    """Losses flown at some splits (and, when thrust-to-weight is optimised too, some T/W), interpolated between
+    them: a thin-plate spline on all shares but the last, plus each free stage's T/W / TW_SCALE."""
 
     def __init__(self):
         self.x, self.y, self._f = [], [], None
+        self.extra = {}                                 # name -> ([keys], [values], interpolator), per flight that closed
 
-    def add(self, fractions, loss):
-        self.x.append([float(v) for v in fractions[:-1]])
+    @staticmethod
+    def key(fractions, tw=None):
+        return [float(v) for v in fractions[:-1]] + [float(t) / TW_SCALE for t in (tw or [])]
+
+    def add(self, fractions, loss, tw=None, **flown):
+        """One flight: its loss (None when it did not close) and anything else it measured - max_q_pa, max_qalpha -
+        which is interpolated the same way."""
+        self.x.append(self.key(fractions, tw))
         self.y.append(loss)
         self._f = None
+        if loss is not None:
+            for name, v in flown.items():
+                if v:
+                    xs, ys, _f = self.extra.get(name, ([], [], None))
+                    self.extra[name] = (xs + [self.key(fractions, tw)], ys + [float(v)], None)
+
+    def value(self, name, fractions, tw=None):
+        """A quantity measured on the flights, interpolated, or None if it was never recorded."""
+        import numpy as np
+        if name not in self.extra:
+            return None
+        xs, ys, f = self.extra[name]
+        if f is None:
+            X, Y = np.array(xs), np.array(ys)
+            rbf = _spline(X, Y) if len(Y) >= len(X[0]) + 2 else None
+            if rbf is not None:
+                f = lambda p: float(rbf(p)[0])                                 # noqa: E731
+            else:
+                f = lambda p: float(Y[int(np.argmin(np.linalg.norm(X - p, axis=1)))])   # noqa: E731
+            self.extra[name] = (xs, ys, f)
+        return max(0.0, f(np.array([self.key(fractions, tw)], dtype=float)))
+
+    def max_q(self, fractions, tw=None):
+        """Peak dynamic pressure [Pa] interpolated from the flights, or None."""
+        return self.value("max_q_pa", fractions, tw)
+
+    def max_qalpha(self, fractions, tw=None):
+        """Peak q-alpha in the design's winds [Pa deg] interpolated from the flights, or None."""
+        return self.value("max_qalpha", fractions, tw)
 
     def _build(self):
         import numpy as np
@@ -136,13 +191,12 @@ class LossMap:
         xs = np.array(self.x)
         rbf = None
         if len(good) >= len(xs[0]) + 2:
-            from scipy.interpolate import RBFInterpolator
             g = np.array([v is not None for v in self.y])
-            rbf = RBFInterpolator(xs[g], np.array(good), kernel="thin_plate_spline", degree=1)
+            rbf = _spline(xs[g], np.array(good))
         ys = self.y
 
-        def f(fr):
-            p = np.array([fr[:-1]], dtype=float)
+        def f(fr, tw=None):
+            p = np.array([LossMap.key(fr, tw)], dtype=float)
             k = int(np.argmin(np.linalg.norm(xs - p, axis=1)))
             if ys[k] is None:                              # the nearest flight did not close: this one will not either
                 return float(worst)
@@ -150,13 +204,63 @@ class LossMap:
             return min(max(v, 0.7 * min(good)), worst)
         self._f = f
 
-    def __call__(self, fractions):
+    def __call__(self, fractions, tw=None):
         if self._f is None:
             self._build()
-        return self._f(fractions)
+        return self._f(fractions, tw)
 
     def __deepcopy__(self, memo):
         return self                                        # the optimiser copies specs; they all read this one map
+
+
+def shell_thickness(res, traj) -> dict | None:
+    """{shell name: (stage, required thickness [m], relation mass [kg])} from the loads of a flown ascent - the
+    book's Chapter 10 shell sizing (structure.analyse) over the standard load cases. None if it cannot be done."""
+    from . import loads, structure, wind
+    try:
+        prof = wind.load(res.spec.mission.get("wind") or {})
+        cases = loads.standard_cases(res, traj, pad_height_m=float(res.spec.mission.get("pad_height_m") or 0.0),
+                                     cna_overrides=(res.spec.mission.get("aerodynamics") or {}).get("cna_overrides"),
+                                     wind_profiles=prof)
+        out = structure.analyse(res, cases)
+    except Exception:                                        # noqa: BLE001 - no loads, no structure term
+        return None
+    return {sh.name: (sh.stage, sh.t_required_m, sh.mass_model_kg) for sh in out["shells"] if sh.mass_model_kg > 0}
+
+
+def structure_factors(shells: dict, ref: dict, n_stages: int) -> dict:
+    """Per stage, the relation mass of its shells weighted by required thickness against the reference design's:
+    sum(m_i t_i / t_i,ref) / sum(m_i). 1 for a stage whose shells kept their thickness (minimum gauge included) or
+    that the reference does not share."""
+    out = {}
+    for k in range(1, n_stages + 1):
+        num = den = 0.0
+        for name, (stage, t, m) in shells.items():
+            if stage != k or name not in ref or ref[name][1] <= 0:
+                continue
+            num += m * t / ref[name][1]
+            den += m
+        out[k] = num / den if den > 0 else 1.0
+    return out
+
+
+def wind_qalpha(spec, traj) -> float | None:
+    """The peak of q times the angle of attack a gust induces, atan(gust / v), along a flown ascent, in Pa deg - the
+    book's air-load parameter (its recipe, step 4, p.573, as the Loads analysis uses it), over every wind profile the design
+    names. None when the flight has no history or the winds cannot be read."""
+    import math
+    from . import loads, wind
+    if traj is None or not getattr(traj, "q_Pa", None):
+        return None
+    try:
+        profiles = wind.load(spec.mission.get("wind") or {})
+    except Exception:                                        # noqa: BLE001 - a missing wind file must not stop the search
+        return None
+    best = 0.0
+    for prof in profiles:
+        for q, v, h in zip(traj.q_Pa, traj.v_mps, traj.h_m):
+            best = max(best, q * math.degrees(loads.gust_alpha_rad(v, h, prof)))
+    return best or None
 
 
 def sample_splits(n_stages: int, centre, n: int):
@@ -172,17 +276,28 @@ def sample_splits(n_stages: int, centre, n: int):
     return out
 
 
-def optimise_split(spec, optimise, rounds: int = 3, **kw):
-    """`optimise(spec, **kw)` (the ordinary split search) with losses that follow the split."""
+def optimise_split(spec, optimise, rounds: int = 3, tw_idx=None, tw_bounds=None, **kw):
+    """`optimise(spec, **kw)` (the ordinary split search) with losses that follow the split - and the thrust-to-weight
+    of the stages in `tw_idx`, when the search includes it."""
     from .convergence import SizingError, size_vehicle
     from .validation import InputError
+    import numpy as np
     N = len(spec.stages)
     centre = list(spec.dv_fractions) if spec.dv_fractions else [1.0 / N] * N
     centre = [c / sum(centre) for c in centre]
     table, memory = LossMap(), Memory()
+    idx = list(tw_idx or []) if kw.get("optimise_tw") else []
+    # structure that follows the loads (tick box): the first flight - the design as entered - is the reference every
+    # other flight's shell thicknesses are measured against
+    follow = bool(idx) and "structure" in set(getattr(spec, "tw_bind", ()))
+    ref_shells = {}
+    base_tw = [min(max(float(spec.stages[i].prop_system.tw_ignition), b[0]), b[1]) for i, b in zip(idx, tw_bounds or [])] \
+        if idx else None
 
-    def fly_at(fr):
+    def fly_at(fr, tw=None):
         s = copy.deepcopy(spec)
+        for i, v in zip(idx, tw or []):
+            s.stages[i].prop_system.tw_ignition = float(v)
         s.dv_mode, s.dv_fractions, s.dv_fixed = "fractions", list(fr), None
         loss = memory.loss or first_guess(s)
         for _ in range(2):                                 # the loss hardly depends on the size: two passes settle it
@@ -194,14 +309,30 @@ def optimise_split(spec, optimise, rounds: int = 3, **kw):
                 return
             new, _o = flown(res, memory)
             if new is None or new > RUNAWAY_MPS:
-                table.add(fr, None)
+                table.add(fr, None, tw)
                 return
             loss = new
         memory.loss = loss
-        table.add(fr, loss)
+        extra = {}
+        if follow:
+            sh = shell_thickness(res, _o)
+            if sh:
+                if not ref_shells:
+                    ref_shells.update(sh)
+                for k, f in structure_factors(sh, ref_shells, N).items():
+                    extra[f"struct_f{k}"] = f
+        table.add(fr, loss, tw, max_q_pa=getattr(_o, "max_q_Pa", None), max_qalpha=wind_qalpha(s, _o), **extra)
 
     for fr in sample_splits(N, centre, 8 if N == 2 else 10):
-        fly_at(fr)
+        fly_at(fr, base_tw)
+    if idx:
+        # thrust-to-weight is in the search: fly a spread of T/W as well, round the design's own split (a fixed,
+        # repeatable set, like the splits)
+        rng = np.random.default_rng(11)
+        for k in range(6 * len(idx)):
+            tw = [float(rng.uniform(b[0], b[1])) for b in tw_bounds]
+            fr = sample_splits(N, centre, 8 if N == 2 else 10)[k % (9 if N == 2 else 11)]
+            fly_at(fr, tw)
     if not any(v is not None for v in table.y):
         raise SizingError("none of the stage splits tried gives a vehicle that both sizes and flies, so there are no losses "
                           "to optimise with", field="mission.losses.model",
@@ -214,11 +345,12 @@ def optimise_split(spec, optimise, rounds: int = 3, **kw):
         out = optimise(s, **kw)
         if not out.get("success", True) or not out.get("fractions"):
             return out
-        expected = table(out["fractions"])
+        expected = table(out["fractions"], out.get("tw"))
         n0 = len(table.y)
-        fly_at(out["fractions"])
+        fly_at(out["fractions"], out.get("tw"))
         if len(table.y) > n0 and table.y[-1] is not None and abs(table.y[-1] - expected) < 10.0:
             break
     out["note"] = ((out.get("note") or "")
-                   + f" Losses were flown at {len(table.y)} splits and interpolated between them.").strip()
+                   + f" Losses were flown at {len(table.y)} {'designs' if idx else 'splits'} and interpolated "
+                   "between them.").strip()
     return out

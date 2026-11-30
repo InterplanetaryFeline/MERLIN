@@ -3,7 +3,7 @@
 Newest first. Entries are kept as written at each release, so what they say about the tool's limits and numbers
 was true of that version. [`ACCURACY.md`](ACCURACY.md) has the current measurements.
 
-**What changed in v1.5.0 - the GUI reorganised, Compare designs, MATLAB export**
+**What changed in v1.5.0 - the GUI reorganised, Compare designs, MATLAB export, thrust-to-weight optimisation**
 
 *The configuration interface is reorganised by discipline.* Configure and Results are now two workspaces, each the
 whole window, instead of a long input column beside a mostly empty results pane. Configure has a tab per discipline
@@ -54,6 +54,50 @@ check, and every analysis run. `docs/MATLAB_EXPORT.md`, generated from the same 
 
 *The Cost tab names its model:* TRANSCOST 7.2 (Koelle, 2007), with a note that later editions exist - 8.0 (2010) and
 8.2 (2013) - whose revised relations and data are not reflected. The calculation is unchanged.
+
+*Optimise thrust-to-weight too* (Vehicle & fairing, method M111, SUPPLEMENTARY): with the split optimisation on, the
+T/W of every stage sized by T/W joins the same search, within ranges that can be set (`vehicle.tw_liftoff_range`,
+`vehicle.tw_upper_range`; stage 1 never below the minimum lift-off T/W). Stages with a fixed thrust keep it. The T/W
+chosen is written back into each stage's field and shown on the Summary and Staging tabs; a T/W that ends on its bound
+is reported. With the simulated losses the loss map now covers T/W as well as the split. With T/W free, the burnout
+acceleration limit (`constraints.max_accel_g`, 6 g as shipped) binds; with the split alone it stays a warning, so the
+split optimum and its accuracy figures do not move. Without the limit the search ran to lift-off T/W 2.2-2.5 and 8-9 g at
+burnout, because the mass model charges thrust only through engine, gimbal and thrust-structure mass. Measured on the
+With the simulated losses the maximum dynamic pressure (`constraints.max_dynamic_pressure_Pa`) binds as well: each
+flight's peak is kept in the loss map and interpolated like the losses. With T/W optimised, a stage on the book's engine
+relation is offered the calibrated one (x1.221, measured over the engine database). Measured on the default design, 6 g
+and 44 kPa: the split alone 397,246 kg (book losses) and 349,165 kg (simulated); split and T/W 377,962 kg with the book's
+losses (T/W 1.98 and 0.83, held by the 6 g limit) and 322,015 kg with the simulated ones (T/W 1.54 and 0.96, held by the
+44 kPa limit; the flown peak 43.8 kPa against 43.9 kPa interpolated; 109 s); with calibrated engines 392,064 kg and
+333,170 kg. The flown lift-off optimum, 1.54, is at the top of what real vehicles fly (1.2-1.5).
+
+*The peak q-alpha in the design's winds binds too* (simulated losses): each flight's q x atan(gust / v), computed as the
+Loads analysis does over the design's wind profiles, is kept in the loss map and limited by
+`constraints.max_q_alpha_Pa_deg`. *Engines that can throttle* (`throttle_min_fraction` below 1) now ease off to hold the
+acceleration limit in the sizing as well as in the flight (a longer burn, a capped acceleration), and through maximum
+dynamic pressure in the simulated ascent. The loss map's interpolation no longer fails when a coordinate never varies.
+On the default design with simulated losses the optimum is now T/W 1.40 / 0.96 at 332,416 kg, held by the air loads in
+wind (the flown q-alpha 331,686 against the 331,800 Pa deg limit); with engines throttling to 60 %, 1.41 / 0.97 at
+331,963 kg. The shipped engines do not throttle, so no shipped design's result moves.
+
+*The engine database carries documented minimum throttle* for the engines whose pages give one (read 2026-11-30):
+Merlin 1D 0.40, Merlin 1D Vacuum 0.39, RD-180 0.47, BE-4 0.40, RD-170 0.40, RS-68 0.58, SSME 109 % 0.615 (67 % of rated
+power over the row's 109 %), LE-7A 0.72, RD-191 0.30, and RS-27A and LR87 as not throttleable. The rest publish none and
+get none. Picking an engine writes its value into the stage; an engine with no figure puts back the design's own.
+
+*The limits the T/W search holds are tick boxes* (acceleration, dynamic pressure, q-alpha, structure), all on.
+
+*Structure follows the flight loads* (simulated losses): each flown candidate's shells are sized from its loads (book
+Chapter 10) and its relation masses scaled by the required thickness against the design as entered, which keeps its own
+masses exactly. A single calibration factor was measured over the check cases and rejected as too scattered (tanks 0.26
+to 1.64, median 0.44). On the default design the term adds 2.9 t at an unchanged optimum T/W (1.87 with only the 6 g
+limit held): the pad case sizes most shells and does not depend on the T/W.
+Every limit to respect is now always in view in Vehicle & fairing, never folded among the assumed values.
+
+*A wrong page number corrected.* Book Fig. 9.36 - the generic vehicle's 920 lbf/ft2 (44.0 kPa) and 6,930 lbf deg/ft2
+(331,800 Pa deg), the defaults of the maximum dynamic pressure and q-alpha limits - is on p.574, not p.572 as the design
+files and method M72 cited it (checked against the PDF; Fig. 9.35, the wind envelope, is on p.572 as cited). The check
+cases were regenerated from the corrected source; no value changed.
 
 **What changed in v1.4.0 - one vehicle on every tab, and the analysis tabs checked against the book**
 

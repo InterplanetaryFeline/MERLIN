@@ -107,7 +107,14 @@ CREATABLE_LEAVES = {("engine", "cstar_mps"): dict(u="m/s", d="Delivered characte
                                                         "auto (straight in up to 200 km, book p.373; above that, insertion "
                                                         "low and a second burn at the top), direct, or parking"),
                     ("mission", "parking_altitude_m"): dict(u="m", d="Altitude of the first insertion when the simulated "
-                                                            "ascent raises its orbit afterwards")}
+                                                            "ascent raises its orbit afterwards"),
+                    ("vehicle", "optimise_thrust_to_weight"): dict(u="-", d="Let the search also choose the thrust-to-weight of every stage whose thrust follows from a T/W (a stage with a real engine or a fixed thrust keeps its own). More thrust means heavier engines; less means longer burns and larger losses. Needs the split optimisation on. With the book's loss regression the T/W reaches the losses only through the ascent time, so the simulated loss model gives the meaningful answer (and takes longer)"),
+                    ("vehicle", "tw_liftoff_range"): dict(u="-", d="Range the search may choose stage 1's lift-off thrust-to-weight from, [lowest, highest]; never below the minimum lift-off T/W"),
+                    ("vehicle", "tw_bind_acceleration"): dict(u="-", d="Hold the burnout acceleration limit (Limits to respect) in the thrust-to-weight search. Off: it is only a warning, as in a sizing without the search"),
+                    ("vehicle", "tw_bind_dynamic_pressure"): dict(u="-", d="Hold the maximum dynamic pressure (Limits to respect) in the thrust-to-weight search. Needs the simulated losses, which fly each candidate"),
+                    ("vehicle", "tw_bind_q_alpha"): dict(u="-", d="Hold the maximum q-alpha in the design's winds (Limits to respect) in the thrust-to-weight search. Needs the simulated losses, which fly each candidate"),
+                    ("vehicle", "tw_bind_structure"): dict(u="-", d="Let each candidate's structure follow the loads it flies: every shell's mass is scaled by its required thickness (book Chapter 10, from the flown loads) relative to the design as entered, so more thrust costs structure as well as engines. The design as entered keeps its mass relations exactly. Needs the simulated losses"),
+                    ("vehicle", "tw_upper_range"): dict(u="-", d="Range the search may choose each upper stage's ignition thrust-to-weight from, [lowest, highest]")}
 
 
 def creatable_meta(keys) -> dict | None:
@@ -393,6 +400,11 @@ def build_spec(design: dict, assump: dict, reg: list | None = None, name: str = 
         dv_fractions=vh.get("dv_fractions"), dv_fixed=vh.get("dv_fixed_mps"),
         optimise_dv=bool(vh.get("optimise_dv_split", False)),
         optimise_objective=str(vh.get("optimise_objective") or "glom"),
+        optimise_tw=bool(vh.get("optimise_thrust_to_weight", False)),
+        tw_liftoff_range=tuple(vh["tw_liftoff_range"]) if vh.get("tw_liftoff_range") else None,
+        tw_upper_range=tuple(vh["tw_upper_range"]) if vh.get("tw_upper_range") else None,
+        tw_bind=tuple(k for k in ("acceleration", "dynamic_pressure", "q_alpha", "structure")
+                      if vh.get(f"tw_bind_{k}", True) is not False),
         earth_model=_need(assump, "earth_model", "assumptions"), mer=_need(assump, "mer", "assumptions"),
         propellants=props, convergence=ConvergenceSettings(cv["tol"], int(cv["max_iter"]), cv["relax"]),
         constraints=design.get("constraints", {}), inputs_register=reg or [],

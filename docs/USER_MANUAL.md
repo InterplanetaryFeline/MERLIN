@@ -460,6 +460,75 @@ Two inputs in the `vehicle:` block, both ordinary fields in the GUI:
 |---|---|
 | `optimise_dv_split` | On in every shipped design since v1.1 (it was off before); it adds a few seconds to each sizing. **On, the delta-v split is replaced by the optimum before the vehicle is sized**, so the mass, geometry, loads, drawing and cost all describe the same rocket as the split that is reported. The GUI writes the applied split back into the panel as a changed value, with its revert arrow; your file on disk is untouched until you save. |
 | `optimise_objective` | `glom` (lightest vehicle, the default), `cost` (lowest development cost) or `payload` (most payload at the design's own lift-off mass). |
+| `optimise_thrust_to_weight` | Off unless chosen (*Optimise thrust-to-weight too* in Vehicle & fairing). With the split optimisation on, the T/W of every stage whose thrust follows from a T/W becomes a variable of the same search; a stage with a real engine or a fixed thrust keeps it. The T/W chosen is written back into each stage's T/W field, marked as chosen by the optimiser, and the Summary and Staging tabs show what it was and what it became. Method M111, SUPPLEMENTARY. |
+| `tw_liftoff_range`, `tw_upper_range` | The ranges the search may choose from: `[1.2, 2.5]` for stage 1's lift-off T/W (never below the minimum lift-off T/W) and `[0.5, 1.5]` for the upper stages, unless set. A T/W that ends on its bound is reported, because the optimum may lie beyond it. |
+
+**With T/W free, the burnout acceleration limit binds.** `constraints.max_accel_g` (Limits to respect; 6 g in the
+shipped designs) is a constraint of the T/W search: a candidate that exceeds it ranks below every one that does not.
+Without it the search ran to a lift-off T/W of 2.2-2.5 and 8-9 g at burnout, because the mass model charges thrust only
+through engine, gimbal and thrust-structure mass, not through the loads, the dynamic pressure or the payload
+environment a high T/W brings. With the split alone the limit stays a warning, as it always was. When it binds, the
+Summary and Staging tabs say so. Every limit to respect is always in view in Vehicle & fairing, never folded away.
+
+**With the simulated losses, the maximum dynamic pressure binds too.** Every flight records its peak dynamic
+pressure, interpolated between flights like the losses, and a candidate over `constraints.max_dynamic_pressure_Pa`
+(44 kPa as shipped) ranks below every one under it. More thrust low in the atmosphere is more speed in dense air. With the
+book's losses nothing is flown, so the dynamic pressure is not checked, and the result says so.
+
+**And so does the q-alpha in the design's winds.** Each flight's peak of q times the gust angle of attack,
+atan(wind / v) - the book's air-load parameter, computed as the Loads analysis does, over every wind profile the design
+names (the book's 95 % envelope unless the Loads tab says otherwise) - is interpolated the same way and binds at
+`constraints.max_q_alpha_Pa_deg`.
+
+**Engines that can throttle** (`engine.throttle_min_fraction` below 1) ease off to hold the burnout acceleration limit -
+in the sizing, which then has a longer burn and a capped acceleration, and in the simulated ascent - and, in the
+simulated ascent, through maximum dynamic pressure, from 85 % of the limit to their minimum at it. The shipped engines
+do not throttle (1.0), so nothing shipped moves. The engine database carries each real engine's documented minimum
+throttle, from its own page (read 2026-11-30): Merlin 1D 0.40, Merlin 1D Vacuum 0.39, RD-180 0.47, BE-4 0.40, RD-170
+0.40, RS-68 0.58, RS-25 (SSME 109 %) 0.615 - its 67 % of rated power over the row's 109 % - LE-7A 0.72 and RD-191 0.30;
+RS-27A and LR87 are documented as not throttleable (1.0). The other engines publish no figure, and none is invented:
+picking one leaves (or puts back) the design's own value. Picking an engine in the GUI writes its minimum throttle into
+the stage, like its thrust and Isp; a design file that states its own keeps it.
+
+**Which limits the search holds is yours to choose.** Under *Optimise thrust-to-weight too*, four tick boxes, all on:
+the acceleration limit, the dynamic-pressure limit, the q-alpha limit, and *Structure follows the flight loads*. An
+unticked limit is not held in the search (the acceleration limit stays a warning in the checks); the result says
+which were left out.
+
+**Structure that follows the flight loads** (simulated losses). Each flown candidate goes through the loads and the
+book's Chapter 10 shell sizing, and every shell's relation mass is scaled by its required thickness against the design
+as entered, per stage; a shell at minimum gauge keeps its mass. The design as entered keeps its relation masses exactly,
+so nothing it reports changes; only candidates that fly harder or easier than it pay or save structure. A calibration
+instead - one factor turning the monocoque sizing into structure mass for every vehicle - was measured over the check
+cases and rejected: the relation-to-monocoque ratio runs from 0.26 to 1.64 for tanks (median 0.44) and 0.28 to 2.18 for
+skirts and interstages (median 0.69), far too scattered to apply. Measured on the default design, the effect is small:
+with only the 6 g limit held, the optimum stays at lift-off T/W 1.87 and the vehicle gains 2.9 t (stage 2's structure
+x1.09), because most shells are sized by the pad case - ground wind on unpressurised tanks - which does not depend on
+the T/W. In this model it is the flight limits, not structure, that hold the thrust down.
+
+**The engine relation decides how much thrust costs.** The book's engine relation comes out light against real engines
+(median -24 % over the 16 database engines with a published mass). With T/W optimised, a stage on the plain relation gets
+a note under its engine mass method offering the calibrated one (`mer_calibrated`, x1.221, measured).
+
+**Thrust-to-weight optimisation means most with the simulated losses.** More thrust is heavier engines (the book's
+engine relation rises with thrust); less is longer burns and larger losses. The book's loss regression sees the T/W only
+through the total ascent time; the simulated losses fly each candidate. The page warns when the T/W is optimised with the
+book's losses. Measured on the default design (10 t to LEO), 6 g and 44 kPa limits:
+
+| | Split only | Split and T/W | Lift-off / stage 2 T/W | What holds it | Search time |
+|---|---:|---:|---|---|---:|
+| Book losses, book engines | 397,246 kg | 377,962 kg | 1.98 / 0.83 | 6 g | 18 s |
+| Book losses, calibrated engines | - | 392,064 kg | 1.94 / 0.77 | 6 g | 18 s |
+| Simulated losses, book engines | 349,165 kg | 332,416 kg | 1.40 / 0.96 | q-alpha in wind | 83 s |
+| Simulated losses, engines throttling to 60 % | - | 331,963 kg | 1.41 / 0.97 | q-alpha (and 6 g, by throttling) | 116 s |
+
+With the vehicle flown, the air loads in the winds are what hold the lift-off T/W down: 1.40, inside the 1.2-1.5 real
+vehicles fly (Falcon 9 1.41, Electron 1.49), where without any limit it ran to 2.2 and with the acceleration and dynamic
+pressure alone to 1.54. The dynamic pressure then peaks at about 35 kPa, under its 44 kPa limit. Throttling barely moves
+the answer here, because the binding limit is the air load, not the acceleration. With the book's losses, which see
+neither drag, dynamic pressure nor wind, only the acceleration limit stops it, at about 2. Optimising
+development cost instead of mass (`optimise_objective: cost`) sends both T/W to the bottom of their ranges, 1.21 and 0.50:
+thrust is expensive.
 
 It was off by default until v1.1. It is on now because the published accuracy figures are for the optimised split. Turn
 it off when the split is your decision; the result then uses yours exactly as written.

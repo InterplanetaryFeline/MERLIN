@@ -673,6 +673,15 @@ function applyCascade(it, value) {
         if (!byPath[p]) continue;
         if (v === null || v === undefined) {
           if (leaf === "name") continue;
+          if (leaf === "throttle_min_fraction") {
+            /* most engines publish no throttle figure; a minimum left over from the engine picked before would claim
+               a capability this one may not have, so the design's own value comes back (1 = no throttling) */
+            delete S.overrides[p]; delete S.overrideSources[p];
+            S.rowNotes[p] = `No throttle figure is published for '${value}', so the design's own value stays `
+              + "(1 = it does not throttle).";
+            S.pickNotes[it.path].push(p);
+            continue;
+          }
           missing.push(labelOf(p));
           if (!hiddenByChoice(byPath[p])) {
             S.rowNotes[p] = `The database entry '${value}' does not give this, so the value here is still the `
@@ -1467,7 +1476,10 @@ function specRows(rows, drag) {
     // a choice other inputs hang on, and the inputs it has just brought into play, stay in view
     r.controls || !!r.shown_when ||
     // a row carrying a note is one the page has just said something about; it must not be folded away
-    !!S.rowNotes[r.path]);
+    !!S.rowNotes[r.path] ||
+    /* the limits are requirements the design is checked against - and the acceleration limit binds the T/W search -
+       so each is in view whatever its provenance, never folded among the assumptions */
+    r.path.startsWith("constraints."));
 }
 function topicCard(topic, rows, drag, open) {
   const spec = specRows(rows, drag);
@@ -1715,8 +1727,23 @@ async function size() {
         s: `Chosen by the delta-v split optimiser (objective: ${r.optimised.objective}), a local optimum`,
         t: "assumed"};
       S.rowNotes["vehicle.dv_fractions"] = r.optimised.why;
+      /* and the thrust-to-weight it chose, when it was asked to, into each stage's own T/W field */
+      (r.optimised.tw_stages || []).forEach((k, j) => {
+        const v = (r.optimised.tw_now || [])[j];
+        if (v === undefined || v === null) return;
+        const path = [`stages[${k - 1}].engine.thrust_to_weight_ignition`, `stages[${k - 1}].motor.thrust_to_weight_ignition`]
+          .find(p => S.items.some(i => i.path === p));
+        if (!path) return;
+        S.overrides[path] = Math.round(v * 1000) / 1000;
+        S.overrideSources[path] = {s: `Chosen by the thrust-to-weight optimiser (objective: ${r.optimised.objective}), a local optimum`,
+                                   t: "assumed"};
+        const was = (r.optimised.tw_was || [])[j];
+        S.rowNotes[path] = `Optimised with the split: ${was !== undefined ? was.toFixed(2) + " -> " : ""}${v.toFixed(2)}.`
+          + ((r.optimised.tw_at_bound || []).filter(t => t.startsWith(`stage ${k} `)).map(t => " " + t + ".").join(""));
+      });
       renderInputs(); countOverrides();
-      note = " — split optimised to " + r.optimised.now.map(x => (100 * x).toFixed(1) + " %").join(" / ");
+      note = " — split optimised to " + r.optimised.now.map(x => (100 * x).toFixed(1) + " %").join(" / ")
+        + ((r.optimised.tw_now || []).length ? ", T/W " + r.optimised.tw_now.map(x => x.toFixed(2)).join(" / ") : "");
     } else if (r.optimised) {
       S.rowNotes["vehicle.dv_fractions"] = "Optimisation was requested but not applied: " + r.optimised.why;
       renderInputs();
@@ -2118,6 +2145,27 @@ function stagingTab(v, ss, r) {
   if (opt && opt.applied && opt.was) rows.push(["The design file's own split, before the optimiser replaced it", pct(opt.was),
     fmt(ss.baseline_glom_kg, 0)]);
   v.append(table(["Δv split", "Stage shares of Δv", "Lift-off mass [kg]"], rows, [2]));
+  if (opt && opt.applied && (opt.tw_now || []).length) {
+    /* the thrust-to-weight the search chose with the split (vehicle.optimise_thrust_to_weight) */
+    const b = (opt.result_tw_bounds || []);
+    v.append(el("h3", {class: "sect", text: "Thrust-to-weight, chosen with the split"}));
+    v.append(table(["Stage", "Before this run", "Optimised", "Range searched"],
+      opt.tw_stages.map((k, j) => [String(k), (opt.tw_was || [])[j] !== undefined ? opt.tw_was[j].toFixed(2) : "–",
+                                   opt.tw_now[j].toFixed(2), b[j] ? `${b[j][0].toFixed(2)} – ${b[j][1].toFixed(2)}` : "–"]),
+      [1, 2]));
+    for (const t of opt.tw_at_bound || [])
+      v.append(el("p", {class: "rownote", text: t.charAt(0).toUpperCase() + t.slice(1) + (t.includes("acceleration limit")
+        ? ". It is the maximum acceleration at burnout under Limits to respect, in Vehicle & fairing."
+        : t.includes("dynamic-pressure limit") ? ". It is the maximum dynamic pressure under Limits to respect, in Vehicle & fairing."
+        : t.includes("q-alpha limit") ? ". It is the maximum q-alpha under Limits to respect, in Vehicle & fairing; the winds are on the Loads tab."
+        : t.includes("engines throttle") ? ". Their minimum throttle is in each stage's engine settings."
+        : t.includes("structure follows") ? ". Untick it in Vehicle & fairing to keep the relation masses unchanged."
+        : ". Widen the range in Vehicle & fairing to let it go further.")}));
+    v.append(el("p", {class: "small", text: "Stage 1's value is the lift-off T/W (sea-level thrust); an upper stage's is "
+      + "its vacuum thrust over the weight at its ignition. Stages with a fixed thrust keep it. "
+      + (valueOf("mission.losses.model") === "simulated" ? "The losses came from this vehicle's simulated flights."
+         : "The losses came from the book's regression, which sees the T/W only through the ascent time: the simulated losses give the meaningful answer.")}));
+  }
   if ((ss.active_constraints || []).length)
     v.append(el("p", {class: "small", text: "Pressed against at the numerical optimum: " + ss.active_constraints.join("; ")}));
 }
@@ -3198,6 +3246,11 @@ function render() {
       [el("b", {text: r.converged ? "Converged. " : "Did not converge. "}),
        el("span", {text: r.converged ? `${r.iterations} iterations, residual ${r.residual.toExponential(2)}. Achieved Δv ${fmt(r.dv_achieved_mps)} m/s against ${fmt(r.dv_required_mps)} m/s required.`
                                      : r.status})]));
+    /* the optimiser replaced the split (and, when asked, the thrust-to-weight) before sizing: say what it chose here,
+       where the vehicle is described, not only in the status line that the next action overwrites */
+    if (r.optimised)
+      v.append(el("p", {class: "note", style: NOTE, text: (r.optimised.applied ? "Optimised: " : "Optimisation requested but not applied: ")
+        + r.optimised.why.charAt(0).toUpperCase() + r.optimised.why.slice(1)}));
     // An analysis that ran and had nothing to say gets no tab. Saying so beats leaving the user to wonder
     // whether their tick was ignored.
     const empty = r.studies_empty || [];

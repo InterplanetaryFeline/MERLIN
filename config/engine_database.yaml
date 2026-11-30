@@ -23,6 +23,10 @@
 #     quoted with and without the thrust frame, gimbals or hydraulics. Expect a few per cent of scatter.
 #
 # All values SI. isp_sl_s is null for an engine that is only flown in vacuum.
+#
+# throttle_min is the deepest documented throttle setting as a fraction of the row's thrust (1.0 = documented as not
+# throttleable), from the page named in throttle_source (read 2026-11-30). A row without it has no throttle figure in
+# its sources: the design's own engine.throttle_min_fraction stays (1.0, no throttling, unless set).
 
 meta:
   version: 1
@@ -91,6 +95,8 @@ engines:
   exit_diameter_m: null
   confidence: published
   source: 'Wikipedia ''SpaceX Merlin'' (read 2026-10-12): 845 kN SL / 981 kN vac, Isp 282/311 s, Pc 9.7 MPa, area ratio 16 (stated as a 2011 design goal), dry mass 470 kg incl. TVC actuators'
+  throttle_min: 0.4
+  throttle_source: 'Wikipedia ''SpaceX Merlin'' (read 2026-11-30): ''refinements since 2013 now allow the engine to throttle to 40%'''
 - name: Merlin 1D Vacuum
   kind: liquid
   cycle: gas_generator
@@ -108,6 +114,8 @@ engines:
   exit_diameter_m: null
   confidence: published
   source: 'Wikipedia ''SpaceX Merlin'' (read 2026-10-12): 981 kN vac, Isp 348 s, area ratio 165:1; the article gives no separate mass or chamber pressure for the vacuum variant, so those stay null'
+  throttle_min: 0.39
+  throttle_source: 'Wikipedia ''SpaceX Merlin'' (read 2026-11-30): ''can throttle down to 39% of its maximum thrust, or 360 kN'''
 - name: RD-180
   kind: liquid
   cycle: staged_combustion
@@ -125,6 +133,8 @@ engines:
   exit_diameter_m: null
   confidence: published
   source: 'Wikipedia ''RD-180'' (read 2026-10-12): 3,830 kN SL / 4,150 kN vac, Isp 311/338 s, Pc 26.7 MPa, nozzle ratio 36.87, dry mass 5,480 kg, O/F 2.72'
+  throttle_min: 0.47
+  throttle_source: 'Wikipedia ''RD-180'' (read 2026-11-30): ''can be throttled from 47% to 100% of nominal thrust'''
 - name: RL10B-2
   kind: liquid
   cycle: expander
@@ -263,6 +273,8 @@ engines:
   exit_diameter_m: 1.44
   confidence: published
   source: Book Table 4.14, p.245
+  throttle_min: 1.0
+  throttle_source: 'Wikipedia ''RS-27'' (read 2026-11-30): ''The RS-27A main engine is neither restartable nor throttleable'''
 - name: RD-170
   kind: liquid
   cycle: staged_combustion
@@ -281,6 +293,8 @@ engines:
   confidence: published
   source: Book Table 4.14, p.245. The table's vacuum thrust column prints 1,909 kN against a sea-level 7,255 kN, which is impossible (vacuum thrust always exceeds sea-level thrust); the vacuum figure is
     therefore left EMPTY here rather than carried over as printed
+  throttle_min: 0.4
+  throttle_source: 'Wikipedia ''RD-170'' (read 2026-11-30): infobox throttle range 40-100% (no statement in the text)'
 - name: Merlin 1A
   kind: liquid
   cycle: gas_generator
@@ -332,6 +346,8 @@ engines:
   exit_diameter_m: 1.5
   confidence: published
   source: Book Table 4.14, p.245
+  throttle_min: 1.0
+  throttle_source: 'Wikipedia ''Aerojet LR87'' (read 2026-11-30): ''a fixed-thrust engine, which could not be throttled or restarted in flight'' (stated for the family)'
 - name: LR91-AJ-11
   kind: liquid
   cycle: gas_generator
@@ -436,6 +452,8 @@ engines:
   exit_diameter_m: null
   confidence: published
   source: Book Table 4.14 p.245 (thrust, Isp, Pc, f, area ratio) and Table 4.13 p.243 (dry mass 6,604 kg, T/W 45.3)
+  throttle_min: 0.58
+  throttle_source: 'Wikipedia ''RS-68'' (read 2026-11-30): ''capable of throttling between 58% and 102% thrust'''
 - name: RS-68A
   kind: liquid
   cycle: gas_generator
@@ -453,6 +471,8 @@ engines:
   exit_diameter_m: null
   confidence: published
   source: Book Table 4.13, p.243
+  throttle_min: null
+  throttle_source: 'Wikipedia ''RS-68'' (read 2026-11-30) gives a throttle range for the RS-68 only; none is recorded for the RS-68A'
 - name: SSME 109%
   kind: liquid
   cycle: staged_combustion
@@ -474,6 +494,8 @@ engines:
     ratio as 69:1 and the chamber pressure as 2,994 psia (20.6 MPa), against the book''s 77.5 and 22.48 MPa.
     The book''s figures are kept here so the row stays a book row, but the engine-mass MER is sensitive to
     the area ratio through sqrt(eps), so a check against this engine inherits the disagreement'
+  throttle_min: 0.615
+  throttle_source: 'DERIVED: Wikipedia ''RS-25'' (read 2026-11-30): ''throttling between 67% and 109% of its rated power level''; this row''s thrust is at 109 %, so the minimum is 67/109 = 0.615 of it'
 - name: F-1
   kind: liquid
   cycle: gas_generator
@@ -508,6 +530,8 @@ engines:
   exit_diameter_m: null
   confidence: published
   source: 'Book Table 4.12, p.242 (SA504 and subsequent): altitude thrust 1,023 kN, Isp 421 s, dry mass 1,584 kg, area ratio 27.5, f = 5.50 +/- 2 %'
+  throttle_min: null
+  throttle_source: 'Wikipedia ''Rocketdyne J-2'' (read 2026-11-30): thrust moves between 1,000 and 780 kN with the propellant-utilisation valve (a mixture-ratio shift, not a throttle), so no minimum throttle is recorded'
 - name: Gamma-2
   kind: liquid
   cycle: pressure_fed
@@ -582,6 +606,8 @@ engines:
     O/F ~5.5 from the stage propellant split (87,100 kg LOX / 15,700 kg LH2). Sea-level thrust 843 kN and dry
     mass 1,832 kg are JAXA figures carried by the same page; confidence approximate because the page states
     1,078 kN in one place and 1,098 kN in another'
+  throttle_min: 0.72
+  throttle_source: 'Wikipedia ''LE-7'' (read 2026-11-30): LE-7A ''Throttle capability: 72-100%'''
 - name: LE-5B
   kind: liquid
   cycle: expander_bleed
@@ -601,6 +627,8 @@ engines:
   source: 'spaceflight101.com launch-vehicle pages (read 2026-10-17) H-IIA second stage: LE-5B 137 kN, Isp 447 s, Pc 3.58 MPa, O/F ~4.55 from the propellant split
     (14,100 kg LOX / 3,100 kg LH2). Area ratio 110 and dry mass 285 kg are JAXA figures; the expander-bleed
     cycle has no entry in the book''s cycle table'
+  throttle_min: null
+  throttle_source: 'Wikipedia ''LE-5'' (read 2026-11-30) says ''The engine can be throttled to 5% idle mode'' - a low-pressure idle mode, not a thrust range for powered flight, and its infobox row is garbled - so no minimum throttle is recorded'
 - name: RD-107A
   kind: liquid
   cycle: gas_generator
@@ -677,6 +705,8 @@ engines:
   source: 'Wikipedia ''RD-191'' (read 2026-10-17): 1,920 kN SL / 2,090 kN vac, Isp 310.7/337 s, Pc 25.8 MPa,
     area ratio 37, O/F 2.6, dry mass 2,290 kg, 4.0 m long, 1.45 m across. Flies on Angara; a single-chamber
     derivative of the RD-170 family already in this database'
+  throttle_min: 0.3
+  throttle_source: 'Wikipedia ''RD-191'' (read 2026-11-30): the text says ''capable of throttling down to 30% of nominal thrust''; the infobox gives 27-105 % (105 % is a short emergency rating). The text''s 30 % is used, the less optimistic'
 - name: BE-4
   kind: liquid
   cycle: staged_combustion
@@ -703,6 +733,8 @@ engines:
     (2) an engineering judgement and not a checked source - 340 s at sea level would exceed what methane-oxygen engines running at more than twice this chamber
     pressure deliver there. No primary Blue Origin or ULA figure was found, so this is still a reading of an
     ambiguous number and NOT a verified one, and the 310 s is not adopted because its page cites nothing'
+  throttle_min: 0.4
+  throttle_source: 'Wikipedia ''BE-4'' (read 2026-11-30): infobox throttle range 40-100%; the text says deep throttling was tested ''to at least 40% power'''
 
 motors:
 - name: P80FW

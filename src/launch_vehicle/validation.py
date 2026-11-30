@@ -396,6 +396,21 @@ def validate_spec(spec) -> list:
             W("AGG", f"{p}: aggregate_s mode: component masses are NOT computed; inert mass is smeared in the mass properties")
     if spec.dv_mode == "fractions" and (not spec.dv_fractions or len(spec.dv_fractions) != N):
         E("DVFRAC", "dv_fractions must have one entry per stage", field="vehicle.dv_fractions")
+    # the thrust-to-weight search's ranges: two positive numbers, the lower first
+    for key, rng in (("tw_liftoff_range", getattr(spec, "tw_liftoff_range", None)),
+                     ("tw_upper_range", getattr(spec, "tw_upper_range", None))):
+        if rng is None:
+            continue
+        ok = (len(rng) == 2 and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in rng)
+              and 0 < rng[0] < rng[1])
+        if not ok:
+            E("TWRANGE", f"vehicle.{key} must be two numbers [lowest, highest] with 0 < lowest < highest, not {list(rng)}",
+              field=f"vehicle.{key}")
+    if getattr(spec, "optimise_tw", False) and spec.optimise_dv:
+        from .optimization import tw_stages
+        if not tw_stages(spec):
+            W("TWNONE", "thrust-to-weight optimisation is on, but every stage has a fixed thrust (a real engine or a "
+                        "thrust typed in), so there is no T/W left to choose", field="vehicle.optimise_thrust_to_weight")
     if spec.dv_mode == "fixed" and (not spec.dv_fixed or len(spec.dv_fixed) != N):
         E("DVFIX", "dv_fixed_mps must have one entry per stage", field="vehicle.dv_fixed_mps")
     if getattr(spec, "optimise_dv", False):
