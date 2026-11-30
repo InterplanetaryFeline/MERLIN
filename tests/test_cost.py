@@ -283,3 +283,13 @@ def test_a_pressure_fed_stage_uses_the_pressure_fed_cer():
     class _U:
         is_solid = True
     assert C._engine_code(_U()) == "ES"
+
+
+def test_the_cost_tab_says_which_transcost_edition_it_is():
+    """Verified 2026-11-29: 7.2 (2007) is what the code implements; 8.0 (2010) and 8.2 (2013) came later."""
+    from launch_vehicle import cost as C
+    e = C.MODEL_EDITION
+    assert e["implemented"] == "TRANSCOST 7.2" and e["year"] == 2007
+    assert ("TRANSCOST 8.2", 2013) in e["later"] and ("TRANSCOST 8.0", 2010) in e["later"]
+    assert "older edition" in e["note"]
+    assert "TRANSCOST 7.2" in open(C.__file__, encoding="utf-8").read().split("\n")[0]

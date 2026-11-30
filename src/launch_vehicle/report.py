@@ -1338,7 +1338,8 @@ def _cost(res, extras, figures):
            '<div class="banner note">TRANSCOST estimates effort in <b>work-years</b>, which do not change with '
            'inflation or currency, and dollars are work-years times the price of one. The development CERs are the '
            'book\u2019s (Figs. 17.12&ndash;17.16); the factor values, production, learning and operations come from '
-           'Koelle, <i>Handbook of Cost Engineering</i>, TRANSCOST 7.2 (2007).</div>']
+           'Koelle, <i>Handbook of Cost Engineering</i>, TRANSCOST 7.2 (2007). Later editions exist, TRANSCOST 8.0 '
+           '(2010) and 8.2 (2013), whose revised relations and cost data are not reflected here.</div>']
     out.append("<h3>Development</h3>")
     lo, hi = (c.development_wyr * (1 + k * 0.2) for k in (-1, 1))
     out.append(_tbl(["Quantity", "Work-years", f"Dollars ({c.year})"], [

@@ -57,6 +57,18 @@ class CER:
         return self.a * mass_kg ** self.x if mass_kg > 0 else 0.0
 
 
+#: Which TRANSCOST this is, said on the Cost tab and in the report. Verified 2026-11-29: the code cites Koelle's
+#: TCS-TR-184, TRANSCOST 7.2 (2007) throughout; TRANSCOST 8.0 is the handbook's Revision 3 of February 2010 (the
+#: publisher's listing via astrobooks.com) and TRANSCOST 8.2 was published by TransCostSystems in 2013 (cited as
+#: such in Jo & Ho, arXiv:2302.12900, ref. 24). Nothing newer was found, which is not proof that none exists.
+MODEL_EDITION = {
+    "implemented": "TRANSCOST 7.2", "year": 2007, "reference": "Koelle, Handbook of Cost Engineering, TCS-TR-184",
+    "later": [("TRANSCOST 8.0", 2010), ("TRANSCOST 8.2", 2013)],
+    "note": ("Based on TRANSCOST 7.2 (Koelle, 2007), with the development relations as printed in Edberg & Costa, "
+             "Chapter 17. Later editions exist - TRANSCOST 8.0 (2010) and 8.2 (2013) - whose revised relations and "
+             "cost data are not reflected here, so these figures follow an older edition of the method."),
+}
+
 # Book Figs. 17.12-17.16, pp.1003-1005; the same in Koelle, pp.34, 37, 42, 47 and 52.
 CERS = {c.code: c for c in (
     CER("ES", "Solid-propellant motor development", 16.3, 0.54, "motor net mass", "Fig. 17.12, p.1003"),
@@ -581,6 +593,7 @@ def as_json(c: CostEstimate) -> dict:
         "usd_per_kg", "comparables", "inputs", "notes", "production")}
     d["elements"] = [dict(e, share=e["wyr"] / raw) for e in c.elements]
     d["accuracy"] = TRANSCOST_ACCURACY
+    d["model_edition"] = {k: v for k, v in MODEL_EDITION.items()}
     d["per_flight_usd"] = c.flight_usd
     d["hours_per_year"] = WORK_HOURS_PER_YEAR
     d["input_defs"] = [dict(key=k, default=v[0], units=v[1], label=v[2], help=v[3]) for k, v in INPUTS.items()]

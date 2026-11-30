@@ -3,6 +3,58 @@
 Newest first. Entries are kept as written at each release, so what they say about the tool's limits and numbers
 was true of that version. [`ACCURACY.md`](ACCURACY.md) has the current measurements.
 
+**What changed in v1.5.0 - the GUI reorganised, Compare designs, MATLAB export**
+
+*The configuration interface is reorganised by discipline.* Configure and Results are now two workspaces, each the
+whole window, instead of a long input column beside a mostly empty results pane. Configure has a tab per discipline
+(Mission, Vehicle & fairing, Stages, Boosters, Libraries, Model assumptions), each laying its topics out as panels
+across the window, and a search that covers every tab. The number of stages and the strap-ons open the Vehicle &
+fairing tab. *Stages* is one table with a column per stage, every cell the
+full field (revert, lock, notes and fixes), instead of a tab per stage repeating the same inputs. A solid stage no
+longer offers a liquid propellant combination, which the loader refuses on a solid stage anyway.
+
+*A live, to-scale vehicle preview* sits beside the inputs: a side elevation with stage boundaries, diameters, lengths
+and a scale bar, redrawn from a real sizing a moment after each change (about 0.1 s: the parsed design and assumptions
+files are now kept while unchanged, which also cut opening the design list from 7-8 s to under 3 s the first time and
+to nothing after). *Lock all diameters*, on the Stages tab beside *Stage diameter*, sets every stage and the fairing to
+one master diameter, keeps strap-ons, deliberately narrower tanks and the fairing's payload clearance, and greys the
+locked fields until it is unticked.
+
+*Choices that contradict each other are neither offered nor accepted.* One rule set (`choice_rules.py`) disables the
+incompatible options in the page, with the reason, and refuses a design that breaks one: the simple loss form with a
+non-circular orbit, an oxidiser as fuel or the reverse, a named combination or real engine with other propellants, a
+fixed delta-v per stage with the optimiser on, ground-launch losses for an air launch, and a tank on the propellant-mass relation (Table 8.6) for a propellant it
+has no coefficient for (picking HTP-90 now greys that option and offers the volume or pressure-vessel relation). A
+refusal in the live preview carries the same *Go to* and one-click fixes as a refused *Size vehicle*. The combination mismatch and the
+fixed-split optimiser were warnings and are now errors. `examples/example_engine_database.yaml` broke one: its second
+stage named the RL10C-1 and declared RP-1, a half-edited template sized on kerosene with a hydrogen engine's Isp; it
+now burns LOX/LH2.
+
+*Every field says what it is.* One table of meanings (`descriptions.py`) describes each parameter the same way in
+every design; a description that only repeated the label ("Vacuum specific impulse") is gone, and what a design file
+says about its own value is kept beneath as *In this design*. *Used as* in the propellant library is a Fuel/Oxidiser
+dropdown, a library combination picks its fuel and oxidiser from the library, the stage-number fields (fairing
+jettison, strap-on stage, last ascent stage) list the design's stages, and the Earth model names its constants (the book's R = 6,378 km and mu = g0 R^2 = 398,924 km^3/s^2,
+Eq. 3:1 on p.156, checked against the PDF; or WGS-84). Vehicle & fairing flows its panels across the window. A tank
+narrower than its stage (Ariane 62's, by the validation case's documented assumption) is drawn inside a dashed outline
+at the stage diameter, in the preview and in the drawings. The Drawings tab is drawn to be read in place: the vehicle
+(without the report's data panel) and each stage come in screen versions with enlarged lettering, side by side at one
+magnification fitting the window's height, with a short segment's name inside it rather than over its neighbour; the
+centre-of-mass chart follows underneath.
+
+*Compare designs* replaces Trade & compare: pick any designs (including the one open, unsaved changes and all) and any
+of 143 parameters from a categorised browser, group and order them, and the comparison appears - tables with units,
+overlaid time histories and drag curves, mass build-ups as tables and bars - with missing values shown as not
+available, never 0. Each design is sized once and kept until its file changes; comparisons can be saved. Parameter
+sweeps from a trade-study file are still offered, folded at the bottom.
+
+*Export to MATLAB* on the Summary tab writes the whole vehicle as one MATLAB struct in a `.mat` file: inputs with their
+provenance, the stages with their propulsion and tanks, strap-ons, geometry, the mass ledger and mass properties, every
+check, and every analysis run. `docs/MATLAB_EXPORT.md`, generated from the same schema, describes every field.
+
+*The Cost tab names its model:* TRANSCOST 7.2 (Koelle, 2007), with a note that later editions exist - 8.0 (2010) and
+8.2 (2013) - whose revised relations and data are not reflected. The calculation is unchanged.
+
 **What changed in v1.4.0 - one vehicle on every tab, and the analysis tabs checked against the book**
 
 Every tab now describes the vehicle on the Summary: the mass ledger, the sensitivity and uncertainty studies and the

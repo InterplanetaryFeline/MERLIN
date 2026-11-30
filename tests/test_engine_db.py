@@ -110,6 +110,11 @@ def _design_with_engine(name, extra=None):
     # load_yaml_annotated returns the design already unwrapped to plain values, with the {v,u,d,s,t} metadata
     # moved into the register, so the database reference is set as a plain name here
     design["stages"][1]["engine"]["from_database"] = name
+    # a stage burns what its named engine burns (choice_rules refuses an RL10 on kerosene since v1.5)
+    row = db.find(name)
+    for role in ("fuel", "oxidizer"):
+        if row.get(role):
+            design["stages"][1][role] = row[role]
     for k, v in (extra or {}).items():
         design["stages"][1]["engine"][k] = v
     assump, _, reg = load_yaml_annotated(ASSUMP, reg)

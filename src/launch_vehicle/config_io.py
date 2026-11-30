@@ -8,6 +8,7 @@ Any bare scalar input raises ConfigError, so no input can be undocumented. The l
 """
 from __future__ import annotations
 import copy
+import os
 import re
 import yaml
 from pathlib import Path
@@ -58,13 +59,29 @@ def _unwrap(node, path, reg):
     raise ConfigError(f"input '{path}' = {node!r} is an undocumented bare value; use {{v:, u:, d:, s:, t:}}")
 
 
+_PARSED: dict = {}
+
+
+def _parsed(path):
+    """The parsed YAML of a file, kept while the file is unchanged. Parsing the assumptions file is most of what
+    loading a design costs (about a second, against 20 ms to size it), and the GUI's live preview loads the design
+    on every change. Keyed on the modification time and size, so an edited file is read again; callers get a copy."""
+    st = os.stat(path)
+    key = (os.path.abspath(path), st.st_mtime_ns, st.st_size)
+    hit = _PARSED.get(key[0])
+    if hit is None or hit[0] != key:
+        with open(path, "r", encoding="utf-8") as f:
+            hit = (key, yaml.load(f, Loader=_Loader))
+        _PARSED[key[0]] = hit
+    return hit[1]
+
+
 def load_yaml_annotated(path, reg=None, extra=None):
     """Read and unwrap an annotated file. `extra` is merged in before unwrapping: library entries from the
     personal library and from a design's own `library:` block (see user_library), so they are checked and
     registered exactly like shipped ones."""
     reg = [] if reg is None else reg
-    with open(path, "r", encoding="utf-8") as f:
-        raw = yaml.load(f, Loader=_Loader)
+    raw = copy.deepcopy(_parsed(path))
     meta = raw.pop("meta", {})
     # A design's `library:` block is not an input of the vehicle but entries for the library it is sized
     # against; it is handed back through meta for load_design to merge into the assumptions
@@ -297,7 +314,7 @@ def build_spec(design: dict, assump: dict, reg: list | None = None, name: str = 
     props = {}
     for pname, p in _need(assump, "propellants", "assumptions").items():
         props[pname] = PropellantSpec(pname, p["density_kg_m3"], p.get("boiling_K"), p["insulation_kg_m2"],
-                                      p.get("tank_mer_per_kg"), p.get("tank_mer_ref_density"))
+                                      p.get("tank_mer_per_kg"), p.get("tank_mer_ref_density"), role=p.get("role"))
     mats = _need(assump, "tank_materials", "assumptions")
 
     solid_props = {}

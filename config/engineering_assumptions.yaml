@@ -2,7 +2,7 @@
 # Every leaf: v=value, u=units, d=description, s=source, t=provenance (user|reference|assumed).
 # Page references are PRINTED page numbers of Edberg & Costa, Design of Rockets and Space Launch Vehicles, 2nd ed. (AIAA 2022)
 # that were checked against the supplied PDF text (PDF page = printed page + 35).
-earth_model: {v: book, u: "-", d: "Earth constants set: 'book' (mu=g0 R^2, R=6378 km) or 'wgs84'", s: "Book p.156 for 'book'; WGS-84 values are supplementary", t: reference}
+earth_model: {v: book, u: "-", d: "The Earth's radius and gravitational parameter used for orbital speeds and the delta-v budget. 'book' = the book's values, g0 = 9.80665 m/s^2, R = 6,378 km, mu = g0 R^2 = 398,924 km^3/s^2; 'wgs84' = the WGS-84 standard values (R = 6,378.137 km, mu = 398,600.4 km^3/s^2)", s: "Book p.156, Eq. 3:1 and the text after it, for 'book'; WGS-84 values are supplementary", t: reference}
 
 mer:
   engine_a: {v: 7.81e-4, u: "kg/N", d: "Engine MER coefficient a: m = T(a + b sqrt(eps)) + c", s: "Book Table 8.9 row 1, p.495 (verified by Example 2, p.504: 710 kg)", t: reference}

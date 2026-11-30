@@ -420,4 +420,4 @@ def test_the_page_hides_what_the_chosen_method_does_not_read():
         page = fh.read()
     assert "function hiddenByChoice(it)" in page and "if (hiddenByChoice(it)) continue;" in page
     assert "r.controls || !!r.shown_when" in page
-    assert "it.shown_when.required && isBlank(val0)" in page
+    assert "it.shown_when.required && isBlank(v)" in page and "const needs = needsValue(it);" in page

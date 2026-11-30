@@ -126,9 +126,9 @@ stages:
       throttle_min_fraction: {v: 1.0, u: "-", d: "Minimum throttle (informational in v1: constant thrust modelled)", s: "User", t: user}
 
   - name: {v: "Stage 2", u: "-", d: "Stage label", s: "User", t: user}
-    fuel: {v: RP-1, u: "-", d: "Fuel", s: "User", t: user}
+    fuel: {v: LH2, u: "-", d: "Fuel", s: "The RL10C-1 named below burns LOX/LH2 (engine database); this stage was a kerosene template, sized on RP-1 with an RL10's Isp, until v1.5", t: reference}
     oxidizer: {v: LOX, u: "-", d: "Oxidizer", s: "User", t: user}
-    mixture_ratio_OF: {v: 2.5, u: "-", d: "O/F = m_ox / m_fuel", s: "Assumed", t: assumed}
+    mixture_ratio_OF: {v: 5.5, u: "-", d: "O/F = m_ox / m_fuel", s: "RL10C-1 engine-database entry, of_ratio 5.5", t: reference}
     residual_fraction: {v: 0.02, u: "-", d: "Residual propellant fraction", s: "Book Table 8.3 (p.482)", t: reference}
     loading_margin_fraction: {v: 0.005, u: "-", d: "Loading margin (unburned)", s: "Assumed", t: assumed}
     startup_time_s: {v: 1.0, u: s, d: "Engine start-up time", s: "Book Table 8.3 (p.482)", t: reference}
@@ -156,7 +156,7 @@ stages:
       user_mass_oxidizer_kg: {v: null, u: "kg", d: "Oxidiser tank mass you supply; used only when the oxidiser tank mass method is user_mass", s: "User", t: user}
       material: {v: Al-2219, u: "-", d: "Tank material key", s: "User", t: user}
       arrangement: {v: separate, u: "-", d: "separate | common_bulkhead", s: "User", t: user}
-      order_bottom_to_top: {v: [fuel, oxidizer], u: "-", d: "Tank order from engine end upward", s: "User", t: user}
+      order_bottom_to_top: {v: [oxidizer, fuel], u: "-", d: "Tank order from engine end upward", s: "Hydrogen tank on top, as on a Centaur-class stage", t: assumed}
       dome_aspect_ratio: {v: 1.41421356, u: "-", d: "Dome AR", s: "Book p.476/p.484", t: reference}
       ullage_fuel: {v: 0.03, u: "-", d: "Ullage fraction (fuel)", s: "Book p.483", t: reference}
       ullage_oxidizer: {v: 0.03, u: "-", d: "Ullage fraction (oxidizer)", s: "Book p.483", t: reference}
@@ -168,7 +168,7 @@ stages:
       mass_fraction_fuel: {v: 0.015, u: "kg/kg", d: "Tank mass / propellant mass for mass_fraction method (fuel)", s: "Assumed (cf. Table 8.6 RP-1 0.0148)", t: assumed}
       mass_fraction_oxidizer: {v: 0.011, u: "kg/kg", d: "Tank mass / propellant mass for mass_fraction method (oxidizer)", s: "Assumed (cf. Table 8.6 LOX 0.0107)", t: assumed}
       load_temperature_K: {v: 293.0, u: K, d: "Loading temperature", s: "Book Table 8.1", t: reference}
-      insulated_fuel: {v: false, u: "-", d: "Fuel tank insulation", s: "Book Table 8.6", t: reference}
+      insulated_fuel: {v: true, u: "-", d: "Fuel tank insulation", s: "Book Table 8.6: liquid hydrogen tanks are insulated", t: reference}
       insulated_oxidizer: {v: true, u: "-", d: "Oxidizer tank insulation", s: "Book Table 8.6", t: reference}
     engine:
       geometry_method: {v: user, u: "-", d: "How the engine envelope is sized - user (you give length and exit diameter) or book_mer (Eqs. 8:28/8:30, which needs a chamber pressure and c*)", s: "Book Sec. 8.7.7", t: reference}

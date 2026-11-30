@@ -252,12 +252,17 @@ def test_what_the_stage_states_always_wins():
     assert "mixture_ratio_OF" not in spec.propellant_combination_notes[0]["filled"]
 
 
-def test_a_stage_that_contradicts_its_own_combination_is_warned_about():
+def test_a_stage_that_contradicts_its_own_combination_is_refused():
+    """It was a warning (COMBOMM) and the stage was sized anyway, on one propellant's density and another's mixture
+    ratio. Since v1.5 contradictory choices are refused (choice_rules), with the field and the two ways out."""
+    from launch_vehicle.validation import InputError
     spec = custom_spec(with_combination("LOX/RP-1", fuel="LH2"))
     note = spec.propellant_combination_notes[0]
     assert note["mismatched"] and note["mismatched"][0]["field"] == "fuel"
-    codes = {i.code for i in validate_spec(spec)}
-    assert "COMBOMM" in codes
+    with pytest.raises(InputError) as e:
+        validate_spec(spec)
+    assert e.value.field == "stages[0].fuel"
+    assert {o["value"] for o in e.value.options} == {"RP-1", None}
 
 
 def test_an_unknown_combination_is_refused_with_the_list_of_known_ones():

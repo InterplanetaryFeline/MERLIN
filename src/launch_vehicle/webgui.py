@@ -210,20 +210,17 @@ def list_designs():
             # obligation to carry the annotation every design input needs - testing it with the annotated
             # reader would throw, and the file would stay in the list.
             try:
-                import yaml as _y
-                from .config_io import _Loader as _L
-                with open(os.path.join(full, f), encoding="utf-8") as fh:
-                    probe = _y.load(fh, Loader=_L)
+                # parsed once and kept while the file is unchanged (config_io._parsed), so opening the list again
+                # costs nothing; it used to parse every file twice on every listing, 7-8 s for the shipped set
+                from .config_io import _parsed
+                probe = _parsed(os.path.join(full, f))
                 if not isinstance(probe, dict) or "mission" not in probe:
                     continue
             except Exception:                                    # noqa: BLE001
                 continue                                         # unreadable: not something to offer either
-            try:
-                _, meta, _ = load_yaml_annotated(os.path.join(full, f))
-                name = meta.get("name") or name
-                desc = meta.get("description") or ""
-            except Exception:                                    # noqa: BLE001
-                pass
+            meta = probe.get("meta") if isinstance(probe.get("meta"), dict) else {}
+            name = meta.get("name") or name
+            desc = meta.get("description") or ""
             out.append({"path": rel, "group": d, "group_label": GROUP_LABELS.get(d, d),
                         "name": name, "description": desc, "file": f})
     return out
@@ -285,6 +282,10 @@ def design_inputs(design_path, assump_path, describe: bool = False):
                "provenance": "assumed", "group": _group_of(path), "type": "text", "required": False}
         at = max((i for i, it in enumerate(items) if it["path"].startswith(f"stages[{ix}].")), default=-1)
         items.insert(at + 1, row) if at >= 0 else items.append(row)
+    # A named liquid combination fills fuel, oxidiser and O/F. A solid stage has none of them, and the loader refuses
+    # a combination on one (stage_type.LIQUID_KEYS), so a solid stage is not offered the field at all.
+    solid = {f"stages[{s.index - 1}].propellant_combination" for s in spec.stages if s.stage_type == "solid"}
+    items = [it for it in items if it["path"] not in solid]
     # The characteristic velocity is read only when the engine is sized from the book relations, and no
     # shipped design states it. Without a row for it, choosing that method produced an error naming an input
     # the page had no field for.
@@ -415,6 +416,18 @@ def _figures(res, outdir):
     figs = {}
     figs["vehicle_png"] = os.path.join(outdir, "vehicle_schematic.png")
     schematic_2d.draw_vehicle(res, figs["vehicle_png"], None)
+    # The Drawings tab's own versions, drawn for a screen: the vehicle alone (its numbers are on the other tabs) and
+    # each stage as one continuous to-scale column, with lettering sized to be read at about the window's height
+    # rather than on a printed page, so nothing has to be opened to be read.
+    import matplotlib.pyplot as plt
+    figs["vehicle_drawing_png"] = os.path.join(outdir, "vehicle_drawing.png")
+    schematic_2d.draw_vehicle(res, figs["vehicle_drawing_png"], None, panel=False, fig_h=9.0, text_scale=1.35)
+    plt.close("all")
+    for s in res.stages:
+        k = f"stage{s.index}_screen_png"
+        figs[k] = os.path.join(outdir, f"stage{s.index}_screen.png")
+        schematic_2d.draw_stage_page(res, s.index, figs[k], None, fig_height_in=9.0, text_scale=1.25)
+        plt.close("all")
     figs["mass_distribution_png"] = os.path.join(outdir, "mass_distribution.png")
     schematic_2d.draw_mass_distribution(res, figs["mass_distribution_png"], None)
     for s in res.stages:
@@ -657,6 +670,42 @@ def _baseline(b):
     return p, ov, size_vehicle(_sized_spec(p, ov)), {}
 
 
+def preview_geometry(design_path, overrides, assump_path=None) -> dict:
+    """The vehicle's outline for the live preview, from a real sizing of the design as it stands.
+
+    The delta-v split is held as entered (the optimiser runs when the user presses Size, and writes its split back
+    into the inputs), so one sizing - 10 to 80 ms - is all a change costs. Nothing is stored; nothing else runs.
+    A design that cannot be sized yet comes back as ok=False with the reason, for the panel to say so."""
+    try:
+        spec = load_design(design_path, assump_path or DEFAULT_ASSUMPTIONS, overrides or None)
+        spec.optimise_dv = False
+        res = size_vehicle(spec, keep_history=False)
+    except Exception as ex:                                  # noqa: BLE001 - the panel reports it, never raises
+        return {"ok": False, "error": str(ex), "field": getattr(ex, "field", None) or _infer_field(None, str(ex)),
+                "options": getattr(ex, "options", None) or None}
+    g = res.geometry
+    seg = lambda s: {"stage": s.stage, "kind": s.kind, "name": s.name, "z0": s.z0, "z1": s.z1,   # noqa: E731
+                     "d_bot": s.d_bot, "d_top": s.d_top}
+    stages = []
+    for sr, st in zip(res.stages, spec.stages):
+        env = sr.envelope
+        stages.append({"index": sr.index, "type": sr.stage_type, "diameter_m": st.diameter_m,
+                       "z0": g.stage_base_z.get(sr.index), "z1": g.stage_top_z.get(sr.index),
+                       "exit_z": g.engine_exit_z.get(sr.index), "n_engines": getattr(env, "n", 1) if env else 1,
+                       "exit_diameter_m": getattr(env, "exit_diameter_m", None) if env else None,
+                       "length_m": sr.length_m, "prop_kg": sr.m_prop_loaded_kg})
+    b = None
+    if res.boosters is not None and g.booster_segments:
+        bs = spec.boosters
+        b = {"n": res.boosters.n_total, "x_m": g.booster_x_m, "segments": [seg(s) for s in g.booster_segments],
+             "exit_diameter_m": bs.exit_diameter_m, "nozzle_length_m": bs.nozzle_length_m,
+             "diameter_m": res.boosters.diameter_m}
+    return {"ok": True, "converged": res.converged, "segments": [seg(s) for s in g.segments], "stages": stages,
+            "boosters": b, "total_length_m": g.total_length, "max_diameter_m": g.max_diameter,
+            "max_span_m": g.max_span_m, "glom_kg": res.glom_kg, "liftoff_tw": res.liftoff_tw,
+            "errors": [i.message for i in res.issues if i.level == "ERROR"]}
+
+
 def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), n_mc=200):
     """Size a design with overrides, run whichever analyses were asked for, and remember it all under `token`."""
     with _LOCK:
@@ -671,7 +720,7 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
         extras = _run_studies(design_path, assump_path, spec, res, outdir, figs, studies, n_mc,
                               applied_opt=(opt_note or {}).get("result"), overrides=overrides)
         _STATE[token] = {"res": res, "figs": figs, "design": design_path, "assump": assump_path,
-                         "overrides": dict(overrides or {}), "dir": outdir, "extras": extras}
+                         "overrides": dict(overrides or {}), "dir": outdir, "extras": extras, "opt_note": opt_note}
         # keep the last few runs only, so a long session does not grow without bound
         for old in list(_STATE)[:-6]:
             _STATE.pop(old, None)
@@ -1066,6 +1115,9 @@ class Handler(BaseHTTPRequestHandler):
                 except Exception as ex:                      # noqa: BLE001
                     out["solid_error"] = f"{type(ex).__name__}: {ex}"
                 return self._send(200, out)
+            if u.path == "/api/compare_catalogue":
+                from . import compare as _cmp
+                return self._send(200, {"parameters": _cmp.browser(), "saved": _cmp.saved()})
             if u.path == "/api/wind_profiles":
                 from . import wind as _wind
                 return self._send(200, {"profiles": [{"value": v, "label": lab, "kind": k}
@@ -1107,6 +1159,20 @@ class Handler(BaseHTTPRequestHandler):
                 dl = (q.get("download") or ["0"])[0] == "1"
                 extra = {"Content-Disposition": 'attachment; filename="design_report.html"'} if dl else None
                 return self._send(200, htm, "text/html; charset=utf-8", extra)
+            if u.path == "/api/matlab":
+                # the whole vehicle as one MATLAB struct (docs/MATLAB_EXPORT.md); built from the stored result, so
+                # it is the vehicle on the Summary and nothing is sized again
+                st = self._state(q)
+                from . import matlab_export as _mx
+                stem = _re.sub(r"[^A-Za-z0-9_.-]+", "_", (st["res"].spec.name or "design")).strip("_") or "design"
+                out = os.path.join(st["dir"], f"{stem}.mat")
+                os.makedirs(st["dir"], exist_ok=True)
+                items = design_inputs(st["design"], st["assump"], describe=True)["items"]
+                _mx.export_mat(st["res"], out, st["extras"], st["design"], st["assump"], st["overrides"],
+                               st.get("opt_note"), items)
+                with open(out, "rb") as f:
+                    return self._send(200, f.read(), "application/octet-stream",
+                                      {"Content-Disposition": f'attachment; filename="{stem}.mat"'})
             if u.path == "/api/workbook":
                 st = self._state(q)
                 from . import reporting
@@ -1297,6 +1363,38 @@ class Handler(BaseHTTPRequestHandler):
                 rel = write_draft(doc, f"{stem}-{tag}-boosters", note["note"])
                 return self._send(200, {"path": rel, "note": note, "draft": True,
                                         "keep_overrides": blanks})
+            if u.path == "/api/compare_designs":
+                # Compare designs: the page sends the designs and the parameters it wants; each design is sized
+                # once and kept until its file or its overrides change (compare.vehicle_tree)
+                from . import compare as _cmp
+                designs = []
+                for d in (b.get("designs") or []):
+                    p = _safe_design_path(d.get("path") or "")
+                    designs.append({"key": str(d.get("key") or p), "label": d.get("label"), "path": p,
+                                    "overrides": d.get("overrides") or {}})
+                if not designs:
+                    return self._send(400, {"error": "pick at least one design to compare"})
+                return self._send(200, _json_safe(_cmp.compare(designs, list(b.get("parameters") or []),
+                                                               DEFAULT_ASSUMPTIONS)))
+            if u.path == "/api/comparisons":
+                from . import compare as _cmp
+                try:
+                    path = _cmp.save(b.get("name"), b.get("config") or {})
+                except ValueError as ex:
+                    return self._send(400, {"error": str(ex)})
+                return self._send(200, {"path": os.path.relpath(path, ROOT), "saved": _cmp.saved()})
+            if u.path == "/api/preview":
+                p = _safe_design_path(b.get("path") or "config/default_design.yaml")
+                with _LOCK:
+                    return self._send(200, _json_safe(preview_geometry(p, b.get("overrides") or {})))
+            if u.path == "/api/choices":
+                # which options each dropdown must not offer, given what the others hold (choice_rules), and which
+                # current selections a change elsewhere has made invalid. The page asks after every change.
+                from . import choice_rules as _cr
+                from .config_io import assumptions_doc
+                p = _safe_design_path(b.get("path") or "config/default_design.yaml")
+                ctx = _cr.Ctx.from_assumptions(assumptions_doc(DEFAULT_ASSUMPTIONS, p))
+                return self._send(200, _cr.options_state(b.get("values") or {}, ctx))
             if u.path == "/api/sensitivity":
                 # The one-at-a-time studies and the configuration comparison. They run in the CLI by
                 # default and reach the workbook, but had no way in from the browser at all - so the

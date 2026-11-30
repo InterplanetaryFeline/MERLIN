@@ -45,12 +45,59 @@ header button.attn:hover{background:#f7c75a}
 header .sp{flex:1}
 #stat{font-size:11.5px;color:#ffffffd0;min-width:0}
 
-/* ---- panes ---- */
+/* ---- workspaces: Configure (inputs + live preview) and Results (the analysis tabs), each the full window ---- */
+#wsbar{display:flex;gap:2px;align-items:flex-end;background:#c9d4e0;padding:5px 10px 0;border-bottom:1px solid var(--line)}
+#wsbar button{border-radius:4px 4px 0 0;border-bottom:none;background:#e3e9f0;padding:5px 16px;font-weight:600;color:#3d5168}
+#wsbar button.on{background:var(--paper);color:var(--accent)}
+#wsbar .sp{flex:1}
+#wsbar .small{padding-bottom:6px}
 main{flex:1;display:flex;min-height:0}
-#left{width:452px;min-width:320px;max-width:60%;background:var(--paper);border-right:1px solid var(--line);
-      display:flex;flex-direction:column;min-height:0}
-#drag{width:5px;cursor:col-resize;background:linear-gradient(90deg,#0000,#00000014)}
+#left{flex:1;min-width:0;background:var(--desk);display:flex;flex-direction:column;min-height:0}
+#preview{width:360px;flex:none;background:var(--paper);border-left:1px solid var(--line);display:flex;
+         flex-direction:column;min-height:0}
+#drag{display:none}
 #right{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+body.ws-config #right{display:none}
+body.ws-results #left, body.ws-results #preview{display:none}
+/* ---- configuration: the shape of the design, discipline tabs, topic cards ---- */
+#shape{display:none}
+#shape .inp.shape{border-bottom:none}
+#cfgtabs{display:flex;gap:2px;background:#dde4ec;padding:6px 8px 0;border-bottom:1px solid var(--line);overflow-x:auto}
+#cfgtabs button{border-radius:3px 3px 0 0;border-bottom:none;background:#eef2f7;white-space:nowrap;padding:4px 11px}
+#cfgtabs button.on{background:var(--desk);font-weight:600;color:var(--accent)}
+#cfgtabs button .cnt{color:var(--muted);font-size:10.5px;margin-left:4px;font-weight:400}
+#cfgtabs button.attn::after{content:" \25CF";color:#d19b1f}
+.secblock{padding:10px 12px 2px}
+.secblock>h3{margin:0 0 7px;font-size:13px;color:#2c3e55}
+.cardgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(430px,1fr));gap:10px;align-items:start}
+.cardflow{column-width:430px;column-gap:10px}
+.cardflow>.card{break-inside:avoid;margin-bottom:10px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.card>.cardhead{padding:6px 10px;font-weight:600;font-size:12px;background:#f5f8fb;border-bottom:1px solid var(--hair);
+     color:#2c3e55}
+.card .inp{padding-left:10px}
+.card details.fold{margin:0 0 2px 10px}
+.searchnote{padding:8px 12px;font-size:11.5px;color:var(--muted)}
+table.stagetable{border-collapse:collapse;width:100%;background:var(--paper);font-size:12px}
+table.stagetable th,table.stagetable td{border:1px solid var(--line);padding:4px 7px;vertical-align:middle}
+table.stagetable th{background:var(--accent);color:#fff;font-weight:600;position:sticky;top:0}
+table.stagetable td.topic{background:#eef2f7;font-weight:600;color:#2c3e55}
+table.stagetable td.changed{background:var(--edit)}
+table.stagetable td .rownote{max-width:260px;margin-top:4px}
+table.stagetable td.locked .ctl input{background:#eef2f7;color:var(--muted)}
+table.stagetable td .ctl{display:flex;gap:3px;align-items:center}
+table.stagetable td .ctl select,table.stagetable td .ctl input[type=text],table.stagetable td .ctl input[type=number]{width:150px}
+/* ---- live preview ---- */
+#preview .pvhead{padding:8px 11px;border-bottom:1px solid var(--line);font-weight:600;display:flex;align-items:center;gap:6px}
+#preview .pvbody{flex:1;overflow:auto;padding:8px 10px}
+#preview svg{width:100%;height:56vh;display:block;background:#fbfcfe;border:1px solid var(--hair);border-radius:3px}
+#preview .pvnums{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:11.5px;margin:8px 0}
+#preview .pvnums b{text-align:right;font-variant-numeric:tabular-nums}
+.lock{border:1px solid var(--line);border-radius:4px;padding:6px 8px;margin-top:6px;background:#fbfcfd;max-width:340px}
+.lock.on{border-color:#4a7fb5;background:#eef5fc}
+.lock input[type=number]{width:70px}
+#preview .lock input[type=number]{width:80px}
+.inp.locked .ctl input{background:#eef2f7;color:var(--muted)}
 .toolbar{padding:8px 11px;border-bottom:1px solid var(--line);display:flex;gap:7px;align-items:center;flex-wrap:wrap}
 .grow{flex:1;min-width:0}
 .scroll{flex:1;overflow:auto}
@@ -93,6 +140,7 @@ details.fold>summary{padding:3px 0;font-size:11px;color:var(--muted);font-weight
 .inp .path{font-family:ui-monospace,Consolas,"DejaVu Sans Mono",monospace;font-size:10px;color:#7b8794;
      margin-top:1px;display:none;word-break:break-all}
 .inp.open .path{display:block}
+.rownote.bad{color:#7a1c1c;background:#fbecec;border-left-color:#b84a4a}
 .rownote{font-size:10.5px;line-height:1.45;color:#1f4e79;background:#eaf2fb;border-left:2px solid #4a7fb5;
      padding:3px 6px;margin-top:4px;border-radius:0 3px 3px 0}
 .ctl{flex:none;display:flex;align-items:center;gap:5px}
@@ -182,7 +230,7 @@ dialog input,dialog textarea{width:100%;border:1px solid var(--line);border-radi
      overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 </head>
-<body>
+<body class="ws-config">
 <header>
   <input id="name" type="text" placeholder="Name this configuration" title="The name this configuration saves under">
   <span class="based" id="based"></span>
@@ -198,13 +246,20 @@ dialog input,dialog textarea{width:100%;border:1px solid var(--line);border-radi
   <button class="primary" id="run">Size vehicle</button>
 </header>
 
+<div id="wsbar">
+  <button id="wsCfg" class="on" title="Set up the vehicle">Configure</button>
+  <button id="wsRes" title="What the sizing and the analyses found">Results</button>
+  <span class="sp"></span><span class="small" id="wsHint"></span>
+</div>
 <main>
   <section id="left">
     <div class="toolbar">
-      <input id="filter" class="grow" type="search" placeholder="Find an input by name or description">
+      <input id="filter" class="grow" type="search" placeholder="Find an input by name or description - searches every tab">
       <label class="small"><input type="checkbox" id="onlychanged"> changed only</label>
       <button id="reset" title="Put every value back to the file">Reset</button>
     </div>
+    <div id="shape"></div>
+    <nav id="cfgtabs"></nav>
     <div class="scroll" id="inputs"></div>
     <div class="legend">
       <span><i class="u"></i>you set it</span>
@@ -214,6 +269,10 @@ dialog input,dialog textarea{width:100%;border:1px solid var(--line);border-radi
       <span id="nover"></span>
     </div>
   </section>
+  <aside id="preview">
+    <div class="pvhead">Vehicle preview <span class="small" id="pvStat"></span></div>
+    <div class="pvbody" id="pvBody"></div>
+  </aside>
   <div id="drag"></div>
   <section id="right">
     <nav id="tabs"></nav>
@@ -275,7 +334,8 @@ const NOTE = "margin:6px 0 0;font-size:11px;opacity:.72;background:#f8fafc;paddi
 const S = {items: [], meta: {}, overrides: {}, res: null, baseline: null, tab: "summary", path: "",
            designs: [], studyDefs: [], studies: new Set(["trajectory"]), busy: false, openSections: [],
            cad: null, modelChecks: null, modelChecksFor: null, combinations: null,
-           launchSites: null, engines: null, pickNotes: {}, rowNotes: {}, newDesign: {}, stageCount: null, stageNote: "",
+           launchSites: null, engines: null, pickNotes: {}, rowNotes: {}, choiceState: {disabled: {}, conflicts: []}, ws: "config",
+           cfgTab: "Mission", allStagesAll: false, preview: null, diaLock: {on: false, value: null}, newDesign: {}, stageCount: null, stageNote: "",
            boosters: null, boostNote: "", writable: false, dirty: false,
            /* Where a value came from, when it was NOT typed by the person at the keyboard - the delta-v
               split the optimiser chose, for instance. Saved alongside the overrides so the file records
@@ -333,7 +393,224 @@ function setOverride(it, value) {
   delete S.overrideSources[it.path];
   renderInputs(); countOverrides();
 }
+/* Which options the dropdowns must not offer, given what the others hold, asked of the server after every change
+   (choice_rules.py holds the rules once, for here and for validation). Inputs are redrawn only when the answer
+   changes, so typing is not interrupted. */
+let _choiceTimer = null;
+function refreshChoices() {
+  clearTimeout(_choiceTimer);
+  _choiceTimer = setTimeout(async () => {
+    if (!S.items || !S.items.length) return;
+    const values = {};
+    for (const it of S.items) values[it.path] = valueOf(it.path);
+    try {
+      const j = await api("/api/choices", {method: "POST", headers: {"Content-Type": "application/json"},
+                                           body: JSON.stringify({path: S.path, values: values})});
+      const changed = JSON.stringify(j) !== JSON.stringify(S.choiceState);
+      S.choiceState = j;
+      if (changed) renderInputsKeepFocus();
+    } catch (e) { /* the rules are also enforced when sizing, so a failed check only loses the early warning */ }
+  }, 120);
+}
+/* ------------------------------------------------------------------ live geometry preview
+   A side elevation drawn to scale from a real sizing of the design as it stands (webgui.preview_geometry: the
+   delta-v split held as entered, one sizing per change). It redraws a moment after each change, so a stage made
+   too wide or a tank too long is visible before anything is run. */
+let _pvTimer = null, _pvSeq = 0;
+function requestPreview() {
+  clearTimeout(_pvTimer);
+  _pvTimer = setTimeout(async () => {
+    if (!S.path) return;
+    const seq = ++_pvSeq;
+    $("#pvStat").textContent = "updating…";
+    try {
+      const pv = await api("/api/preview", {method: "POST", headers: {"Content-Type": "application/json"},
+                                            body: JSON.stringify({path: S.path, overrides: S.overrides})});
+      if (seq !== _pvSeq) return;                  // a newer change has been asked for since
+      S.preview = pv;
+    } catch (e) {
+      // a design that cannot be sized arrives as an error; keep the input at fault and the fixes, not just the words
+      if (seq === _pvSeq) S.preview = {ok: false, error: e.message, field: e.field || null, options: e.options || []};
+    }
+    if (seq === _pvSeq) { $("#pvStat").textContent = ""; drawPreview(); }
+  }, 300);
+}
+
+const PV_FILL = {tank: "#cfe0f3", casing: "#ead9c6", fairing_cyl: "#ffffff", fairing_nose: "#ffffff", paf: "#d9dde3",
+                 booster_case: "#ead9c6", booster_nose: "#f4ece2", booster_tank: "#cfe0f3"};
+function svgEsc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+function previewSvg(pv) {
+  const L = pv.total_length_m, span = Math.max(pv.max_span_m || 0, pv.max_diameter_m || 1);
+  const fs = Math.max(L * 0.021, 0.25), pad = L * 0.04;
+  const half = Math.max(span * 0.8, L * 0.12);
+  const x0 = -half - L * 0.16, x1 = half + L * 0.30;              // room for the length line left, labels right
+  const y = z => L - z;
+  const parts = [];
+  const poly = (pts, fill, extra) => parts.push(`<polygon points="${pts.map(p => p[0].toFixed(3) + "," + p[1].toFixed(3)).join(" ")}" fill="${fill}" stroke="#33475b" stroke-width="1" vector-effect="non-scaling-stroke"${extra || ""}/>`);
+  const seg = (sg, dx) => {
+    const a = sg.d_bot / 2, b = sg.d_top / 2;
+    poly([[dx - a, y(sg.z0)], [dx + a, y(sg.z0)], [dx + b, y(sg.z1)], [dx - b, y(sg.z1)]],
+         PV_FILL[sg.kind] || "#e9edf2", ` ><title>${svgEsc(sg.name)}: ${sg.d_bot.toFixed(2)} m to ${sg.d_top.toFixed(2)} m, ${(sg.z1 - sg.z0).toFixed(2)} m long</title></polygon`.replace("/ >", ">"));
+  };
+  const bell = (cx, zExit, zTop, de) => {
+    const t = de * 0.42;
+    poly([[cx - de / 2, y(zExit)], [cx + de / 2, y(zExit)], [cx + t / 2, y(zTop)], [cx - t / 2, y(zTop)]], "#9aa6b4");
+  };
+  // strap-ons behind the core
+  if (pv.boosters) {
+    const b = pv.boosters;
+    for (const dx of [-b.x_m, b.x_m]) {
+      for (const sg of b.segments) seg(sg, dx);
+      const zb = Math.min(...b.segments.map(s => s.z0));
+      if (b.exit_diameter_m && b.nozzle_length_m) bell(dx, Math.max(zb - b.nozzle_length_m, 0), zb, Math.min(b.exit_diameter_m, b.diameter_m));
+    }
+  }
+  for (const sg of pv.segments) seg(sg, 0);
+  /* A tank narrower than its stage (a design choice when the end caps alone would hold more than the stage needs)
+     left the stage's own diameter visible only at the skirts, so the drawing read as a thin rocket with collars.
+     The stage diameter is drawn dashed over those tanks. It is an outline only: the model has no skin there, so it
+     carries no mass. */
+  for (const st of pv.stages) {
+    const D = st.diameter_m;
+    for (const sg of pv.segments) {
+      if (sg.stage !== st.index || sg.kind !== "tank" || !(sg.d_bot < D - 1e-3)) continue;
+      parts.push(`<rect x="${(-D / 2).toFixed(3)}" y="${y(sg.z1).toFixed(3)}" width="${D.toFixed(3)}" height="${(sg.z1 - sg.z0).toFixed(3)}" fill="none" stroke="#33475b" stroke-dasharray="5 3" stroke-width="1" vector-effect="non-scaling-stroke"><title>Stage ${st.index} diameter ${D.toFixed(2)} m around a ${sg.d_bot.toFixed(2)} m ${svgEsc(sg.name.toLowerCase())}: an outline only, with no skin in the mass estimate</title></rect>`);
+    }
+  }
+  // nozzles below each stage
+  for (const st of pv.stages) {
+    if (st.exit_z === null || st.exit_z === undefined || !st.exit_diameter_m || st.z0 === null) continue;
+    const top = st.z0 > st.exit_z ? st.z0 : st.exit_z + 0.25 * st.diameter_m;
+    const n = Math.max(1, Math.min(st.n_engines || 1, 5));
+    const de = Math.min(st.exit_diameter_m, st.diameter_m / n);
+    for (let k = 0; k < n; k++) {
+      const cx = n === 1 ? 0 : -st.diameter_m / 2 + de / 2 + k * (st.diameter_m - de) / (n - 1);
+      bell(cx, st.exit_z, top, de);
+    }
+  }
+  // stage boundaries and labels
+  for (const st of pv.stages) {
+    if (st.z1 === null || st.z0 === null) continue;
+    parts.push(`<line x1="${(-half).toFixed(3)}" y1="${y(st.z1).toFixed(3)}" x2="${(half + L * 0.02).toFixed(3)}" y2="${y(st.z1).toFixed(3)}" stroke="#6b7c8f" stroke-dasharray="4 3" stroke-width="1" vector-effect="non-scaling-stroke"/>`);
+    const zm = (st.z0 + st.z1) / 2;
+    parts.push(`<text x="${(half + L * 0.03).toFixed(3)}" y="${y(zm).toFixed(3)}" font-size="${fs.toFixed(3)}" fill="#1d2a38">Stage ${st.index}${st.type === "solid" ? " (solid)" : ""}</text>`);
+    parts.push(`<text x="${(half + L * 0.03).toFixed(3)}" y="${(y(zm) + fs * 1.15).toFixed(3)}" font-size="${(fs * 0.85).toFixed(3)}" fill="#55657a">⌀ ${st.diameter_m.toFixed(2)} m · ${st.length_m.toFixed(1)} m</text>`);
+    const narrow = [...new Set(pv.segments.filter(sg => sg.stage === st.index && sg.kind === "tank" && sg.d_bot < st.diameter_m - 1e-3)
+                                          .map(sg => sg.d_bot.toFixed(2)))];
+    if (narrow.length)
+      parts.push(`<text x="${(half + L * 0.03).toFixed(3)}" y="${(y(zm) + fs * 2.2).toFixed(3)}" font-size="${(fs * 0.85).toFixed(3)}" fill="#55657a">tanks ⌀ ${narrow.join(", ")} m (dashed: stage)</text>`);
+  }
+  // overall length
+  const xl = -half - L * 0.06;
+  parts.push(`<line x1="${xl}" y1="${y(0)}" x2="${xl}" y2="${y(L)}" stroke="#1f3864" stroke-width="1" vector-effect="non-scaling-stroke"/>`);
+  for (const zz of [0, L]) parts.push(`<line x1="${xl - fs * 0.4}" y1="${y(zz)}" x2="${xl + fs * 0.4}" y2="${y(zz)}" stroke="#1f3864" stroke-width="1" vector-effect="non-scaling-stroke"/>`);
+  parts.push(`<text transform="translate(${(xl - fs * 0.5).toFixed(3)},${(L / 2).toFixed(3)}) rotate(-90)" text-anchor="middle" font-size="${fs.toFixed(3)}" fill="#1f3864">${L.toFixed(1)} m</text>`);
+  // a 10 m (or 1 m) scale bar
+  const sb = L > 30 ? 10 : (L > 6 ? 5 : 1);
+  parts.push(`<line x1="${(half + L * 0.03).toFixed(3)}" y1="${(L + pad * 0.5).toFixed(3)}" x2="${(half + L * 0.03 + sb).toFixed(3)}" y2="${(L + pad * 0.5).toFixed(3)}" stroke="#1d2a38" stroke-width="2" vector-effect="non-scaling-stroke"/>`);
+  parts.push(`<text x="${(half + L * 0.03).toFixed(3)}" y="${(L + pad * 0.5 - fs * 0.4).toFixed(3)}" font-size="${(fs * 0.8).toFixed(3)}" fill="#1d2a38">${sb} m</text>`);
+  return `<svg viewBox="${x0.toFixed(3)} ${(-pad).toFixed(3)} ${(x1 - x0).toFixed(3)} ${(L + 2 * pad).toFixed(3)}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Side view of the vehicle to scale">${parts.join("")}</svg>`;
+}
+function drawPreview() {
+  const host = $("#pvBody"); if (!host) return;
+  host.textContent = "";
+  const pv = S.preview;
+  if (!pv) { host.append(el("p", {class: "small", text: "Drawing the vehicle…"})); return; }
+  if (!pv.ok) {
+    host.append(errorBox({message: pv.error, field: pv.field, options: pv.options || []},
+                         "The vehicle cannot be drawn as it stands. "));
+  } else {
+    const box = el("div"); box.innerHTML = previewSvg(pv); host.append(box);
+    const nums = el("div", {class: "pvnums"});
+    const row = (a, b) => nums.append(el("span", {text: a}), el("b", {text: b}));
+    row("Lift-off mass", fmt(pv.glom_kg, 0) + " kg");
+    row("Length", fmt(pv.total_length_m, 2) + " m");
+    row("Largest core diameter", fmt(pv.max_diameter_m, 2) + " m");
+    if (pv.boosters) row("Width with strap-ons", fmt(pv.max_span_m, 2) + " m");
+    row("Length / diameter", fmt(pv.total_length_m / pv.max_diameter_m, 1));
+    row("Lift-off thrust/weight", fmt(pv.liftoff_tw, 2));
+    host.append(nums);
+    for (const e of pv.errors || []) host.append(el("div", {class: "rownote bad", text: e}));
+    host.append(el("p", {class: "small", text: "Drawn to scale from a sizing of the inputs as they are now, with the "
+      + "delta-v split as entered. Press Size vehicle for the full result (and the optimised split, if the design asks for it)."}));
+  }
+}
+
+/* ------------------------------------------------------------------ lock all diameters
+   One master diameter for every stage and the fairing. Strap-ons keep their own (a different part with its own
+   constraint), a tank deliberately narrower than its stage keeps its diameter, and the fairing is never made
+   narrower than the payload envelope and its clearance. The locked fields are greyed with a note, and unticking
+   the lock gives them back. */
+function lockPaths() {
+  return S.items.filter(i => /^stages\[\d+\]\.diameter_m$/.test(i.path) || i.path === "fairing.diameter_m").map(i => i.path);
+}
+function setVal(path, v) {
+  const it = S.items.find(i => i.path === path); if (!it) return;
+  if (JSON.stringify(v) === JSON.stringify(it.value)) delete S.overrides[path]; else S.overrides[path] = v;
+  delete S.overrideSources[path];
+}
+function applyLock(D) {
+  if (!(D > 0)) return;
+  S.diaLock.value = D;
+  const kept = [];
+  for (const p of lockPaths()) {
+    if (p === "fairing.diameter_m") {
+      const env = Number(valueOf("fairing.envelope_diameter_m") || 0), clr = Number(valueOf("fairing.radial_clearance_m") || 0);
+      const need = env + 2 * clr;
+      if (D < need) { setVal(p, Math.round((need + 0.005) * 1000) / 1000); kept.push(`the fairing at ${need.toFixed(2)} m, the narrowest that clears the payload envelope`); }
+      else setVal(p, D);
+    } else setVal(p, D);
+    S.rowNotes[p] = "Locked to the common diameter (Lock all diameters, on the Stages tab beside Stage diameter). Untick it to edit this one.";
+  }
+  for (const it of S.items.filter(i => /^stages\[\d+\]\.tank\.diameter_m$/.test(i.path))) {
+    const t = valueOf(it.path);
+    if (t === null || t === undefined || t === "") continue;
+    if (Number(t) >= D) { setVal(it.path, null); S.rowNotes[it.path] = "Cleared by Lock all diameters: the tank now takes its stage's diameter."; }
+    else kept.push(`stage ${+it.path.match(/\d+/)[0] + 1}'s tank at ${Number(t).toFixed(2)} m, narrower than its stage on purpose`);
+  }
+  S.diaLock.kept = kept;
+  renderInputs(); countOverrides();
+}
+function setLock(on) {
+  S.diaLock.on = on;
+  if (on) {
+    const first = Number(valueOf("stages[0].diameter_m"));
+    applyLock(S.diaLock.value || first);
+  } else {
+    for (const p of lockPaths()) if ((S.rowNotes[p] || "").startsWith("Locked to the common")) delete S.rowNotes[p];
+    renderInputs(); drawPreview();
+  }
+}
+function isLocked(path) { return S.diaLock.on && lockPaths().includes(path); }
+function lockPanel() {
+  const L = S.diaLock;
+  const box = el("div", {class: "lock" + (L.on ? " on" : "")});
+  const cb = el("input", {type: "checkbox", onchange: e => setLock(e.target.checked)});
+  cb.checked = L.on;
+  const v = el("input", {type: "number", step: "any", min: "0", value: L.value || valueOf("stages[0].diameter_m") || "",
+    disabled: L.on ? null : "disabled", onchange: e => { const D = Number(e.target.value); if (L.on && D > 0) applyLock(D); }});
+  if (!L.on) v.disabled = true;
+  box.append(el("label", {style: "font-weight:600;display:flex;gap:6px;align-items:center"},
+    [cb, document.createTextNode("Lock all diameters"), el("span", {class: "grow"}), v, el("span", {class: "small", text: "m"})]));
+  box.append(el("div", {class: "small", style: "margin-top:4px", text: L.on
+    ? `Active: every stage${S.items.some(i => i.path === "fairing.diameter_m") ? " and the fairing" : ""} at the common diameter. Strap-ons keep their own.`
+      + ((L.kept || []).length ? " Kept: " + L.kept.join("; ") + "." : "")
+    : "One diameter for every stage and the fairing. Strap-ons, and tanks deliberately narrower than their stage, keep their own."}));
+  return box;
+}
+
+function setWs(ws) {
+  S.ws = ws;
+  document.body.classList.toggle("ws-config", ws === "config");
+  document.body.classList.toggle("ws-results", ws === "results");
+  $("#wsCfg").classList.toggle("on", ws === "config");
+  $("#wsRes").classList.toggle("on", ws === "results");
+  $("#wsHint").textContent = ws === "results" ? (S.res ? "" : "Nothing sized yet: press Size vehicle.")
+                                              : (S.res ? "The results are on the Results tab." : "");
+}
 function countOverrides() {
+  refreshChoices();
+  requestPreview();
   const n = Object.keys(S.overrides).length;
   $("#nover").textContent = n ? `${n} value${n === 1 ? "" : "s"} changed` : "nothing changed yet";
   S.dirty = n > 0;
@@ -707,6 +984,10 @@ function gotoField(path) {
   const it = SHAPE_ROWS.includes(path) ? {section: null} : S.items.find(i => i.path === path);
   if (!it) return;
   if (it.section && !S.openSections.includes(it.section)) S.openSections.push(it.section);
+  setWs("config");
+  if (it.section) { S.cfgTab = cfgTabOf(it.section); $("#filter").value = ""; $("#onlychanged").checked = false; }
+  else { S.cfgTab = "Vehicle"; $("#filter").value = ""; $("#onlychanged").checked = false; }   // the shape panel
+  S.reveal = path;                               // the Stages table shows this row even if it is an assumed value
   renderInputs();
   const row = document.querySelector(`[data-path="${CSS.escape(path)}"]`);
   if (row) {
@@ -991,7 +1272,12 @@ function control(it) {
     for (const c of it.choices) {
       if (c.group && c.group !== grp) { grp = c.group; box = el("optgroup", {label: grp}); ctl.append(box); }
       else if (!c.group) box = ctl;
-      box.append(el("option", {value: c.value, text: c.label}));
+      /* an option another choice rules out (choice_rules) is shown but cannot be picked, with the reason; the
+         current value stays selectable even when it has become invalid, so the user sees it and changes it */
+      const why = ((S.choiceState.disabled || {})[it.path] || {})[String(c.value)];
+      const o = el("option", {value: c.value, text: c.label + (why ? " (not available)" : "")});
+      if (why) { o.title = why; if (String(c.value) !== String(val)) o.disabled = true; }
+      box.append(o);
     }
     ctl.value = (val === null || val === undefined) ? (hasOwnEmpty ? "" : "—") : String(val);
     if (ctl.selectedIndex < 0) { ctl.append(el("option", {value: String(val), text: String(val) + " (not in the list)"})); ctl.value = String(val); }
@@ -1005,6 +1291,8 @@ function control(it) {
   } else if (it.type === "bool") {
     ctl = el("input", {type: "checkbox", onchange: e => setOverride(it, e.target.checked)});
     ctl.checked = !!val;
+    const why = ((S.choiceState.disabled || {})[it.path] || {})["true"];
+    if (why && !val) { ctl.disabled = true; ctl.title = "Not available: " + why; }
   } else {
     ctl = el("input", {type: it.type === "number" ? "number" : "text", step: "any", value: shown(toShown(val, it)),
       onchange: e => { try { setOverride(it, fromShown(parseVal(e.target.value.trim(), it), it)); $("#stat").textContent = ""; }
@@ -1085,37 +1373,130 @@ function dvSplitEditor(it) {
 
 function inputRow(it) {
   const changed = it.path in S.overrides;
-  const val0 = changed ? S.overrides[it.path] : it.value;
-  const needs = (S.attnSet && S.attnSet.has(it.path) && isBlank(val0))
-             || (it.shown_when && it.shown_when.required && isBlank(val0));   // the choice above now needs it
+  const needs = needsValue(it);                  // a blank the design needs, or one the choice above now needs
   const row = el("div", {class: "inp p-" + it.provenance + (changed ? " changed" : "") + (needs ? " needs" : ""),
                          "data-path": it.path,
-                         title: it.description + (it.source ? "\n\nSource: " + it.source : "")});
+                         title: it.description + (it.note ? "\n\nIn this design: " + it.note : "")
+                                + (it.source ? "\n\nSource: " + it.source : "")});
   const lbl = el("div", {class: "lbl"}, [el("div", {class: "nm", text: it.label})]);
   lbl.append(el("div", {class: "d", text: it.description}));
+  /* what the design file itself says about this value ("Circular", "filled from the engine database ..."), kept
+     beside the meaning of the field rather than in place of it */
+  if (it.note) lbl.append(el("div", {class: "d", style: "font-style:italic", text: "In this design: " + it.note}));
   lbl.append(el("div", {class: "path", text: it.path}));
   /* a note tied to this field: what a library pick brought with it, or what still needs attention. Always
      visible, unlike the description, because a note is the consequence of something the user just did. */
-  if (S.rowNotes[it.path]) lbl.append(el("div", {class: "rownote", text: S.rowNotes[it.path]}));
+  for (const n of fieldNotes(it)) lbl.append(n);
   lbl.addEventListener("click", () => row.classList.toggle("open"));
-  const ctl = it.path === "vehicle.dv_fractions" ? dvSplitEditor(it) : control(it);
+  if (isLocked(it.path)) row.classList.add("locked");
   row.append(lbl, el("div", {class: "unit", text: it.display_units || (it.units === "-" ? "" : it.units)}),
-             el("div", {class: "ctl"}, changed
-               ? [ctl, el("button", {class: "revert", title: "Put this back to the file value",
-                                     text: "↺", onclick: () => { delete S.overrides[it.path]; renderInputs(); countOverrides(); }})]
-               : [ctl]));
+             el("div", {class: "ctl"}, fieldControl(it)));
   return row;
+}
+function needsValue(it) {
+  const v = it.path in S.overrides ? S.overrides[it.path] : it.value;
+  return (S.attnSet && S.attnSet.has(it.path) && isBlank(v)) || (it.shown_when && it.shown_when.required && isBlank(v));
+}
+/* What the page has to say about a field: what a library pick brought with it, and any choice it now contradicts,
+   with the ways out as buttons right where the problem is. Always visible, unlike the description, because a
+   note is the consequence of something the user just did. The card row and the Stages table cell both use it. */
+function fieldNotes(it) {
+  const out = [];
+  if (S.rowNotes[it.path]) out.push(el("div", {class: "rownote", text: S.rowNotes[it.path]}));
+  for (const c of (S.choiceState.conflicts || []).filter(c => c.field === it.path)) {
+    const note = el("div", {class: "rownote" + (c.severity === "warning" ? "" : " bad"),
+                            text: c.message + (c.severity === "warning" ? "" : " Change it before sizing.")});
+    const ways = (c.options || []).filter(o => o.path && o.value !== undefined && S.items.some(i => i.path === o.path));
+    if (ways.length) note.append(el("div", {style: "margin-top:4px;display:flex;gap:5px;flex-wrap:wrap"},
+      ways.map(o => el("button", {class: "small", text: o.label, title: o.note || "",
+        onclick: ev => { ev.stopPropagation(); setVal(o.path, o.value); renderInputs(); countOverrides(); }}))));
+    out.push(note);
+  }
+  return out;
+}
+/* The field's control, greyed while a lock holds it, with the revert button once it has been changed. */
+function fieldControl(it) {
+  const ctl = it.path === "vehicle.dv_fractions" ? dvSplitEditor(it) : control(it);
+  if (isLocked(it.path))
+    for (const c of ctl.querySelectorAll ? [ctl, ...ctl.querySelectorAll("input,select")] : [ctl]) if (c.tagName) c.disabled = true;
+  return it.path in S.overrides
+    ? [ctl, el("button", {class: "revert", title: "Put this back to the file value",
+                          text: "↺", onclick: () => { delete S.overrides[it.path]; renderInputs(); countOverrides(); }})]
+    : [ctl];
+}
+
+/* ------------------------------------------------------------------ configuration tabs
+   Inputs are organised by engineering discipline, as a tab each, and inside a tab by topic, as a grid of cards that
+   uses the window's width. Which values are "the specification" and which fold away as "how the model fills the
+   gaps" is decided exactly as before; only where they are drawn has changed. */
+const LIBRARY_SECTIONS = ["Propellant library", "Propellant combinations", "Solid propellant library", "Material library"];
+function cfgTabOf(section) {
+  if (section === "Mission") return "Mission";
+  if (["Vehicle", "Payload fairing", "Limits to respect"].includes(section)) return "Vehicle";
+  if (/^Stage \d+$/.test(section)) return "Stages";
+  if (section === "Strap-on boosters") return "Boosters";
+  if (LIBRARY_SECTIONS.includes(section)) return "Libraries";
+  return "Assumptions";
+}
+const CFG_LABELS = {Vehicle: "Vehicle & fairing", Assumptions: "Model assumptions"};
+function cfgTabs(secs) {
+  const have = new Set([...secs.keys()].map(cfgTabOf));
+  const out = ["Mission", "Vehicle"];
+  if (have.has("Stages")) out.push("Stages");
+  if (have.has("Boosters")) out.push("Boosters");
+  for (const t of ["Libraries", "Assumptions"]) if (have.has(t)) out.push(t);
+  return out;
+}
+function specRows(rows, drag) {
+  // What is shown is "the specification"; what folds away is "how the model fills the gaps".
+  // Provenance alone is the wrong test: on a real-vehicle check case every published figure is tagged
+  // `reference`, so grouping by `user` would hide the payload mass and the Isp and show nothing but the
+  // empty optional overrides. The specification is anything you changed, plus anything that HAS a value
+  // and came from a person or a source. Assumptions, and optional fields left empty, fold.
+  return rows.filter(r => r.path in S.overrides ||
+    (r.value !== null && r.value !== undefined && (r.provenance === "user" || r.provenance === "reference")) ||
+    // an empty dropdown is an invitation, not clutter: "pick a real engine" and "name a propellant
+    // combination" are the two most useful controls on a stage and both start empty
+    (r.choices && r.provenance === "user") ||
+    /* A control that changes the SHAPE of the design is never an assumption to fold away. A liquid
+       design does not spell out `stage_type` - liquid is the default - so the row is synthesised and
+       honestly tagged `assumed`, which used to drop it into the "assumed or unused" fold. */
+    SHAPE_FIELD_RE.test(r.path) ||
+    // the model choices, and the inputs of the drag model that is selected, are what the user is here for
+    MODEL_FIELD_RE.test(r.path) || dragInputFor(r.path) === drag ||
+    // a choice other inputs hang on, and the inputs it has just brought into play, stay in view
+    r.controls || !!r.shown_when ||
+    // a row carrying a note is one the page has just said something about; it must not be folded away
+    !!S.rowNotes[r.path]);
+}
+function topicCard(topic, rows, drag, open) {
+  const spec = specRows(rows, drag);
+  const rest = rows.filter(r => !spec.includes(r));
+  const card = el("div", {class: "card"});
+  card.append(el("div", {class: "cardhead", html: `${topic}<span class="count">${spec.length} set${rest.length ? ", " + rest.length + " assumed or unused" : ""}</span>`}));
+  for (const it of spec) card.append(inputRow(it));
+  if (rest.length) {
+    const fold = el("details", open ? {class: "fold", open: "open"} : {class: "fold"});
+    fold.append(el("summary", {text: `${rest.length} assumed or unused value${rest.length === 1 ? "" : "s"}`}));
+    for (const it of rest) fold.append(inputRow(it));
+    card.append(fold);
+  }
+  return card;
 }
 
 function renderInputs() {
   S.attnSet = attentionSet();                    // before the rows are built: each one asks whether it is in it
   const host = $("#inputs"); host.textContent = "";
-  /* the shape of the design, above the sections and never filtered out: how many stages it has, and
-     whether it has strap-ons. Neither is a value in the file, so neither has an input row of its own. */
-  for (const make of [stageCountRow, boosterRow]) {
-    const r = make();
-    if (r) host.append(r);
-  }
+  /* The shape of the design - how many stages, and whether it has strap-ons - is the first panel of the Vehicle &
+     fairing tab. Neither is a value in the file, so neither has an input row of its own; the panel is built here and
+     placed at the head of that tab (and among the matches when a search finds it). */
+  $("#shape").textContent = "";
+  const shapeCard = () => {
+    const card = el("div", {class: "card"});
+    card.append(el("div", {class: "cardhead", html: `Shape of the vehicle<span class="count">stages and strap-ons</span>`}));
+    for (const make of [stageCountRow, boosterRow]) { const r = make(); if (r) card.append(r); }
+    return card;
+  };
   const f = $("#filter").value.trim().toLowerCase();
   const only = $("#onlychanged").checked;
   const match = it => (!only || it.path in S.overrides) &&
@@ -1136,49 +1517,135 @@ function renderInputs() {
     if (!tops.has(it.topic)) tops.set(it.topic, []);
     tops.get(it.topic).push(it);
   }
-  if (!secs.size) { host.append(el("p", {class: "small", style: "padding:14px", text: "Nothing matches that."})); return; }
-  for (const [section, tops] of secs) {
-    const n = [...tops.values()].reduce((a, b) => a + b.length, 0);
-    const openSec = !!f || only || S.openSections.includes(section);
-    const sec = el("details", openSec ? {class: "sec", open: "open"} : {class: "sec"});
-    sec.append(el("summary", {html: `${section}<span class="count">${n}</span>`}));
-    for (const [topic, rows] of tops) {
-      // What is shown is "the specification"; what folds away is "how the model fills the gaps".
-      // Provenance alone is the wrong test: on a real-vehicle check case every published figure is tagged
-      // `reference`, so grouping by `user` would hide the payload mass and the Isp and show nothing but the
-      // empty optional overrides. The specification is anything you changed, plus anything that HAS a value
-      // and came from a person or a source. Assumptions, and optional fields left empty, fold.
-      const spec = rows.filter(r => r.path in S.overrides ||
-        (r.value !== null && r.value !== undefined && (r.provenance === "user" || r.provenance === "reference")) ||
-        // an empty dropdown is an invitation, not clutter: "pick a real engine" and "name a propellant
-        // combination" are the two most useful controls on a stage and both start empty
-        (r.choices && r.provenance === "user") ||
-        /* A control that changes the SHAPE of the design is never an assumption to fold away. A liquid
-           design does not spell out `stage_type` - liquid is the default - so the row is synthesised and
-           honestly tagged `assumed`, which used to drop it into the "assumed or unused" fold. The effect
-           was that the one control that turns a stage into a solid motor was hidden behind a disclosure
-           labelled as housekeeping, while the stage count and the boosters sat at the top of the panel. */
-        SHAPE_FIELD_RE.test(r.path) ||
-        // the model choices, and the inputs of the drag model that is selected, are what the user is here for
-        MODEL_FIELD_RE.test(r.path) || dragInputFor(r.path) === drag ||
-        // a choice other inputs hang on, and the inputs it has just brought into play, stay in view
-        r.controls || !!r.shown_when ||
-        // a row carrying a note is one the page has just said something about; it must not be folded away
-        !!S.rowNotes[r.path]);
-      const rest = rows.filter(r => !spec.includes(r));
-      const top = el("details", (openSec && (spec.length || f || only)) ? {class: "top", open: "open"} : {class: "top"});
-      top.append(el("summary", {html: `${topic}<span class="count">${spec.length} set${rest.length ? ", " + rest.length + " assumed or unused" : ""}</span>`}));
-      for (const it of spec) top.append(inputRow(it));
-      if (rest.length) {
-        const fold = el("details", (f || only) ? {class: "fold", open: "open"} : {class: "fold"});
-        fold.append(el("summary", {text: `${rest.length} assumed or unused value${rest.length === 1 ? "" : "s"}`}));
-        for (const it of rest) fold.append(inputRow(it));
-        top.append(fold);
-      }
-      sec.append(top);
+  const searching = !!f || only;
+  const shapeHit = searching && !only && /stage|booster|strap/.test(f);
+  if (!secs.size && !shapeHit) { renderCfgTabs(secs, true); host.append(el("p", {class: "small", style: "padding:14px", text: "Nothing matches that."})); return; }
+  renderCfgTabs(secs, searching);
+  if (searching) host.append(el("div", {class: "searchnote", text: "Showing matches from every tab. Clear the search to go back to the tabs."}));
+  if (shapeHit) host.append(el("div", {class: "secblock"}, [el("div", {class: "cardgrid"}, [shapeCard()])]));
+  else if (S.cfgTab === "Stages") { host.append(allStagesTable(secs, drag)); return; }
+  /* A tab made of several small sections (Vehicle & fairing: the fairing, the staging, the limits - one panel each)
+     used to stack them down the left with the rest of the width empty. When no section has more than two panels,
+     the panels share one grid across the window and each says which section it belongs to. */
+  const mine = [...secs].filter(([sec]) => cfgTabOf(sec) === S.cfgTab);
+  if (!searching && mine.length > 1 && mine.every(([, tops]) => tops.size <= 2)) {
+    const grid = el("div", {class: "cardflow"});        // columns, so a short panel does not leave a hole
+    if (S.cfgTab === "Vehicle") grid.append(shapeCard());
+    for (const [section, tops] of mine) for (const [topic, rows] of tops) {
+      // "Payload fairing" + "Fairing" says the same thing twice: the section alone then
+      const same = section.toLowerCase().includes(topic.toLowerCase());
+      const card = topicCard(same ? section : topic, rows, drag, false);
+      if (!same) card.querySelector(".cardhead").prepend(el("span", {style: "color:var(--muted);font-weight:500", text: section + " · "}));
+      grid.append(card);
     }
-    host.append(sec);
+    host.append(el("div", {class: "secblock"}, [grid]));
+    return;
   }
+  if (!searching && S.cfgTab === "Vehicle") host.append(el("div", {class: "secblock"}, [el("div", {class: "cardgrid"}, [shapeCard()])]));
+  for (const [section, tops] of secs) {
+    if (!searching && cfgTabOf(section) !== S.cfgTab) continue;
+    const block = el("div", {class: "secblock"});
+    if (searching || ["Vehicle", "Libraries", "Assumptions"].includes(S.cfgTab))
+      block.append(el("h3", {text: section}));
+    const grid = el("div", {class: "cardgrid"});
+    for (const [topic, rows] of tops) grid.append(topicCard(topic, rows, drag, searching));
+    block.append(grid);
+    host.append(block);
+  }
+}
+
+/* Redraw the inputs without taking the cursor away: an answer that arrives while the user is in a field (the
+   choice rules, after a change) puts the focus back where it was. */
+function renderInputsKeepFocus() {
+  const a = document.activeElement, row = a && a.closest ? a.closest("[data-path]") : null;
+  const path = row ? row.dataset.path : null, tag = a ? a.tagName : null;
+  renderInputs();
+  if (path) {
+    const r = document.querySelector(`[data-path="${CSS.escape(path)}"]`);
+    const back = r && r.querySelector(tag === "SELECT" ? "select" : "input,select,textarea");
+    if (back) back.focus();
+  }
+}
+
+function renderCfgTabs(secs, searching) {
+  const nav = $("#cfgtabs"); nav.textContent = "";
+  const tabs = cfgTabs(secs);
+  if (!tabs.includes(S.cfgTab)) S.cfgTab = "Mission";
+  // a tab is marked only when one of ITS fields still needs a value (the same test the row highlight uses)
+  const attn = new Set([...(S.attnSet || [])].filter(p => isBlank(valueOf(p))).map(p => {
+    const it = S.items.find(i => i.path === p); return it ? cfgTabOf(it.section) : null; }));
+  for (const t of tabs) {
+    let n = 0;
+    for (const [sec, tops] of secs) if (cfgTabOf(sec) === t) for (const rows of tops.values()) n += rows.length;
+    const b = el("button", {class: (t === S.cfgTab && !searching ? "on" : "") + (attn.has(t) ? " attn" : ""),
+      title: attn.has(t) ? "A field on this tab still needs a value" : "",
+      onclick: () => { S.cfgTab = t; $("#filter").value = ""; $("#onlychanged").checked = false; renderInputs(); $("#inputs").scrollTop = 0; }});
+    b.append(document.createTextNode(CFG_LABELS[t] || t));
+    b.append(el("span", {class: "cnt", text: String(n)}));
+    nav.append(b);
+  }
+}
+
+/* The Stages tab: every stage's inputs in one table, a row per parameter and a column per stage, so stage 1's Isp
+   sits next to stage 2's. A row is shown when any stage has it as part of its specification (or the page has
+   something to say about it, or Go to is heading for it), and then every stage that has the input shows its
+   control. Each cell is the full field: its control, lock, revert, notes and fixes, as on a card. A stage without
+   that input (a solid stage has no tanks) shows a dash. */
+function allStagesTable(secs, drag) {
+  const stages = [...secs.keys()].filter(s => /^Stage \d+$/.test(s)).sort((a, b) => +a.slice(6) - +b.slice(6));
+  const key = p => p.replace(/^stages\[\d+\]\./, "");
+  const flagged = new Set([S.reveal, ...(S.choiceState.conflicts || []).map(c => c.field)]);
+  const rows = new Map();                         // topic -> key -> {label, cells: {stage: item}, show}
+  for (const sec of stages) for (const [topic, items] of secs.get(sec)) {
+    const spec = new Set(S.allStagesAll ? items : specRows(items, drag));
+    for (const it of items) {
+      if (!rows.has(topic)) rows.set(topic, new Map());
+      const t = rows.get(topic), k = key(it.path);
+      if (!t.has(k)) t.set(k, {label: it.label, description: it.description || "",
+                               units: it.display_units || (it.units === "-" ? "" : it.units), cells: {}, show: false});
+      const r = t.get(k);
+      r.cells[sec] = it;
+      if (spec.has(it) || flagged.has(it.path)) r.show = true;
+    }
+  }
+  const nameOf = sec => { const it = S.items.find(i => i.path === `stages[${+sec.slice(6) - 1}].name`);
+                          const v = it ? valueOf(it.path) : null; return v && v !== sec ? `${sec}: ${v}` : sec; };
+  const wrap = el("div", {class: "secblock"});
+  const bar = el("div", {class: "small", style: "margin-bottom:6px;display:flex;gap:10px;align-items:center"});
+  const cb = el("input", {type: "checkbox", onchange: e => { S.allStagesAll = e.target.checked; renderInputs(); }});
+  cb.checked = S.allStagesAll;
+  const hidden = [...rows.values()].reduce((n, m) => n + [...m.values()].filter(r => !r.show).length, 0);
+  bar.append(el("span", {text: "Every stage's inputs in one table: a column per stage, so repeated parameters can be compared and kept consistent."}),
+             el("label", {}, [cb, document.createTextNode(` include assumed and unused values${hidden && !S.allStagesAll ? ` (${hidden} more rows)` : ""}`)]));
+  wrap.append(bar);
+  const t = el("table", {class: "stagetable"});
+  const head = el("tr", {}, [el("th", {text: "Parameter"}), el("th", {text: "Units"})]);
+  for (const sec of stages) head.append(el("th", {text: nameOf(sec)}));
+  t.append(head);
+  for (const [topic, m] of rows) {
+    const shown = [...m.entries()].filter(([, r]) => r.show);
+    if (!shown.length) continue;
+    t.append(el("tr", {}, [el("td", {class: "topic", colspan: String(stages.length + 2), text: topic})]));
+    for (const [k, r] of shown) {
+      const lbl = el("td", {title: r.description + "\n\n" + k}, [el("div", {text: r.label}),
+                                       el("div", {class: "small", style: "color:var(--muted)", text: r.description})]);
+      // one diameter for every stage is a statement about this row, so its switch lives in it
+      if (k === "diameter_m") lbl.append(lockPanel());
+      const tr = el("tr", {}, [lbl, el("td", {class: "small", text: r.units})]);
+      for (const sec of stages) {
+        const it = r.cells[sec];
+        if (!it) { tr.append(el("td", {class: "small", text: "–", title: `${sec} has no such input`})); continue; }
+        const cls = [it.path in S.overrides ? "changed" : "", needsValue(it) ? "needs" : "", isLocked(it.path) ? "locked" : ""];
+        tr.append(el("td", {class: cls.filter(Boolean).join(" "), "data-path": it.path,
+                            title: (it.description || "") + (it.note ? "\n\nIn this design: " + it.note : "")
+                                   + (it.source ? "\n\nSource: " + it.source : "") + "\n\n" + it.path},
+                     [el("div", {class: "ctl"}, fieldControl(it)), ...fieldNotes(it)]));
+      }
+      t.append(tr);
+    }
+  }
+  wrap.append(t);
+  return wrap;
 }
 
 /* ------------------------------------------------------------------ server */
@@ -1221,17 +1688,20 @@ async function loadDesign(path) {
     $("#name").value = S.meta.name || "";
     renderInputs(); countOverrides();
     S.res = null; renderTabs(); render();
+    S.diaLock = {on: false, value: null}; S.preview = null; drawPreview(); setWs("config");
     busy(false, "");
   } catch (e) { busy(false, ""); showError(e); }
 }
 
 async function size() {
+  const clash = (S.choiceState.conflicts || []).filter(c => c.severity !== "warning")[0];
+  if (clash) { showError({message: clash.message, field: clash.field, options: clash.options || []}); return; }
   busy(true, "sizing");
   try {
     const body = {path: S.path, overrides: S.overrides, studies: [...S.studies]};
     const r = await api("/api/size", {method: "POST", headers: {"Content-Type": "application/json"},
                                       body: JSON.stringify(body)});
-    S.res = r; renderTabs();
+    S.res = r; renderTabs(); setWs("results");
     if (!TABS().some(t => t[0] === S.tab)) S.tab = "summary";
     /* The design asked to be optimised, so the vehicle that was sized is NOT the one in the panel. Write
        the split that was actually used back into the inputs, or the user is reading a lift-off mass for a
@@ -1258,6 +1728,7 @@ async function size() {
 }
 
 function showError(e) {
+  setWs("results");
   S.tab = "summary"; renderTabs();
   $("#view").textContent = "";
   /* A design still being filled in has not failed, it is unfinished, and what comes back from the server
@@ -1286,7 +1757,13 @@ function showError(e) {
      model knows which input caused it, take the user to that input; when it knows the ways out, offer them
      as buttons with the numbers already worked out. A message that says "reduce the diameter or add
      propellant" is only useful if you also know which diameter, and to what. */
-  const box = el("div", {class: "msg bad"}, [el("b", {text: "That did not run. "}),
+  $("#view").append(errorBox(e, "That did not run. "));
+}
+
+/* The refusal as the user can act on it: the message, a button to the input at fault, and each computed way out
+   as a button. Used by the Size result and by the live preview, so an error reads the same wherever it shows. */
+function errorBox(e, lead) {
+  const box = el("div", {class: "msg bad"}, [el("b", {text: lead}),
                                              el("span", {text: e.message})]);
   /* A field the page can actually reach: an input row, or the stage count, which has a row of its own
      without an item behind it. Anything else must not get a button that goes nowhere. */
@@ -1296,8 +1773,7 @@ function showError(e) {
   if (e.field && reachable(e.field))
     act.append(el("button", {text: "Go to " + labelOf(e.field), onclick: () => gotoField(e.field)}));
   for (const opt of (e.options || [])) {
-    const canApply = opt.path && opt.value !== null && opt.value !== undefined
-                     && S.items.some(i => i.path === opt.path);
+    const canApply = opt.path && opt.value !== undefined && S.items.some(i => i.path === opt.path);
     /* some ways out are not a value to set but a control to use - "give the vehicle another stage" is the
        stage-count dropdown, not an override - so those carry `field` and get a button that goes there */
     const canGo = !canApply && reachable(opt.field || opt.path);
@@ -1309,14 +1785,14 @@ function showError(e) {
         if (!canApply) { if (canGo) gotoField(opt.field || opt.path); return; }
         S.overrides[opt.path] = opt.value;
         renderInputs(); countOverrides(); gotoField(opt.path);
-        busy(false, `${labelOf(opt.path)} set to ${opt.value}. Press Size vehicle to try again.`);
+        busy(false, `${labelOf(opt.path)} ${opt.value === null ? "cleared" : "set to " + opt.value}. Press Size vehicle to try again.`);
       }}));
   }
   if (act.children.length) box.append(act);
   for (const opt of (e.options || [])) {
     if (opt.note) box.append(el("p", {class: "small", style: "margin:6px 0 0", text: `${opt.label}: ${opt.note}`}));
   }
-  $("#view").append(box);
+  return box;
 }
 
 /* ------------------------------------------------------------------ tabs */
@@ -1371,7 +1847,7 @@ const HIDDEN_INPUTS = HIDDEN_TABS.includes("dropzones") ? ["mission.launch_site.
 function TABS() {
   let base = [["summary", "Summary"], ["budget", "Δv budget"], ["stages", "Stages"], ["mass", "Masses"],
                 ["drawings", "Drawings"], ["geometry", "Geometry"], ["dropzones", "Drop zones"],
-                ["studies", "Trade & compare"], ["sensitivity", "Sensitivity"],
+                ["studies", "Compare designs"], ["sensitivity", "Sensitivity"],
                 ["architecture", "Architecture & families"],
                 ["checks", "Checks"], ["model", "Model checks"]];
   base = base.filter(t => !HIDDEN_TABS.includes(t[0]));
@@ -1717,6 +2193,7 @@ function costTab(v, c) {
   const M = w => "$" + fmt(w * c.work_year_usd / 1e6, w * c.work_year_usd < 1e8 ? 1 : 0) + " M";
   const W = w => fmt(w, Math.abs(w) < 100 ? 1 : 0);
   const dol = `Dollars (${c.year})`;
+  if (c.model_edition) v.append(el("p", {class: "small", style: "margin:-4px 0 10px", text: c.model_edition.note}));
   if (S.costError) v.append(el("div", {class: "msg bad", text: "Not changed: " + S.costError}));
   v.append(el("div", {class: "kpi"}, [
     ["Development", W(c.development_wyr) + " work-years", M(c.development_wyr)],
@@ -2161,12 +2638,284 @@ async function runStudy(what, body) {
   render();
 }
 
-function renderStudies(v) {
-  v.append(el("h2", {class: "sect", text: "Trade studies and design comparison"}));
-  v.append(el("p", {class: "small", text:
-    "A trade study sweeps declared parameters over one design; a comparison sizes several designs as they "
-    + "stand. Both size a complete vehicle per case, so a large sweep takes a while."}));
+/* ------------------------------------------------------------------ Compare designs
+   Pick any designs, pick any parameters MERLIN calculates from a categorised browser, group them, and the comparison
+   appears: tables with units for numbers, overlaid plots for time histories and drag curves, tables and bars for mass
+   build-ups. No comparison file is written by hand. Each design is sized once on the server (compare.py) and kept
+   until its file changes; the trajectory is flown only when a parameter that needs it is selected. */
+const CMP_COLORS = ["#1f77b4", "#d62728", "#2ca02c", "#9467bd", "#ff7f0e", "#17becf", "#8c564b", "#e377c2"];
+function cmpState() {
+  if (!S.cmp) S.cmp = {designs: [], groups: [{name: "General characteristics", params: []}], active: 0,
+                       result: null, catalogue: null, saved: [], filter: "", busy: false, error: ""};
+  return S.cmp;
+}
+async function cmpLoadCatalogue() {
+  const c = cmpState();
+  if (c.catalogue) return;
+  try { const j = await api("/api/compare_catalogue"); c.catalogue = j.parameters; c.saved = j.saved || []; }
+  catch (e) { c.error = e.message; }
+  render();
+}
+let _cmpTimer = null;
+function cmpRun() {
+  clearTimeout(_cmpTimer);
+  _cmpTimer = setTimeout(async () => {
+    const c = cmpState();
+    const params = [].concat(...c.groups.map(g => g.params));
+    if (!c.designs.length || !params.length) { c.result = null; render(); return; }
+    c.busy = true; render();
+    try {
+      c.result = await api("/api/compare_designs", {method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({designs: c.designs, parameters: params})});
+      c.error = "";
+    } catch (e) { c.error = e.message; }
+    c.busy = false; render();
+  }, 250);
+}
+function cmpAddDesign(value) {
+  const c = cmpState();
+  if (!value) return;
+  if (value === "__current__") {
+    if (c.designs.some(d => d.key === "current")) return;
+    c.designs.push({key: "current", label: (S.meta.name || S.path) + " (as configured now)", path: S.path,
+                    overrides: Object.assign({}, S.overrides)});
+  } else {
+    if (c.designs.some(d => d.path === value && !d.overrides)) return;   // no duplicates
+    const d = S.designs.find(x => x.path === value);
+    c.designs.push({key: value, label: d ? d.name : value, path: value});
+  }
+  cmpRun();
+}
+function cmpToggleParam(id, on) {
+  const c = cmpState();
+  for (const g of c.groups) g.params = g.params.filter(x => x !== id);
+  if (on) c.groups[Math.min(c.active, c.groups.length - 1)].params.push(id);
+  cmpRun();
+}
+function cmpMove(gi, i, d) {
+  const c = cmpState(), g = c.groups[gi].params, j = i + d;
+  if (j < 0 || j >= g.length) return;
+  [g[i], g[j]] = [g[j], g[i]]; render();
+}
+function cmpMoveGroup(gi, d) {
+  const c = cmpState(), j = gi + d;
+  if (j < 0 || j >= c.groups.length) return;
+  [c.groups[gi], c.groups[j]] = [c.groups[j], c.groups[gi]]; c.active = j; render();
+}
+const cmpCat = id => (cmpState().catalogue || []).find(p => p.id === id) || {id: id, label: id, units: "", kind: "scalar"};
 
+function renderStudies(v) {
+  const c = cmpState();
+  v.append(el("h2", {class: "sect", text: "Compare designs"}));
+  v.append(el("p", {class: "small", text: "Pick the designs, then the parameters. The comparison appears below and "
+    + "updates as you change either. Each design is sized as the Size button sizes it, once, and kept until its file "
+    + "changes; a parameter a design does not have is shown as not available, never as zero."}));
+  if (!c.catalogue) { cmpLoadCatalogue(); v.append(el("p", {class: "small", text: "Loading the parameter list…"})); return; }
+
+  /* --- designs */
+  const bar = el("div", {class: "toolbar", style: "flex-wrap:wrap"});
+  const pick = el("select", {style: "min-width:340px"});
+  pick.append(el("option", {value: "", text: "Add a design…"}));
+  const cur = el("option", {value: "__current__", text: "This design, as configured now (with your unsaved changes)"});
+  if (c.designs.some(d => d.key === "current")) cur.disabled = true;
+  pick.append(cur);
+  const groups = new Map();
+  for (const d of S.designs) { if (!groups.has(d.group_label)) groups.set(d.group_label, []); groups.get(d.group_label).push(d); }
+  for (const [g, ds] of groups) {
+    const og = el("optgroup", {label: g});
+    for (const d of ds) {
+      const o = el("option", {value: d.path, text: `${d.name}  (${d.path})`});
+      if (c.designs.some(x => x.path === d.path && !x.overrides)) { o.disabled = true; o.text += " - already added"; }
+      og.append(o);
+    }
+    pick.append(og);
+  }
+  pick.onchange = e => { cmpAddDesign(e.target.value); e.target.value = ""; };
+  bar.append(el("b", {text: "Designs"}), pick);
+  const chips = el("div", {style: "display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px"});
+  c.designs.forEach((d, i) => chips.append(el("span", {style: `border:1px solid ${CMP_COLORS[i % 8]};border-left:6px solid ${CMP_COLORS[i % 8]};border-radius:4px;padding:3px 6px;background:#fff;display:inline-flex;gap:6px;align-items:center`, title: d.path}, [
+    el("span", {text: d.label}), el("span", {class: "small", text: d.path}),
+    el("button", {class: "revert", text: "×", title: "Remove from the comparison",
+                  onclick: () => { c.designs.splice(i, 1); cmpRun(); }})])));
+  if (!c.designs.length) chips.append(el("span", {class: "small", text: "No designs yet: add two or more."}));
+  v.append(bar, chips);
+
+  /* --- parameters (browser) and groups */
+  const cols = el("div", {style: "display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:12px;align-items:start"});
+  const brw = el("div", {class: "card", style: "max-height:420px;overflow:auto"});
+  const f = el("input", {type: "search", placeholder: "Find a parameter", value: c.filter, style: "margin:6px;width:calc(100% - 12px)",
+                         oninput: e => { c.filter = e.target.value; render(); setTimeout(() => { const n = document.querySelector("#cmpFilter"); if (n) { n.focus(); n.selectionStart = n.value.length; } }, 0); }});
+  f.id = "cmpFilter";
+  brw.append(el("div", {class: "cardhead", text: "Parameters"}), f);
+  const selected = new Set([].concat(...c.groups.map(g => g.params)));
+  const maxN = Math.max(1, ...(c.result ? c.result.designs.map(d => d.n_stages || 0) : [2]), ...c.designs.map(() => 2));
+  const tree = new Map();
+  for (const p of c.catalogue) {
+    const m = /\.s(\d+)[.\b]?/.exec(p.id), stageN = m ? +m[1] : 0;
+    if (stageN > Math.max(maxN, 2)) continue;          // stages none of the designs have
+    if (c.filter && !(p.path.join(" ") + " " + p.label).toLowerCase().includes(c.filter.toLowerCase())) continue;
+    const key = p.path.join(" › ");
+    if (!tree.has(key)) tree.set(key, []);
+    tree.get(key).push(p);
+  }
+  for (const [key, ps] of tree) {
+    const det = el("details", c.filter ? {class: "fold", open: "open"} : {class: "fold"});
+    det.append(el("summary", {text: `${key} (${ps.length})`}));
+    for (const p of ps) {
+      const cb = el("input", {type: "checkbox", onchange: e => cmpToggleParam(p.id, e.target.checked)});
+      cb.checked = selected.has(p.id);
+      det.append(el("label", {style: "display:flex;gap:6px;padding:1px 4px 1px 14px;font-size:12px"},
+        [cb, el("span", {text: p.label + (p.units && p.units !== "-" ? ` [${p.units}]` : "") + (p.kind !== "scalar" ? ` (${p.kind === "breakdown" ? "breakdown" : "plot"})` : "") + (p.needs ? " *" : "")})]));
+    }
+    brw.append(det);
+  }
+  brw.append(el("p", {class: "small", style: "padding:4px 8px", text: "* flies the ascent for each design the first time it is asked for."}));
+  const grp = el("div");
+  c.groups.forEach((g, gi) => {
+    const card = el("div", {class: "card", style: "margin-bottom:8px" + (gi === c.active ? ";border-color:#4a7fb5" : "")});
+    const name = el("input", {type: "text", value: g.name, style: "font-weight:600;flex:1",
+                              onchange: e => { g.name = e.target.value; render(); }});
+    card.append(el("div", {class: "cardhead", style: "display:flex;gap:6px;align-items:center"}, [
+      el("input", {type: "radio", name: "cmpActive", checked: gi === c.active ? "checked" : null, title: "New parameters go into this group",
+                   onchange: () => { c.active = gi; render(); }}), name,
+      el("button", {class: "revert", text: "↑", title: "Move the group up", onclick: () => cmpMoveGroup(gi, -1)}),
+      el("button", {class: "revert", text: "↓", title: "Move the group down", onclick: () => cmpMoveGroup(gi, 1)}),
+      el("button", {class: "revert", text: "×", title: "Remove the group and its parameters",
+                    onclick: () => { c.groups.splice(gi, 1); if (!c.groups.length) c.groups.push({name: "General characteristics", params: []}); c.active = 0; cmpRun(); }})]));
+    if (!g.params.length) card.append(el("p", {class: "small", style: "padding:6px 10px", text: gi === c.active ? "Tick parameters on the left to add them here." : "Empty."}));
+    g.params.forEach((id, i) => {
+      const p = cmpCat(id);
+      const mv = el("select", {style: "width:auto", title: "Move to another group",
+                               onchange: e => { const to = +e.target.value; g.params.splice(i, 1); c.groups[to].params.push(id); render(); }});
+      c.groups.forEach((h, hi) => mv.append(el("option", {value: hi, text: h.name, selected: hi === gi ? "selected" : null})));
+      card.append(el("div", {style: "display:flex;gap:6px;align-items:center;padding:2px 10px;font-size:12px;border-top:1px solid var(--hair)"}, [
+        el("span", {style: "flex:1", text: `${p.path.join(" › ")} › ${p.label}`}), mv,
+        el("button", {class: "revert", text: "↑", onclick: () => cmpMove(gi, i, -1)}),
+        el("button", {class: "revert", text: "↓", onclick: () => cmpMove(gi, i, 1)}),
+        el("button", {class: "revert", text: "×", onclick: () => cmpToggleParam(id, false)})]));
+    });
+    grp.append(card);
+  });
+  const nm = el("input", {type: "text", placeholder: "comparison name"});
+  const loadSel = el("select", {});
+  loadSel.append(el("option", {value: "", text: c.saved.length ? "Open a saved comparison…" : "No saved comparisons yet"}));
+  c.saved.forEach((sv, i) => loadSel.append(el("option", {value: i, text: sv.name})));
+  loadSel.onchange = e => { const sv = c.saved[+e.target.value]; if (!sv) return; c.designs = sv.config.designs || []; c.groups = sv.config.groups || c.groups; c.active = 0; cmpRun(); };
+  grp.append(el("div", {class: "toolbar", style: "padding:4px 0;border:none;flex-wrap:wrap"}, [
+    el("button", {text: "+ Group", onclick: () => { c.groups.push({name: "Group " + (c.groups.length + 1), params: []}); c.active = c.groups.length - 1; render(); }}),
+    el("span", {class: "grow"}), nm,
+    el("button", {text: "Save comparison", title: "Keeps the designs, groups and parameters in designs/comparisons/",
+      onclick: async () => {
+        try { const j = await api("/api/comparisons", {method: "POST", headers: {"Content-Type": "application/json"},
+              body: JSON.stringify({name: nm.value, config: {designs: c.designs.filter(d => d.key !== "current"), groups: c.groups}})});
+              c.saved = j.saved; busy(false, "Saved to " + j.path); render(); }
+        catch (e) { c.error = e.message; render(); } }}),
+    loadSel]));
+  cols.append(brw, grp);
+  v.append(cols);
+
+  /* --- the comparison */
+  if (c.error) v.append(el("div", {class: "msg bad", text: c.error}));
+  if (c.busy) v.append(el("p", {class: "small", text: "Sizing the designs… (flying an ascent takes a few seconds each the first time)"}));
+  if (c.result) renderCmpResult(v, c);
+
+  /* --- parameter sweeps from a trade-study file: kept, folded */
+  const adv = el("details", {class: "fold", style: "margin-top:14px"});
+  adv.append(el("summary", {text: "Parameter sweep from a trade-study file (advanced)"}));
+  const hold = el("div");
+  adv.append(hold);
+  v.append(adv);
+  renderTradeSweep(hold);
+}
+
+function cmpVal(p, x) {
+  if (x === null || x === undefined) return el("span", {class: "small", style: "font-style:italic", text: "not available"});
+  if (typeof x === "string") return x;
+  return fmt(x, Math.abs(x) >= 1000 ? 0 : Math.abs(x) >= 10 ? 1 : 3);
+}
+function renderCmpResult(v, c) {
+  const R = c.result, ds = R.designs;
+  const col = k => CMP_COLORS[ds.findIndex(d => d.key === k) % 8];
+  for (const d of ds.filter(d => !d.ok)) v.append(el("div", {class: "msg bad", text: `${d.label}: could not be sized - ${d.error}`}));
+  const byId = Object.fromEntries(R.parameters.map(p => [p.id, p]));
+  const live = ds.filter(d => d.ok);
+  for (const g of c.groups) {
+    const ps = g.params.map(id => byId[id]).filter(Boolean);
+    if (!ps.length) continue;
+    v.append(el("h3", {class: "sect", text: g.name}));
+    const scal = ps.filter(p => p.kind === "scalar");
+    if (scal.length) {
+      const head = ["Parameter", "Units", ...live.map(d => d.label)];
+      if (live.length > 1) head.push("Spread");
+      const rows = scal.map(p => {
+        const vals = live.map(d => p.values[d.key]);
+        const nums = vals.filter(x => typeof x === "number");
+        const base = typeof vals[0] === "number" ? vals[0] : null;
+        const cells = [p.path.slice(1).concat([p.label]).join(" › ") || p.label, p.units || "", ...vals.map((x, i) => {
+          const cell = el("div", {}, [cmpVal(p, x)]);
+          if (i > 0 && base && typeof x === "number" && base !== 0)
+            cell.append(el("div", {class: "small", text: `${x >= base ? "+" : ""}${fmt(100 * (x / base - 1), 1)} % vs ${live[0].label}`}));
+          return cell;
+        })];
+        if (live.length > 1) cells.push(nums.length > 1 && Math.min(...nums) !== 0 ? fmt(100 * (Math.max(...nums) / Math.min(...nums) - 1), 1) + " %" : "–");
+        return cells;
+      });
+      v.append(table(head, rows, []));
+    }
+    for (const p of ps.filter(p => p.kind === "series" || p.kind === "curve")) {
+      const series = live.filter(d => p.values[d.key]).map(d => ({label: d.label, color: col(d.key), x: p.values[d.key].x, y: p.values[d.key].y}));
+      v.append(el("h4", {text: p.label}));
+      const missing = live.filter(d => !p.values[d.key]).map(d => d.label);
+      if (series.length) { const box = el("div"); box.innerHTML = lineChart(series, p.x_label || "", p.y_label || p.units); v.append(box); }
+      if (missing.length) v.append(el("p", {class: "small", text: "Not available for: " + missing.join(", ") + "."}));
+    }
+    for (const p of ps.filter(p => p.kind === "breakdown")) {
+      v.append(el("h4", {text: p.label}));
+      const names = [...new Set([].concat(...live.map(d => Object.keys(p.values[d.key] || {}))))];
+      const rows = names.map(n => [n, ...live.map(d => { const b = p.values[d.key]; return b ? cmpVal(p, b[n] === undefined ? null : b[n]) : cmpVal(p, null); })]);
+      rows.push({cls: "sum", cells: ["Total", ...live.map(d => { const b = p.values[d.key]; return b ? fmt(Object.values(b).reduce((a, x) => a + (x || 0), 0), 0) : "–"; })]});
+      v.append(table(["Item [kg]", ...live.map(d => d.label)], rows, live.map((_, i) => i + 1)));
+      const box = el("div"); box.innerHTML = stackedBars(live.map(d => ({label: d.label, parts: p.values[d.key] || {}})), names); v.append(box);
+    }
+  }
+}
+
+/* small SVG charts, drawn here so the page needs no plotting library */
+function lineChart(series, xlabel, ylabel) {
+  const W = 820, H = 280, L = 62, B = 38, T = 12, Rm = 12;
+  const xs = [].concat(...series.map(s => s.x)), ys = [].concat(...series.map(s => s.y)).filter(v => isFinite(v));
+  if (!xs.length || !ys.length) return "";
+  let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(0, ...ys), y1 = Math.max(...ys);
+  if (x1 === x0) x1 = x0 + 1; if (y1 === y0) y1 = y0 + 1;
+  const X = x => L + (x - x0) / (x1 - x0) * (W - L - Rm), Y = y => H - B - (y - y0) / (y1 - y0) * (H - B - T);
+  const tick = (a, b) => { const st = Math.pow(10, Math.floor(Math.log10((b - a) / 5))); const k = [1, 2, 5, 10].find(m => (b - a) / (st * m) <= 6); return st * k; };
+  let g = `<rect x="${L}" y="${T}" width="${W - L - Rm}" height="${H - B - T}" fill="#fff" stroke="#c9d3de"/>`;
+  const tx = tick(x0, x1), ty = tick(y0, y1);
+  for (let v = Math.ceil(x0 / tx) * tx; v <= x1 + 1e-9; v += tx) g += `<line x1="${X(v)}" y1="${T}" x2="${X(v)}" y2="${H - B}" stroke="#eef1f5"/><text x="${X(v)}" y="${H - B + 14}" font-size="10" text-anchor="middle" fill="#55657a">${+v.toFixed(6)}</text>`;
+  for (let v = Math.ceil(y0 / ty) * ty; v <= y1 + 1e-9; v += ty) g += `<line x1="${L}" y1="${Y(v)}" x2="${W - Rm}" y2="${Y(v)}" stroke="#eef1f5"/><text x="${L - 5}" y="${Y(v) + 3}" font-size="10" text-anchor="end" fill="#55657a">${+v.toFixed(6)}</text>`;
+  for (const s of series) {
+    const pts = s.x.map((x, i) => isFinite(s.y[i]) ? `${X(x).toFixed(1)},${Y(s.y[i]).toFixed(1)}` : null).filter(Boolean).join(" ");
+    g += `<polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="1.8"/>`;
+  }
+  g += `<text x="${(L + W - Rm) / 2}" y="${H - 6}" font-size="11" text-anchor="middle" fill="#1d2a38">${svgEsc(xlabel)}</text>`;
+  g += `<text transform="translate(14,${(T + H - B) / 2}) rotate(-90)" font-size="11" text-anchor="middle" fill="#1d2a38">${svgEsc(ylabel)}</text>`;
+  series.forEach((s, i) => { g += `<rect x="${L + 10}" y="${T + 8 + i * 15}" width="12" height="3" fill="${s.color}"/><text x="${L + 26}" y="${T + 12 + i * 15}" font-size="10.5" fill="#1d2a38">${svgEsc(s.label)}</text>`; });
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px">${g}</svg>`;
+}
+function stackedBars(rows, names) {
+  const W = 820, rowH = 26, L = 200, H = rows.length * rowH + 30;
+  const tot = Math.max(1, ...rows.map(r => Object.values(r.parts).reduce((a, x) => a + (x || 0), 0)));
+  const pal = ["#4e79a7", "#f28e2b", "#e15759", "#76b7b2", "#59a14f", "#edc948", "#b07aa1", "#ff9da7", "#9c755f", "#bab0ac"];
+  let g = "";
+  rows.forEach((r, i) => {
+    let x = L;
+    g += `<text x="${L - 6}" y="${i * rowH + 17}" font-size="11" text-anchor="end" fill="#1d2a38">${svgEsc(r.label)}</text>`;
+    names.forEach((n, j) => { const v = r.parts[n] || 0; const w = v / tot * (W - L - 10); if (w > 0) g += `<rect x="${x}" y="${i * rowH + 4}" width="${w}" height="${rowH - 8}" fill="${pal[j % pal.length]}"><title>${svgEsc(n)}: ${fmt(v, 0)} kg</title></rect>`; x += w; });
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px">${g}<text x="${L}" y="${H - 6}" font-size="10" fill="#55657a">bar length: dry mass (hover a block for the item)</text></svg>`;
+}
+
+function renderTradeSweep(v) {
   /* --- trade study */
   const trades = S.meta_trades || [];
   const bar1 = el("div", {class: "toolbar"});
@@ -2184,21 +2933,6 @@ function renderStudies(v) {
   }
   v.append(bar1);
 
-  /* --- comparison */
-  const bar2 = el("div", {class: "toolbar"});
-  bar2.append(el("span", {class: "small", text: "Compare designs:"}));
-  const box = el("select", {multiple: "", size: "6", style: "min-width:340px"});
-  for (const d of S.designs)
-    box.append(el("option", {value: d.path, text: `${d.name} — ${d.path}`,
-                             selected: d.path === S.path ? "" : null}));
-  bar2.append(box);
-  bar2.append(el("button", {class: "primary", text: "Compare", onclick: () => {
-    const picked = [...box.selectedOptions].map(o => o.value);
-    if (picked.length < 2) { showError(Error("pick at least two designs — ctrl-click or shift-click")); return; }
-    runStudy("compare", {paths: picked});
-  }}));
-  v.append(bar2);
-
   const st = S.study;
   if (!st) return;
   if (st.error) { v.append(el("p", {class: "note", style: NOTE, text: st.error})); return; }
@@ -2215,6 +2949,7 @@ function renderStudies(v) {
     `Written beside this run as ${st.csv} and ${st.html}. A row that did not converge keeps its label and `
     + `its reason instead of being dropped, so a sweep never looks smaller than it was.`}));
 }
+
 
 /* ------------------------------------------------------------------ sensitivity
    One-at-a-time studies and the configuration comparison. Both ran in the CLI by default and reached the
@@ -2519,6 +3254,9 @@ function render() {
                     onclick: () => { S.baseline = r; render(); }}),
       el("button", {text: "Download report", onclick: () => location.href = `/api/report?token=${r.token}&download=1`}),
       el("button", {text: "Download workbook", onclick: () => location.href = `/api/workbook?token=${r.token}`}),
+      el("button", {text: "Export to MATLAB", title: "The whole vehicle - inputs, results and every analysis run - as one "
+        + "MATLAB struct in a .mat file. docs/MATLAB_EXPORT.md describes every field.",
+        onclick: () => location.href = `/api/matlab?token=${r.token}`}),
       ...cadButtons(r),
     ]));
     v.append(cadNote());
@@ -2599,10 +3337,46 @@ function render() {
     }
   }
   else if (S.tab === "drawings") {
+    /* Drawn to be READ here, not opened: the vehicle and each stage come in screen versions whose lettering is
+       sized for about the window's height, and they are shown side by side at ONE magnification - the vehicle's
+       height fits the window - so a stage drawing is as legible as the vehicle and their sizes compare. A row that
+       does not fit the width wraps. The small centre-of-mass chart follows. A click still opens any of them full
+       size, but nothing needs it. */
     v.append(el("h2", {class: "sect", text: "Drawings"}));
-    v.append(fig("vehicle_png"));
-    for (const s of r.stages) v.append(fig(`stage${s.index}_png`));
-    v.append(fig("mass_distribution_png"));
+    const figs = S.res.figures || [];
+    const has = k => figs.includes(k);
+    const open = key => window.open(`/api/figure?token=${S.res.token}&key=${key}&r=${S.figRev || 0}`, "_blank");
+    const card = (key, title, box) => {
+      const img = fig(key); img.style.cssText = "cursor:zoom-in;margin:0;max-width:none";
+      img.title = "Open full size"; img.onclick = () => open(key); img.loading = "eager";
+      return el("figure", {style: "margin:0;display:flex;flex-direction:column;gap:4px;" + (box || "")},
+                [el("figcaption", {class: "small", style: "font-weight:600", text: title}), img]);
+    };
+    const veh = card(has("vehicle_drawing_png") ? "vehicle_drawing_png" : "vehicle_png", "The vehicle, to scale");
+    const stages = r.stages.map(s => {
+      const k = has(`stage${s.index}_screen_png`) ? `stage${s.index}_screen_png` : `stage${s.index}_png`;
+      return card(k, `Stage ${s.index}${s.name && s.name !== `Stage ${s.index}` ? ": " + s.name : ""}, to scale`);
+    });
+    const row = el("div", {style: "display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap"}, [veh, ...stages]);
+    v.append(row);
+    v.append(el("p", {class: "small", text: "The vehicle and the stages are shown at the same magnification. "
+      + "Click any drawing to open it on its own."}));
+    v.append(el("h3", {class: "sect", text: "Centre of mass through the flight"}));
+    v.append(card("mass_distribution_png", "", "max-width:560px"));
+    v.lastChild.querySelector("img").style.cssText += ";width:100%;height:auto";
+    // one magnification for every drawing, set once each has loaded: the vehicle's height fills the window
+    const all = [veh, ...stages].map(f => f.querySelector("img"));
+    const scale = () => {
+      if (!all.every(i => i.complete && i.naturalHeight)) return;
+      let k = Math.min(1, Math.max(520, window.innerHeight - 170) / all[0].naturalHeight);
+      // if a little smaller keeps the whole row on one line, take that rather than wrap a stage underneath
+      const room = row.clientWidth - 22 * (all.length - 1) - 4;
+      const kw = room / all.reduce((a, i) => a + i.naturalWidth, 0);
+      if (kw < k && kw >= 0.85 * k) k = kw;
+      for (const i of all) { i.style.height = (i.naturalHeight * k) + "px"; i.style.width = "auto"; }
+    };
+    for (const i of all) i.addEventListener("load", scale);
+    scale();
   }
   else if (S.tab === "geometry") {
     v.append(el("h2", {class: "sect", text: "Geometry"}));
@@ -2862,6 +3636,8 @@ async function init() {
 }
 
 $("#run").onclick = size;
+$("#wsCfg").onclick = () => setWs("config");
+$("#wsRes").onclick = () => { setWs("results"); render(); };
 $("#filter").oninput = renderInputs;
 $("#onlychanged").onchange = renderInputs;
 $("#libBtn").onclick = () => openLibrary(null, null).catch(showError);
@@ -2983,7 +3759,7 @@ $("#saveGo").onclick = async () => {
 /* resizable split */
 (() => {
   let drag = false;
-  $("#drag").addEventListener("mousedown", e => { drag = true; e.preventDefault(); });
+  $("#drag").addEventListener("mousedown", e => { drag = true; e.preventDefault(); });   // hidden: two workspaces now
   addEventListener("mousemove", e => { if (drag) $("#left").style.width = Math.max(320, Math.min(innerWidth * 0.6, e.clientX)) + "px"; });
   addEventListener("mouseup", () => { drag = false; });
 })();

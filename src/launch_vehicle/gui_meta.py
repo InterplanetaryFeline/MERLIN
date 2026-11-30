@@ -19,6 +19,8 @@ from __future__ import annotations
 import os
 import re
 
+from .descriptions import describe
+
 # --------------------------------------------------------------------------- choices fixed in code
 #: path -> [(value, label)]. Every list here is enforced somewhere in the model; the comment says where, so a
 #: list that drifts from its validator is a visible mistake rather than a silent one.
@@ -57,6 +59,11 @@ STATIC_CHOICES: dict = {
                                        ("mer", "Mass relationship (Table 8.8)"),
                                        ("fraction", "Fraction of payload (0.15)")],
     "fairing.material": [("metal", "Metal"), ("composite", "Composite")],
+    # what a library propellant is used as: two answers, so a dropdown rather than a free word to mistype
+    "propellants.*.role": [("fuel", "Fuel"), ("oxidizer", "Oxidiser")],
+    # units.EARTH_MODELS; the book's values are its Eq. 3:1 (p.156): g0 R^2 with R = 6,378 km
+    "earth_model": [("book", "Book (Edberg & Costa): R = 6,378 km, mu = g0 R^2 = 398,924 km^3/s^2"),
+                    ("wgs84", "WGS-84: R = 6,378.137 km, mu = 398,600.4 km^3/s^2")],
     "stages.*.stage_type": [("liquid", "Liquid"), ("solid", "Solid motor")],
     "stages.*.structure_mode": [("bottom_up", "Build up from components"),
                                 ("aggregate_s", "Single structural factor")],
@@ -143,9 +150,10 @@ def library_choices(assump: dict | None = None, engine_db_path: str | None = Non
             oxes = [x for x in props if _role(x) in (None, "oxidizer")]
             mine = _custom("propellants")
             lab = lambda x: f"{x} (my library)" if x in mine else x                     # noqa: E731
-            for p in ("stages.*.fuel", "boosters.fuel"):
+            # a library combination names its fuel and oxidiser from the same library, so they are picked too
+            for p in ("stages.*.fuel", "boosters.fuel", "propellant_combinations.*.fuel"):
                 out[p] = [(x, lab(x)) for x in fuels]
-            for p in ("stages.*.oxidizer", "boosters.oxidizer"):
+            for p in ("stages.*.oxidizer", "boosters.oxidizer", "propellant_combinations.*.oxidizer"):
                 out[p] = [(x, lab(x)) for x in oxes]
         if combos:
             mine_c = _custom("propellant_combinations")
@@ -332,12 +340,34 @@ def launch_site_map() -> dict:
     return out
 
 
+_LIB_ENTRY = re.compile(r"^(propellants|propellant_combinations|solid_propellants|tank_materials)\.[^.]+\.")
+
+
+def stage_number_choices(path: str, n_stages: int):
+    """The fields whose answer is one of this design's stages, as a list of those stages.
+
+    Typing a stage number invites one that does not exist; the legal answers depend only on how many stages the
+    design has, so they are listed. Each list holds exactly what validation accepts."""
+    if path == "fairing.jettison_at_stage_start":
+        return ([(k, f"At stage {k} ignition") for k in range(2, n_stages + 1)]
+                + [(n_stages + 1, "Kept to the last stage's burnout (conservative)")])
+    if path == "boosters.attach_stage":
+        return [(1, "Stage 1 (the only stage strap-ons are modelled on)")]
+    if path == "mission.last_ascent_stage":
+        return [("", "Every stage, back to back")] + [(k, f"Stop after stage {k}") for k in range(1, n_stages)]
+    return None
+
+
 def choices_for(path: str, lib: dict | None = None):
     """The choice list for one input path, or None if it is a free value."""
     n = normalise(path)
     if lib and n in lib:
         return lib[n]
-    return STATIC_CHOICES.get(n)
+    # a library entry's name is collapsed too, so one entry covers every propellant or combination
+    m = _LIB_ENTRY.sub(lambda g: g.group(1) + ".*.", n)
+    if lib and m in lib:
+        return lib[m]
+    return STATIC_CHOICES.get(n) or STATIC_CHOICES.get(m)
 
 
 # --------------------------------------------------------------------------- labels
@@ -485,7 +515,7 @@ LEAF_LABELS: dict = {
     "propellant_mass_each_kg": "Propellant mass, each",
     "yield_min_Pa": "Minimum yield strength",
     "safety_factor": "Safety factor",
-    "earth_model": "Earth constants",
+    "earth_model": "Earth model (radius and gravitational parameter)",
     "engine_a": "Engine mass relation: coefficient a", "engine_b": "Engine mass relation: coefficient b",
     "engine_c": "Engine mass relation: constant c, per engine",
     "engine_calibration_factor": "Engine mass correction factor",
@@ -695,9 +725,10 @@ def describe_inputs(items: list, assump: dict | None = None) -> list:
     out = []
     have = {it["path"] for it in items}
     controllers = set()
+    n_stages = len({m.group(1) for m in (re.match(r"stages\[(\d+)\]", p) for p in have) if m})
     for it in items:
         section, topic = place(it["path"])
-        ch = choices_for(it["path"], lib)
+        ch = choices_for(it["path"], lib) or stage_number_choices(it["path"], n_stages)
         row = dict(it)
         row.update(label=label_for(it["path"]), section=section, topic=topic,
                    # a choice may carry a third element, the heading it is listed under (the launch sites'
@@ -707,6 +738,10 @@ def describe_inputs(items: list, assump: dict | None = None) -> list:
         du = None if ch else display_unit(it["path"])
         if du:
             row.update(display_units=du[0], display_factor=du[1])
+        # what the field IS, from the one table of meanings; the file's own text stays as a note when it adds
+        row["description"], note = describe(it["path"], row["label"], it.get("description"))
+        if note:
+            row["note"] = note
         sw = shown_when(it["path"], have)
         if sw:
             row["shown_when"] = sw

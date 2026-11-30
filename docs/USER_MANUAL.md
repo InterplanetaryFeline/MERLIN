@@ -27,7 +27,7 @@ register (`outputs/engineering_method_register.xlsx`, also a sheet in every work
    * [7.3 The optional studies](#73-the-optional-studies)
    * [7.4 Real engines: the database](#74-real-engines-the-database)
    * [7.5 The ascent trajectory](#75-the-ascent-trajectory)
-   * [7.6 Trade studies and design comparison in the GUI](#76-trade-studies-and-design-comparison-in-the-gui)
+   * [7.6 Compare designs in the GUI](#76-compare-designs-in-the-gui)
    * [7.7 Sensitivity](#77-sensitivity)
    * [7.8 Drop zones (hidden)](#78-drop-zones-hidden)
    * [7.9 Ground and flight loads](#79-ground-and-flight-loads)
@@ -582,6 +582,74 @@ interface. It is the way to drive this tool: nobody should be typing a nine-hund
 | **Analyses…** | Which of the eleven optional studies to run. Each adds a tab of its own; **Cost**, for instance, is there only when it is picked. Anything a study depends on comes with it: tick the shell stress and the trajectory and the load cases run too. |
 | **Size vehicle** | Runs the same Python model the CLI runs. |
 
+**Two workspaces, each the whole window.** *Configure* is where the vehicle is set up; *Results* holds the analysis
+tabs. Pressing *Size vehicle* takes you to Results, and the *Configure* tab, or any "Go to" button on an error, takes
+you back to the input concerned.
+
+**Configure** has, from the top:
+
+* **Discipline tabs.** *Mission* (payload, orbit, launch site, ascent losses, trajectory model), *Vehicle & fairing*
+  (the shape of the vehicle - number of stages and strap-on boosters - then the staging split, payload adapter,
+  fairing and limits to respect), *Stages*, *Boosters* when the design has them,
+  *Libraries* (propellants, combinations, solid
+  propellants, tank materials) and *Model assumptions*. Each tab lays its topics out as panels across the window -
+  a stage's propellants and size, its engine, its tankage, its layout and its mass estimating each in one panel - and
+  inside a panel the values you set or that come from a source are shown, with the assumed or unused ones folded
+  underneath. A tab with a field still waiting for a value is marked with a dot.
+* **Stages** is one table for every stage: a row per parameter, a column per stage (headed with the stage's name),
+  so the stages' Isp, diameters or tank settings can be compared and kept consistent at a glance. Each cell is the
+  full field - its control, the revert button once changed, the lock greying, the notes and one-click fixes, the
+  yellow mark on a value still needed. A stage without that input (a solid stage has no tanks) shows a dash. The rows
+  shown are those any stage has set or sourced; *include assumed and unused values* shows the rest, and a *Go to* on
+  an error brings its row in whichever way the box is set. A solid stage is not offered a liquid propellant
+  combination.
+* **The search box** searches every tab at once and shows the matches wherever they live.
+* **What each field means.** Click a field's name (or hover over it) for its description: one wording per parameter,
+  the same in every design (`src/launch_vehicle/descriptions.py`), saying what the field is and what it does. What
+  the design file itself says about that value - "Circular", "filled from the engine database entry ...", "Tank
+  diameter inside the 5.4 m stage" - is shown under it as *In this design*. A closed choice is a dropdown: a
+  library propellant is used as a *Fuel* or an *Oxidiser*; a library combination picks its fuel and oxidiser from
+  the propellant library; the fairing's jettison stage, the strap-ons' stage and the last stage the ascent flies list
+  this design's stages; and the Earth model is the book's (R = 6,378 km, mu = g0 R^2 = 398,924 km^3/s^2, Eq. 3:1) or
+  WGS-84. The only free-text fields are names and notes.
+* **A tab of small sections** (Vehicle & fairing) flows its panels in columns across the window.
+* **A tank narrower than its stage** is drawn inside a dashed outline at the stage's diameter, in the preview and in
+  the drawings, with the tank diameter beside the stage label. The outline carries no mass: the model has no skin
+  over a narrower tank.
+* **The vehicle preview**, on the right: a side elevation drawn to scale, with the stage boundaries, each stage's
+  diameter and length, the overall length and a scale bar, and the lift-off mass, length, diameters, fineness ratio
+  and lift-off thrust/weight beneath it. It is a real sizing of the inputs as they stand (with the delta-v split as
+  entered; the optimiser runs when you press *Size vehicle*), redrawn a moment after each change, so a stage made too
+  wide or a tank too long is visible at once. A design that cannot be sized as it stands says why, with the same
+  *Go to* button and one-click fixes as a refused *Size vehicle*.
+* **Lock all diameters**, on the Stages tab under *Stage diameter*: one master diameter for every stage and the fairing. While it is on, the
+  stage and fairing diameter fields are greyed with a note and follow the master; untick it to edit them one by one.
+  Strap-ons keep their own diameter, a tank deliberately narrower than its stage keeps its own, a tank set wider than
+  the new diameter is cleared to follow its stage, and the fairing is never made narrower than the payload envelope
+  plus its clearance. What was kept, and why, is listed under the control.
+
+**Choices that contradict each other are not offered.** The book's simple loss form is unavailable for a
+non-circular orbit; the fuel box does not offer oxidisers, nor the oxidiser box fuels; a stage that names a propellant
+combination offers only that combination's fuel and oxidiser, and only engines that burn them; a stage that names a
+real engine offers only that engine's propellants; "optimise the split" cannot be ticked with a fixed delta-v per
+stage; an air launch cannot use the ground-launch loss regressions; a tank cannot use the propellant-mass relation
+(Table 8.6) for a propellant it has no coefficient for, such as HTP-90. An unavailable option is shown greyed with the
+reason as its tooltip. If a change elsewhere makes a current selection invalid, a red note under the field says so, with the fixes as
+buttons, and *Size vehicle* refuses with the same "Go to" and one-click fixes as any error. The same rules are enforced by the
+engine's validation (`src/launch_vehicle/choice_rules.py`), so a design file written by hand cannot reach the sizing
+loop in a contradictory state either.
+
+**The Drawings tab** (Results) is drawn to be read where it is, not opened: the vehicle and each stage come in
+screen versions with lettering sized for about the window's height (the report keeps the page versions), shown side by
+side at one magnification - the vehicle's height fits the window, and the row is shrunk a little rather than wrap a
+stage underneath when that is all it takes. A segment too short for its name beside it carries the name inside
+instead. The chart of the centre of mass through the flight follows underneath. A click still opens any drawing on its
+own.
+
+**Export to MATLAB**, on the Summary tab, writes the whole vehicle - inputs with their provenance, every result and
+every analysis run - as one MATLAB struct in a `.mat` file. [`MATLAB_EXPORT.md`](MATLAB_EXPORT.md) describes every
+field, with an example of loading it.
+
 **Save never overwrites a shipped file.** `config/`, `examples/` and `validation/` are reference material — a
 check case quietly edited is a check case that no longer checks anything — so Save on one of those behaves as
 Save as and keeps your version in `designs/` under its own name. The button says which of the two it currently
@@ -908,21 +976,39 @@ in flight, and propellant lost between two burns. One kick and one linear tangen
 and is not an optimal-control solution. A liquid last stage is assumed able to restart once; use `direct` for one that
 cannot.
 
-### 7.6 Trade studies and design comparison in the GUI
+### 7.6 Compare designs in the GUI
 
-The **Trade & compare** tab runs the same two things the `trade` and `compare` subcommands do, and shows the
-table `studies.to_rows` builds for the CLI and the report, so the browser never forms a second opinion about
-which columns matter.
+The **Compare designs** tab (on the Results side) puts any designs side by side on any parameters MERLIN calculates,
+with no comparison file to write.
 
-* **Trade study** — any YAML in `examples/`, `designs/` or `config/` carrying a `trade_study:` block is offered
-  in the dropdown. The sweep sizes a complete vehicle per case, so a large grid takes a while.
-* **Compare designs** — ctrl-click or shift-click two or more designs. They are sized as they are declared,
-  which means **payload fraction is only a fair comparison when the missions match**; the notes under the
-  table say so whenever the designs differ.
+* **Designs.** Pick from the list - every design, grouped as in *Open* - or *This design, as configured now*, which
+  includes your unsaved changes. Each appears as a coloured chip, the colour it has in every chart, with an x to
+  remove it. A design already added is greyed in the list, so nothing is compared twice.
+* **Parameters.** A browser by category: *Mission* (payload, orbit, inclination, delta-v), *Mass* (lift-off, payload
+  fraction, propellant, dry, fairing, adapter, strap-ons, and per stage loaded, dry, inert, tank mass, structural
+  factor), *Mass breakdown* (each stage's dry-mass build-up), *Geometry* (length, diameters, fineness, and per stage
+  diameter, length, tank length and volume, nozzle and engine size), *Propulsion* (lift-off thrust and T/W, strap-ons,
+  and per stage engine, count, Isp, thrust, T/W, mass flow, burn time, delta-v, mixture ratio, chamber pressure,
+  expansion ratio), *Aerodynamics* (drag coefficient against Mach, reference area) and *Trajectory* (maximum dynamic
+  pressure and acceleration, cutoff speed, altitude and time, the losses, and time histories of altitude, speed,
+  dynamic pressure, acceleration, mass and Mach). Tick a parameter to add it; a filter box finds one by name.
+  Parameters marked * fly the ascent for each design the first time they are asked for.
+* **Groups.** Parameters go into the group whose radio button is on; groups can be added, renamed, reordered and
+  removed, and a parameter moved up, down or to another group.
+* **The comparison** appears under the browser and follows every change: numbers as a table with units and the
+  difference from the first design, time histories and drag curves as overlaid plots, mass build-ups as a table and
+  stacked bars. A parameter a design does not have - stage 3 of a two-stage vehicle, the strap-ons of one without
+  them - reads *not available*, never 0. A design that cannot be sized keeps its place with the reason.
+* **Save comparison** keeps the designs, groups and parameters under a name in `designs/comparisons/`; the list beside
+  it opens a saved one.
 
-A case that does not converge keeps its label and its reason rather than being dropped, so a sweep never looks
-smaller or healthier than it was. Each run also writes its own `.csv` and self-contained `.html` beside the
-run, named under the tab.
+Each design is sized as *Size vehicle* sizes it, optimised split included, once; the result is kept until the design
+file changes, so changing the parameters or the groups recomputes nothing. Designs are compared as they are declared,
+so **payload fraction is only a fair comparison when the missions match**.
+
+**Parameter sweeps** from a YAML `trade_study:` block are still available, folded at the bottom of the tab: any file
+in `examples/`, `designs/` or `config/` carrying one is offered, and the sweep sizes a complete vehicle per case. A
+case that does not converge keeps its label and its reason, and each run writes its own `.csv` and `.html`.
 
 The **Report** tab has a **Download PDF** button, which converts the same HTML the tab is showing using
 headless Chrome, Edge or wkhtmltopdf. With neither installed it says so and does nothing else: the HTML report is

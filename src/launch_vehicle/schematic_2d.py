@@ -145,6 +145,16 @@ def _draw_segments(ax, segs, x0=0.0):
         else:
             _poly(ax, [(x0 - s.d_bot / 2, s.z0), (x0 + s.d_bot / 2, s.z0), (x0 + s.d_top / 2, s.z1),
                        (x0 - s.d_top / 2, s.z1)], COL.get(s.kind, "#dddddd"))
+    # A tank narrower than its stage leaves the stage's diameter visible only at the skirts; it is drawn dashed over
+    # the tank so the stage still reads at its size. An outline only - the model has no skin there and no mass.
+    for s in segs:
+        if s.kind != "tank" or not s.stage:
+            continue
+        D = max((o.d_bot for o in segs if o.stage == s.stage and o.kind in ("aft_skirt", "fwd_skirt", "intertank")),
+                default=0.0)
+        if D > s.d_bot + 1e-3:
+            ax.plot([x0 - D / 2, x0 - D / 2, x0 + D / 2, x0 + D / 2, x0 - D / 2], [s.z0, s.z1, s.z1, s.z0, s.z0],
+                    ls=(0, (4, 2.5)), lw=0.7, color="#33475b", zorder=3)
 
 
 def _draw_boosters(ax, res):
@@ -371,17 +381,23 @@ FOOTER = ("Preliminary engineering representation - not a manufacturing drawing.
           "stated. Values come from the same model that produced the workbook.")
 
 
-def draw_vehicle(res, path_png=None, path_pdf=None):
-    """Screen/workbook view: the vehicle in one column with the data panel beside it."""
+def draw_vehicle(res, path_png=None, path_pdf=None, panel=True, fig_h=15.0, text_scale=1.0):
+    """Screen/workbook view: the vehicle in one column with the data panel beside it.
+
+    `panel=False` draws the vehicle alone, with only its drawing key beside it: the GUI's Drawings tab, where the
+    panel's numbers are already on the other tabs and the vehicle should have the room."""
     geom = res.geometry
     L, D = geom.total_length, geom.max_diameter
     xh = max(D / 2, geom.max_span_m / 2)
     # the drawing is to scale, so its axes box must have the vehicle's own aspect ratio; the width left over
     # goes to the data panel instead of being wasted as white space around a pencil-shaped vehicle
     x_span, z_span = 4.4 * xh, 1.07 * L
-    fig_h = 15.0
     draw_w = min(max((fig_h - 1.8) * x_span / z_span, 3.0), 8.0)
-    panel_w = 5.9
+    panel_w = 5.9 if panel else 2.3
+    if not panel:
+        # with no panel to fill the height, the figure is as tall as the to-scale vehicle needs and no taller, so a
+        # wide vehicle (strap-ons) does not sit in a band of white
+        fig_h = min(fig_h, draw_w * z_span / x_span + 1.8)
     fig = plt.figure(figsize=(draw_w + panel_w, fig_h))
     gs = GridSpec(1, 2, width_ratios=[draw_w, panel_w], wspace=0.03, figure=fig)
     ax = fig.add_subplot(gs[0, 0])
@@ -389,14 +405,26 @@ def draw_vehicle(res, path_png=None, path_pdf=None):
     _vehicle_on_ax(ax, res)
     ax.set_ylim(-0.035 * L, 1.035 * L)
     ax.set_xlabel("lateral position [m]", fontsize=8)
-    ax.set_ylabel("axial coordinate z [m] (up from the stage-1 nozzle exit plane)", fontsize=8)
     ax.tick_params(labelsize=7)
-    ax.set_title("longitudinal schematic - to scale", fontsize=9.5)
-    _info_panel(axt, res)
-    axt.legend(handles=_drawing_key(res), loc="lower left", bbox_to_anchor=(0.0, 0.0), fontsize=6.6, ncol=2,
-               framealpha=0.95, title="drawing key", title_fontsize=6.6)
-    fig.text(0.008, 0.006, FOOTER, fontsize=6.5)
-    _save(fig, path_png, path_pdf)
+    if panel:
+        ax.set_ylabel("axial coordinate z [m] (up from the stage-1 nozzle exit plane)", fontsize=8)
+        ax.set_title("longitudinal schematic - to scale", fontsize=9.5)
+        _info_panel(axt, res)
+        axt.legend(handles=_drawing_key(res), loc="lower left", bbox_to_anchor=(0.0, 0.0), fontsize=6.6, ncol=2,
+                   framealpha=0.95, title="drawing key", title_fontsize=6.6)
+        fig.text(0.008, 0.006, FOOTER, fontsize=6.5)
+    else:
+        # the screen version: the page around it carries the title and the caveat, so the lettering it keeps is
+        # the drawing's own, and the key sits at the top beside it where the eye starts
+        ax.set_ylabel("z [m] from the stage-1 nozzle exit", fontsize=8)
+        axt.axis("off")
+        axt.legend(handles=_drawing_key(res), loc="upper left", bbox_to_anchor=(0.0, 1.0), fontsize=6.6, ncol=1,
+                   framealpha=0.95, title="drawing key", title_fontsize=6.6)
+    # without the panel nothing else claims the height, so the white an equal-aspect axes leaves is cropped
+    if panel:
+        _save(fig, path_png, path_pdf)                 # the report/workbook view, saved exactly as it always was
+    else:
+        _save(fig, path_png, path_pdf, tight=True, text_scale=text_scale)
     return fig
 
 
@@ -508,7 +536,7 @@ def _seg_label(name, idx):
     return re.sub(rf"\s+{idx}(-\d+)?$", "", name)
 
 
-def _stage_on_ax(ax, res, idx, scale=1.0, overall=True, callouts=True, xlim=None):
+def _stage_on_ax(ax, res, idx, scale=1.0, overall=True, callouts=True, xlim=None, text_scale=1.0):
     """Draw one stage (hardware, per-segment dimensions, tank callouts) onto a single axes."""
     spec, geom = res.spec, res.geometry
     st, sr = spec.stages[idx - 1], res.stages[idx - 1]
@@ -522,9 +550,23 @@ def _stage_on_ax(ax, res, idx, scale=1.0, overall=True, callouts=True, xlim=None
     x_len = -1.5 * D / 2
     short = 0.055 * max(Lh, 1e-9)        # labels of short neighbouring segments would print on top of each other
     stagger = 0
+    # How long a label prints, in metres along the stage: its characters at this font size, over the figure's
+    # metres per inch. A name that does not fit its segment is dropped and the length alone kept, so two short
+    # neighbours (a skirt under an interstage) no longer print over each other.
+    fig_h_in = ax.figure.get_size_inches()[1]
+    m_per_in = 1.13 * max(Lh, 1e-9) / max(fig_h_in - 2.4, 1.0)
+    printed = lambda txt: len(txt) * FS_DIM * scale * text_scale * 0.55 / 72.0 * m_per_in   # noqa: E731
     for s in segs:
         lab = f"{_seg_label(s.name, idx)}  {s.length:.2f} m"
-        stagger = (stagger + 1) % 2 if s.length < short else 0
+        if printed(lab) > 0.95 * s.length:
+            lab = f"{s.length:.2f} m"
+            # the name goes inside the segment instead, across it, where a line of text needs only its height
+            name = _seg_label(s.name, idx)
+            line_m = FS_DIM * scale * text_scale * 1.3 / 72.0 * m_per_in
+            if line_m < 0.9 * s.length and printed(name) < 0.9 * s.d_bot:
+                ax.text(0.0, 0.5 * (s.z0 + s.z1), name, ha="center", va="center", fontsize=FS_DIM * scale,
+                        color=DIM, zorder=9, bbox=dict(fc="white", ec="none", alpha=0.7, pad=0.6))
+        stagger = (stagger + 1) % 2 if (s.length < short or printed(lab) > 0.95 * s.length) else 0
         _dim_v(ax, x_len - stagger * 0.42 * D, s.z0, s.z1, lab, body_x=-s.d_bot / 2, fs=FS_DIM * scale)
     if overall:
         _dim_v(ax, -2.15 * D / 2, zb, zt, f"stage incl. nozzle  {Lh:.2f} m", body_x=x_len, fs=7.5 * scale, lw=0.9)
@@ -576,7 +618,7 @@ def draw_stage(res, idx, path_png=None, path_pdf=None):
 
 
 def draw_stage_page(res, idx, path_png=None, path_pdf=None, page_aspect=0.80, fig_height_in=12.0,
-                    max_columns=1):
+                    max_columns=1, text_scale=1.0):
     """Report view of one stage: one continuous drawing filling the page height, strictly to scale.
 
     As with the vehicle, `max_columns` > 1 re-enables splitting the stage over side-by-side z-windows, which draws
@@ -602,7 +644,7 @@ def draw_stage_page(res, idx, path_png=None, path_pdf=None, page_aspect=0.80, fi
     for k in range(n):
         ax = fig.add_subplot(gs[0, k])
         info = _stage_on_ax(ax, res, idx, scale=scale, overall=(n == 1), callouts=False,
-                            xlim=(x_lo, x_lo + x_span))
+                            xlim=(x_lo, x_lo + x_span), text_scale=text_scale)
         z0 = z_lo + k * z_col - (overlap if k else 0.0)
         z1 = z_lo + (k + 1) * z_col + (overlap if k < n - 1 else 0.0)
         ax.set_ylim(z0, z1)
@@ -614,7 +656,8 @@ def draw_stage_page(res, idx, path_png=None, path_pdf=None, page_aspect=0.80, fi
             ax.set_title(f"z = {z0:.1f} - {z1:.1f} m", fontsize=8.5)
         ax.tick_params(labelsize=7)
         ax.set_xlabel("lateral [m]", fontsize=7.5)
-        ax.set_ylabel("axial coordinate z [m] (vehicle coordinates)" if k == 0 else "", fontsize=8)
+        ax.set_ylabel(("axial coordinate z [m] (vehicle coordinates)" if text_scale == 1.0 else "z [m]")
+                      if k == 0 else "", fontsize=8)
     if n > 1:
         fig.suptitle(info, fontsize=8.5, y=0.992, va="top")
         _save(fig, path_png, path_pdf, rect=(0, 0.01, 1, 0.925))
@@ -626,11 +669,18 @@ def draw_stage_page(res, idx, path_png=None, path_pdf=None, page_aspect=0.80, fi
         width = max(28, int(fig_w_in / 0.049))          # characters that fit at this font size
         head, *rest = info.split("\n")
         lines = [head] + [w for part in rest for w in textwrap.wrap(part, width) or [""]]
-        fig.text(0.5, 0.992, lines[0], ha="center", va="top", fontsize=8.2)
+        if text_scale != 1.0:
+            lines = [head]            # the screen version: its numbers are on the GUI's own tabs, the title stays
+        step = 0.0145 * text_scale
+        if text_scale != 1.0:
+            ax.set_title(lines[0], fontsize=8.2)      # on the axes, so no band of white opens under it
+            lines = []
+        else:
+            fig.text(0.5, 0.992, lines[0], ha="center", va="top", fontsize=8.2)
         for i, ln in enumerate(lines[1:]):
-            fig.text(0.5, 0.973 - 0.0145 * i, ln, ha="center", va="top", fontsize=6.6, color="0.3")
-        _save(fig, path_png, path_pdf, rect=(0, 0.01, 1, 0.985 - 0.0145 * len(lines)), tight=True,
-              keep_open=True)
+            fig.text(0.5, 0.973 - step * i, ln, ha="center", va="top", fontsize=6.6, color="0.3")
+        _save(fig, path_png, path_pdf, rect=(0, 0.01, 1, 0.985 - step * len(lines)), tight=True,
+              keep_open=True, text_scale=text_scale)
     return fig
 
 
@@ -667,11 +717,21 @@ def draw_mass_distribution(res, path_png=None, path_pdf=None):
     return fig
 
 
-def _save(fig, png, pdf, rect=(0, 0.012, 1, 1), tight=False, keep_open=False):
+def _enlarge_text(fig, k):
+    """Every piece of lettering in the figure k times larger: the screen versions are shown about the height of a
+    window, where the page versions' point sizes would be too small to read without opening the picture."""
+    from matplotlib.text import Text
+    for t in fig.findobj(Text):
+        t.set_fontsize(t.get_fontsize() * k)
+
+
+def _save(fig, png, pdf, rect=(0, 0.012, 1, 1), tight=False, keep_open=False, text_scale=1.0):
     """Write the figure. `tight` crops the surrounding white margin, which matters for the page-shaped drawings:
     the report scales them to the page height, so every millimetre of white border is a millimetre the vehicle
     does not get."""
     import warnings
+    if text_scale != 1.0:
+        _enlarge_text(fig, text_scale)
     with warnings.catch_warnings():           # the data panel holds a legend outside its axes
         warnings.simplefilter("ignore", UserWarning)
         fig.tight_layout(rect=rect)

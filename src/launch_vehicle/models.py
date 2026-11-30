@@ -13,6 +13,7 @@ class PropellantSpec:
     tank_mer_per_kg: Optional[float]      # Table 8.6 style coefficient (tank mass / propellant mass)
     tank_mer_ref_density: Optional[float]
     source: str = ""
+    role: Optional[str] = None            # fuel | oxidizer, from the library; None when it does not say
 
 
 @dataclass

@@ -406,9 +406,6 @@ def validate_spec(spec) -> list:
                         f"not {spec.optimise_objective!r}")
         if N < 2:
             W("OPTONE", "optimise_dv_split is on, but a single-stage vehicle has no allocation to optimise")
-        if spec.dv_mode != "fractions":
-            W("OPTMODE", "optimise_dv_split only applies to the 'fractions' allocation mode; with fixed "
-                         "per-stage delta-v the split is already decided and will be used as written")
     # a design that names a real engine and then keeps a different Isp, thrust or propellant is nearly always a
     # template that
     # was only half-edited; the database never overrides the design file, so this has to be said out loud
@@ -426,15 +423,16 @@ def validate_spec(spec) -> list:
     # the same rule for a named propellant combination: it fills what is absent and never overrides, so a stage
     # that names LOX/RP-1 and then declares LH2 has to be told about rather than quietly sized on the mixture
     for note in getattr(spec, "propellant_combination_notes", []) or []:
-        for mm in note.get("mismatched") or []:
-            W("COMBOMM", f"{note['context']}: combination '{note['entry']}' is {mm['combination']} for "
-                         f"{mm['field']}, but the stage declares '{mm['design']}'. The stage wins, so this "
-                         f"vehicle is sized on one propellant's density and another's mixture ratio")
         if note.get("missing"):
             W("COMBOMISS", f"{note['context']}: combination '{note['entry']}' supplies no "
                            f"{', '.join(note['missing'])}; those keep whatever the design file says")
     if spec.boosters:
         _check_boosters(spec, E, W)
+    # choices that exclude each other (choice_rules): the page never offers them, and a design that has them anyway
+    # - written by hand, or from before the rule - is refused here, with the input to change and the ways out
+    from .choice_rules import spec_conflicts
+    for c in spec_conflicts(spec):
+        (W if c.get("severity") == "warning" else E)("CHOICE", c["message"], field=c["field"], options=c.get("options"))
     if errs:
         # Carry the first error that knows which input it is about, so the GUI can offer a jump and any
         # one-click fixes. Validation used to raise a bare sentence, which meant this whole class of error -
