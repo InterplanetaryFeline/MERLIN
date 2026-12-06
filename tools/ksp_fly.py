@@ -38,7 +38,11 @@ def merlin_ascent(design, overrides):
     from launch_vehicle.config_io import load_design
     from launch_vehicle.convergence import size_vehicle
     from launch_vehicle import trajectory as tr, ksp_export as kx
+    from launch_vehicle.optimization import apply_optimum
     spec = load_design(design, os.path.join(ROOT, "config", "engineering_assumptions.yaml"), overrides)
+    # the vehicle Size vehicle sizes - and the GUI exports - has its split (and T/W, if asked) optimised first;
+    # sizing without it flew a different vehicle from the one in KSP
+    spec, _note = apply_optimum(spec)
     res = size_vehicle(spec, keep_history=False)
     t = tr.fly_design(res)
     veh = tr.ascent_vehicle_from_result(res)

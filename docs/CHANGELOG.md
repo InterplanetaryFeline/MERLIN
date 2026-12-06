@@ -3,18 +3,81 @@
 Newest first. Entries are kept as written at each release, so what they say about the tool's limits and numbers
 was true of that version. [`ACCURACY.md`](ACCURACY.md) has the current measurements.
 
-**Not released yet - export to Kerbal Space Program**
+**What changed in v1.6.0 - export to Kerbal Space Program, and MERLIN's flight checked against KSP's**
+
+A sized vehicle can now be flown in Kerbal Space Program with MERLIN's own numbers. Three vehicles were flown in KSP
+and compared with MERLIN's flight of each: the default rocket, Electron and Scout G-1. The comparison found and
+fixed a mass error in the export.
 
 *Export to Kerbal Space Program.* A new **Export to Kerbal Space Program** button on the Summary tab
 (`ksp_export.py`) turns the sized vehicle into KSP parts of its own and a craft file, for KSP 1.12.5 with Real
-Solar System. Every segment, tank load and engine is generated from the design. KSP therefore flies MERLIN's dry
-masses, usable propellant, vacuum thrust, vacuum Isp, Isp-versus-pressure line and mixture ratio, and the panel
-shows each beside MERLIN's before anything is written.
+Solar System. Every segment, tank load and engine is generated from the design, so KSP flies MERLIN's numbers:
+- dry masses and usable propellant;
+- vacuum thrust, vacuum Isp and the Isp-versus-pressure line;
+- the mixture ratio.
 
-The export is installed straight into a save of the detected game, or downloaded as a zip. The default
-two-stage rocket was launched in KSP and read back at 410,002.8 kg against MERLIN's 410,002.7 kg, and flown to
-orbit along MERLIN's own trajectory. [`KSP_EXPORT.md`](KSP_EXPORT.md) has the measurements and what they do
-not show. Solid stages are exported too: the casing holds the grain, and the nozzle is an engine that cannot be throttled or shut down, burning for MERLIN's burn time. Four stock launch clamps hold the vehicle on the pad. Strap-on boosters are refused for now, with the reason.
+The panel shows each beside MERLIN's before anything is written. The export is installed straight into a save of
+the detected game, or downloaded as a zip.
+- **Solid stages:** the casing holds the grain, and the nozzle is an engine that cannot be throttled or shut down,
+  burning for MERLIN's burn time.
+- **Launch clamps:** four stock clamps hold the vehicle on the pad.
+- **Engine clusters:** each stage's engine is one part, placed once per engine on MERLIN's cluster ring, the copies
+  linked as a symmetry group as a player would build them. That they open in the editor as one group has not been
+  checked by eye.
+- **Light parts:** KSP gives no part less than 2 kg. Any part lighter than that, such as a solid's nozzle (its mass
+  is in the casing relation) or a small skirt, is raised to 2 kg, and the difference is taken from the heaviest part
+  of its stage. Every stage keeps MERLIN's mass.
+- **Not exported:** strap-on boosters are refused for now, with the reason.
+
+[`KSP_EXPORT.md`](KSP_EXPORT.md) has the details and what the export does not show.
+
+*MERLIN's flight against KSP's* (`tools/ksp_trajectory_check.py`, [`KSP_TRAJECTORY_CHECK.md`](KSP_TRAJECTORY_CHECK.md)).
+The tool reads the launch pad from the game and sizes the vehicle from it, as *Size vehicle* does. It flies the
+vehicle twice:
+- **in MERLIN,** in its US76 atmosphere, the closer of its two to Real Solar System's;
+- **in KSP** (Real Solar System and FAR), on MERLIN's profile: MERLIN's steering against time to the first cutoff,
+  MERLIN's own cutoff rule, MERLIN's coasts, and the circularising burn at apoapsis.
+
+`fly --hold-plane` steers along MERLIN's orbit plane instead of KSP's compass heading 90 deg. The flight file is
+written as soon as the orbit is reached; an extra recorded revolution (about 20 minutes) is opt-in, with
+`--revolution`.
+
+Each vehicle gets a page under `docs/ksp_trajectory/` with these plots and tables:
+- **Ascent plots:** altitude, speed, flight-path angle, angle of attack, dynamic pressure, q x alpha, thrust, the
+  acceleration felt on board (g-load), mass and Mach.
+- **Orbit plots:** altitude against downrange, inertial speed against altitude, the ground track with one revolution
+  (propagated two-body after the last burn), and the flight drawn in its orbit plane.
+- **Drag coefficient against Mach.** FAR's drag readout is close to nothing at subsonic speed, so it is shown, not
+  used as a check.
+- **Tables:** peaks, events, orbits, KSP's delta-v readout against MERLIN's, and the delta-v delivered and lost in
+  flight. Delta-v delivered is summed the same way for both flights, completing the part of each burn that falls
+  between samples.
+
+Measured, the three vehicles each sized from KSP's pad (28.6 deg):
+- **Default rocket** (397,322 kg, insertion at 185 km, coast to 400 km):
+  - KSP's delta-v readout equals MERLIN's to the metre per second.
+  - Maximum dynamic pressure is 35.02 kPa in KSP against 34.94 kPa. With MERLIN's default book atmosphere, 17.6 %
+    thinner than the 1976 standard at 12 km, it is 28.27 kPa.
+  - Final orbit 396.6 x 400.9 km against 400 x 400 km. Burnable propellant left 977 kg against 976 kg. Delta-v
+    delivered 9,262 against 9,249 m/s.
+- **Electron** (15,837 kg, nine engines from one part):
+  - Final orbit 499.4 x 504.5 km against 500 x 500 km.
+  - FAR's lower drag costs it 111 m/s against MERLIN's 168 m/s through stage 1, so it flies faster and higher.
+- **Scout G-1** (15,157 kg): the first time solid stages and launch clamps have flown in KSP. The first flight ended
+  108 m/s slow, on a 404 x 590 km orbit against MERLIN's 555 x 763 km. Two causes, both measured:
+  - *The 2 kg floor.* Ten parts written with mass 0 came out at 2 kg each. KSP's readout did not show it, because it
+    uses the written masses. 8 kg of it on the fourth stage, which burns out at 241 kg, cost about 63 m/s. Fixed in
+    the export, as above.
+  - *Heading 90 deg.* KSP's compass-heading-90 autopilot pushed 8 deg across the orbit plane when the fourth stage
+    lit.
+
+  With the export fixed and `--hold-plane`, Scout ends its last burn at 7,645 m/s inertial against MERLIN's 7,641,
+  inclined at 28.57 against 28.61 deg. It finishes 30 km higher and still climbing, so its orbit is 562 x 891 km.
+- **Inclination:** the default rocket and Electron were flown on compass heading 90 deg, so their orbits end
+  0.2-0.4 deg below the pad's latitude.
+
+The KSP flight is run by a script, outside the GUI, because it needs the game running with kRPC; the export itself
+is on the Summary tab.
 
 **What changed in v1.5.0 - the GUI reorganised, Compare designs, MATLAB export, thrust-to-weight optimisation**
 

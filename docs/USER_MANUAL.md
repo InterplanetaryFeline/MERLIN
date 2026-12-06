@@ -719,6 +719,14 @@ own.
 every analysis run - as one MATLAB struct in a `.mat` file. [`MATLAB_EXPORT.md`](MATLAB_EXPORT.md) describes every
 field, with an example of loading it.
 
+**Export to Kerbal Space Program**, on the Summary tab, turns the sized vehicle into KSP parts and a craft file, for
+KSP 1.12.5 with Real Solar System (Ferram Aerospace Research optional). The parts carry MERLIN's dry masses, usable
+propellant, thrust, Isp and mixture ratio. The panel lists each beside MERLIN's before anything is written; then
+*Install into KSP* puts the craft into a save of the game it finds, or *Download zip* gives the files. Strap-on
+boosters are not exported yet. [`KSP_EXPORT.md`](KSP_EXPORT.md) has what is generated and how it was checked in the
+game. [`KSP_TRAJECTORY_CHECK.md`](KSP_TRAJECTORY_CHECK.md) has MERLIN's flight against KSP's for three vehicles, from
+`tools/ksp_trajectory_check.py`, which needs the game running with kRPC.
+
 **Save never overwrites a shipped file.** `config/`, `examples/` and `validation/` are reference material — a
 check case quietly edited is a check case that no longer checks anything — so Save on one of those behaves as
 Save as and keeps your version in `designs/` under its own name. The button says which of the two it currently

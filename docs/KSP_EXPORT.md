@@ -40,9 +40,9 @@ those of a stock part that looks similar.
 |---|---|
 | one part per geometry segment (aft skirt, tanks, intertank, forward skirt) | station, length and diameter from `res.geometry`; dry mass is the sum of the ledger items whose station falls in that segment; `CoMOffset` puts the dry centre of mass where those items put it |
 | propellant in each tank | MERLIN's usable propellant (mission + start-up), as a resource of its own (`MERLIN_<vehicle>_<propellant>`) at MERLIN's density. Residual and loading-margin propellant, which MERLIN keeps on board to burnout, is counted in the tank's dry mass |
-| one part per engine, on MERLIN's cluster ring | vacuum thrust; vacuum Isp; an Isp-versus-pressure curve; propellant ratios. The curve is exactly the straight line MERLIN's thrust model follows, `T = mdot ve - Pa Ae` at constant `mdot`. It is given with explicit tangents so KSP's spline does not bend it. The ratios are MERLIN's mass mixture ratio converted to the volume ratio KSP uses |
+| each engine, on MERLIN's cluster ring: one engine part per stage, placed once per engine, the copies one symmetry group as a player would build the cluster (change one in the editor and all change) | vacuum thrust; vacuum Isp; an Isp-versus-pressure curve; propellant ratios. The curve is exactly the straight line MERLIN's thrust model follows, `T = mdot ve - Pa Ae` at constant `mdot`. It is given with explicit tangents so KSP's spline does not bend it. The ratios are MERLIN's mass mixture ratio converted to the volume ratio KSP uses |
 | a solid stage's motor casing | the grain, as a propellant of its own at the grain's density (`spec.solid_propellants`), in the casing part. Slivers and slag (residual) count in the casing's dry mass |
-| a solid stage's nozzle | an engine that cannot be throttled, shut down or restarted. It has MERLIN's vacuum thrust and Isp and the same straight-line Isp curve, and burns the grain at a constant mass flow, which is MERLIN's neutral-burn model, so it burns for MERLIN's burn time. It **weighs nothing**: MERLIN's casing relation already includes the nozzle, insulation and TVC, and splitting that mass would mean inventing the split |
+| a solid stage's nozzle | an engine that cannot be throttled, shut down or restarted. It has MERLIN's vacuum thrust and Isp and the same straight-line Isp curve, and burns the grain at a constant mass flow, which is MERLIN's neutral-burn model, so it burns for MERLIN's burn time. It would weigh nothing, because MERLIN's casing relation already includes the nozzle, insulation and TVC, and splitting that mass would mean inventing the split. KSP gives no part less than 2 kg, though (measured: Scout G-1's ten mass-0 parts came out at 2.0 kg each, 20 kg in all). So every part lighter than that, nozzle or small skirt, is raised to 2 kg and the difference is taken from the heaviest part of its stage, which keeps each stage's mass MERLIN's |
 | interstage | a decoupler |
 | payload adapter | the base of a stock procedural fairing, carrying the PAF mass. The fairing outline is MERLIN's fairing segments, and the panel mass per area is set so the panels weigh MERLIN's fairing mass |
 | payload | a mass part of MERLIN's payload mass and envelope |
@@ -76,10 +76,17 @@ Solid stages are exported since the second version. The seven validation vehicle
 boosters all export with every stage's dry mass, propellant, thrust, Isp and burn time equal to MERLIN's:
 Scout G-1, Minotaur I, Vega, Vega C, Epsilon, Pegasus XL and M-V.
 
-**Solid stages have not yet been checked in the game.** The one attempt got as far as Scout G-1 loading with no
-part errors. It then toppled on the pad (which is why the clamps were added), and KSP crashed while reloading,
-on a 12 GB machine. The readback and a flight with `tools/ksp_fly.py`, which has not been run yet either, are
-still to do.
+**Solid stages and the launch clamps were checked in the game on 2026-12-05,** with Scout G-1 sized from KSP's
+pad (15,157.4 kg; see [`KSP_TRAJECTORY_CHECK.md`](KSP_TRAJECTORY_CHECK.md)):
+- the four solid stages and the four clamps loaded, and the clamps held the vehicle on the pad;
+- KSP's staging readout gives 15,158.6 kg at lift-off and each stage's vacuum delta-v within 0.1 % of MERLIN's;
+- it flew all four burns to orbit, including the 368 s coast to the top of the climb.
+
+kRPC's whole-vessel mass on the pad was first 15,177.6 kg, 20 kg above both. The cause was KSP's 2 kg floor on part mass:
+ten parts written with mass 0 each came out at 2 kg. KSP's staging readout uses the written masses, so it did not show the
+extra, but the flight carried it: 8 kg of it on the fourth stage, which burns out at 241 kg, cost about 63 m/s. With the
+export raising those parts to 2 kg and taking it from their stages, the vessel weighs 15,157.6 kg on the pad, the same as the
+readout. An earlier attempt, before the clamps were added, toppled on the pad, and KSP then crashed while reloading.
 
 ## Checked in the game
 
@@ -145,3 +152,19 @@ What this does and does not show:
 * **It does not show** that MERLIN's trajectory is right. KSP and MERLIN differ in their atmosphere, drag
   model, gravity model, the Earth's rotation and the autopilot's tracking. Agreement here shows only that the
   two simulations agree, not that either matches a real flight.
+
+### Against MERLIN's trajectory, from KSP's own pad (2026-12-05)
+
+`tools/ksp_trajectory_check.py` repeats the comparison properly. It reads the pad's position from the game
+(28.60839°, -80.59975°, 103 m) and sizes the vehicle from it as *Size vehicle* does, optimum split included. It then
+flies both to MERLIN's orbit, with KSP following MERLIN's profile including the coast and the circularising burn, and
+writes [`KSP_TRAJECTORY_CHECK.md`](KSP_TRAJECTORY_CHECK.md) with plots. That run used the cluster export
+(one engine part, six placed): KSP built the six stage-1 engines from the one part, the vehicle weighed
+397,321.7 kg against MERLIN's 397,321.8 kg, and the thrust matched within 0.1 %. The six copies carry the editor's
+`sym` links. kRPC cannot read symmetry groups, so that they open in the VAB as one group was not checked.
+
+KSP's own delta-v readout matches MERLIN's worked out the same way to the metre per second, stage by stage. With
+MERLIN's US76 atmosphere, maximum dynamic pressure agrees within 0.2 %. KSP's final orbit is 396.6 x 400.9 km
+against MERLIN's 400 x 400 km, and the burnable propellant left is 977 kg against 976 kg. With MERLIN's default
+(book) atmosphere the maximum dynamic pressure is 19 % lower. The document gives the rest, and what each difference
+comes from.

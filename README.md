@@ -1,4 +1,4 @@
-# MERLIN (v1.5.0)
+# MERLIN (v1.6.0)
 
 **Mass Estimation Relationships for Launch vehicle Initial sizing**, by Szymon Błażejewicz.
 
@@ -38,7 +38,10 @@ python tools/gui.py
 ```
 
 The GUI opens on http://127.0.0.1:8000 and is the main way to use the tool. It runs locally and sends nothing
-anywhere. The same work is available from the command line:
+anywhere. It has two workspaces. *Configure* has a tab per discipline (Mission, Vehicle & fairing, Stages,
+Boosters, Libraries, Model assumptions) with a search across all of them, and a to-scale preview of the vehicle that
+redraws a moment after each change. *Results* has the Summary and every analysis tab. The same work is available
+from the command line:
 
 ```bash
 python -m launch_vehicle.main run --design config/default_design.yaml --out outputs --all-studies
@@ -59,23 +62,33 @@ python -m launch_vehicle.main family --help
   or the vehicle's own simulated flight.
 * **Libraries:** real engines and motors, propellants, propellant combinations and tank materials, and your own
   entries beside them.
-* **Trades:** optimum staging by lift-off mass, cost or payload; payload curves for other orbits; trade studies
-  and side-by-side comparison; from the command line, launcher families, pinning a vehicle's stages to change its
-  strap-on count, or re-sizing the core for a fixed booster set.
+* **Trades:** optimum staging by lift-off mass, cost or payload, optionally with each stage's thrust-to-weight
+  in the same search, holding the limits you tick: burnout acceleration, maximum dynamic pressure, q-alpha in the
+  design's winds, and structure sized to the flight loads ([docs/OPTIMISATION.md](docs/OPTIMISATION.md)).
+  Engines that can throttle ease off to hold the acceleration limit. Also payload curves for other orbits;
+  *Compare designs*, which sets any designs side by side on any of 143 parameters, as tables, overlaid time
+  histories and mass build-ups; and parameter sweeps. From the command line: launcher families, pinning a
+  vehicle's stages to change its strap-on count, or re-sizing the core for a fixed booster set.
 * **Analysis:** 3-DoF ascent to orbit (linear tangent steering, engine cutoff, coast and restart, solids, air launch, on a
   turning Earth) and its optimisation, with the drag coefficient built up from the vehicle's own geometry; ground and flight loads with your own winds-aloft
   profile; shell stress and buckling; aerodynamics and stability; solid internal ballistics; payload environments;
   development, production and per-flight cost in work-years and dollars; reliability; Monte-Carlo uncertainty.
 * **Outputs:** a self-contained design report, an Excel workbook with live cross-check formulas, dimensioned
-  drawings, DXF, STL, OBJ and 3MF exports, KML and GeoJSON drop zones, and STEP through an optional geometry kernel;
-  and a flyable Kerbal Space Program export (KSP 1.12.5 with Real Solar System, liquid and solid stages) with MERLIN's
-  masses, thrust and Isp ([docs/KSP_EXPORT.md](docs/KSP_EXPORT.md)).
+  drawings, DXF, STL, OBJ and 3MF exports, KML and GeoJSON drop zones, STEP through an optional geometry kernel,
+  and the whole vehicle as one MATLAB struct in a `.mat` file ([docs/MATLAB_EXPORT.md](docs/MATLAB_EXPORT.md)).
+* **Kerbal Space Program:** a flyable export for KSP 1.12.5 with Real Solar System, liquid and solid stages,
+  installed straight into a save from the Summary tab. KSP flies MERLIN's masses, thrust and Isp, and an engine
+  cluster is one part placed once per engine as a symmetry group ([docs/KSP_EXPORT.md](docs/KSP_EXPORT.md)).
+  `tools/ksp_trajectory_check.py` flies the same vehicle from KSP's pad to the same orbit in both MERLIN and KSP
+  and compares delta-v, the ascent, the loads and the orbit
+  ([docs/KSP_TRAJECTORY_CHECK.md](docs/KSP_TRAJECTORY_CHECK.md)).
 
 ## What it does not do
 
-* **Nothing is fed back.** The structure is not re-sized to carry the loads it is shown to need, the vehicle is
-  not re-sized around the better ascent the optimiser finds, and no motor casing is re-sized for the chamber
-  pressure its own grain reaches.
+* **Little is fed back.** Outside the thrust-to-weight search with simulated losses, which scales each
+  candidate's shell masses to its flight loads, the structure is not re-sized to carry the loads it is shown to
+  need. The vehicle is not re-sized around the better ascent the trajectory optimiser finds, and no motor casing is
+  re-sized for the chamber pressure its own grain reaches.
 * **Reusable vehicles** cannot be represented, and there is no reuse economics.
 * **The lightest vehicle may not be one that flies well.** With the book's loss methods the search for the best stage split
   does not see the ascent. The Trajectory tab says whether the orbit is reached, and an optional loss method sizes the vehicle
@@ -110,9 +123,12 @@ each error to its cause.
 |---|---|
 | [`docs/USER_MANUAL.md`](docs/USER_MANUAL.md) | full manual: inputs, workflows, outputs, troubleshooting |
 | [`docs/ACCURACY.md`](docs/ACCURACY.md) | what the tool gets wrong, measured, with the mechanism for each error |
+| [`docs/ASCENT.md`](docs/ASCENT.md) | the 3-DoF ascent model, and how close it comes to real flights |
 | [`docs/DRAG.md`](docs/DRAG.md) | how drag is estimated from the geometry, and how far that is from published data |
 | [`docs/OPTIMISATION.md`](docs/OPTIMISATION.md) | the staging objectives, and what the search does not promise |
 | [`docs/COST_VALIDATION.md`](docs/COST_VALIDATION.md) | the cost model against real programmes' work-years |
+| [`docs/KSP_EXPORT.md`](docs/KSP_EXPORT.md), [`docs/KSP_TRAJECTORY_CHECK.md`](docs/KSP_TRAJECTORY_CHECK.md) | the Kerbal Space Program export, and MERLIN's ascent against KSP's |
+| [`docs/MATLAB_EXPORT.md`](docs/MATLAB_EXPORT.md) | every field of the MATLAB export |
 | [`docs/EXTERNAL_MERS.md`](docs/EXTERNAL_MERS.md) | mass relations from outside the book, and why none was adopted |
 | [`docs/ERRATA_COMPLIANCE.md`](docs/ERRATA_COMPLIANCE.md) | how the book's published errata were applied |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | coverage of the book by chapter, and open work |
@@ -131,7 +147,7 @@ units, description, source and provenance (`user`, `reference` or `assumed`). Ba
 ## Testing
 
 ```bash
-python -m pytest                           # 20 to 45 minutes
+python -m pytest                           # 15 minutes to over an hour, depending on the machine's load
 python tools/verify_workbook.py outputs/launch_vehicle_sizing_workbook.xlsx
 ```
 
@@ -142,8 +158,8 @@ Releases are built automatically. Push a version tag that matches `pyproject.tom
 `MERLIN-<version>-windows.zip` to the release that the download link above points at:
 
 ```bash
-git tag v1.5.0
-git push origin v1.5.0
+git tag v1.6.0
+git push origin v1.6.0
 ```
 
 To build it on your own machine instead, from a clean virtual environment:

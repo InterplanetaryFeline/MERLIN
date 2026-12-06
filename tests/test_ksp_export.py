@@ -78,17 +78,23 @@ def test_every_stage_keeps_its_dry_mass_propellant_thrust_isp_and_mixture_ratio(
 
 
 def test_part_masses_in_the_config_add_up_to_the_lift_off_mass():
-    """Read back from parts.cfg and resources.cfg alone: part dry masses [t] plus resource units x density
-    [t per unit], plus the fairing panels, are MERLIN's lift-off mass."""
+    """Read back from the files alone: each part definition's dry mass [t] plus resource units x density [t per
+    unit], times the number of times the craft places it (an engine cluster shares one definition), plus the fairing
+    panels, is MERLIN's lift-off mass."""
     res, ex = _ex()
     dens = {_value(b, "name"): float(_value(b, "density"))
             for b in _blocks(_read(ex["files"]["resources"]), "RESOURCE_DEFINITION")}
+    craft = _read(ex["files"]["craft"])
+    placed = {}
+    for m in re.finditer(r"^\tpart = (MERLIN\.\S+)_\d+$", craft.replace("\r", ""), re.M):
+        placed[m.group(1)] = placed.get(m.group(1), 0) + 1
     total_t = 0.0
     for b in _blocks(_read(ex["files"]["parts"]), "PART"):
-        total_t += float(_value(b, "mass"))
+        n = placed[_value(b, "name").replace("_", ".")]
+        total_t += float(_value(b, "mass")) * n
         for r in re.finditer(r"\tRESOURCE\n\t\{\n\t\tname = (\S+)\n\t\tamount = (\S+)", b):
             if r.group(1) in dens:
-                total_t += float(r.group(2)) * dens[r.group(1)]
+                total_t += float(r.group(2)) * dens[r.group(1)] * n
     total_t += ex["check"]["fairing_kg"] / 1000.0
     assert total_t * 1000.0 == pytest.approx(res.glom_kg, rel=1e-6)
 
@@ -113,7 +119,7 @@ def test_the_isp_curve_is_merlins_straight_line_with_explicit_tangents():
         e = p.engine
         assert e["isp_1atm_s"] == pytest.approx(
             e["isp_vac_s"] - kx.P0_PA * e["exit_area_m2"] / (e["mdot_kgs"] * G0), rel=1e-12)
-        block = next(b for b in _blocks(text, "PART") if _value(b, "name") == f"MERLIN_{ex['tag']}_{p.key}")
+        block = next(b for b in _blocks(text, "PART") if _value(b, "name") == f"MERLIN_{ex['tag']}_{p.part_name or p.key}")
         keys = [list(map(float, k.split())) for k in re.findall(r"key = ([-\d. ]+)\n", block)]
         assert len(keys) == 2, "the default vehicle's engines all stay above the Isp floor"
         (p0, i0, a0, b0), (p1, i1, a1, b1) = keys
@@ -261,12 +267,14 @@ def test_a_solid_motor_cannot_be_throttled_or_shut_down_and_burns_its_own_grain(
     for p in ex["parts"]:
         if p.kind != "engine":
             continue
-        block = next(b for b in _blocks(text, "PART") if _value(b, "name") == f"MERLIN_{ex['tag']}_{p.key}")
+        block = next(b for b in _blocks(text, "PART") if _value(b, "name") == f"MERLIN_{ex['tag']}_{p.part_name or p.key}")
         for line in ("throttleLocked = True", "allowShutdown = False", "EngineType = SolidBooster"):
             assert line in block, (p.key, line)
         props = re.findall(r"PROPELLANT\n\t\t\{\n\t\t\tname = (\S+)", block)
         assert len(props) == 1 and props[0] in grains
-        assert p.dry_kg == 0.0, "MERLIN's casing relation includes the nozzle, so the nozzle part weighs nothing"
+        # MERLIN's casing relation includes the nozzle, so the nozzle part would weigh nothing; KSP gives no part
+        # less than 2 kg, so it carries that, taken from its own stage
+        assert p.dry_kg == kx.KSP_MIN_PART_KG
 
 
 def test_the_grain_sits_in_the_motor_casing_at_the_grains_density():
@@ -346,3 +354,30 @@ def test_install_writes_only_merlins_folder_and_the_one_craft():
         kx.install(ex, str(root), "not_a_save")
     with pytest.raises(kx.KSPExportError, match="not a Kerbal"):
         kx.install(ex, str(TMP / "nowhere"), None)
+
+
+def test_an_engine_cluster_is_one_part_placed_n_times_as_a_symmetry_group():
+    """One part definition per stage's engine, placed once per engine, the copies linked as a symmetry group - as a
+    player builds a cluster. The first export wrote a separately named part for every engine."""
+    res, ex = _ex()
+    n1 = res.stages[0].envelope.n
+    names = [_value(b, "name") for b in _blocks(_read(ex["files"]["parts"]), "PART")]
+    assert sum("_s1_engine" in nm for nm in names) == 1
+    craft = _read(ex["files"]["craft"]).replace("\r", "")
+    inst = re.findall(r"^\tpart = (MERLIN\.\S+\.s1\.engine)_(\d+)$", craft, re.M)
+    assert len(inst) == n1 and len({i for _n, i in inst}) == n1, "n instances, each with its own id"
+    for block in craft.split("PART\n{")[1:]:
+        if ".s1.engine_" in block.split("\n")[1]:
+            assert block.count("\tsym = ") == n1 - 1, "each links to every other engine of the cluster"
+
+
+def test_no_part_is_lighter_than_ksp_allows_and_the_stages_still_weigh_merlins():
+    """KSP gives no part less than 2 kg: Scout's ten mass-0 parts (its nozzles, and skirts too light to register)
+    came out at 2.0 kg each in the game, 20 kg too heavy. The export raises them and takes the difference from the
+    heaviest part of the same stage."""
+    res, ex = _solid()
+    parts, _resources = kx.build_parts(res, kx._tag(res.spec.name))
+    own = [p for p in parts if not p.stock]
+    assert min(p.dry_kg for p in own) >= kx.KSP_MIN_PART_KG - 1e-9
+    assert sum(1 for p in own if abs(p.dry_kg - kx.KSP_MIN_PART_KG) < 1e-9) >= 4, "the four nozzles, at least"
+    assert abs(ex["check"]["export_glom_kg"] - res.glom_kg) < 0.01

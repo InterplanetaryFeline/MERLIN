@@ -44,6 +44,7 @@ FAIRING_BASE_MESH = ("Squad/Parts/Aero/fairings/fairingSize3", 3.75)
 #: node_attach = 0, 1.354437, 0.8069194); the clamp's +z axis points at the part it holds
 CLAMP = ("launchClamp1", 1.354437, 0.8069194)
 N_CLAMPS = 4
+KSP_MIN_PART_KG = 2.0          # the least mass KSP gives a part (measured in the game, not documented by it)
 P0_PA = 101325.0                 # KSP's atmosphereCurve is in atmospheres; RSS sea level is 101.325 kPa
 KSP_TARGET = "KSP 1.12.5 with Real Solar System and ModuleManager"
 
@@ -79,6 +80,8 @@ class KPart:
     stock: str | None = None       # a stock part used as it is (launch clamps), not a generated one
     rot: tuple = (0.0, 0.0, 0.0, 1.0)
     srf: bool = False              # surface-attached to its parent rather than by a stack node
+    part_name: str | None = None   # the PART definition this instance uses; several instances may share one
+    sym: str | None = None         # instances with the same value are one symmetry group in the editor
 
     @property
     def length(self):
@@ -130,7 +133,9 @@ def build_parts(res, tag: str) -> tuple[list, dict]:
                 return p
         return min(rows, key=lambda sp: min(abs(z - sp[0].z0), abs(z - sp[0].z1)))[1] if rows else None
 
-    # ---- engines: one part each, on MERLIN's cluster ring
+    # ---- engines: ONE engine part per stage, placed once per engine on MERLIN's cluster ring. The copies share the
+    # part definition and are a single symmetry group, as a player would build the cluster in the editor: change one
+    # and all change. (The first export wrote a separately named part for every engine of the cluster.)
     from .cad_export import engine_positions
     engine_parts = {}
     for st in res.stages:
@@ -147,10 +152,12 @@ def build_parts(res, tag: str) -> tuple[list, dict]:
         lst = []
         for k, (x, y) in enumerate(engine_positions(n, env.exit_diameter_m)):
             ename = (sp.motor.name if sp.is_solid else sp.engine.name) or ("Nozzle" if sp.is_solid else "Engine")
-            e = KPart(key=f"s{st.index}_engine{k + 1}", title=f"{ename} (stage {st.index}, "
-                      f"{k + 1} of {n})", kind="engine", stage=st.index, z0=z_exit, z1=z_exit + env.length_m,
+            e = KPart(key=f"s{st.index}_engine{k + 1}", title=f"{ename} (stage {st.index}"
+                      + (f", x{n} on the cluster ring)" if n > 1 else ")"), kind="engine", stage=st.index,
+                      z0=z_exit, z1=z_exit + env.length_m,
                       diameter=env.exit_diameter_m, dry_kg=m_each, cm_z=cm, x=x, y=y, engine=eng,
-                      parent=aft.key, parent_node=f"engine{k + 1}", own_node="top", items=eng_items)
+                      parent=aft.key, parent_node=f"engine{k + 1}", own_node="top", items=eng_items,
+                      part_name=f"s{st.index}_engine", sym=f"s{st.index}_engines" if n > 1 else None)
             aft.extra_nodes[f"engine{k + 1}"] = (x, z_exit + env.length_m, y, -1.0)
             lst.append(e)
         engine_parts[st.index] = lst
@@ -266,6 +273,19 @@ def build_parts(res, tag: str) -> tuple[list, dict]:
     jst = min(max(int(spec.fairing.jettison_stage), 2), n_st)
     base.istg = stage_of[("ignite", jst)] if base.fairing else -1
 
+    # ---- KSP gives no part less than 2 kg: Scout G-1's ten parts written with mass 0 (its solid nozzles, which
+    # weigh nothing here, and skirts too light to register) came out at 2.0 kg each in the game, 20 kg on the
+    # vehicle (measured 2026-12-05). So each lighter part is raised to that and the difference taken from the
+    # heaviest part of its own stage, which keeps every stage's mass MERLIN's.
+    for st in {p.stage for p in ordered}:
+        members = [p for p in ordered if p.stage == st and not p.stock]
+        light = [p for p in members if p.dry_kg < KSP_MIN_PART_KG]
+        if light:
+            donor = max(members, key=lambda p: p.dry_kg)
+            for p in light:
+                donor.dry_kg -= KSP_MIN_PART_KG - p.dry_kg
+                p.dry_kg = KSP_MIN_PART_KG
+
     # ---- launch clamps. NOT IN MERLIN: they hold the vehicle up on the pad and stay there at lift-off. Without
     # them a vehicle standing on one nozzle (Scout G-1) toppled and broke up before ignition.
     aft1 = next(p for p in parts if p.key == "s1_aft_skirt")
@@ -343,7 +363,7 @@ def part_cfg(p: KPart, tag: str) -> str:
     """The PART config of one generated part."""
     L, D = p.length, p.diameter
     size = 3 if D >= 3.0 else 2 if D >= 1.875 else 1
-    pid = f"MERLIN_{tag}_{p.key}"
+    pid = f"MERLIN_{tag}_{p.part_name or p.key}"
     out = ["PART\n{\n", f"\tname = {pid}\n", "\tmodule = Part\n", "\tauthor = MERLIN export\n"]
     if p.kind == "engine":
         e = p.engine
@@ -459,8 +479,12 @@ def craft_text(parts: list, tag: str, ship: str, description: str, y_offset: flo
     # KSP stores a part's name with every underscore turned into a dot (liquidEngineMainsail_v2 is
     # liquidEngineMainsail.v2 in a craft), and reads a craft's "part = name_id" by cutting at the FIRST
     # underscore. Written with underscores, every part loaded as "MERLIN" and none was found.
-    ids = {p.key: (p.stock if p.stock else f"MERLIN_{tag}_{p.key}".replace("_", ".")) + f"_{4200000000 - i}"
-           for i, p in enumerate(parts)}
+    ids = {p.key: (p.stock if p.stock else f"MERLIN_{tag}_{p.part_name or p.key}".replace("_", "."))
+           + f"_{4200000000 - i}" for i, p in enumerate(parts)}
+    groups = {}
+    for p in parts:
+        if p.sym:
+            groups.setdefault(p.sym, []).append(p.key)
     by = {p.key: p for p in parts}
     children = {p.key: [] for p in parts}
     for p in parts:
@@ -505,6 +529,10 @@ def craft_text(parts: list, tag: str, ship: str, description: str, y_offset: flo
                  "\tmodMass = 0\n", "\tmodSize = 0,0,0\n"]
         for c in children[p.key]:
             lines.append(f"\tlink = {ids[c]}\n")
+        # the other members of this part's symmetry group (an engine cluster), as the editor writes them
+        for other in groups.get(p.sym, []) if p.sym else []:
+            if other != p.key:
+                lines.append(f"\tsym = {ids[other]}\n")
         # this part's own nodes: where its parent and each child attach
         if p.parent and p.srf:
             lines.append(f"\tsrfN = srfAttach,{ids[p.parent]}\n")
@@ -620,7 +648,13 @@ def export(res, out_dir: str, ksp_dir: str | None = None) -> dict:
     files = {}
     with open(os.path.join(gd, "parts.cfg"), "w", encoding="utf-8", newline="\n") as fh:
         fh.write(f"// Generated by MERLIN for {spec.name}. Do not edit: export again instead.\n")
-        fh.write("".join(part_cfg(p, tag) for p in parts if not p.stock))
+        seen = set()
+        for p in parts:
+            name = p.part_name or p.key
+            if p.stock or name in seen:          # a shared engine part is defined once, however many are placed
+                continue
+            seen.add(name)
+            fh.write(part_cfg(p, tag))
     files["parts"] = os.path.join(gd, "parts.cfg")
     with open(os.path.join(gd, "resources.cfg"), "w", encoding="utf-8", newline="\n") as fh:
         fh.write(resources_cfg(resources))
