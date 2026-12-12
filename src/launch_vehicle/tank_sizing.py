@@ -339,6 +339,24 @@ def pressure_vessel_mass(g: TankGeometry, rho_mat: float, t_cyl: float, t_dome: 
 
 
 # ---------- whole-stage tank sizing (volumes -> geometry -> mass) -----------------------------
+CONSTRUCTIONS = ("structural", "skinned", "exposed")
+
+
+def construction(stage) -> str:
+    """How a liquid stage's tanks relate to its skin: 'structural' (the tank wall is the skin, at the stage diameter),
+    'skinned' (inside a separate skin at the stage diameter, whose mass is added) or 'exposed' (narrower than the stage,
+    with no skin over it - the stage necks in, as Delta II's second stage and Vega's AVUM do).
+
+    Not stated: structural when the tank fills the stage, exposed when it is narrower - which is how every design was
+    sized before the choice existed, so no design file changes its answer by being read again."""
+    tk = stage.tank
+    c = getattr(tk, "construction", None)
+    if c:
+        return c
+    D_tank = tk.diameter_m or stage.diameter_m
+    return "exposed" if D_tank < stage.diameter_m - 1e-9 else "structural"
+
+
 def size_stage_tanks(stage, m_loaded_total: float, props: dict, mer: dict) -> list:
     """Size all tanks of a stage for a total LOADED propellant mass (mission + startup + residual + margin).
 

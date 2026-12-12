@@ -265,6 +265,8 @@ it moved (§7.2); editing the YAML by hand, you move them yourself and validatio
 | `tank.arrangement` | `separate` or `common_bulkhead`. |
 | `tank.order_bottom_to_top` | e.g. `[fuel, oxidizer]`. |
 | `tank.diameter_m` | **Optional**: tanks narrower than the stage (upper stages with tanks inside a wider skirt). Defaults to the stage diameter. |
+| `tank.construction` | **Optional** (*Tank construction*): `structural` - the tank wall is the stage's outer skin and carries the loads, so it has the stage's diameter; `skinned` - the tank sits inside a separate skin at the stage diameter, which carries the loads, and the skin's mass is added (book Table 8.8 line 1, 13.3 kg/m², method M112); `exposed` - a tank narrower than the stage with nothing over it, so the stage necks in (Delta II's second stage, Vega's AVUM). Not stated: structural at the stage diameter, exposed when narrower, which is how every design was sized before the choice existed. |
+| `engine.feed_system` | **Optional** (*Propellant feed*): `pump` (turbopump; the default) or `pressure_fed` (method M113). Pressure-fed tanks must hold more than the chamber pressure, so they use the `pressure_vessel` method, and the helium and its COPV bottle (book Table 8.7) replace the pressurant fraction. |
 | `tank.dome_aspect_ratio` | R/h (1 = hemisphere, √2 = 2:1 ellipsoid). |
 | `tank.ullage_fuel`, `ullage_oxidizer` | Ullage volume fractions (book Eq. 8:8). |
 | `tank.mass_method_fuel`, `mass_method_oxidizer` | `akin_propellant_mass` (Table 8.6), `akin_volume` (Table 8.7), `pressure_vessel` (thin-wall membrane, supplementary), `mass_fraction`, `user_mass`. |
@@ -490,6 +492,95 @@ RS-27A and LR87 are documented as not throttleable (1.0). The other engines publ
 picking one leaves (or puts back) the design's own value. Picking an engine in the GUI writes its minimum throttle into
 the stage, like its thrust and Isp; a design file that states its own keeps it.
 
+**An optimum that does not size in full is stepped back.** The search judges each split by sizing it, but with the
+simulated losses those losses are interpolated between a few flights, and the run that follows flies its own. An
+optimum pressed against a tank whose domes only just leave a barrel could land a few millimetres past it. The run then
+failed with "the tank is too wide", and narrowing the tank as that error offered only moved the optimum to the new edge:
+the same error, 2 cm narrower, every time. On the default design at 3,000 kg with simulated losses this repeated five
+times. Now the optimum is sized exactly as the run sizes it first. If it fails, the next-best splits the search found
+are tried, and a bisection between the optimum and the first one that sizes finds the nearest split that does. The
+Summary says that it stepped back and why. When no split sizes at all, the note counts the reasons (for example
+"82x stage 2's tanks are too wide for the propellant that split gives it"), rather than "the vehicle would not size".
+If your own split then fails too, the error says it is your own split and that the optimiser could not apply.
+
+**The optimum is flown before it is used.** The book's loss formulas (Eqs. 3:32-3:38, and a loss you type yourself) see
+only the total ascent time, the lift-off acceleration and the mean Isp. They cannot see when each stage lights or how
+steeply the vehicle is still climbing then, so the search can favour a split that closes the delta-v budget but cannot
+fly. On TRISTAGE-LOX-RP1-10t-LEO it gave stage 1 6 % of the delta-v, a 38 s burn, and stage 2 lit a few kilometres up at
+a thrust-to-weight of 1.0 and came back down. With these loss models the optimum is now sized and flown (about 2 s more).
+If it does not reach orbit and your own split does, your own split is sized, and the Summary says why, with two
+one-click fixes: *Optimise on losses from the simulated flight* (every split the search tries is flown; about a
+minute on a three-stage vehicle, and on this example it chose 34 / 25 / 41 % and a lighter vehicle than the formula's
+optimum) or *Keep your own split, no optimisation*.
+
+**Every sized vehicle is flown.** *Converged* means the mass closed on the delta-v budget, not that the vehicle flies.
+After every sizing the GUI flies the vehicle (or uses the Trajectory analysis's flight when that was ticked). If the
+flight does not reach orbit, or reaches the wrong one, the Summary says so first, in red, with the reason and a fix,
+and the status line says so too. A mission the ascent model cannot fly is not checked and nothing is shown.
+Its fix, *Optimise the split on losses from the simulated flight*, also puts the split back to the design file's,
+because that search looks round the split it starts from: started from 6 / 42 / 52 % it settled on 10 / 40 / 51 % at
+406 t, against 34 / 25 / 41 % at 335 t from the file's 25 / 30 / 45 %. Simulated losses alone are not offered: on a
+split that cannot fly no loss closes the flight, and the sizing refuses.
+
+**Capability curves on the simulated losses.** The capability curves (Capability tab, `--performance`) freeze the
+vehicle and ask what it delivers to other orbits, so they need the losses at each of those orbits. A simulated loss is
+known only for the orbit the vehicle was flown to; until 2026-12-11 every point came back empty. Now the book
+regression (Eq. 3:37) carries the change between orbits, anchored on the flown loss at the design orbit: the loss at
+another orbit is the regression's there plus the difference between the flown loss and the regression's at the design
+orbit. The design point comes back exact, and a note under the plot and in the report gives that difference (-294 m/s
+on TRISTAGE-LOX-RP1-10t-LEO). It is an assumption (SUPPLEMENTARY, method M54): the flown loss is taken to differ from
+the regression by the same amount at nearby orbits.
+
+**Stage 1 on a multiple of stage 2's engines** (*Use a multiple of the 2nd stage's engines*, under stage 1's engine
+count; `stages[0].engine.use_upper_stage_engine`, off unless ticked). Real launchers often share one engine between the
+stages: nine Merlins below one Merlin Vacuum, nine Rutherfords below one vacuum Rutherford. What they share is the
+engine core: the propellants, the mixture ratio and the mass flow per engine. The nozzle is not shared, because the
+upper stage's is expanded for vacuum and would not work at sea level. So with the box ticked:
+- stage 1 burns stage 2's propellants at stage 2's mixture ratio. Different propellants are refused, not changed for
+  you, because the tanks, their insulation and their load temperature follow the propellant;
+- each stage 1 engine has stage 2's mass flow per engine, at stage 1's own Isp. Its mass follows from its thrust
+  through the engine relations, like any engine's;
+- its nozzle has stage 2's throat at stage 1's own expansion ratio. The exit diameter is stage 2's times
+  sqrt(eps1 / eps2), and the length scales the same way. The nozzle typed for stage 1's own engines would otherwise be
+  kept on much smaller ones. That happened on the default design: a 1.20 m exit drawn for 968 kN engines was kept on
+  439 kN ones;
+- the count is the whole-number multiple of stage 2's count whose lift-off T/W comes closest to stage 1's own
+  thrust-to-weight. A count that falls below the minimum lift-off T/W is passed over while another reaches it. Where
+  several counts give nearly the same T/W (within 0.01), the lightest vehicle is taken. That happens with strap-ons:
+  on Ariane 64, 8, 9 and 10 core engines all give 1.40, because more core thrust burns more core propellant before the
+  boosters separate.
+
+When stage 2's thrust follows from a T/W, its mass flow per engine is what a sizing at the targets gives, and it is
+then held, so both stages carry the same core.
+
+The box is on the Stages tab, in the *Number of engines* row, like *Lock all diameters* in the diameter row. Ticking it
+writes what it sets into stage 1's own fields and greys them: the engine count, the mixture ratio, the chamber
+pressure and the nozzle. The values come from the live preview while you edit, and from the result when you press
+Size vehicle. Unticking puts your own values back. The live preview sizes the split as entered, but Size vehicle
+optimises the split first when the design asks for it, and a bigger stage 2 means bigger shared engines. So the count
+after Size can differ from the preview's, and the fields then show the count Size chose. The Summary says how many
+engines were chosen and what the neighbouring counts give. A count whose engines do not fit the stage in one ring is
+passed over while another fits. When none fits, the error says the count came from this option.
+
+Each candidate count is a full sizing, so a run takes three to five times as long. On Electron and Falcon 9, with the
+split as entered, it picks nine stage 1 engines, as flown; nothing was tuned for that. The method is SUPPLEMENTARY: the book sizes each stage's thrust on its own (`engine_match.py`).
+
+**Pressure-fed upper stages** (*Propellant feed: pressure-fed*, method M113). Without pumps, the tanks push the
+propellant into the chamber, so they must hold more than the chamber pressure. The book says such tanks need thicker
+walls (p.236), and that the helium is kept in a composite-overwrapped bottle (COPV) at about 350 bar (Sec. 4.7.5,
+p.254). So:
+- the tank walls are sized from their pressure (the pressure-vessel method);
+- the bottle is book Table 8.7's COPV relation, 115.3 kg per cubic metre it holds, plus 3 kg;
+- the helium is computed from the ideal-gas law. The bottle expands adiabatically from 350 bar until it reaches the
+  tank pressure, and the helium it gives up fills the tanks at their own pressures. The book's helium constants are
+  used (R = 2,077 J/kg·K, γ = 1.66, its Chapter 4 exercise 3), and the gas temperature, 293 K, is an assumption.
+
+The tank pressure is yours to set above the chamber pressure, with your injector and line losses; it is refused if it
+is not above it. The book has no mass relation for a pressure-fed engine, so the pump-fed one (Table 8.9) is kept and
+a warning says so. On the three-stage example, with its split as entered, a pressure-fed third stage at a 10 bar
+chamber pressure and 15 bar tanks weighs 5.1 t dry against 2.1 t pump-fed. Electric pumps are not modelled: the book describes them (Sec. 4.7.4)
+but gives no battery or motor masses.
+
 **Which limits the search holds is yours to choose.** Under *Optimise thrust-to-weight too*, four tick boxes, all on:
 the acceleration limit, the dynamic-pressure limit, the q-alpha limit, and *Structure follows the flight loads*. An
 unticked limit is not held in the search (the acceleration limit stays a warning in the checks); the result says
@@ -682,9 +773,14 @@ you back to the input concerned.
   this design's stages; and the Earth model is the book's (R = 6,378 km, mu = g0 R^2 = 398,924 km^3/s^2, Eq. 3:1) or
   WGS-84. The only free-text fields are names and notes.
 * **A tab of small sections** (Vehicle & fairing) flows its panels in columns across the window.
-* **A tank narrower than its stage** is drawn inside a dashed outline at the stage's diameter, in the preview and in
-  the drawings, with the tank diameter beside the stage label. The outline carries no mass: the model has no skin
-  over a narrower tank.
+* **A tank narrower than its stage** is drawn inside an outline at the stage's diameter, in the preview and in the
+  drawings, with the tank diameter beside the stage label. If the tank sits inside a separate skin, the outline is
+  drawn as a solid wall, and the skin is in the mass and the aerodynamics. If the tank is exposed, the outline is
+  dashed and carries no mass.
+* **Tank construction and propellant feed stay consistent as you edit.** Narrowing a structural tank below its stage
+  switches it to *inside a separate skin*, because a structural tank is the stage's own skin; choose *exposed* if
+  nothing covers it. Choosing *structural* gives the tank its stage's diameter. Choosing *pressure-fed* switches that
+  stage's tanks to the pressure-vessel method. Each change is written into the field, marked, with a note saying why.
 * **The vehicle preview**, on the right: a side elevation drawn to scale, with the stage boundaries, each stage's
   diameter and length, the overall length and a scale bar, and the lift-off mass, length, diameters, fineness ratio
   and lift-off thrust/weight beneath it. It is a real sizing of the inputs as they stand (with the delta-v split as
@@ -708,6 +804,11 @@ buttons, and *Size vehicle* refuses with the same "Go to" and one-click fixes as
 engine's validation (`src/launch_vehicle/choice_rules.py`), so a design file written by hand cannot reach the sizing
 loop in a contradictory state either.
 
+**The Stages tab** (Results) has a *Thrust* table under the stage table: for each stage the number of engines (a solid
+motor counts as one), the thrust of one engine at sea level and in vacuum, and the **stage total**, which is the thrust
+of one engine times the number of engines. A vacuum engine has no sea-level thrust, so its cells show a dash. Strap-on
+boosters get a row of their own, and the lift-off thrust of the core and boosters together is printed underneath.
+
 **The Drawings tab** (Results) is drawn to be read where it is, not opened: the vehicle and each stage come in
 screen versions with lettering sized for about the window's height (the report keeps the page versions), shown side by
 side at one magnification - the vehicle's height fits the window, and the row is shrunk a little rather than wrap a
@@ -718,6 +819,17 @@ own.
 **Export to MATLAB**, on the Summary tab, writes the whole vehicle - inputs with their provenance, every result and
 every analysis run - as one MATLAB struct in a `.mat` file. [`MATLAB_EXPORT.md`](MATLAB_EXPORT.md) describes every
 field, with an example of loading it.
+
+**Vehicle Poster** is an A4 summary sheet of the vehicle on the Summary tab. It has:
+- the name and the mission in a paragraph written from the design;
+- a to-scale side elevation with its main dimensions;
+- the characteristics, a stage-by-stage propulsion table, the payload capability and ascent plots, the mass at
+  lift-off, and the flown ascent's headline figures.
+
+On the left you can change the title, the mission text, the colour theme and which plots and blocks are shown.
+These change the poster only, never the design. The preview is the printed page: *Fit*, *−*, *+* and *100 %* zoom
+it. **Export PDF (A4)** writes it as a vector PDF. If the run has no capability curves or ascent,
+*Run missing analyses* adds them. [`VEHICLE_POSTER.md`](VEHICLE_POSTER.md) lists where every value on it comes from.
 
 **Export to Kerbal Space Program**, on the Summary tab, turns the sized vehicle into KSP parts and a craft file, for
 KSP 1.12.5 with Real Solar System (Ferram Aerospace Research optional). The parts carry MERLIN's dry masses, usable
@@ -818,6 +930,20 @@ the default, so the row is synthesised and honestly tagged `assumed` — and the
 that turns a stage into a solid motor sat behind a disclosure reading "N assumed or unused values", while the
 stage count and the boosters sat at the top of the panel. A dropdown that decides what a stage *is* is not an
 assumption about a value, whatever its provenance says.
+
+Four more things are never folded, after a second real mistake. Switching a stage to pressure-fed demanded both tank
+pressures, and the oxidiser's could only be reached through the error's *Go to* button, because it sat in the fold.
+Measured over the 37 shipped designs, twelve inputs a check can refuse a design over were folded in most of them,
+among them the delta-v split (33 designs), the fairing diameter (13) and the tank pressures (30). Now the panels never
+fold:
+- **the design brief:** payload, orbit, launch site, fairing, the delta-v split, and each stage's name, diameter,
+  propellants, engine count and vacuum Isp;
+- **any dropdown:** a choice is a decision, not a gap the model filled;
+- **an input the current choices require:** the tank pressures once a tank is sized as a pressure vessel or the stage
+  is pressure-fed, and the chamber pressure once the gimbal relation, the book's engine geometry or pressure-fed needs
+  it;
+- **every input a current refusal names,** from the live preview or the last Size. The error offers a *Go to* button
+  for each of them, not only the first.
 
 **Fields with fixed choices are dropdowns, not text boxes.** Propellants, propellant combinations, tank
 materials, real engines and motors, tank mass methods, Isp modes, orbit types, loss models, drag models — around

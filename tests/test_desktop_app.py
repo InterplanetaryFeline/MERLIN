@@ -109,6 +109,27 @@ def test_a_zip_without_that_setting_is_refused():
         assert os.path.exists(b.make_zip(app, os.path.join(tmp, "b.zip")))
 
 
+def test_the_build_bundles_every_file_format_matplotlib_writes():
+    """v1.6.0+poster: the exe opened the Vehicle Poster tab with "No module named matplotlib.backends.backend_svg".
+    matplotlib imports a format's writer only when saving in it, so PyInstaller's scan cannot see it."""
+    import re
+    b = _build_app()
+    used = set()
+    for base, _d, files in os.walk(os.path.join(ROOT, "src", "launch_vehicle")):
+        for f in files:
+            if f.endswith(".py"):
+                src = open(os.path.join(base, f), encoding="utf-8").read()
+                used |= set(re.findall(r"""format\s*=\s*["'](svg|pdf|png)["']""", src))
+                used |= set(re.findall(r"""\.(svg|pdf|png)["']\)""", src))
+    used |= {"svg", "pdf"}                                   # the poster's preview and export (format chosen at run time)
+    writer = {"png": "agg", "svg": "svg", "pdf": "pdf"}
+    for fmt in used:
+        assert f"matplotlib.backends.backend_{writer[fmt]}" in b.HIDDEN, fmt
+    src = open(os.path.join(ROOT, "tools", "build_app.py"), encoding="utf-8").read()
+    assert '"--hidden-import"' in src and "REQUIRED_IN_BUNDLE + HIDDEN + engine" in src
+    assert "os.walk(pkg)" in src                             # the bundle check covers subpackages such as poster/
+
+
 def test_the_window_error_names_the_cause_it_has():
     blocked = RuntimeError("Failed to resolve Python.Runtime.Loader.Initialize from C:/x/Python.Runtime.dll")
     for installed in (True, False):

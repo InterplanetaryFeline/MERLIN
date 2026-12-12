@@ -719,6 +719,9 @@ def _capability(res, extras, figures):
                'than flown: the dog-leg or plane change that would reach it is not modelled. The sweep stops at '
                '1,000 km because the book\u2019s ascent-loss regressions are fitted to low Earth orbit and '
                'extrapolate badly above it.</p>')
+    if cur.get("loss_note"):
+        out.append(f'<p class="small">{_e(cur["loss_note"])}. The flown loss itself is known only at the design orbit; '
+                   'flying every point of the sweep would take minutes.</p>')
     return "".join(out)
 
 

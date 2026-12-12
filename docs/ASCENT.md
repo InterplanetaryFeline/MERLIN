@@ -81,36 +81,40 @@ against the book's 10-14.
 Error in lift-off mass against the published figure, sized with the design's own loss method and with the simulated losses, with
 the design's own Δv split and with the split optimised for lift-off mass. Regenerate with `python tools/measure_simulated_losses.py`.
 
-| Vehicle | Design's loss method, own split | Simulated, own split | Design's method, optimised split | Simulated, optimised split | Optimised split: method / simulated [%] | Refused because |
-|---|---|---|---|---|---|---|
-| Ariane 5 ECA (2 x EAP + EPC + ESC-A) | +9.7 % | - | +2.9 % | - | 46 / 54; - | own split: ascent does not close; optimised: no split sizes and flies |
-| Ariane 62 (2 x P120C + Vulcain 2.1 + Vinci) | -23.5 % | - | -23.6 % | - | 47 / 53; - | own split: core too small for its strap-ons; optimised: no split sizes and flies |
-| Ariane 64 (4 x P120C + Vulcain 2.1 + Vinci) | -9.3 % | - | -10.3 % | -15.7 % | 60 / 40; 66 / 34 | own split: core too small for its strap-ons |
-| Atlas V 551 (5 x AJ-60A + CCB + Centaur III) | -8.2 % | - | -19.0 % | - | 36 / 64; - | own split: ascent does not close; optimised: no split sizes and flies |
-| CASC/SAST Long March 12 (2 kerolox stages) | -15.9 % | - | -19.3 % | - | 47 / 53; - | own split: ascent does not close; optimised: no split sizes and flies |
-| Delta II 7920 (9 x GEM-40, 6 ground-lit + 3 air-lit) | +28.3 % | - | -0.4 % | - | 40 / 60; - | own split: ascent does not close; optimised: no split sizes and flies |
-| Delta IV Heavy (3 x Common Booster Core + DCSS) | +0.4 % | - | +0.4 % | - | 70 / 30; - | own split: ascent does not close; optimised: no split sizes and flies |
-| Rocket Lab Electron (LOX/RP-1, composite) | +29.0 % | +16.2 % | +25.8 % | +16.4 % | 33 / 67; 43 / 57 |  |
-| Epsilon (3 solid stages) | -19.8 % | -24.5 % | -25.2 % | -24.6 % | 29 / 32 / 39; 36 / 38 / 26 |  |
-| SpaceX Falcon 9 Block 5 (expendable, LOX/RP-1) | +15.9 % | +6.6 % | +14.2 % | +5.1 % | 32 / 68; 46 / 54 |  |
-| Firefly Alpha (LOX/RP-1, composite) | +8.9 % | - | +6.1 % | -19.4 % | 40 / 60; 41 / 59 | own split: tank not buildable |
-| H-IIA 202 (2 x SRB-A + LE-7A core + LE-5B) | +6.0 % | -5.9 % | +6.0 % | - | 66 / 34; - | optimised: tank not buildable |
-| JAXA/MHI H3-24L (4 x SRB-3 + 2 x LE-9 + LE-5B-3) | -3.8 % | - | -6.4 % | -17.6 % | 54 / 46; 52 / 48 | own split: tank not buildable |
-| M-V (3 solid stages) | +3.9 % | +1.6 % | +0.6 % | +0.4 % | 25 / 30 / 45; 26 / 26 / 48 |  |
-| Orbital/Northrop Minotaur I (4 solid stages) | -8.0 % | -13.0 % | -13.4 % | -15.0 % | 17 / 17 / 33 / 33; 19 / 16 / 37 / 28 |  |
-| Pegasus XL (3 solid stages, air-launched) | -13.0 % | -22.3 % | -17.6 % | -26.5 % | 32 / 31 / 37; 35 / 28 / 37 |  |
-| Saturn V (RP-1/LOX, LH2/LOX, LH2/LOX) to TLI | -2.4 % | +1.7 % | -13.2 % | +1.7 % | 16 / 44 / 39; 26 / 38 / 35 |  |
-| Scout G-1 (4 solid stages) | +41.3 % | +9.1 % | -11.5 % | -21.5 % | 22 / 23 / 24 / 31; 20 / 24 / 27 / 28 |  |
-| NASA SLS Block 1 (2 x five-segment SRB + 4 x RS-25 + ICPS) | -10.2 % | - | -20.8 % | -22.4 % | 43 / 57; 64 / 36 | own split: losses run away |
-| Soyuz-2.1b (4 tapered strap-ons + Blok A + Blok I) | +15.7 % | - | -10.5 % | -13.6 % | 38 / 62; 55 / 45 | own split: ascent does not close |
-| Titan II GLV (N2O4/Aerozine-50) | +16.0 % | +16.7 % | +15.8 % | - | 40 / 60; - | optimised: tank not buildable |
-| Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM) | +37.5 % | -4.3 % | +0.5 % | - | 21 / 17 / 22 / 41; - | optimised: no split sizes and flies |
-| Vega C (3 solid stages + AVUM+) | +37.0 % | -0.1 % | +4.6 % | - | 29 / 16 / 17 / 39; - | optimised: no split sizes and flies |
-| LandSpace Zhuque-2 (LOX/CH4) | -31.5 % | -22.9 % | -31.7 % | - | 41 / 59; - | optimised: tank not buildable |
+| Vehicle | Design's loss method, own split | Simulated, own split | Design's method, optimised split | Simulated, optimised split | Optimised split: method / simulated [%] | Reaches orbit: own / optimised, design's method | Refused because |
+|---|---|---|---|---|---|---|---|
+| Ariane 5 ECA (2 x EAP + EPC + ESC-A) | +9.7 % | - | +2.9 % | - | 46 / 54; - | no / no | own split: ascent does not close; optimised: no split sizes and flies |
+| Ariane 62 (2 x P120C + Vulcain 2.1 + Vinci) | -23.5 % | - | -23.6 % | - | 47 / 53; - | yes / yes | own split: core too small for its strap-ons; optimised: no split sizes and flies |
+| Ariane 64 (4 x P120C + Vulcain 2.1 + Vinci) | -9.3 % | - | -10.3 % | -15.7 % | 60 / 40; 66 / 34 | no / yes | own split: core too small for its strap-ons |
+| Atlas V 551 (5 x AJ-60A + CCB + Centaur III) | -8.2 % | - | -19.0 % | - | 36 / 64; - | no / no | own split: ascent does not close; optimised: no split sizes and flies |
+| CASC/SAST Long March 12 (2 kerolox stages) | -15.9 % | - | -19.3 % | - | 47 / 53; - | no / yes | own split: ascent does not close; optimised: ascent does not close |
+| Delta II 7920 (9 x GEM-40, 6 ground-lit + 3 air-lit) | +28.3 % | - | -0.4 % | - | 40 / 60; - | no / no | own split: ascent does not close; optimised: no split sizes and flies |
+| Delta IV Heavy (3 x Common Booster Core + DCSS) | +0.4 % | - | +0.4 % | - | 70 / 30; - | no / no | own split: ascent does not close; optimised: no split sizes and flies |
+| Rocket Lab Electron (LOX/RP-1, composite) | +29.0 % | +16.2 % | +25.8 % | +16.4 % | 33 / 67; 43 / 57 | yes / yes |  |
+| Epsilon (3 solid stages) | -19.8 % | -24.5 % | -25.2 % | -24.6 % | 29 / 32 / 39; 36 / 38 / 26 | yes / no |  |
+| SpaceX Falcon 9 Block 5 (expendable, LOX/RP-1) | +15.9 % | +6.6 % | +14.2 % | +5.1 % | 32 / 68; 46 / 54 | yes / yes |  |
+| Firefly Alpha (LOX/RP-1, composite) | +8.9 % | - | +6.1 % | -19.4 % | 40 / 60; 41 / 59 | yes / yes | own split: tank not buildable |
+| H-IIA 202 (2 x SRB-A + LE-7A core + LE-5B) | +6.0 % | -5.9 % | +6.0 % | - | 66 / 34; - | yes / yes | optimised: tank not buildable |
+| JAXA/MHI H3-24L (4 x SRB-3 + 2 x LE-9 + LE-5B-3) | -3.8 % | - | -6.4 % | -17.6 % | 54 / 46; 52 / 48 | yes / yes | own split: tank not buildable |
+| M-V (3 solid stages) | +3.9 % | +1.6 % | +0.6 % | +0.4 % | 25 / 30 / 45; 26 / 26 / 48 | yes / yes |  |
+| Orbital/Northrop Minotaur I (4 solid stages) | -8.0 % | -13.0 % | -13.4 % | -15.0 % | 17 / 17 / 33 / 33; 19 / 16 / 37 / 28 | yes / yes |  |
+| Pegasus XL (3 solid stages, air-launched) | -13.0 % | -22.3 % | -17.6 % | -26.5 % | 32 / 31 / 37; 35 / 28 / 37 | yes / yes |  |
+| Saturn V (RP-1/LOX, LH2/LOX, LH2/LOX) to TLI | -2.4 % | +1.7 % | -13.2 % | +1.7 % | 16 / 44 / 39; 26 / 38 / 35 | short / short |  |
+| Scout G-1 (4 solid stages) | +41.3 % | +9.1 % | -11.5 % | -21.5 % | 22 / 23 / 24 / 31; 20 / 24 / 27 / 28 | yes / yes |  |
+| NASA SLS Block 1 (2 x five-segment SRB + 4 x RS-25 + ICPS) | -10.2 % | - | -20.8 % | -22.4 % | 43 / 57; 64 / 36 | yes / no | own split: losses run away |
+| Soyuz-2.1b (4 tapered strap-ons + Blok A + Blok I) | +15.7 % | - | -10.5 % | -13.6 % | 38 / 62; 55 / 45 | no / no | own split: ascent does not close |
+| Titan II GLV (N2O4/Aerozine-50) | +16.0 % | +16.7 % | +15.8 % | - | 40 / 60; - | short / yes | optimised: tank not buildable |
+| Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM) | +37.5 % | -4.3 % | +0.5 % | - | 21 / 17 / 22 / 41; - | yes / no | optimised: ascent does not close |
+| Vega C (3 solid stages + AVUM+) | +37.0 % | -0.1 % | +4.6 % | - | 29 / 16 / 17 / 39; - | yes / no | optimised: ascent does not close |
+| LandSpace Zhuque-2 (LOX/CH4) | -31.5 % | -22.9 % | -31.7 % | - | 41 / 59; - | no / no | optimised: tank not buildable |
 
 own split: 13 vehicles size both ways. Mean absolute error 20.1 % with the design's method, 11.1 % simulated; median 16.0 % and 9.1 %; mean signed +8.6 % and -3.2 %.
 
 optimised split: 13 vehicles size both ways. Mean absolute error 13.5 % with the design's method, 15.4 % simulated; median 13.2 % and 16.4 %; mean signed -6.3 % and -11.8 %.
+
+own split, design's method: 24 vehicles size, 14 of them reach orbit when flown. Median absolute error 14.4 % over all, 14.4 % over those that reach orbit; mean 16.5 % and 18.4 %.
+
+optimised split, design's method: 24 vehicles size, 13 of them reach orbit when flown. Median absolute error 12.3 % over all, 13.4 % over those that reach orbit; mean 12.5 % and 13.1 %.
 
 A dash is a vehicle the simulated method refuses. Most are refused because the vehicle as this tool sizes it cannot be flown, and
 CZ-12, Soyuz and SLS because their engines are fixed: a heavier vehicle flies worse on them, and the sizing runs away.
@@ -120,6 +124,17 @@ CZ-12, Soyuz and SLS because their engines are fixed: a heavier vehicle flies wo
 far too much, go from about +40 % to within 10 %. With the split optimised for the lowest mass it does not help: 13.5 % against
 15.4 %, and everything comes out lighter, because an optimiser takes every optimism there is in the mass model. So it is a good
 check on a design whose split is known, and it stays off by default: it refuses 11 of the 24 vehicles at their own split.
+
+**Which of these vehicles fly.** The *Reaches orbit* column flies each vehicle sized with the design's loss method
+(`trajectory.orbit_check`, added 2026-12-11). Optimised on the regression, 11 of the 24 do not reach orbit, among them
+Vega (+0.5 %), Vega C (+4.6 %), Delta II (-0.4 %), Ariane 5 ECA (+2.9 %) and Delta IV Heavy (+0.4 %). Those were five of the
+six smallest errors in the optimised column, so the closeness was partly the regression's blind spot, not the mass model.
+Vega, Vega C, Epsilon and SLS fly at their own split and not at the optimum, which is the failure reported on
+TRISTAGE-LOX-RP1-10t-LEO: the regression sees only the ascent time, the lift-off acceleration and the mean Isp, so moving
+delta-v off a low-Isp lower stage looks free, and the stage above then lights low and steep at a low thrust-to-weight. The
+GUI's optimiser now flies its optimum and refuses one that does not reach orbit when the design's own split does
+(`optimization.apply_optimum`). Counting only the vehicles that reach orbit hardly moves the summary statistic: median
+12.3 % over all 24 optimised vehicles, 13.4 % over the 13 that fly. The individual rows move, not the median.
 
 On the shipped default the lift-off mass goes from 410.0 t to 349.4 t with its own split, and the optimised split from 35/65 to
 45/55 (349.1 t). The regression's losses were a margin as well as an error, and this takes both away.

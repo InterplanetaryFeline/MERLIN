@@ -82,6 +82,11 @@ STATIC_CHOICES: dict = {
     "stages.*.engine.gimbal_method": [("mer", "Mass relationship"), ("user", "Mass I give"),
                                       ("none", "No separate gimbal mass")],
     "stages.*.tank.arrangement": [("separate", "Separate tanks"), ("common_bulkhead", "Common bulkhead")],
+    "stages.*.tank.construction": [("structural", "Structural: the tank is the stage's skin"),
+                                   ("skinned", "Inside a separate skin at the stage diameter"),
+                                   ("exposed", "Exposed: narrower than the stage, no skin over it")],
+    "stages.*.engine.feed_system": [("pump", "Pump-fed (turbopump)"),
+                                    ("pressure_fed", "Pressure-fed (the tanks push the propellant in)")],
     "stages.*.motor.thrust_mode": [("tw_ignition", "From thrust/weight at ignition"),
                                    ("fixed_thrust", "Fixed thrust"), ("burn_time", "From burn time")],
     "stages.*.motor.casing_mass_method": _casing_choices(),
@@ -498,6 +503,11 @@ LEAF_LABELS: dict = {
     "embed_fraction": "Fraction of the engine inside the aft skirt", "mass_method": "Engine mass method",
     "mass_user_per_engine_kg": "Engine mass, each (my own figure)", "gimbal_method": "Gimbal mass method",
     "gimbal_user_per_engine_kg": "Gimbal mass, each (my own figure)", "throttle_min_fraction": "Minimum throttle (1 = no throttling)",
+    "use_upper_stage_engine": "Use a multiple of the 2nd stage's engines",
+    "construction": "Tank construction", "feed_system": "Propellant feed",
+    "copv_kg_per_m3": "Pressurant bottle mass, per cubic metre held", "copv_fixed_kg": "Pressurant bottle, fixed mass",
+    "pressurant_bottle_pressure_Pa": "Pressurant bottle pressure", "pressurant_R_J_kgK": "Pressurant gas constant",
+    "pressurant_gamma": "Pressurant ratio of specific heats", "pressurant_temperature_K": "Pressurant temperature",
     "geometry_method": "Engine dimensions from", "cstar_mps": "Characteristic velocity c* (delivered)",
     "cycle": "Power cycle", "burn_time_s": "Burn time", "thrust_mode": "How to set thrust",
     "nozzle_length_m": "Nozzle length", "nozzle_geometry_method": "Nozzle geometry method",
@@ -753,6 +763,11 @@ def describe_inputs(items: list, assump: dict | None = None) -> list:
         if sw:
             row["shown_when"] = sw
             controllers.add(sw["path"])
+        if is_brief(it["path"]):
+            row["brief"] = True                   # the design brief is never folded away among the assumptions
+        pw = promote_when(it["path"], have)
+        if pw:
+            row["promote_when"] = pw
         out.append(row)
     for row in out:
         if row["path"] in controllers:
@@ -852,6 +867,44 @@ SHOWN_WHEN: dict = {
 }
 #: inputs that lead their fold, because picking one fills in others
 _LEAD_LEAVES = ("from_database", "propellant_combination")
+
+
+#: input -> the choices (anywhere in the same stage) under which it is REQUIRED, though it is read under the others
+#: too, so it cannot be hidden like a SHOWN_WHEN input: it folds with the assumptions until one of these holds, then
+#: it is in view. Reported 2026-12-09: switching a stage to pressure-fed demanded both tank pressures, and the
+#: oxidiser's could only be reached through the error's "Go to" button, because it sat in the fold. Each rule mirrors
+#: the check (validation.py) that refuses the design without the input: TANKP and FEED for the tank pressures; GIMB,
+#: ENGGEO and FEED for the chamber pressure. The Structure analysis reads the tank pressure whatever the method.
+PROMOTE_WHEN: dict = {
+    "stages.*.tank.pressure_fuel_Pa": (("tank.mass_method_fuel", ("pressure_vessel",)),
+                                       ("engine.feed_system", ("pressure_fed",))),
+    "stages.*.tank.pressure_oxidizer_Pa": (("tank.mass_method_oxidizer", ("pressure_vessel",)),
+                                           ("engine.feed_system", ("pressure_fed",))),
+    "stages.*.engine.chamber_pressure_Pa": (("engine.gimbal_method", ("mer",)), ("engine.geometry_method", ("book_mer",)),
+                                            ("engine.feed_system", ("pressure_fed",))),
+    # ISP refuses a weighted Isp without the sea-level Isp (Eq. 4:18). Reported 2026-12-11: on a stage whose file
+    # gave the sea-level Isp it was tagged assumed and folded, so a weighted stage 1 could not be edited.
+    "stages.*.engine.isp_sl_s": (("engine.isp_effective_mode", ("weighted",)),),
+    "stages.*.motor.isp_sl_s": (("motor.isp_effective_mode", ("weighted",)),),
+    "boosters.isp_sl_s": (("isp_effective_mode", ("weighted",)),),
+}
+
+
+def promote_when(path: str, have: set):
+    """[{path, values}, ...] - any one holding makes this input required, so in view - or None. A rule's choices are
+    named from the stage (stages[i].) or, for the boosters, from the boosters block."""
+    rule = PROMOTE_WHEN.get(normalise(path))
+    m = re.match(r"^(stages\[\d+\]|boosters)\.", str(path))
+    if not rule or not m:
+        return None
+    out = [{"path": f"{m.group(1)}.{ctrl}", "values": list(vals)} for ctrl, vals in rule if f"{m.group(1)}.{ctrl}" in have]
+    return out or None
+
+
+def is_brief(path: str) -> bool:
+    """One of the design brief's inputs (NEW_DESIGN_FIELDS): what a person has decided before opening the tool."""
+    n = normalise(path)
+    return any(normalise(p.replace("[*]", ".*")) == n for p, _b, _w in NEW_DESIGN_FIELDS)
 
 
 def shown_when(path: str, have: set):

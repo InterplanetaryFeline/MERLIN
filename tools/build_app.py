@@ -37,6 +37,11 @@ EXCLUDE = ["tkinter", "PyQt5", "PyQt6", "PySide2", "PySide6", "cadquery", "OCP",
 #: compiled libraries the engine cannot run without; PyInstaller puts each in a folder of its own
 REQUIRED_IN_BUNDLE = ["numpy", "scipy", "matplotlib", "openpyxl", "yaml", "webview"]
 
+#: matplotlib imports a file format's writer by name only when a figure is saved in that format, so PyInstaller's scan
+#: never sees them. The poster saves SVG (the preview) and PDF (the export), and every run writes PDF schematics; a
+#: build without these opened the Vehicle Poster tab with "No module named matplotlib.backends.backend_svg"
+HIDDEN = ["matplotlib.backends.backend_agg", "matplotlib.backends.backend_svg", "matplotlib.backends.backend_pdf"]
+
 #: packages whose licences require their notices to travel with a binary copy
 BUNDLED = ["numpy", "scipy", "matplotlib", "openpyxl", "PyYAML", "pywebview", "pythonnet", "clr_loader",
            "pillow", "contourpy", "cycler", "fonttools", "kiwisolver", "packaging", "pyparsing",
@@ -141,6 +146,8 @@ def main(argv=None) -> int:
            "--add-data", f"{os.path.join(ROOT, 'src', 'launch_vehicle', 'gui_static')}{os.pathsep}launch_vehicle/gui_static"]
     for m in EXCLUDE:
         cmd += ["--exclude-module", m]
+    for m in HIDDEN:
+        cmd += ["--hidden-import", m]
     cmd.append(os.path.join(ROOT, "tools", "merlin_app.py"))
     print(" ".join(cmd))
     if subprocess.call(cmd):
@@ -152,9 +159,14 @@ def main(argv=None) -> int:
     # contents PyInstaller leaves in the work folder
     with open(os.path.join(ROOT, "build", "MERLIN", "PYZ-00.toc"), encoding="utf-8") as fh:
         toc = fh.read()
-    engine = [f"launch_vehicle.{f[:-3]}" for f in os.listdir(os.path.join(ROOT, "src", "launch_vehicle"))
-              if f.endswith(".py") and f != "__init__.py"]
-    absent = [m for m in REQUIRED_IN_BUNDLE + engine
+    pkg = os.path.join(ROOT, "src", "launch_vehicle")
+    engine = []
+    for base, dirs, files in os.walk(pkg):                 # subpackages too (poster/)
+        dirs[:] = [d for d in dirs if d not in ("__pycache__", "gui_static")]
+        rel = os.path.relpath(base, pkg)
+        prefix = "launch_vehicle" + ("" if rel == "." else "." + rel.replace(os.sep, "."))
+        engine += [prefix if f == "__init__.py" else f"{prefix}.{f[:-3]}" for f in files if f.endswith(".py")]
+    absent = [m for m in REQUIRED_IN_BUNDLE + HIDDEN + engine
               if not os.path.isdir(os.path.join(APP, "_internal", m)) and f"'{m}'" not in toc]
     if absent:
         print("BUILD IS NOT USABLE: these libraries are not in the bundle: " + ", ".join(absent))

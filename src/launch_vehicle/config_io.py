@@ -101,7 +101,22 @@ def load_yaml_annotated(path, reg=None, extra=None):
 
 #: Optional inputs a design file may leave out altogether, which the GUI still offers a field for. Setting
 #: one creates it; any other unknown path is still refused, so a mistyped name cannot pass as a new input.
-CREATABLE_LEAVES = {("engine", "cstar_mps"): dict(u="m/s", d="Delivered characteristic velocity c*, read only when "
+CREATABLE_LEAVES = {("engine", "use_upper_stage_engine"): dict(u="-", d="Stage 1 only: fly a multiple of the second "
+                                                                 "stage's engines - the same engine core (propellants, mixture "
+                                                                 "ratio, mass flow per engine) with this stage's own sea-level "
+                                                                 "nozzle - in the whole-number multiple of stage 2's count that "
+                                                                 "comes closest to this stage's lift-off thrust-to-weight"),
+                    ("tank", "construction"): dict(u="-", d="How the tanks relate to the stage's skin: structural (the "
+                                                    "tank wall is the stage's outer skin and carries its loads, at the stage "
+                                                    "diameter), skinned (the tank sits inside a separate skin at the stage "
+                                                    "diameter, which carries the loads; the skin's mass is added), or exposed "
+                                                    "(a tank narrower than the stage with no skin over it: the stage necks in). "
+                                                    "Empty: structural at the stage diameter, exposed when the tank is narrower"),
+                    ("engine", "feed_system"): dict(u="-", d="How the propellant reaches the engines: pump (turbopump, "
+                                                    "low tank pressure) or pressure_fed (the tanks push it in, so they hold more "
+                                                    "than the chamber pressure: their walls are sized from that pressure, and "
+                                                    "the helium and its bottle replace the pressurant fraction)"),
+                    ("engine", "cstar_mps"): dict(u="m/s", d="Delivered characteristic velocity c*, read only when "
                                                              "the engine dimensions come from the book relations"),
                     ("mission", "ascent_profile"): dict(u="-", d="How the vehicle goes to orbit in the simulated ascent: "
                                                         "auto (straight in up to 200 km, book p.373; above that, insertion "
@@ -354,7 +369,7 @@ def build_spec(design: dict, assump: dict, reg: list | None = None, name: str = 
                                   t_min_structural_m=mat.get("t_min_structural_m", 0.0005)),
             load_temperature_K=_need(tk, "load_temperature_K", ctx + ".tank"),
             insulated=dict(fuel=_need(tk, "insulated_fuel", ctx + ".tank"), oxidizer=_need(tk, "insulated_oxidizer", ctx + ".tank")),
-            diameter_m=tk.get("diameter_m"))
+            diameter_m=tk.get("diameter_m"), construction=tk.get("construction"))
         e = _need(sd, "engine", ctx)
         eng = EngineSpec(
             name=_need(e, "name", ctx + ".engine"), n_engines=int(_need(e, "n_engines", ctx + ".engine")),
@@ -371,7 +386,9 @@ def build_spec(design: dict, assump: dict, reg: list | None = None, name: str = 
             gimbal_method=_need(e, "gimbal_method", ctx + ".engine"), gimbal_user_kg=e.get("gimbal_user_per_engine_kg"),
             throttle_min=e.get("throttle_min_fraction", 1.0),
             geometry_method=e.get("geometry_method", "user"), cstar_mps=e.get("cstar_mps"),
-            cycle=e.get("cycle"), db_entry=e.get("from_database"))
+            cycle=e.get("cycle"), db_entry=e.get("from_database"),
+            use_upper_engine=bool(e.get("use_upper_stage_engine", False)),
+            feed_system=str(e.get("feed_system") or "pump"))
         lay = _need(sd, "layout", ctx)
         stages.append(StageSpec(
             index=i + 1, name=_need(sd, "name", ctx), fuel=_need(sd, "fuel", ctx), oxidizer=_need(sd, "oxidizer", ctx),

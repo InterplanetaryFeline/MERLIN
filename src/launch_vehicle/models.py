@@ -48,6 +48,8 @@ class TankSpec:
     insulated: dict                       # {'fuel': bool, 'oxidizer': bool}
     diameter_m: Optional[float] = None    # tank external diameter if smaller than the stage (upper stages with
     #                                       tanks inside a wider skirt); None = equal to the stage diameter
+    construction: Optional[str] = None    # structural | skinned | exposed; None = as the file implies (see
+    #                                       tank_sizing.construction): structural at the stage diameter, exposed if narrower
 
 
 @dataclass
@@ -75,6 +77,8 @@ class EngineSpec:
     cstar_mps: Optional[float] = None          # delivered c*, needed by book_mer (Table 8.12)
     cycle: Optional[str] = None                # power cycle (engine database); informational + a Pc sanity check
     db_entry: Optional[str] = None             # engine-database row this stage was filled from, if any
+    use_upper_engine: bool = False             # stage 1 only: a multiple of stage 2's engines (engine_match.py)
+    feed_system: str = "pump"                  # pump | pressure_fed (pressure_feed.py)
 
 
 @dataclass

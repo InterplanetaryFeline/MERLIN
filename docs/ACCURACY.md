@@ -49,6 +49,18 @@ generated the previous table, not because anything in the mass model changed. Fo
 under-predicts, a better GLOM-minimising optimiser makes the error against the published mass *larger* —
 Saturn V goes −8.4 % → −13.2 %. That is the optimiser working as specified.
 
+**Eleven of these 24 vehicles do not reach orbit when they are flown** (measured 2026-12-11; the *reaches orbit* column of §2,
+from `trajectory.orbit_check` on each sized vehicle). The split is optimised on the book's loss regression, which sees only the
+ascent time, the lift-off acceleration and the mean Isp, so it cannot tell a split that closes the delta-v budget from one
+that flies. Five of the six smallest errors in §2 are such vehicles: Delta IV Heavy and Delta II (+0.4 % and −0.4 %), Vega
+(+0.5 %), Ariane 5 ECA (+2.9 %) and Vega C (+4.6 %). Vega, Vega C, Epsilon and SLS fly at their own split and not at the
+optimum; the others (and Saturn V, which ends short of its trans-lunar target) do not fly at either, which
+[`ASCENT.md`](ASCENT.md) §4 puts down to throttled cores and incomplete published masses. Over the 13 that reach orbit the
+medians are **14.2 %** for the nine all-liquid vehicles and **12.5 %** for the four with serial solid stages (means 14.2 % and
+10.8 %), against the 13.2 % and 11.5 % above. The headline barely moves; the individual rows do, so do not read
+Vega's +0.5 % as the mass model being exact. The GUI's optimiser now flies its optimum and refuses one that does not reach
+orbit when the design's own split does. [`ASCENT.md`](ASCENT.md) §5 has the table with the simulated losses beside it.
+
 ---
 
 ## 2. Every vehicle, measured
@@ -61,37 +73,39 @@ masses are published; feeding the real propellant removes the delta-v budget, th
 from that comparison, so what is left is the mass model alone. `dGLOM/dInert` is measured, not assumed: every
 stage's inert margin is raised 10 % and the resulting GLOM change is divided by 0.10.
 
-| vehicle | solid | GLOM error | dv gap [m/s] | mass bias | dGLOM/dInert |
-|---|---|---|---|---|---|
-| Delta IV Heavy | – | +0.4 % | | | 0.11 |
-| **Vega** | **YES** | **+0.5 %** | +403 | **−0.1 %** | 0.90 |
-| **M-V** | **YES** | **+0.6 %** | **−1,088** | **+34.2 %** | 1.28 |
-| Delta II 7920 | – | −0.4 % | | | 0.48 |
-| Ariane 5 ECA | – | +2.9 % | | | 0.32 |
-| **Vega C** | **YES** | **+4.6 %** | +85 | **−1.9 %** | 0.84 |
-| H-IIA 202 | – | +6.0 % | | | 0.24 |
-| Firefly Alpha | – | +6.1 % | | | 0.79 |
-| H3-24L | – | −6.4 % | | | 0.40 |
-| Ariane 64 | – | −10.3 % | | | 0.13 |
-| Soyuz-2.1b | – | −10.5 % | | | 0.43 |
-| **Scout G-1** | **YES** | **−11.5 %** | +616 | **−33.4 %** | 1.43 |
-| Saturn V | – | −13.2 % | −628 | | 0.40 |
-| **Minotaur I** | **YES** | **−13.4 %** | +319 | **+2.2 %** | 0.68 |
-| Falcon 9 | – | +14.2 % | −123 | | 0.23 |
-| Titan II GLV | – | +15.8 % | −213 | | 0.53 |
-| **Pegasus XL** | **YES** | **−17.6 %** | +485 | **−23.2 %** | 0.53 |
-| Atlas V 551 | – | −19.0 % | | | 0.21 |
-| Long March 12 | – | −19.3 % | | | 0.41 |
-| SLS Block 1 | – | −20.8 % | | | 0.25 |
-| Ariane 62 | – | −23.6 % | | | 0.11 |
-| **Epsilon** | **YES** | **−25.2 %** | | | 0.57 |
-| Electron | – | +25.8 % | +415 | | 0.53 |
-| Zhuque-2 | – | −31.7 % | | | 0.59 |
+| vehicle | solid | GLOM error | dv gap [m/s] | mass bias | dGLOM/dInert | reaches orbit |
+|---|---|---|---|---|---|---|
+| Delta IV Heavy | – | +0.4 % | | | 0.11 | no |
+| **Vega** | **YES** | **+0.5 %** | +403 | **−0.1 %** | 0.90 | no |
+| **M-V** | **YES** | **+0.6 %** | **−1,088** | **+34.2 %** | 1.28 | yes |
+| Delta II 7920 | – | −0.4 % | | | 0.48 | no |
+| Ariane 5 ECA | – | +2.9 % | | | 0.32 | no |
+| **Vega C** | **YES** | **+4.6 %** | +85 | **−1.9 %** | 0.84 | no |
+| H-IIA 202 | – | +6.0 % | | | 0.24 | yes |
+| Firefly Alpha | – | +6.1 % | | | 0.79 | yes |
+| H3-24L | – | −6.4 % | | | 0.40 | yes |
+| Ariane 64 | – | −10.3 % | | | 0.13 | yes |
+| Soyuz-2.1b | – | −10.5 % | | | 0.43 | no |
+| **Scout G-1** | **YES** | **−11.5 %** | +616 | **−33.4 %** | 1.43 | yes |
+| Saturn V | – | −13.2 % | −628 | | 0.40 | short of TLI |
+| **Minotaur I** | **YES** | **−13.4 %** | +319 | **+2.2 %** | 0.68 | yes |
+| Falcon 9 | – | +14.2 % | −123 | | 0.23 | yes |
+| Titan II GLV | – | +15.8 % | −213 | | 0.53 | yes |
+| **Pegasus XL** | **YES** | **−17.6 %** | +485 | **−23.2 %** | 0.53 | yes |
+| Atlas V 551 | – | −19.0 % | | | 0.21 | no |
+| Long March 12 | – | −19.3 % | | | 0.41 | yes |
+| SLS Block 1 | – | −20.8 % | | | 0.25 | no |
+| Ariane 62 | – | −23.6 % | | | 0.11 | yes |
+| **Epsilon** | **YES** | **−25.2 %** | | | 0.57 | no |
+| Electron | – | +25.8 % | +415 | | 0.53 | yes |
+| Zhuque-2 | – | −31.7 % | | | 0.59 | no |
 
 Two things changed shape in this table when the composite solid relation changed, and both are worth noting.
 **The solid errors changed sign.** Vega and Vega C now land at +0.5 % and +4.6 % with a mass bias of
 −0.1 % and −1.9 % — essentially exact — while Scout G-1, Pegasus XL and Epsilon moved from over-predicting
-to *under*-predicting. A solid estimate from this tool is no longer reliably conservative.
+to *under*-predicting. A solid estimate from this tool is no longer reliably conservative. Both Vega optimised
+vehicles do not reach orbit when flown (§1), so their small GLOM error is not the whole story; the mass bias, measured at the
+published propellant load, is.
 **The solid sensitivities fell**, from 1.16–1.87 to 0.53–1.43, because a lighter, better-estimated stage sits
 further from the edge of its own capability. M-V keeps the highest leverage at 1.28 and is also the one case
 still on the book relation (see §6).

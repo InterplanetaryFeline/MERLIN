@@ -899,3 +899,29 @@ def fly_design(res, drag: aero.DragModel | None = None, atmosphere: str = "book_
     out.equivalent_loss_mps = equivalent_loss_mps(res, out) if last_ascent_stage is None else None
     out.budget_loss_mps = res.budget.subtotal("loss")
     return out
+
+
+def orbit_check(res, traj=None, root: str = "") -> dict | None:
+    """Does this sized vehicle reach its orbit when it is flown? {reached, verdict, headline, status, diagnosis}, or
+    None when the question has no answer here (the ascent model cannot fly this mission, or the flight raised).
+
+    WHY. The sizing converges on the delta-v budget, and the budget's loss term is a regression unless the losses are
+    simulated. A vehicle can close that budget and still not fly: reported 2026-12-11, the delta-v split optimiser
+    gave a three-stage vehicle a 38 s first stage on the book's loss regression, and the Summary said "Converged"
+    over a vehicle whose stage 2 lit at a few kilometres at a thrust-to-weight of 1.0 and came back down. `traj` is
+    the trajectory analysis's flight when it was run; otherwise the vehicle is flown here (about 2 s)."""
+    if traj is None:
+        try:
+            drag = aero.model_from_config(res.spec.mission.get("aerodynamics"), root=root)
+            traj = fly_design(res, drag=drag, **flight_options(res.spec))
+        except Exception:                                            # noqa: BLE001 - no answer, not a refusal
+            return None
+    if not getattr(traj, "attempted", True):
+        return None
+    ins = getattr(traj, "insertion", None) or {}
+    verdict = ins.get("verdict") or ("reached" if traj.converged else "no_ascent")
+    if verdict == "not_checked" and traj.converged:
+        verdict = "reached"
+    why = [n for n in (traj.notes or []) if n.startswith(("the flight shown", "why it did not"))]
+    return {"reached": verdict == "reached", "verdict": verdict,
+            "headline": ins.get("headline") or "", "status": getattr(traj, "status", None) or "", "diagnosis": why}

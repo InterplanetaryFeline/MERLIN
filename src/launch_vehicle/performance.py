@@ -54,6 +54,10 @@ class FrozenVehicle:
     reference_paf_kg: float = 0.0
     reference_dv_mps: float = 0.0
     spec: object = None               # the design the vehicle came from (read-only here)
+    #: on the simulated losses: the flown loss less the book regression's at the design orbit, added to the regression
+    #: at every other orbit (see `freeze`); 0 on every other loss model
+    loss_offset_mps: float = 0.0
+    loss_note: str = ""
 
     @property
     def n_stages(self):
@@ -125,6 +129,17 @@ def freeze(res) -> FrozenVehicle:
         # equation; the difference between the two is the parallel burn's contribution, carried through unchanged
         fv.booster_dv_mps = sr.dv_mps - fv.stage_delta_v(res.payload_mass_kg)[b.attach_stage - 1]
     fv.ascent_time_s = sum(fv.burn_times_s) + fv.staging_delay_s * (fv.n_stages - 1)
+    if spec.mission.get("loss_model") == "simulated":
+        # The simulated loss is what THIS vehicle lost flying to THIS orbit: a number, not a formula that can be asked
+        # about another orbit, so every point of the curves failed with "needs the flown losses" (reported 2026-12-11).
+        # Flying the vehicle to every orbit of the sweep, inside a bisection on payload, would cost minutes. Instead
+        # the book regression (Eq. 3:37) carries the change between orbits, anchored on the flown loss at the design
+        # orbit: required(orbit) = book(orbit) + [flown - book](design orbit). The design point comes back exact.
+        # SUPPLEMENTARY: an assumption that the flown loss differs from the regression by the same amount at nearby
+        # orbits.
+        fv.loss_offset_mps = res.budget.total_mps - _book_required_mps(spec, fv, {}, res.payload_mass_kg)
+        fv.loss_note = (f"Losses: this vehicle's flown loss at its design orbit, carried to the other orbits by the book "
+                        f"regression's trend (Eq. 3:37), {fv.loss_offset_mps:+,.0f} m/s from the regression")
     return fv
 
 
@@ -136,6 +151,17 @@ def required_dv_mps(spec, fv: FrozenVehicle, orbit: dict, payload_kg: float) -> 
     inclination_deg). Burn times are hardware and do not move during a sweep, so only the lift-off acceleration
     changes with payload.
     """
+    if spec.mission.get("loss_model") == "simulated":
+        return _book_required_mps(spec, fv, orbit, payload_kg) + fv.loss_offset_mps
+    return _required(spec, fv, orbit, payload_kg)
+
+
+def _book_required_mps(spec, fv, orbit, payload_kg):
+    """required_dv_mps on the book's loss regression whatever the design's loss model (the simulated losses' anchor)."""
+    return _required(spec, fv, dict(orbit or {}, loss_model="book_penalty"), payload_kg)
+
+
+def _required(spec, fv, orbit, payload_kg):
     m = dict(spec.mission)
     m.update(orbit or {})
     glom = fv.glom(payload_kg)
@@ -280,7 +306,8 @@ def standard_curves(res, with_gto: bool = True) -> dict:
     """
     fv = freeze(res)
     spec = res.spec
-    curves = {"vs_altitude": payload_vs_altitude(spec, fv),
+    curves = {"loss_note": fv.loss_note,
+              "vs_altitude": payload_vs_altitude(spec, fv),
               "vs_inclination": payload_vs_inclination(spec, fv),
               "vehicle": fv.name, "reference_payload_kg": fv.reference_payload_kg}
     pl, note = _capability_or_none(spec, fv, {})

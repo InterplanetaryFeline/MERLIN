@@ -178,6 +178,7 @@ def pin(res) -> PinnedVehicle:
         staging_delay_s=fv.staging_delay_s, ascent_time_s=fv.ascent_time_s,
         reference_payload_kg=fv.reference_payload_kg, reference_paf_kg=fv.reference_paf_kg,
         reference_dv_mps=fv.reference_dv_mps, spec=fv.spec,
+        loss_offset_mps=fv.loss_offset_mps, loss_note=fv.loss_note,   # the simulated losses' anchor (performance.freeze)
         n_boosters=b.n_total, n_ground_lit=b.n_ground_lit, booster_label=b.name,
         booster_prop_each_kg=b.m_prop_each_kg, booster_inert_each_kg=b.m_inert_each_kg,
         booster_mdot_each_kgs=b.mdot_each_kgs, booster_isp_eff_s=b.isp_eff_s,

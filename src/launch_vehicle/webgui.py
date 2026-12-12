@@ -322,6 +322,37 @@ def design_inputs(design_path, assump_path, describe: bool = False):
         at = max((i for i, it in enumerate(items) if it["path"] in ("vehicle.optimise_objective", "vehicle.optimise_dv_split")),
                  default=max((i for i, it in enumerate(items) if it["path"].startswith("vehicle.")), default=-1))
         items.insert(at + 1, row) if at >= 0 else items.append(row)
+    # Stage 1 on a multiple of stage 2's engines is newer than the design files: a row for it on a liquid stage 1 with a
+    # liquid stage 2, under the stage's engine count, which it then sets
+    path = "stages[0].engine.use_upper_stage_engine"
+    if (len(spec.stages) >= 2 and not spec.stages[0].is_solid and not spec.stages[1].is_solid and path not in declared
+            and "stages[0].engine.n_engines" in declared):
+        meta = _creatable_meta(["engine", "use_upper_stage_engine"])
+        row = {"path": path, "value": False, "units": "-", "description": meta["d"],
+               "source": "Your choice: off unless you tick it", "provenance": "user",
+               "group": _group_of(path), "type": "bool", "required": False}
+        at = next(i for i, it in enumerate(items) if it["path"] == "stages[0].engine.n_engines")
+        items.insert(at + 1, row)
+    # The tank construction and the feed system are newer than the design files: every liquid stage gets both, as
+    # choices of the user's (shown, not folded away with the assumed values). The construction shows what the stage is
+    # sized as when the file does not say (tank_sizing.construction), so leaving it alone changes nothing.
+    from .tank_sizing import construction as _construction
+    for s in spec.stages:
+        if s.is_solid:
+            continue
+        ix = s.index - 1
+        for key, val, after in (("tank.construction", _construction(s), ("tank.diameter_m", "tank.arrangement")),
+                                ("engine.feed_system", getattr(s.engine, "feed_system", "pump") or "pump",
+                                 ("engine.use_upper_stage_engine", "engine.n_engines"))):
+            path = f"stages[{ix}].{key}"
+            if path in declared:
+                continue
+            meta = _creatable_meta(key.split("."))
+            row = {"path": path, "value": val, "units": "-", "description": meta["d"],
+                   "source": "Not stated in the design file: what this stage is sized as", "provenance": "user",
+                   "group": _group_of(path), "type": "text", "required": False}
+            at = next((i for a in after for i, it in enumerate(items) if it["path"] == f"stages[{ix}].{a}"), None)
+            items.insert(at + 1, row) if at is not None else items.append(row)
     for s in spec.stages:
         ix = s.index - 1
         path = f"stages[{ix}].engine.cstar_mps"
@@ -374,8 +405,12 @@ def design_inputs(design_path, assump_path, describe: bool = False):
     return out
 
 
-def _stage_json(s):
-    return {"index": s.index, "name": s.name, "type": s.stage_type, "dv_mps": s.dv_mps, "isp_eff_s": s.isp_eff_s,
+def _stage_json(s, st=None):
+    """One stage of the result; `st` is its input stage, for the engine count (a solid motor counts as one)."""
+    n = 1 if (st is None or st.is_solid) else max(1, int(getattr(st.prop_system, "n_engines", 1) or 1))
+    return {"n_engines": n, "thrust_vac_each_N": s.thrust_vac_N / n,
+            "thrust_sl_each_N": s.thrust_sl_N / n if s.thrust_sl_N else None,
+            "index": s.index, "name": s.name, "type": s.stage_type, "dv_mps": s.dv_mps, "isp_eff_s": s.isp_eff_s,
             "mass_ratio": s.mass_ratio, "m_prop_loaded_kg": s.m_prop_loaded_kg, "m_dry_kg": s.m_dry_kg,
             "m_ignition_kg": s.m_ignition_kg, "m_burnout_kg": s.m_burnout_kg, "s": s.structural_factor_s,
             "burn_time_s": s.burn_time_s, "tw_ignition": s.tw_ignition, "tw_burnout": s.tw_burnout,
@@ -392,6 +427,7 @@ def result_json(res, token):
         "token": token,
         "name": res.spec.name,
         "converged": res.converged, "status": res.status, "iterations": res.iterations, "residual": res.residual,
+        "loss_model": res.spec.mission.get("loss_model"),
         "glom_kg": res.glom_kg, "payload_kg": res.payload_mass_kg, "paf_kg": res.paf_mass_kg,
         "fairing_kg": res.fairing_mass_kg, "dv_required_mps": res.dv_required_mps,
         "dv_achieved_mps": res.dv_achieved_mps, "length_m": g.total_length, "max_diameter_m": g.max_diameter,
@@ -401,11 +437,13 @@ def result_json(res, token):
         "budget": [{"name": l.name, "value_mps": l.value_mps, "category": l.category,
                     "in_total": l.in_total, "source": l.source} for l in res.budget.lines],
         "budget_total": res.budget.total_mps,
-        "stages": [_stage_json(s) for s in res.stages],
+        "stages": [_stage_json(s, st) for s, st in zip(res.stages, res.spec.stages)],
+        "engine_match": getattr(res, "engine_match", None),
         "boosters": (None if res.boosters is None else {
             "name": res.boosters.name, "n_total": res.boosters.n_total, "kind": res.boosters.kind,
             "m_prop_each_kg": res.boosters.m_prop_each_kg, "m_inert_each_kg": res.boosters.m_inert_each_kg,
             "m_total_kg": res.boosters.m_total_kg, "burn_time_s": res.boosters.burn_time_s,
+            "thrust_vac_each_N": res.boosters.thrust_vac_each_N, "thrust_sl_each_N": res.boosters.thrust_sl_each_N,
             "s": res.boosters.structural_factor_s,
             "phases": [{"name": p.name, "duration_s": p.duration_s, "isp_eff_s": p.isp_eff_s,
                         "thrust_N": p.thrust_eff_N, "dv_mps": p.dv_mps, "m_start_kg": p.m_start_kg,
@@ -701,10 +739,10 @@ def preview_geometry(design_path, overrides, assump_path=None) -> dict:
         res = size_vehicle(spec, keep_history=False)
     except Exception as ex:                                  # noqa: BLE001 - the panel reports it, never raises
         return {"ok": False, "error": str(ex), "field": getattr(ex, "field", None) or _infer_field(None, str(ex)),
-                "options": getattr(ex, "options", None) or None}
+                "fields": getattr(ex, "fields", None) or None, "options": getattr(ex, "options", None) or None}
     g = res.geometry
     seg = lambda s: {"stage": s.stage, "kind": s.kind, "name": s.name, "z0": s.z0, "z1": s.z1,   # noqa: E731
-                     "d_bot": s.d_bot, "d_top": s.d_top}
+                     "d_bot": s.d_bot, "d_top": s.d_top, "skin_d": getattr(s, "skin_d", 0.0)}
     stages = []
     for sr, st in zip(res.stages, spec.stages):
         env = sr.envelope
@@ -722,7 +760,62 @@ def preview_geometry(design_path, overrides, assump_path=None) -> dict:
     return {"ok": True, "converged": res.converged, "segments": [seg(s) for s in g.segments], "stages": stages,
             "boosters": b, "total_length_m": g.total_length, "max_diameter_m": g.max_diameter,
             "max_span_m": g.max_span_m, "glom_kg": res.glom_kg, "liftoff_tw": res.liftoff_tw,
-            "errors": [i.message for i in res.issues if i.level == "ERROR"]}
+            "errors": [i.message for i in res.issues if i.level == "ERROR"],
+            # the same, with what to change: every error, and every warning that carries a fix, so the preview offers
+            # the one-click ways out the Checks tab would (every refusal offers a fix where one can be worked out)
+            "issues": [{"level": i.level, "code": i.code, "message": i.message,
+                        "field": getattr(i, "field", None) or _infer_field(i.code, i.message),
+                        "options": getattr(i, "options", None) or None}
+                       for i in res.issues if i.level == "ERROR" or (i.level == "WARNING" and getattr(i, "options", None))],
+            # stage 1 on a multiple of stage 2's engines: the count this sizing chose (split as entered)
+            "engine_match": ({k: v for k, v in res.engine_match.items() if k in ("n_engines", "tw", "target_tw", "n_upper", "stage1")}
+                             if getattr(res, "engine_match", None) else None)}
+
+
+# --------------------------------------------------------------------------- the vehicle poster
+def poster_missing(st) -> list:
+    """The analyses the poster's plots come from that this run does not have (trajectory, capability)."""
+    from . import poster
+    ex = st.get("extras") or {}
+    return [k for k in poster.NEEDS if k not in ex]
+
+
+def poster_run_missing(st) -> dict:
+    """Run the analyses the poster needs and the run lacks, through the same code path as ticking them before
+    Size (main._studies, with the analyses already run passed in so nothing is flown twice). The run's stored
+    result gains them, so the result tabs for them appear too."""
+    from .main import _studies
+    want = poster_missing(st)
+    if want:
+        with _LOCK:
+            st["extras"] = _studies(st["design"], st["assump"], st["res"].spec, st["res"], st["dir"], st["figs"],
+                                    _engine_studies(_expand_studies(want)), 200, False,
+                                    prior=st.get("extras") or {}, overrides=st["overrides"])
+        st.setdefault("poster_tried", set()).update(want)
+    ex = st.get("extras") or {}
+    return {"missing": poster_missing(st), "tried": sorted(st.get("poster_tried") or ()),
+            "studies": sorted(ex), "study_summary": _study_summary(ex),
+            "figures": sorted(k for k, v in st["figs"].items() if v and os.path.exists(v))}
+
+
+def poster_info(st) -> dict:
+    """What the Vehicle Poster tab needs before it draws: the options it can offer, the generated title and
+    mission text (for the user to edit from), and which analyses are missing."""
+    from . import poster
+    from .poster import data as _pd, text as _pt
+    d = _pd.collect(st["res"], st.get("extras"), st["design"], st["overrides"], version=__version__,
+                    rel_design=_rel(st["design"]))
+    return {"schema": poster.options_schema(), "title": d.name, "description": _pt.mission_paragraph(d),
+            "missing": poster_missing(st), "tried": sorted(st.get("poster_tried") or ()),
+            "config_id": d.config_id, "labels": {k: lab for k, lab, _n in STUDIES}}
+
+
+def poster_bytes(st, options, fmt="svg") -> bytes:
+    """The poster of this run as SVG (the preview) or PDF (the export): one figure, drawn the same way for both."""
+    from . import poster
+    return poster.render(st["res"], fmt, extras=st.get("extras"), design_path=st["design"],
+                         overrides=st["overrides"], options=options, version=__version__,
+                         rel_design=_rel(st["design"]), tried=tuple(st.get("poster_tried") or ()))
 
 
 def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), n_mc=200):
@@ -734,7 +827,20 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
         # downstream - mass, geometry, loads, drawing, cost - describes the split that is reported.
         from .optimization import apply_optimum
         spec, opt_note = apply_optimum(spec)
-        res = size_vehicle(spec)
+        try:
+            res = size_vehicle(spec)
+        except SizingError as ex:
+            # the optimiser found no split that sizes, so the design's own split was sized and refused: say both, or the
+            # refusal reads as the optimiser's and fixing it looks like it changed nothing
+            if opt_note and not opt_note.get("applied"):
+                raise SizingError(f"{str(ex).rstrip('.')}. (This is your own split: the delta-v split optimiser could not apply, "
+                                  f"because {opt_note.get('why', '')[:1].lower()}{opt_note.get('why', '')[1:]})",
+                                  field=ex.field, options=ex.options) from ex
+            raise
+        if getattr(res, "engine_match", None):
+            # stage 1 on a multiple of stage 2's engines: the analyses study the vehicle with the count that was chosen,
+            # rather than choosing again at every point they re-size
+            spec = res.spec
         figs = _figures(res, outdir)
         extras = _run_studies(design_path, assump_path, spec, res, outdir, figs, studies, n_mc,
                               applied_opt=(opt_note or {}).get("result"), overrides=overrides)
@@ -751,6 +857,11 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
         # indistinguishable from the request having been ignored.
         out["studies_empty"] = sorted(k for k in _expand_studies(studies) if k not in extras)
         out["figures"] = sorted(k for k, v in figs.items() if v and os.path.exists(v))
+        # "Converged" says the mass closed on the delta-v budget, not that the vehicle flies: fly it (or take the
+        # trajectory analysis's flight) so the Summary can say when it does not reach orbit (reported 2026-12-11)
+        from . import trajectory as _tj
+        out["orbit_check"] = _tj.orbit_check(res, extras.get("trajectory"),
+                                             root=os.path.dirname(os.path.abspath(design_path)))
         # the page needs the applied split so the panel can show the numbers the result was actually
         # computed from, rather than the ones the user typed and the optimiser then replaced
         if opt_note:
@@ -1047,6 +1158,7 @@ class Handler(BaseHTTPRequestHandler):
         self._send(code, {"error": f"{ex}" if known else f"{type(ex).__name__}: {ex}",
                           "field": getattr(ex, "field", None) or _infer_field(None, str(ex)),
                           "options": getattr(ex, "options", None) or None,
+                          "fields": getattr(ex, "fields", None) or None,
                           "trace": traceback.format_exc() if not known else None})
 
     def _body(self):
@@ -1222,6 +1334,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(200, f.read(),
                                       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                                       {"Content-Disposition": 'attachment; filename="launch_vehicle_sizing_workbook.xlsx"'})
+            if u.path == "/api/poster_info":
+                return self._send(200, poster_info(self._state(q)))
             if u.path == "/api/yaml":
                 st = self._state(q)
                 return self._send(200, _overrides_yaml(st), "text/yaml; charset=utf-8",
@@ -1593,6 +1707,19 @@ class Handler(BaseHTTPRequestHandler):
                 with _LOCK:
                     study = _st.compare_designs(paths, DEFAULT_ASSUMPTIONS)
                 return self._send(200, _study_payload(study, self.workdir))
+            if u.path == "/api/poster":
+                # The vehicle poster: SVG for the tab's preview, PDF for the export - the same figure either way.
+                # Poster options change the page only; the design and the stored result are never written.
+                st = self._state({"token": [b.get("token", "")]})
+                fmt = "pdf" if b.get("format") == "pdf" else "svg"
+                body = poster_bytes(st, b.get("options") or {}, fmt)
+                if fmt == "svg":
+                    return self._send(200, body, "image/svg+xml")
+                stem = _re.sub(r"[^A-Za-z0-9_.-]+", "_", (st["res"].spec.name or "vehicle")).strip("_") or "vehicle"
+                return self._send(200, body, "application/pdf",
+                                  {"Content-Disposition": f'attachment; filename="{stem}_poster.pdf"'})
+            if u.path == "/api/poster_run":
+                return self._send(200, poster_run_missing(self._state({"token": [b.get("token", "")]})))
             if u.path == "/api/report_pdf":
                 # The report is already written as HTML for the run; this converts that same file, so the
                 # PDF can never disagree with what the Report tab is showing.

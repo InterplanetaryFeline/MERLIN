@@ -238,6 +238,10 @@ def _stage_pass(spec, st, dv, U, dry_prev, wiring_kg, avionics_kg, next_stage, n
 
 
 def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
+    from . import engine_match
+    if engine_match.wanted(spec):
+        # stage 1 on a multiple of stage 2's engines: the count is chosen by sizing the candidates, each normally
+        return engine_match.size(spec, keep_history)
     warns = validate_spec(spec)
     if spec.mission.get("loss_model") == "simulated" and spec.mission.get("simulated_loss_mps") is None:
         from . import simulated_loss

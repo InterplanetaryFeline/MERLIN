@@ -145,10 +145,17 @@ def _draw_segments(ax, segs, x0=0.0):
         else:
             _poly(ax, [(x0 - s.d_bot / 2, s.z0), (x0 + s.d_bot / 2, s.z0), (x0 + s.d_top / 2, s.z1),
                        (x0 - s.d_top / 2, s.z1)], COL.get(s.kind, "#dddddd"))
-    # A tank narrower than its stage leaves the stage's diameter visible only at the skirts; it is drawn dashed over
-    # the tank so the stage still reads at its size. An outline only - the model has no skin there and no mass.
+    # A tank narrower than its stage: inside a separate skin (tank.construction 'skinned') the skin is drawn as a solid
+    # wall at the stage diameter - it is in the mass and the aerodynamics. An exposed tank leaves the stage's diameter
+    # visible only at the skirts; it is drawn dashed over the tank so the stage still reads at its size, an outline
+    # only - the model has no skin there and no mass.
     for s in segs:
         if s.kind != "tank" or not s.stage:
+            continue
+        if getattr(s, "skin_d", 0.0) > s.d_bot + 1e-3:
+            D = s.skin_d
+            for xs in (x0 - D / 2, x0 + D / 2):
+                ax.plot([xs, xs], [s.z0, s.z1], lw=1.1, color="k", zorder=3)
             continue
         D = max((o.d_bot for o in segs if o.stage == s.stage and o.kind in ("aft_skirt", "fwd_skirt", "intertank")),
                 default=0.0)
@@ -170,6 +177,26 @@ def _draw_boosters(ax, res):
         d, L = b.exit_diameter_m, b.nozzle_length_m
         _poly(ax, [(x0 - d / 2, z_exit), (x0 + d / 2, z_exit), (x0 + 0.18 * d, z_exit + L), (x0 - 0.18 * d, z_exit + L)],
               COL["engine"], z=2.6)
+
+
+def draw_hardware(ax, res, envelope=True):
+    """The vehicle's hardware upright on `ax`, to scale, in metres (z up from the stage-1 nozzle exit plane): strap-ons,
+    every segment, the engines, the payload adapter and (optionally) the payload envelope. No dimensions or labels.
+
+    The one outline of the vehicle: the drawings, the strips beside the loads charts and the vehicle poster all
+    draw it with this, so they cannot show different vehicles."""
+    spec, geom = res.spec, res.geometry
+    _draw_boosters(ax, res)
+    _draw_segments(ax, geom.segments)
+    for sr in res.stages:
+        _draw_engines(ax, res, sr)
+    Dt = spec.fairing.diameter_m
+    ax.add_patch(Rectangle((-Dt / 2 + 0.15 * Dt, geom.paf_z0), Dt - 0.3 * Dt, geom.paf_z1 - geom.paf_z0,
+                           fc=COL["paf"], ec="k", lw=0.6, zorder=3))
+    if envelope:
+        ew = spec.fairing.envelope_diameter_m
+        ax.add_patch(Rectangle((-ew / 2, geom.payload_z0), ew, geom.payload_z1 - geom.payload_z0, fc="none",
+                               ec=RED, ls="--", lw=1.0, zorder=5))
 
 
 # --------------------------------------------------------------------------------------- panels
@@ -251,18 +278,8 @@ def _vehicle_on_ax(ax, res, scale=1.0, overall=True, xlim=None, callouts=False):
     xh = max(D / 2, geom.max_span_m / 2)
     fs = FS_DIM * scale
 
-    _draw_boosters(ax, res)
-    _draw_segments(ax, geom.segments)
-    for sr in res.stages:
-        _draw_engines(ax, res, sr)
-
-    # payload adapter and envelope
+    draw_hardware(ax, res)
     Dt = spec.fairing.diameter_m
-    ax.add_patch(Rectangle((-Dt / 2 + 0.15 * Dt, geom.paf_z0), Dt - 0.3 * Dt, geom.paf_z1 - geom.paf_z0,
-                           fc=COL["paf"], ec="k", lw=0.6, zorder=3))
-    ew = spec.fairing.envelope_diameter_m
-    ax.add_patch(Rectangle((-ew / 2, geom.payload_z0), ew, geom.payload_z1 - geom.payload_z0, fc="none",
-                           ec=RED, ls="--", lw=1.0, zorder=5))
 
     # ---- length dimensions (left) ----------------------------------------------------------
     x_len = -1.45 * xh

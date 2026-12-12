@@ -15,8 +15,17 @@ import validate_ascent as V                                                     
 from launch_vehicle.config_io import load_design                                 # noqa: E402
 from launch_vehicle.convergence import size_vehicle                              # noqa: E402
 from launch_vehicle.optimization import optimize_dv_split                        # noqa: E402
+from launch_vehicle import trajectory as tj                                      # noqa: E402
 
 COLUMNS = ("own", "simulated", "own_opt", "simulated_opt")
+#: what each sized vehicle does when it is flown (trajectory.orbit_check). Added 2026-12-11: a split optimised on the
+#: book's loss regression can close the delta-v budget and still not reach orbit
+FLIES = {"reached": "yes", "short": "short", "suborbital": "no", "no_ascent": "no"}
+
+
+def flies(r) -> str:
+    oc = tj.orbit_check(r)
+    return "?" if oc is None else FLIES.get(oc["verdict"], oc["verdict"])
 
 
 def reason(ex) -> str:
@@ -41,6 +50,7 @@ def measure(key):
         try:
             r = size_vehicle(load_design(path, V.ASSUMP, ov), keep_history=False)
             row[col], row[col + "_loss"] = r.glom_kg / glom - 1.0, r.budget.subtotal("loss")
+            row[col + "_flies"] = flies(r)
         except Exception as ex:                              # noqa: BLE001 - a refusal is a result here
             row["why"].append("own split: " + reason(ex))
         try:
@@ -49,6 +59,7 @@ def measure(key):
             s.dv_mode, s.dv_fractions, s.dv_fixed = "fractions", q["fractions"], None
             r = size_vehicle(s, keep_history=False)
             row[col + "_opt"] = r.glom_kg / glom - 1.0
+            row[col + "_opt_flies"] = flies(r)
             row[col + "_split"] = " / ".join(f"{100 * x:.0f}" for x in q["fractions"])
         except Exception as ex:                              # noqa: BLE001
             row["why"].append("optimised: " + reason(ex))
@@ -64,11 +75,13 @@ def main():
     def pct(v):
         return "-" if v is None else f"{100 * v:+.1f} %"
     print("| Vehicle | Design's loss method, own split | Simulated, own split | Design's method, optimised split | "
-          "Simulated, optimised split | Optimised split: method / simulated [%] | Refused because |")
-    print("|---|---|---|---|---|---|---|")
+          "Simulated, optimised split | Optimised split: method / simulated [%] | Reaches orbit: own / optimised, "
+          "design's method | Refused because |")
+    print("|---|---|---|---|---|---|---|---|")
     for r in rows:
         print(f"| {r['title']} | " + " | ".join(pct(r[c]) for c in COLUMNS)
-              + f" | {r.get('own_split', '-')}; {r.get('simulated_split', '-')} | {'; '.join(r['why'])} |")
+              + f" | {r.get('own_split', '-')}; {r.get('simulated_split', '-')}"
+              + f" | {r.get('own_flies', '-')} / {r.get('own_opt_flies', '-')} | {'; '.join(r['why'])} |")
     for a, b, what in (("own", "simulated", "own split"), ("own_opt", "simulated_opt", "optimised split")):
         both = [r for r in rows if r[a] is not None and r[b] is not None]
         ea, eb = [abs(r[a]) for r in both], [abs(r[b]) for r in both]
@@ -76,6 +89,12 @@ def main():
               f"design's method, {100*statistics.mean(eb):.1f} % simulated; median {100*statistics.median(ea):.1f} % and "
               f"{100*statistics.median(eb):.1f} %; mean signed {100*statistics.mean(r[a] for r in both):+.1f} % and "
               f"{100*statistics.mean(r[b] for r in both):+.1f} %.")
+    for a, what in (("own", "own split"), ("own_opt", "optimised split")):
+        fly = [abs(r[a]) for r in rows if r[a] is not None and r.get(a + "_flies") == "yes"]
+        allv = [abs(r[a]) for r in rows if r[a] is not None]
+        print(f"\n{what}, design's method: {len(allv)} vehicles size, {len(fly)} of them reach orbit when flown. Median "
+              f"absolute error {100*statistics.median(allv):.1f} % over all, {100*statistics.median(fly):.1f} % over those "
+              f"that reach orbit; mean {100*statistics.mean(allv):.1f} % and {100*statistics.mean(fly):.1f} %.")
 
 
 if __name__ == "__main__":

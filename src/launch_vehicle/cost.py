@@ -373,8 +373,9 @@ def _engine_code(stage_spec) -> str:
     """Which engine CER applies. The book separates turbopump-fed from pressure-fed (Table 17.2)."""
     if getattr(stage_spec, "is_solid", False):
         return "ES"
-    cycle = (getattr(getattr(stage_spec, "engine", None), "cycle", "") or "").lower()
-    return "EP" if "pressure" in cycle else "EL"
+    eng = getattr(stage_spec, "engine", None)
+    cycle = (getattr(eng, "cycle", "") or "").lower()
+    return "EP" if ("pressure" in cycle or getattr(eng, "feed_system", "pump") == "pressure_fed") else "EL"
 
 
 def _is_cryo(fuel) -> bool:

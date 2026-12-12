@@ -6,6 +6,7 @@ Table 8.8 (p.495) structures/avionics/wiring/PAF; Table 8.9 (p.495) engines & gi
 MERs are statistical fits and are meaningful to ~3 significant digits at best (book p.493).
 """
 from __future__ import annotations
+import math
 from . import propulsion as prop
 from .geometry import segment_area, cone_area, cylinder_area
 
@@ -237,10 +238,24 @@ def stage_components(spec, stage, tanks, layout, T_ref_total_N, F_vac_total_N, m
     for seg in layout:
         if seg.kind in names:
             c[names[seg.kind]] = k * segment_area(seg)
+    # tanks inside a separate skin (tank.construction 'skinned'): the skin over their length is unpressurised
+    # structure at the stage diameter, the same relation as the skirts and intertank (Table 8.8 line 1). A structural
+    # tank IS that skin, which is why the tank relations alone were enough before
+    skin_len = sum(seg.length for seg in layout if seg.kind == "tank" and getattr(seg, "skin_d", 0.0) > 0)
+    if skin_len > 0:
+        c["Skin over the tanks"] = k * math.pi * stage.diameter_m * skin_len
     c["Avionics"] = avionics_kg
     c["Wiring"] = wiring_kg
     c["Feed system"] = stage.feed_mass_per_engine_kg * n
-    c["Pressurant system"] = stage.pressurant_fraction * m_prop_loaded
+    from . import pressure_feed as pf
+    if pf.is_pressure_fed(stage):
+        # the tanks push the propellant in: helium and its bottle from the tanks' own volume and pressure, in place of
+        # the pump-fed stage's pressurant fraction (pressure_feed.py)
+        h = pf.pressurant(tanks, stage.tank.pressure_Pa, m)
+        c["Pressurant helium"] = h["helium_kg"]
+        c["Pressurant bottle (COPV)"] = h["bottle_kg"]
+    else:
+        c["Pressurant system"] = stage.pressurant_fraction * m_prop_loaded
     if stage.separation_hw_kg:
         c["Separation hardware"] = stage.separation_hw_kg
     if stage.other_mass_kg:

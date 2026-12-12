@@ -101,6 +101,20 @@ _STAGE = {
                                     "(1 = it cannot throttle). Below 1, the engines ease off to hold the burnout "
                                     "acceleration limit - in the sizing and in the simulated ascent - and, in the "
                                     "simulated ascent, through maximum dynamic pressure; the burn gets longer.",
+    "tank.construction": "Whether the tank wall is the stage's skin. Structural: the tank is the outer skin and carries "
+                         "the loads, so it has the stage's diameter. Inside a separate skin: the tank only holds its "
+                         "propellant, and a skin at the stage diameter carries the loads; that skin's mass is added, "
+                         "at the same mass per square metre as the skirts. Exposed: the tank is narrower than the stage with nothing over it, so "
+                         "the stage necks in. Narrowing a structural tank switches it to a separate skin.",
+    "engine.feed_system": "How the propellant reaches the engines. Pump-fed: turbopumps, tanks at a few bar. "
+                          "Pressure-fed: the tanks push it in, so they must hold more than the chamber pressure; their "
+                          "walls are sized from that pressure, and the helium and its bottle replace the pressurant "
+                          "fraction. Used on upper stages.",
+    "engine.use_upper_stage_engine": "First stage only. Fly a multiple of the second stage's engines: the same engine "
+                                     "core (propellants, mixture ratio, mass flow per engine) with this stage's own "
+                                     "sea-level nozzle and Isp. The count is the multiple of stage 2's that comes "
+                                     "closest to this stage's lift-off thrust-to-weight, and it replaces the engine "
+                                     "count above; the Summary says what was chosen and why.",
     "engine.cycle": "The engine's power cycle (gas generator, staged combustion, expander...). Recorded only.",
     # --- the solid motor
     "motor.name": "A name for the motor, used in tables and reports.",

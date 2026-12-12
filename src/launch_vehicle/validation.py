@@ -179,12 +179,18 @@ def _check_tank_method_inputs(spec, out: list, E) -> None:
                 E("TANKUSER",
                   f"stage {st.index} sizes its {role} tank by 'user_mass' but no mass is given, which would "
                   f"make that tank weigh nothing. Type a mass in tank.user_mass_{role}_kg, or choose "
-                  f"another tank mass method.", field=f"stages[{st.index - 1}].tank.user_mass_{role}_kg")
+                  f"another tank mass method.", field=f"stages[{st.index - 1}].tank.user_mass_{role}_kg",
+                  options=[_set(f"Size the {role} tank by its volume (Table 8.7)",
+                                f"stages[{st.index - 1}].tank.mass_method_{role}", "akin_volume",
+                                "the book's relation for a tank of any storable propellant or LH2, from its volume")])
             if method == "mass_fraction" and not (tk.mass_fraction or {}).get(role):
                 E("TANKFRAC",
                   f"stage {st.index} sizes its {role} tank by 'mass_fraction' but the fraction is zero, "
                   f"which would make that tank weigh nothing. Set tank.mass_fraction_{role}, or choose "
-                  f"another tank mass method.", field=f"stages[{st.index - 1}].tank.mass_fraction_{role}")
+                  f"another tank mass method.", field=f"stages[{st.index - 1}].tank.mass_fraction_{role}",
+                  options=[_set(f"Size the {role} tank by its volume (Table 8.7)",
+                                f"stages[{st.index - 1}].tank.mass_method_{role}", "akin_volume",
+                                "the book's relation for a tank of any storable propellant or LH2, from its volume")])
 
 
 def _check_launch_site(spec, out: list, W) -> None:
@@ -215,6 +221,23 @@ def _check_launch_site(spec, out: list, W) -> None:
           f"has been used, as it always is; check which of the two is the one you meant")
 
 
+def _set(label, path, value, note=None):
+    """One one-click fix: set `path` to `value`. Every refusal offers one wherever a value can be worked out (owner's
+    standing rule, 2026-12-09); where none can, the field is named so the page offers "Go to" and "Put back"."""
+    o = {"label": label, "path": path, "value": value}
+    if note:
+        o["note"] = note
+    return o
+
+
+def _go(label, field, note=None):
+    """A way out that is a control to use rather than a value to set (the stage count, a library pick)."""
+    o = {"label": label, "field": field}
+    if note:
+        o["note"] = note
+    return o
+
+
 def validate_spec(spec) -> list:
     """Raise InputError on invalid/missing inputs; return list of WARNING issues."""
     errs, warns = [], []
@@ -222,11 +245,14 @@ def validate_spec(spec) -> list:
     def W(c, m, field=None, options=None): warns.append(Issue("WARNING", c, m, field or infer_field(c, m), options))
     N = len(spec.stages)
     if N < 1:
-        E("NSTAGE", "at least one stage is required", field="stage_count")
+        E("NSTAGE", "at least one stage is required", field="stage_count",
+          options=[_go("Give the vehicle a stage", "stage_count")])
     if spec.payload_mass_kg <= 0:
         E("PAYLOAD", "payload mass must be positive", field="mission.payload_mass_kg")
     if spec.mission["orbit_type"] not in ("LEO", "SSO", "GTO", "GEO_VIA_GTO", "GEO_DIRECT", "CUSTOM"):
-        E("ORBIT", f"unsupported orbit type {spec.mission['orbit_type']}")
+        E("ORBIT", f"unsupported orbit type {spec.mission['orbit_type']}", field="mission.orbit.type",
+          options=[_set("Use a low Earth orbit (LEO)", "mission.orbit.type", "LEO"),
+                   _go("Pick the orbit type", "mission.orbit.type")])
     if spec.mission["site_altitude_m"]:
         W("SITEALT", "launch-site altitude is recorded but not used by the v1 performance model")
     _check_launch_site(spec, warns, W)
@@ -234,7 +260,8 @@ def validate_spec(spec) -> list:
     _check_tank_method_inputs(spec, errs, E)
     _check_cryogen_insulation(spec, W)
     if spec.dv_mode not in ("fractions", "fixed"):
-        E("DVMODE", "dv_allocation_mode must be 'fractions' or 'fixed'")
+        E("DVMODE", "dv_allocation_mode must be 'fractions' or 'fixed'", field="vehicle.dv_allocation_mode",
+          options=[_set("Split the delta-v by fractions", "vehicle.dv_allocation_mode", "fractions")])
     f = spec.fairing
     if not 2 <= f.jettison_stage <= N + 1:
         E("FAIRJET", "fairing jettison stage must be 2..N (jettisoned at start of that stage's burn) or N+1 (carried to burnout, conservative)", field="fairing.jettison_at_stage_start", options=[{"label": f"Jettison at the start of stage {min(max(int(f.jettison_stage), 2), N + 1)}", "path": "fairing.jettison_at_stage_start", "value": min(max(int(f.jettison_stage), 2), N + 1), "note": f"the nearest legal stage for a {N}-stage vehicle"}])
@@ -270,17 +297,22 @@ def validate_spec(spec) -> list:
         E("FAIRFIT", f"payload envelope plus radial clearance ({need:.2f} m) does not fit inside the "
                      f"{f.diameter_m:.2f} m fairing", field="fairing.diameter_m", options=opts)
     if spec.paf_method not in ("mer", "fraction", "auto"):
-        E("PAFMETH", "vehicle.payload_adapter_method must be mer, fraction or auto")
+        E("PAFMETH", "vehicle.payload_adapter_method must be mer, fraction or auto", field="vehicle.payload_adapter_method",
+          options=[_set("Use the book's adapter relation (Table 8.8)", "vehicle.payload_adapter_method", "mer")])
     if spec.mission.get("loss_model") not in ("book_penalty", "book_k1k2", "book_simple", "simulated", "user"):
         E("LOSSMODEL", f"unknown loss model '{spec.mission.get('loss_model')}' "
-                       "(book_penalty | book_k1k2 | book_simple | simulated | user)")
+                       "(book_penalty | book_k1k2 | book_simple | simulated | user)", field="mission.losses.model",
+          options=[_set("Use the book's loss regression", "mission.losses.model", "book_penalty")])
     if (spec.mission.get("ascent_profile") or "auto") not in ("auto", "direct", "parking"):
         E("ASCPROFILE", f"unknown way to orbit '{spec.mission.get('ascent_profile')}' (auto | direct | parking)",
-          field="mission.ascent_profile")
+          field="mission.ascent_profile", options=[_set("Choose the way to orbit automatically", "mission.ascent_profile", "auto")])
     park = spec.mission.get("parking_altitude_m")
     if park is not None and not 100e3 <= park <= 2000e3:
+        near = min(max(park, 100e3), 2000e3)
         E("ASCPARK", f"the altitude of the first insertion is {park/1e3:,.0f} km; it must be between 100 and 2,000 km",
-          field="mission.parking_altitude_m")
+          field="mission.parking_altitude_m",
+          options=[_set(f"Insert at {near / 1e3:,.0f} km", "mission.parking_altitude_m", near, "the nearest legal altitude"),
+                   _set("Use the default, 185 km", "mission.parking_altitude_m", None)])
     if spec.mission.get("ascent_time_override_s"):
         W("ASCTIME", f"ascent time for the loss regression overridden to {spec.mission['ascent_time_override_s']:.0f} s "
                      "instead of the sum of the sized burn times (use only when a stage burns after a long coast)")
@@ -288,29 +320,66 @@ def validate_spec(spec) -> list:
     if al:
         if spec.mission.get("loss_model") not in ("user", "simulated"):
             E("AIRLAUNCH", "air-launched vehicles must use loss_model 'user' or 'simulated': the book's loss regression "
-                           "(Eq. 3:37) was fitted to ground launches")
+                           "(Eq. 3:37) was fitted to ground launches", field="mission.losses.model",
+              options=[_set("Fly the ascent for the losses (simulated)", "mission.losses.model", "simulated",
+                            "each candidate's ascent is flown from the release point")])
         for k in ("release_speed_mps", "release_altitude_m"):
-            if al.get(k) is None: E("AIRLAUNCH", f"mission.air_launch needs {k}")
+            if al.get(k) is None: E("AIRLAUNCH", f"mission.air_launch needs {k}", field=f"mission.air_launch.{k}")
         W("AIRLAUNCH", "air launch: only the horizontal component of the release speed is credited; the altitude "
                        "and flight-path-angle benefits must be reflected in the user loss estimates")
     for st in spec.stages:
         p = f"stage {st.index}"
         fp = f"stages[{st.index - 1}]"              # the page's path to this stage's inputs
         if st.stage_type not in ("liquid", "solid"):
-            E("STAGETYPE", f"{p}: stage_type must be 'liquid' or 'solid'")
-        if st.diameter_m <= 0: E("DIAM", f"{p}: diameter must be positive")
-        if not (0 <= st.residual_fraction < 0.5): E("RESID", f"{p}: residual fraction out of range")
-        if not (0 <= st.loading_margin_fraction < 0.5): E("LMARG", f"{p}: loading margin out of range")
+            E("STAGETYPE", f"{p}: stage_type must be 'liquid' or 'solid'", field=f"{fp}.stage_type",
+              options=[_go("Pick liquid or solid", f"{fp}.stage_type")])
+        if st.diameter_m <= 0:
+            other = next((o for o in sorted(spec.stages, key=lambda o: abs(o.index - st.index))
+                          if o is not st and o.diameter_m > 0), None)
+            E("DIAM", f"{p}: diameter must be positive", field=f"{fp}.diameter_m",
+              options=[_set(f"Use stage {other.index}'s diameter, {other.diameter_m:g} m", f"{fp}.diameter_m", other.diameter_m)]
+              if other else None)
+        if not (0 <= st.residual_fraction < 0.5):
+            E("RESID", f"{p}: residual fraction out of range (0 to 0.5)", field=f"{fp}.residual_fraction",
+              options=[_set("Set it to 0", f"{fp}.residual_fraction", 0.0, "the lowest legal value")]
+              if st.residual_fraction < 0 else None)
+        if not (0 <= st.loading_margin_fraction < 0.5):
+            E("LMARG", f"{p}: loading margin out of range (0 to 0.5)", field=f"{fp}.loading_margin_fraction",
+              options=[_set("Set it to 0", f"{fp}.loading_margin_fraction", 0.0, "the lowest legal value")]
+              if st.loading_margin_fraction < 0 else None)
         if st.is_solid:
             warns.extend(_check_solid_stage(st, spec, E, W))
             continue
         e = st.engine
-        if st.of_ratio <= 0: E("OF", f"{p}: mixture ratio must be positive")
-        for pn in (st.fuel, st.oxidizer):
-            if pn not in spec.propellants: E("PROP", f"{p}: propellant '{pn}' not in the property library")
+        if st.of_ratio <= 0:
+            cmb = next((c for c in (getattr(spec, "propellant_combinations", None) or {}).values()
+                        if getattr(c, "fuel", None) == st.fuel and getattr(c, "oxidizer", None) == st.oxidizer
+                        and (getattr(c, "of_ratio", None) or getattr(c, "of_ratio_optimum", None))), None)
+            of = (getattr(cmb, "of_ratio", None) or getattr(cmb, "of_ratio_optimum", None)) if cmb else None
+            E("OF", f"{p}: mixture ratio must be positive", field=f"{fp}.mixture_ratio_OF",
+              options=[_set(f"Use the library's mixture ratio for {st.oxidizer}/{st.fuel}: {of:g}", f"{fp}.mixture_ratio_OF",
+                            float(of))] if of else None)
+        for pn, role in ((st.fuel, "fuel"), (st.oxidizer, "oxidizer")):
+            if pn not in spec.propellants:
+                E("PROP", f"{p}: propellant '{pn}' not in the property library", field=f"{fp}.{role}",
+                  options=[_go(f"Pick a {'oxidiser' if role == 'oxidizer' else 'fuel'} from the library", f"{fp}.{role}",
+                               "or add this one to your library first (Library, in the top bar)")])
         if (e.thrust_vac_per_engine_N is None) == (e.tw_ignition is None):
-            E("THRUST", f"{p}: specify exactly one of thrust_vac_per_engine_N or thrust_to_weight_ignition")
-        if e.geometry_method not in ("user", "book_mer"): E("ENGGEO", f"{p}: unknown engine geometry_method")
+            both = e.thrust_vac_per_engine_N is not None
+            E("THRUST", f"{p}: specify exactly one of thrust_vac_per_engine_N or thrust_to_weight_ignition",
+              field=f"{fp}.engine.thrust_to_weight_ignition",
+              options=([_set("Keep the thrust per engine, clear the T/W", f"{fp}.engine.thrust_to_weight_ignition", None),
+                        _set("Keep the T/W, clear the thrust per engine", f"{fp}.engine.thrust_vac_per_engine_N", None)]
+                       if both else
+                       [_go("Give a thrust-to-weight at ignition", f"{fp}.engine.thrust_to_weight_ignition"),
+                        _go("Or a vacuum thrust per engine", f"{fp}.engine.thrust_vac_per_engine_N")]))
+        if getattr(e, "use_upper_engine", False) and st.index != 1:
+            E("ENGMATCH", f"{p}: use_upper_stage_engine is a first-stage option (stage 1 on a multiple of stage 2's "
+                          "engines); turn it off here", field=f"{fp}.engine.use_upper_stage_engine",
+              options=[{"label": "Turn it off", "path": f"{fp}.engine.use_upper_stage_engine", "value": False}])
+        if e.geometry_method not in ("user", "book_mer"):
+            E("ENGGEO", f"{p}: unknown engine geometry_method", field=f"{fp}.engine.geometry_method",
+              options=[_set("Give the engine's dimensions myself", f"{fp}.engine.geometry_method", "user")])
         if e.geometry_method == "book_mer" and not e.cstar_mps:
             ix = st.index - 1
             opts = []
@@ -328,7 +397,9 @@ def validate_spec(spec) -> list:
             E("ENGGEO", f"{p}: sizing the engine from the book relations needs a characteristic velocity c* "
                         f"(engine.cstar_mps, Table 8.12), and this stage has none",
               field=f"stages[{ix}].engine.cstar_mps", options=opts)
-        if e.isp_vac_s <= 0: E("ISP", f"{p}: vacuum Isp must be positive")
+        if e.isp_vac_s <= 0:
+            E("ISP", f"{p}: vacuum Isp must be positive", field=f"{fp}.engine.isp_vac_s",
+              options=[_go("Pick a real engine (fills the Isp)", f"{fp}.engine.from_database")])
         if e.isp_sl_s is not None and e.isp_sl_s > e.isp_vac_s:
             why, where = "", "isp_vac_s"
             if getattr(e, "db_entry", None):
@@ -346,56 +417,199 @@ def validate_spec(spec) -> list:
                                   f"one, so the sea-level Isp here is still the design's own: type the engine's, "
                                   f"or size the stage on vacuum Isp"), "isp_sl_s"
             E("ISP", f"{p}: sea-level Isp {e.isp_sl_s:.0f} s exceeds vacuum Isp {e.isp_vac_s:.0f} s{why}",
-              field=f"stages[{st.index - 1}].engine.{where}")
-        if e.isp_mode == "weighted" and e.isp_sl_s is None: E("ISP", f"{p}: weighted Isp needs isp_sl_s")
-        if e.isp_mode == "user" and not e.isp_user_s: E("ISP", f"{p}: user effective Isp missing")
-        if e.isp_mode not in ("vacuum", "weighted", "user"): E("ISP", f"{p}: unknown isp_effective_mode")
+              field=f"stages[{st.index - 1}].engine.{where}",
+              options=[_set(f"Clear the sea-level Isp and size on vacuum Isp", f"{fp}.engine.isp_sl_s", None,
+                            "a stage that does not fly at sea level needs none; a first stage then takes its sea-level "
+                            "thrust from its nozzle exit area")] if e.isp_mode != "weighted" else
+                     [{"label": "Size on vacuum Isp, and clear the sea-level one",
+                       "set": {f"{fp}.engine.isp_effective_mode": "vacuum", f"{fp}.engine.isp_sl_s": None}},
+                      _go("Type the engine's sea-level Isp", f"{fp}.engine.isp_sl_s")])
+        if e.isp_mode == "weighted" and e.isp_sl_s is None:
+            E("ISP", f"{p}: weighted Isp needs isp_sl_s", field=f"{fp}.engine.isp_sl_s",
+              options=[_set("Size on vacuum Isp instead", f"{fp}.engine.isp_effective_mode", "vacuum"),
+                       _go("Type the sea-level Isp", f"{fp}.engine.isp_sl_s")])
+        if e.isp_mode == "user" and not e.isp_user_s:
+            E("ISP", f"{p}: user effective Isp missing", field=f"{fp}.engine.isp_effective_user_s",
+              options=[_set("Weight sea-level and vacuum Isp (Eq. 4:18)" if e.isp_sl_s else "Size on vacuum Isp",
+                            f"{fp}.engine.isp_effective_mode", "weighted" if e.isp_sl_s else "vacuum")])
+        if e.isp_mode not in ("vacuum", "weighted", "user"):
+            E("ISP", f"{p}: unknown isp_effective_mode", field=f"{fp}.engine.isp_effective_mode",
+              options=[_set("Weight sea-level and vacuum Isp (Eq. 4:18)" if e.isp_sl_s else "Size on vacuum Isp",
+                            f"{fp}.engine.isp_effective_mode", "weighted" if e.isp_sl_s else "vacuum")])
         if e.isp_mode == "vacuum" and st.index == 1 and e.isp_sl_s is not None:
             W("ISPVAC", f"{p}: vacuum Isp is used for the whole burn of a stage that lifts off in the atmosphere - optimistic")
-        if e.n_engines < 1: E("NENG", f"{p}: n_engines must be >= 1", field=f"{fp}.engine.n_engines")
-        if e.mass_method == "user" and e.mass_user_kg is None: E("ENGMASS", f"{p}: user engine mass missing")
+        if e.n_engines < 1:
+            E("NENG", f"{p}: n_engines must be >= 1", field=f"{fp}.engine.n_engines",
+              options=[_set("One engine", f"{fp}.engine.n_engines", 1)])
+        if e.mass_method == "user" and e.mass_user_kg is None:
+            E("ENGMASS", f"{p}: user engine mass missing", field=f"{fp}.engine.mass_user_per_engine_kg",
+              options=[_set("Use the book's engine mass relation (Table 8.9)", f"{fp}.engine.mass_method", "mer")])
         if e.mass_method not in ENGINE_MASS_METHODS:
             E("ENGMASS", f"{p}: unknown engine mass_method '{e.mass_method}'; expected one of "
-                         f"{', '.join(ENGINE_MASS_METHODS)}")
+                         f"{', '.join(ENGINE_MASS_METHODS)}", field=f"{fp}.engine.mass_method",
+              options=[_set("Use the book's engine mass relation (Table 8.9)", f"{fp}.engine.mass_method", "mer")])
         if e.mass_method == "mer_calibrated":
             W("ENGCAL", f"{p}: the engine mass relation is being scaled by a factor measured against 16 real "
                         f"engines (R20). It removes the book relation's median 24 % under-prediction for an "
                         f"ordinary engine, but over-predicts an exceptionally light one such as the Merlin 1D")
         if e.mass_method in ("mer", "mer_calibrated") and not (e.expansion_ratio and e.expansion_ratio > 1):
-            E("EPS", f"{p}: expansion ratio must exceed 1" + _db_hint(e, "expansion_ratio"))
+            E("EPS", f"{p}: expansion ratio must exceed 1" + _db_hint(e, "expansion_ratio"), field=f"{fp}.engine.expansion_ratio",
+              options=[_go("Pick a real engine (fills the expansion ratio)", f"{fp}.engine.from_database"),
+                       _set("Give the engine's mass myself instead", f"{fp}.engine.mass_method", "user",
+                            "the book's engine relation needs the expansion ratio; a mass you give does not")])
         if e.gimbal_method == "mer" and not e.chamber_pressure_Pa:
             E("GIMB", f"{p}: the gimbal MER (Table 8.9) needs a chamber pressure" + _db_hint(e, "chamber_pressure_Pa")
-                      + "; give one in the design file or set gimbal_method to 'none'")
+                      + "; give one in the design file or set gimbal_method to 'none'", field=f"{fp}.engine.chamber_pressure_Pa",
+              options=[_set("No separate gimbal mass", f"{fp}.engine.gimbal_method", "none"),
+                       _go("Type the chamber pressure", f"{fp}.engine.chamber_pressure_Pa")])
         if e.cycle and e.chamber_pressure_Pa:
             band = _cycle_band(e.cycle)
             if band and not (band[0] <= e.chamber_pressure_Pa <= band[1]):
+                edge = band[0] if e.chamber_pressure_Pa < band[0] else band[1]
                 W("CYCLEPC", f"{p}: chamber pressure {e.chamber_pressure_Pa/1e5:.0f} bar is outside the "
                              f"{band[0]/1e5:.0f}-{band[1]/1e5:.0f} bar band that {e.cycle.replace('_', ' ')} "
-                             f"engines normally fly at - check the cycle or the pressure")
+                             f"engines normally fly at - check the cycle or the pressure", field=f"{fp}.engine.chamber_pressure_Pa",
+                  options=[_set(f"Set the chamber pressure to {edge / 1e5:,.0f} bar", f"{fp}.engine.chamber_pressure_Pa", edge,
+                                "the nearest edge of the band; the Isp at a different pressure is yours to update")])
         if e.db_entry:
             W("ENGDB", f"{p}: engine data filled from the database entry '{e.db_entry}'. These are public "
                        f"figures, not book data, and not verified beyond the cited source")
-        if st.structure_mode not in ("bottom_up", "aggregate_s"): E("STRUCT", f"{p}: unknown structure_mode")
+        if st.structure_mode not in ("bottom_up", "aggregate_s"):
+            E("STRUCT", f"{p}: unknown structure_mode", field=f"{fp}.structure_mode",
+              options=[_set("Build the structure up from components", f"{fp}.structure_mode", "bottom_up")])
         if st.structure_mode == "aggregate_s" and not (st.structural_factor_s and 0 < st.structural_factor_s < 1):
-            E("STRUCT", f"{p}: aggregate_s mode needs 0 < structural_factor_s < 1")
-        if st.tank.arrangement not in ("separate", "common_bulkhead"): E("TANKARR", f"{p}: unknown tank arrangement", field=f"{fp}.tank.arrangement")
+            E("STRUCT", f"{p}: aggregate_s mode needs 0 < structural_factor_s < 1", field=f"{fp}.structural_factor_s",
+              options=[_set("Build the structure up from components instead", f"{fp}.structure_mode", "bottom_up")])
+        if st.tank.arrangement not in ("separate", "common_bulkhead"):
+            E("TANKARR", f"{p}: unknown tank arrangement", field=f"{fp}.tank.arrangement",
+              options=[_set("Separate tanks", f"{fp}.tank.arrangement", "separate")])
 
-        if st.tank.dome_AR < 1: E("DOME", f"{p}: dome aspect ratio must be >= 1")
+        from .tank_sizing import CONSTRUCTIONS, construction
+        con = construction(st)
+        if con not in CONSTRUCTIONS:
+            narrow = st.tank.diameter_m and st.tank.diameter_m < st.diameter_m - 1e-9
+            E("TANKCON", f"{p}: tank construction must be one of {', '.join(CONSTRUCTIONS)}, not {con!r}",
+              field=f"{fp}.tank.construction",
+              options=[_set("Inside a separate skin" if narrow else "Structural (the tank is the skin)", f"{fp}.tank.construction",
+                            "skinned" if narrow else "structural")])
+        elif con == "structural" and st.tank.diameter_m and st.tank.diameter_m < st.diameter_m - 1e-9:
+            E("TANKCON", f"{p}: a structural tank is the stage's own skin, so it has the stage's diameter "
+                         f"({st.diameter_m:g} m), but its tank diameter is {st.tank.diameter_m:g} m",
+              field=f"{fp}.tank.construction",
+              options=[{"label": "Put the tank inside a separate skin", "path": f"{fp}.tank.construction",
+                        "value": "skinned", "note": "the skin at the stage diameter carries the loads; its mass is added"},
+                       {"label": "Give the tank the stage's diameter", "path": f"{fp}.tank.diameter_m", "value": None},
+                       {"label": "Leave the tank exposed (no skin over it)", "path": f"{fp}.tank.construction",
+                        "value": "exposed", "note": "the stage necks in at the tank, as Delta II's second stage does"}])
+        feed = getattr(e, "feed_system", "pump")
+        if feed not in ("pump", "pressure_fed"):
+            E("FEED", f"{p}: feed system must be pump or pressure_fed, not {feed!r}", field=f"{fp}.engine.feed_system",
+              options=[_set("Pump-fed", f"{fp}.engine.feed_system", "pump")])
+        elif feed == "pressure_fed":
+            wrong = [r for r in ("fuel", "oxidizer") if st.tank.mass_method[r] != "pressure_vessel"]
+            if wrong:
+                E("FEED", f"{p}: a pressure-fed stage's tank walls come from the pressure they hold, so its tanks "
+                          f"use the pressure-vessel method; {'both use' if len(wrong) == 2 else 'the ' + wrong[0] + ' tank uses'} another (the Table "
+                          f"8.6/8.7 relations are fits to pump-fed tanks at a few bar)",
+                  field=f"{fp}.tank.mass_method_{wrong[0]}",
+                  options=[{"label": f"Size {'both tanks' if len(wrong) == 2 else 'the ' + wrong[0] + ' tank'} as pressure vessels",
+                            "set": {f"{fp}.tank.mass_method_{r}": "pressure_vessel" for r in wrong}}])
+            if not e.chamber_pressure_Pa:
+                band0 = _cycle_band("pressure_fed")
+                E("FEED", f"{p}: a pressure-fed stage needs the chamber pressure, which its tanks must exceed",
+                  field=f"{fp}.engine.chamber_pressure_Pa",
+                  options=([_set(f"Use {band0[1] / 1e5:,.0f} bar, the top of the pressure-fed band", f"{fp}.engine.chamber_pressure_Pa",
+                                 band0[1], "pressure-fed engines fly at "
+                                 f"{band0[0] / 1e5:,.0f}-{band0[1] / 1e5:,.0f} bar; the Isp at it is yours to set")] if band0 else [])
+                          + [_set("Pump-fed instead", f"{fp}.engine.feed_system", "pump")])
+            else:
+                # Both tanks in ONE refusal when both are low: two refusals joined by a semicolon read as one, and
+                # fixing the fuel tank then seemed to uncover the oxidiser's (reported 2026-12-09). The one-click fix
+                # sets every low tank to the least that can work - just above the chamber pressure, rounded up to
+                # the next 0.1 bar - and says that it carries no injector or line losses, which are the design's.
+                low = [r for r in ("fuel", "oxidizer") if st.tank.pressure_Pa[r] <= e.chamber_pressure_Pa]
+                if low:
+                    word = {"fuel": "fuel", "oxidizer": "oxidiser"}
+                    p_min = (math.floor(e.chamber_pressure_Pa / 1e4 + 1e-9) + 1) * 1e4
+                    both = len(low) == 2
+                    E("FEED", f"{p}: the {' and '.join(word[r] for r in low)} tank{'s' if both else ''} must hold more "
+                              f"than the chamber pressure to push the propellant in (book Sec. 4.7.5): "
+                              + ", ".join(f"{word[r]} {st.tank.pressure_Pa[r] / 1e5:,.1f} bar" for r in low)
+                              + f", against {e.chamber_pressure_Pa / 1e5:,.1f} bar in the chamber. Set "
+                              f"{'them' if both else 'it'} to the chamber pressure plus your design's injector and line losses",
+                      field=f"{fp}.tank.pressure_{low[0]}_Pa",
+                      options=[{"label": f"Set {'both tanks' if both else 'the ' + word[low[0]] + ' tank'} to the minimum "
+                                         f"viable pressure, {p_min / 1e5:,.1f} bar",
+                                "set": {f"{fp}.tank.pressure_{r}_Pa": p_min for r in low},
+                                "note": "just above the chamber pressure, with no injector or line losses: a real design "
+                                        "needs more, so raise it by those losses once you know them"}])
+            band = _cycle_band("pressure_fed")
+            if band and e.chamber_pressure_Pa and e.chamber_pressure_Pa > band[1]:
+                # a pressure-fed stage at a pump-fed chamber pressure: tanks that hold it are so heavy the sizing often
+                # cannot close. The fix offered is the top of the band such engines fly at, with the tanks just above
+                # it (no injector or line losses: the note says so)
+                tp = (math.floor(band[1] / 1e4 + 1e-9) + 1) * 1e4
+                W("FEEDPC", f"{p}: {e.chamber_pressure_Pa / 1e5:,.0f} bar in the chamber is a pump-fed engine's pressure; "
+                            f"pressure-fed engines fly at {band[0] / 1e5:,.0f}-{band[1] / 1e5:,.0f} bar, because the tanks "
+                            "must hold more than the chamber, and at this pressure they are so heavy the sizing may not close",
+                  field=f"{fp}.engine.chamber_pressure_Pa",
+                  options=[{"label": f"Use a pressure-fed chamber pressure: {band[1] / 1e5:,.0f} bar, tanks at {tp / 1e5:,.1f} bar",
+                            "set": {f"{fp}.engine.chamber_pressure_Pa": band[1], f"{fp}.tank.pressure_fuel_Pa": tp,
+                                    f"{fp}.tank.pressure_oxidizer_Pa": tp},
+                            "note": "the top of the band pressure-fed engines fly at, with each tank just above it and no "
+                                    "injector or line losses. A lower chamber pressure also lowers the Isp: set the Isp "
+                                    "your engine gives at this pressure"}])
+            if e.mass_method in ("mer", "mer_calibrated"):
+                W("FEEDENG", f"{p}: the engine's mass is the book's pump-fed relation (Table 8.9): the book has none "
+                             "for a pressure-fed engine, which has no turbomachinery but a heavier chamber at the same "
+                             "thrust. Give its mass if you know it", field=f"{fp}.engine.mass_method",
+                  options=[_set("Give the engine's mass myself", f"{fp}.engine.mass_method", "user",
+                                "then type it in the engine-mass field that appears under the choice")])
+
+        if st.tank.dome_AR < 1:
+            E("DOME", f"{p}: dome aspect ratio must be >= 1", field=f"{fp}.tank.dome_aspect_ratio",
+              options=[_set("Hemispherical domes (1)", f"{fp}.tank.dome_aspect_ratio", 1.0, "the deepest legal dome")])
+        by_volume = _set("Size it by its volume (Table 8.7)", None, "akin_volume",
+                         "the book's relation for a tank of any storable propellant or LH2, from its volume")
         for role in ("fuel", "oxidizer"):
             m = st.tank.mass_method[role]
-            if m not in TANK_METHODS: E("TANKM", f"{p}: unknown tank mass method {m}", field=f"{fp}.tank.mass_method_{role}")
+            if m not in TANK_METHODS:
+                E("TANKM", f"{p}: unknown tank mass method {m}", field=f"{fp}.tank.mass_method_{role}",
+                  options=[dict(by_volume, path=f"{fp}.tank.mass_method_{role}")])
             if m == "pressure_vessel" and st.tank.pressure_Pa[role] <= 0:
-                E("TANKP", f"{p}: pressure_vessel needs tank pressure for {role}", field=f"{fp}.tank.pressure_{role}_Pa")
+                E("TANKP", f"{p}: pressure_vessel needs tank pressure for {role}", field=f"{fp}.tank.pressure_{role}_Pa",
+                  options=[_set("Use 3 bar", f"{fp}.tank.pressure_{role}_Pa", 3.0e5,
+                                "the tank pressure the shipped designs assume for a pump-fed stage"),
+                           dict(by_volume, path=f"{fp}.tank.mass_method_{role}")])
             if m == "mass_fraction" and st.tank.mass_fraction[role] <= 0:
-                E("TANKF", f"{p}: mass_fraction method needs a fraction", field=f"{fp}.tank.mass_fraction_{role}")
-        if e.exit_diameter_m <= 0 or e.length_m <= 0:
+                E("TANKF", f"{p}: mass_fraction method needs a fraction", field=f"{fp}.tank.mass_fraction_{role}",
+                  options=[dict(by_volume, path=f"{fp}.tank.mass_method_{role}")])
+        if e.geometry_method == "user" and (e.exit_diameter_m <= 0 or e.length_m <= 0):   # book_mer computes them
+            cmb = next((c for c in (getattr(spec, "propellant_combinations", None) or {}).values()
+                        if getattr(c, "fuel", None) == st.fuel and getattr(c, "oxidizer", None) == st.oxidizer
+                        and getattr(c, "cstar_ref_mps", None)), None)
+            dims = []
+            if e.chamber_pressure_Pa and (e.cstar_mps or cmb):
+                ch = {f"{fp}.engine.geometry_method": "book_mer"}
+                if not e.cstar_mps:
+                    ch[f"{fp}.engine.cstar_mps"] = float(cmb.cstar_ref_mps)
+                dims.append({"label": "Size the engine from the book relations" + ("" if e.cstar_mps else
+                             f", with the library's c* ({cmb.cstar_ref_mps:,.0f} m/s)"), "set": ch,
+                             "note": "length and exit diameter from the thrust, chamber pressure, expansion ratio and c* "
+                                     "(Table 8.12); the library's c* is theoretical, replace it with the engine's if known"})
+            dims.append(_go("Pick a real engine (fills its size)", f"{fp}.engine.from_database"))
             E("ENGDIM", f"{p}: engine length/exit diameter must be positive",
-              field=f"{fp}.engine.{'length_m' if e.length_m <= 0 else 'exit_diameter_m'}")
-        if not (0 <= e.embed_fraction <= 1): E("EMBED", f"{p}: embed fraction must be in [0,1]", field=f"{fp}.engine.embed_fraction")
+              field=f"{fp}.engine.{'length_m' if e.length_m <= 0 else 'exit_diameter_m'}", options=dims)
+        if not (0 <= e.embed_fraction <= 1):
+            near = min(max(e.embed_fraction, 0.0), 1.0)
+            E("EMBED", f"{p}: embed fraction must be in [0,1]", field=f"{fp}.engine.embed_fraction",
+              options=[_set(f"Set it to {near:g}", f"{fp}.engine.embed_fraction", near, "the nearest legal value")])
         if st.structure_mode == "aggregate_s":
             W("AGG", f"{p}: aggregate_s mode: component masses are NOT computed; inert mass is smeared in the mass properties")
     if spec.dv_mode == "fractions" and (not spec.dv_fractions or len(spec.dv_fractions) != N):
-        E("DVFRAC", "dv_fractions must have one entry per stage", field="vehicle.dv_fractions")
+        E("DVFRAC", "dv_fractions must have one entry per stage", field="vehicle.dv_fractions",
+          options=[_set(f"Split it equally, {100 / N:.1f} % each" if N else "Split it equally", "vehicle.dv_fractions",
+                        [round(1.0 / N, 6)] * N if N else None, "a starting point; the split optimiser can then find the best")] if N else None)
     # the thrust-to-weight search's ranges: two positive numbers, the lower first
     for key, rng in (("tw_liftoff_range", getattr(spec, "tw_liftoff_range", None)),
                      ("tw_upper_range", getattr(spec, "tw_upper_range", None))):
@@ -404,23 +618,29 @@ def validate_spec(spec) -> list:
         ok = (len(rng) == 2 and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in rng)
               and 0 < rng[0] < rng[1])
         if not ok:
+            dflt = [1.2, 2.5] if key == "tw_liftoff_range" else [0.5, 1.5]
             E("TWRANGE", f"vehicle.{key} must be two numbers [lowest, highest] with 0 < lowest < highest, not {list(rng)}",
-              field=f"vehicle.{key}")
+              field=f"vehicle.{key}", options=[_set(f"Use the default range, {dflt[0]:g}-{dflt[1]:g}", f"vehicle.{key}", dflt)])
     if getattr(spec, "optimise_tw", False) and spec.optimise_dv:
         from .optimization import tw_stages
         if not tw_stages(spec):
             W("TWNONE", "thrust-to-weight optimisation is on, but every stage has a fixed thrust (a real engine or a "
-                        "thrust typed in), so there is no T/W left to choose", field="vehicle.optimise_thrust_to_weight")
+                        "thrust typed in), so there is no T/W left to choose", field="vehicle.optimise_thrust_to_weight",
+              options=[_set("Turn the thrust-to-weight search off", "vehicle.optimise_thrust_to_weight", False)])
     if spec.dv_mode == "fixed" and (not spec.dv_fixed or len(spec.dv_fixed) != N):
-        E("DVFIX", "dv_fixed_mps must have one entry per stage", field="vehicle.dv_fixed_mps")
+        E("DVFIX", "dv_fixed_mps must have one entry per stage", field="vehicle.dv_fixed_mps",
+          options=[{"label": "Split the delta-v by fractions instead, equally", "note": "a starting point; the split optimiser can then find the best",
+                    "set": {"vehicle.dv_allocation_mode": "fractions", "vehicle.dv_fractions": [round(1.0 / N, 6)] * N}}] if N else None)
     if getattr(spec, "optimise_dv", False):
         # Caught here rather than at the optimiser, because a design that asks for an objective the tool
         # cannot compute should say so when it is checked, not after a search has already run.
         if spec.optimise_objective not in ("glom", "cost", "payload"):
             E("OPTOBJ", f"vehicle.optimise_objective must be glom, cost or payload, "
-                        f"not {spec.optimise_objective!r}")
+                        f"not {spec.optimise_objective!r}", field="vehicle.optimise_objective",
+              options=[_set("Optimise for the lightest vehicle", "vehicle.optimise_objective", "glom")])
         if N < 2:
-            W("OPTONE", "optimise_dv_split is on, but a single-stage vehicle has no allocation to optimise")
+            W("OPTONE", "optimise_dv_split is on, but a single-stage vehicle has no allocation to optimise",
+              field="vehicle.optimise_dv_split", options=[_set("Turn the split optimisation off", "vehicle.optimise_dv_split", False)])
     # a design that names a real engine and then keeps a different Isp, thrust or propellant is nearly always a
     # template that
     # was only half-edited; the database never overrides the design file, so this has to be said out loud
@@ -456,6 +676,10 @@ def validate_spec(spec) -> list:
         named = next((e for e in errs if e.field), None)
         ex = InputError("; ".join(str(e) for e in errs))
         ex.field = named.field if named else None
+        # every input the errors name, so the page keeps each of them in view - fixing the fuel tank's pressure and
+        # only then being told about the oxidiser's, in a row folded out of sight, was reported 2026-12-09
+        ex.fields = list(dict.fromkeys([e.field for e in errs if e.field]
+                                       + [p for e in errs for o in (e.options or []) for p in (o.get("set") or {})]))
         # every way out the errors offer, not only the first error's: a stage whose fuel AND oxidiser tank both
         # need another method must get a button for each, or fixing one just produces the same refusal again
         ways, seen = [], set()
@@ -478,21 +702,32 @@ def _check_solid_stage(st, spec, E, W) -> list:
     out = []
     mo = st.motor
     if mo is None:
-        E("MOTOR", f"{p}: a solid stage needs a 'motor' block", field=f"{fp}.stage_type")
+        E("MOTOR", f"{p}: a solid stage needs a 'motor' block", field=f"{fp}.stage_type",
+          options=[_go("Switch the stage to liquid, or back to solid to rebuild its motor", f"{fp}.stage_type")])
         return out
     if st.propellant not in spec.solid_propellants:
-        E("SOLIDPROP", f"{p}: solid propellant '{st.propellant}' is not in the solid-propellant library")
+        E("SOLIDPROP", f"{p}: solid propellant '{st.propellant}' is not in the solid-propellant library",
+          field=f"{fp}.propellant", options=[_go("Pick a solid propellant from the library", f"{fp}.propellant",
+                                                  "or add this one to your library first (Library, in the top bar)")])
     if mo.n_motors != 1:
         E("NMOTOR", f"{p}: a serial solid stage must have exactly one casing (use strap-on boosters for clusters)",
-          field=f"{fp}.motor.n_motors")
-    if mo.thrust_mode not in ("tw_ignition", "fixed_thrust", "burn_time"):
-        E("SOLIDTHRUST", f"{p}: thrust_mode must be tw_ignition, fixed_thrust or burn_time")
+          field=f"{fp}.motor.n_motors", options=[_set("One casing", f"{fp}.motor.n_motors", 1)])
     given = {"tw_ignition": mo.tw_ignition, "fixed_thrust": mo.thrust_vac_total_N, "burn_time": mo.burn_time_s}
+    words = {"tw_ignition": "From thrust/weight at ignition", "fixed_thrust": "Fixed thrust", "burn_time": "From burn time"}
+    leaf = {"tw_ignition": "thrust_to_weight_ignition", "fixed_thrust": "thrust_vac_total_N", "burn_time": "burn_time_s"}
+    usable = [m for m in ("tw_ignition", "fixed_thrust", "burn_time") if given[m]]
+    if mo.thrust_mode not in ("tw_ignition", "fixed_thrust", "burn_time"):
+        E("SOLIDTHRUST", f"{p}: thrust_mode must be tw_ignition, fixed_thrust or burn_time", field=f"{fp}.motor.thrust_mode",
+          options=[_set(f"{words[usable[0]]} (its value is set)", f"{fp}.motor.thrust_mode", usable[0])] if usable else
+                  [_go("Pick how the thrust is set", f"{fp}.motor.thrust_mode")])
     if mo.thrust_mode in given and not given[mo.thrust_mode]:
-        E("SOLIDTHRUST", f"{p}: thrust_mode '{mo.thrust_mode}' needs the matching input to be set")
+        E("SOLIDTHRUST", f"{p}: thrust_mode '{mo.thrust_mode}' needs the matching input to be set",
+          field=f"{fp}.motor.{leaf[mo.thrust_mode]}",
+          options=[_set(f"{words[m]} instead (its value is set)", f"{fp}.motor.thrust_mode", m) for m in usable])
     if mo.casing_mass_method not in CASING_METHODS:
         E("CASING", f"{p}: unknown casing_mass_method '{mo.casing_mass_method}'; expected one of "
-                    f"{', '.join(CASING_METHODS)}")
+                    f"{', '.join(CASING_METHODS)}", field=f"{fp}.motor.casing_mass_method",
+          options=[_set(f"Use '{CASING_METHODS[0]}'", f"{fp}.motor.casing_mass_method", CASING_METHODS[0])])
     elif sm.is_stage_level(mo.casing_mass_method):
         rel = _solid_inert.get(mo.casing_mass_method)
         W("CASESTAGE", f"{p}: '{mo.casing_mass_method}' predicts the WHOLE STAGE inert mass, so skirts, "
@@ -532,21 +767,36 @@ def _check_solid_stage(st, spec, E, W) -> list:
                          f"propellant and about 36% low below 100 kg; 'star_motor' is the size-dependent "
                          f"alternative for an upper-stage-class motor"))
     if mo.casing_volume_factor < 1.0:
-        E("CASEVOL", f"{p}: casing_volume_factor must be >= 1 (book Eq. 8:24 uses 1.12)")
+        E("CASEVOL", f"{p}: casing_volume_factor must be >= 1 (book Eq. 8:24 uses 1.12)", field=f"{fp}.motor.casing_volume_factor",
+          options=[_set("Use the book's 1.12 (Eq. 8:24)", f"{fp}.motor.casing_volume_factor", 1.12)])
     if mo.dome_AR < 1.0:
-        E("DOME", f"{p}: dome aspect ratio must be >= 1")
+        E("DOME", f"{p}: dome aspect ratio must be >= 1", field=f"{fp}.motor.dome_aspect_ratio",
+          options=[_set("Hemispherical domes (1), as the book recommends for a solid motor", f"{fp}.motor.dome_aspect_ratio", 1.0)])
     if mo.dome_AR > 1.0 + 1e-9:
         W("DOME", f"{p}: the book recommends hemispherical domes (AR = 1) for solid motors because of the high internal pressure")
     if mo.isp_vac_s <= 0:
-        E("ISP", f"{p}: vacuum Isp must be positive")
+        E("ISP", f"{p}: vacuum Isp must be positive", field=f"{fp}.motor.isp_vac_s",
+          options=[_go("Pick a real motor (fills the Isp)", f"{fp}.motor.from_database")])
     if mo.isp_mode == "weighted" and mo.isp_sl_s is None:
-        E("ISP", f"{p}: weighted Isp needs isp_sl_s")
+        E("ISP", f"{p}: weighted Isp needs isp_sl_s", field=f"{fp}.motor.isp_sl_s",
+          options=[_set("Size on vacuum Isp instead", f"{fp}.motor.isp_effective_mode", "vacuum")])
+    dims_given = bool(mo.nozzle_length_m and mo.exit_diameter_m)
+    lib_cstar = getattr(spec.solid_propellants.get(st.propellant), "c_star_mps", 0.0) if st.propellant in spec.solid_propellants else 0.0
     if mo.nozzle_geometry_method not in ("user", "book_mer"):
-        E("NOZGEO", f"{p}: unknown nozzle_geometry_method")
+        E("NOZGEO", f"{p}: unknown nozzle_geometry_method", field=f"{fp}.motor.nozzle_geometry_method",
+          options=[_set("Nozzle dimensions I give" if dims_given else "Nozzle from the book relations",
+                        f"{fp}.motor.nozzle_geometry_method", "user" if dims_given else "book_mer")])
     if mo.nozzle_geometry_method == "book_mer" and not mo.cstar_mps:
-        E("NOZGEO", f"{p}: nozzle geometry 'book_mer' needs cstar_mps")
-    if mo.nozzle_geometry_method == "user" and (not mo.nozzle_length_m or not mo.exit_diameter_m):
-        E("NOZGEO", f"{p}: nozzle geometry 'user' needs nozzle_length_m and exit_diameter_m")
+        opts = [_set(f"Use the propellant library's c* for {st.propellant}: {lib_cstar:,.0f} m/s", f"{fp}.motor.cstar_mps",
+                     float(lib_cstar), "the library's value (book Table 4.7)")] if lib_cstar else []
+        if dims_given:
+            opts.append(_set("Use the nozzle dimensions already typed", f"{fp}.motor.nozzle_geometry_method", "user"))
+        E("NOZGEO", f"{p}: nozzle geometry 'book_mer' needs cstar_mps", field=f"{fp}.motor.cstar_mps", options=opts or None)
+    if mo.nozzle_geometry_method == "user" and not dims_given:
+        E("NOZGEO", f"{p}: nozzle geometry 'user' needs nozzle_length_m and exit_diameter_m",
+          field=f"{fp}.motor.{'nozzle_length_m' if not mo.nozzle_length_m else 'exit_diameter_m'}",
+          options=[_set("Size the nozzle from the book relations", f"{fp}.motor.nozzle_geometry_method", "book_mer")]
+          if (mo.cstar_mps or lib_cstar) else None)
     if st.startup_time_s:
         W("SOLIDSTART", f"{p}: the book assumes instantaneous SRM ignition (no start-up propellant); "
                         f"startup_time_s = {st.startup_time_s} s is being charged anyway")
@@ -561,29 +811,46 @@ def _check_boosters(spec, E, W) -> None:
     if b.attach_stage != 1:
         E("BOOSTSTAGE", "strap-on boosters must be attached to stage 1 in this version", field="boosters.attach_stage", options=[{"label": "Attach them to stage 1", "path": "boosters.attach_stage", "value": 1, "note": "the only stage this version models strap-ons on"}])
     if b.kind not in ("solid", "liquid"):
-        E("BOOSTKIND", "booster type must be 'solid' or 'liquid'", field="boosters.type")
+        E("BOOSTKIND", "booster type must be 'solid' or 'liquid'", field="boosters.type",
+          options=[_set("Solid boosters", "boosters.type", "solid")])
     if b.n_total < 1:
-        E("BOOSTN", "n_total must be >= 1")
+        E("BOOSTN", "n_total must be >= 1", field="boosters.n_total",
+          options=[_set("Two boosters", "boosters.n_total", 2, "a balanced pair"), _go("Or remove the boosters", "boosters")])
     if not 0 <= b.n_ground_lit <= b.n_total:
-        E("BOOSTN", "n_ground_lit must be between 0 and n_total")
+        near = min(max(b.n_ground_lit, 1), max(b.n_total, 1))
+        E("BOOSTN", "n_ground_lit must be between 0 and n_total", field="boosters.n_ground_lit",
+          options=[_set(f"Light {near} on the ground", "boosters.n_ground_lit", near, "the nearest legal number")])
     if b.n_ground_lit == 0:
-        E("BOOSTN", "at least one booster group must be ground-lit (air-lit-only sets are not modelled)")
+        E("BOOSTN", "at least one booster group must be ground-lit (air-lit-only sets are not modelled)",
+          field="boosters.n_ground_lit", options=[_set(f"Light all {b.n_total} on the ground", "boosters.n_ground_lit", b.n_total)])
     if b.n_ground_lit < b.n_total:
         W("BOOSTAIR", f"{b.n_total - b.n_ground_lit} air-lit boosters are assumed to ignite exactly when the "
                       "ground-lit group burns out")
     if b.kind == "solid" and b.propellant not in spec.solid_propellants:
-        E("BOOSTPROP", f"booster propellant '{b.propellant}' is not in the solid-propellant library")
+        E("BOOSTPROP", f"booster propellant '{b.propellant}' is not in the solid-propellant library", field="boosters.propellant",
+          options=[_go("Pick a solid propellant from the library", "boosters.propellant")])
     if b.kind == "liquid":
         if not (b.fuel in spec.propellants and b.oxidizer in spec.propellants and b.of_ratio):
-            E("BOOSTPROP", "a liquid booster needs fuel, oxidizer and mixture_ratio_OF from the propellant library")
+            bad = "fuel" if b.fuel not in spec.propellants else "oxidizer" if b.oxidizer not in spec.propellants else "mixture_ratio_OF"
+            st1 = spec.stages[0] if spec.stages and not spec.stages[0].is_solid else None
+            E("BOOSTPROP", "a liquid booster needs fuel, oxidizer and mixture_ratio_OF from the propellant library",
+              field=f"boosters.{bad}",
+              options=[{"label": f"Burn what the core burns ({st1.oxidizer}/{st1.fuel}, O/F {st1.of_ratio:g})",
+                        "set": {"boosters.fuel": st1.fuel, "boosters.oxidizer": st1.oxidizer, "boosters.mixture_ratio_OF": st1.of_ratio}}]
+              if st1 else [_go("Pick the booster's propellants", f"boosters.{bad}")])
         if b.inert_mass_method not in ("mass_fraction", "user_mass"):
-            E("BOOSTINERT", "a liquid booster needs inert_mass_method 'mass_fraction' or 'user_mass'")
+            E("BOOSTINERT", "a liquid booster needs inert_mass_method 'mass_fraction' or 'user_mass'", field="boosters.inert_mass_method",
+              options=[_set("Inert mass as a fraction", "boosters.inert_mass_method", "mass_fraction")])
     if b.prop_mass_each_kg <= 0 or b.burn_time_s <= 0:
-        E("BOOSTMASS", "booster propellant mass and burn time must be positive")
+        E("BOOSTMASS", "booster propellant mass and burn time must be positive",
+          field="boosters.prop_mass_each_kg" if b.prop_mass_each_kg <= 0 else "boosters.burn_time_s",
+          options=[_go("Pick a real booster (fills its propellant and burn time)", "boosters.from_database")])
     if b.inert_mass_method == "user_mass" and b.inert_mass_each_kg is None:
-        E("BOOSTINERT", "inert_mass_method 'user_mass' needs inert_mass_each_kg")
+        E("BOOSTINERT", "inert_mass_method 'user_mass' needs inert_mass_each_kg", field="boosters.inert_mass_each_kg",
+          options=[_set("Inert mass as a fraction instead", "boosters.inert_mass_method", "mass_fraction")])
     if b.diameter_m <= 0:
-        E("BOOSTDIA", "booster diameter must be positive")
+        E("BOOSTDIA", "booster diameter must be positive", field="boosters.diameter_m",
+          options=[_go("Pick a real booster (fills its diameter)", "boosters.from_database")])
     if spec.stages[0].is_solid and spec.stages[0].motor.thrust_mode == "burn_time":
         W("BOOSTCORE", "core stage uses a fixed burn time: check that it still outlasts the strap-ons",
           field="stages[0].motor.burn_time_s")

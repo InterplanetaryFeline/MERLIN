@@ -140,9 +140,9 @@ def with_tw(spec, idx: list, tw):
     return s
 
 
-def _sized(spec, fractions, tw=None):
+def _sized(spec, fractions, tw=None, why: list | None = None):
     """Size the vehicle for one delta-v allocation (and, when given, one T/W per free stage). Returns the result, or
-    None if it would not size."""
+    None if it would not size; then the refusal's message is appended to `why`, when given."""
     idx = tw_stages(spec) if tw is not None else []
     s = copy.deepcopy(with_tw(spec, idx, tw))
     s.dv_mode, s.dv_fractions, s.dv_fixed = "fractions", list(fractions), None
@@ -153,8 +153,27 @@ def _sized(spec, fractions, tw=None):
             s.stages[k - 1].structure_mass_factor *= f
     try:
         return size_vehicle(s, keep_history=False)
-    except (SizingError, InputError):
+    except (SizingError, InputError) as ex:
+        if why is not None:
+            why.append(str(ex))
         return None
+
+
+def reason(message: str) -> str:
+    """A sizing refusal in a form that groups: the same cause at two splits reads the same, so the search can count
+    them. The tank that is too wide for what it holds gets its own wording, because the split, not the tank, is what
+    the search changed."""
+    import re
+    m = str(message or "")
+    if "TOO WIDE FOR WHAT IT HOLDS" in m:
+        st = re.search(r"stage (\d+)", m)
+        return (f"stage {st.group(1) if st else '?'}'s tanks are too wide for the propellant that split gives it "
+                "(the domes leave no barrel)")
+    for lead in ("the converged design is infeasible: ", "sizing failed before any usable iteration: "):
+        m = m.replace(lead, "")
+    m = re.sub(r"^infeasible design at iteration \d+: ", "", m)
+    m = re.sub(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+\.\d+|\d{3,}", "…", m)
+    return m.split(". ")[0][:160] or "the vehicle would not size"
 
 
 def _cost_usd(res) -> float | None:
@@ -264,12 +283,13 @@ def evaluate(spec, fractions, objective: str = "glom", glom_cap_kg: float | None
                     glom_kg=res.glom_kg, payload_kg=payload, cost_usd=None,
                     errors=[f"{i.code}: {i.message}" for i in errs] + ([msg] if msg else []),
                     accel_max_g=max(st.accel_max_g for st in res.stages),
-                    why=msg or ("" if not errs else f"{len(errs)} validation error(s)"))
+                    why=msg or ("" if not errs else "validation error " + ", ".join(sorted({i.code for i in errs}))))
 
-    res = _sized(spec, fractions, tw)
+    refusal = []
+    res = _sized(spec, fractions, tw, refusal)
     if res is None:
         return dict(fractions=list(fractions), tw=tw, rung=3, value=None, glom_kg=None, payload_kg=None,
-                    cost_usd=None, errors=[], why="the vehicle would not size")
+                    cost_usd=None, errors=[], why=reason(refusal[0]) if refusal else "the vehicle would not size")
     if not res.converged:
         return dict(fractions=list(fractions), tw=tw, rung=2, value=None, glom_kg=res.glom_kg, payload_kg=None,
                     cost_usd=None, errors=[], why="the sizing loop did not converge")
@@ -288,7 +308,7 @@ def evaluate(spec, fractions, objective: str = "glom", glom_cap_kg: float | None
                 payload_kg=spec.payload_mass_kg, cost_usd=value if objective == "cost" else None,
                 errors=[f"{i.code}: {i.message}" for i in errs] + ([msg] if msg else []),
                 accel_max_g=max(st.accel_max_g for st in res.stages),
-                why=msg or ("" if not errs else f"{len(errs)} validation error(s)"))
+                why=msg or ("" if not errs else "validation error " + ", ".join(sorted({i.code for i in errs}))))
 
 
 def _simplex_samples(n_stages: int, n: int, lo: float, hi: float, rng) -> list:
@@ -415,7 +435,11 @@ def optimize_dv_split(spec, lo: float = 0.05, hi: float = 0.95, objective: str =
                     note=("No allocation of the delta-v between these stages produces a vehicle that sizes, "
                           f"out of {len(seen)} tried. This is not a search that failed - it is a vehicle "
                           "that cannot fly this mission as specified. "
-                          + "; ".join(f"{v}x {k}" for k, v in sorted(why.items(), key=lambda kv: -kv[1]))))
+                          + "; ".join(f"{v}x {k}" for k, v in sorted(why.items(), key=lambda kv: -kv[1]))
+                          + (". A tank too wide for its propellant is a property of the splits the search tried, "
+                             "not only of your own: narrowing that stage's tanks (tank.diameter_m) or flattening its "
+                             "domes (tank.dome_aspect_ratio) lets more of the splits size"
+                             if any("too wide for the propellant" in k for k in why) else "")))
 
     # the scale everything is judged on: the baseline if it is usable, otherwise the best sample
     ref = abs(baseline["value"]) if (baseline and baseline["rung"] == 0 and baseline["value"]) \
@@ -455,6 +479,18 @@ def optimize_dv_split(spec, lo: float = 0.05, hi: float = 0.95, objective: str =
             runs.append(e)                                  # the search wandered out; keep where it started
 
     best = min(runs + feasible, key=lambda e: e["value"])
+    # the next-best distinct points, best first: apply_optimum steps back towards them when the optimum, sized in full,
+    # turns out to sit just past a wall the search could only see through interpolated losses
+    candidates, keys = [], []
+    for e in sorted(runs + feasible, key=lambda e: e["value"]):
+        key = list(e["fractions"]) + [t / 5.0 for t in (e.get("tw") or [])]
+        if any(len(key) == len(q) and np.allclose(key, q, atol=2e-3) for q in keys):
+            continue
+        keys.append(key)
+        candidates.append(dict(fractions=list(e["fractions"]), tw=list(e["tw"]) if (K and e.get("tw")) else None,
+                               structure_factors=struct_factors(spec, e["fractions"], e.get("tw")) if K else {}))
+        if len(candidates) >= 12:
+            break
     vals = sorted(r["value"] for r in runs)
     spread = (vals[-1] - vals[0]) / abs(vals[0]) if len(vals) > 1 and vals[0] else 0.0
 
@@ -531,6 +567,7 @@ def optimize_dv_split(spec, lo: float = 0.05, hi: float = 0.95, objective: str =
         starts=[r["value"] if objective != "payload" else -r["value"] for r in runs],
         spread_rel=spread,
         active_constraints=active,
+        candidates=candidates,
         success=True,
         note=(f"Local optimum of {objective} over the stage delta-v allocation"
               + (f" and the thrust-to-weight of stage{'s' if K > 1 else ''} {', '.join(str(i + 1) for i in idx)}" if K else "")
@@ -542,7 +579,7 @@ def optimize_dv_split(spec, lo: float = 0.05, hi: float = 0.95, objective: str =
               + "This is a local optimum, not a global one." + q_note))
 
 
-def apply_optimum(spec, **kw):
+def apply_optimum(spec, verify: bool = True, **kw):
     """If this design asks to be optimised, return a copy whose delta-v split IS the optimum.
 
     WHY THIS EXISTS. The optimiser used to run as a study: the report printed an optimal split and the GLOM
@@ -566,20 +603,25 @@ def apply_optimum(spec, **kw):
     objective = getattr(spec, "optimise_objective", "glom") or "glom"
     try:
         out = optimize_dv_split(spec, objective=objective, **kw)
-    except InputError as ex:
-        return spec, {"applied": False, "why": str(ex)}
+    except (InputError, SizingError) as ex:
+        # the simulated losses refuse when no split both sizes and flies; the design is then sized as it stands, so the
+        # user sees its own refusal - with its one-click fixes - rather than the optimiser's
+        return spec, {"applied": False, "why": str(ex), "objective": objective}
     if not out.get("success"):
         return spec, {"applied": False, "why": out.get("note", "the search found no feasible allocation"),
                       "objective": objective}
     was = list(spec.dv_fractions) if spec.dv_fractions else None
     idx = [i - 1 for i in (out.get("tw_stages") or [])]
     tw_was = tw_of(spec, idx) if out.get("tw") else None
-    s = copy.deepcopy(with_tw(spec, idx, out.get("tw")))
-    s.dv_mode, s.dv_fractions, s.dv_fixed = "fractions", list(out["fractions"]), None
-    # the vehicle reported carries the structure its loads ask for, as the search sized it
-    for k, f in (out.get("structure_factors") or {}).items():
-        s.stages[int(k) - 1].structure_mass_factor *= float(f)
+    s, step_note, out = _sizable_optimum(spec, idx, out, verify)
+    if s is None:
+        return spec, {"applied": False, "objective": objective,
+                      "why": "the optimum the search found does not size when the vehicle is sized in full, and "
+                             "neither do the next-best splits it found: " + step_note}
     pct = lambda fr: " / ".join(f"{100 * x:.1f} %" for x in fr)                           # noqa: E731
+    refused = _flight_refusal(spec, s, out, pct) if verify else None
+    if refused:
+        return spec, dict(refused, objective=objective)
     gain = out.get("improvement_rel")
     tw_txt = ""
     if out.get("tw"):
@@ -594,8 +636,135 @@ def apply_optimum(spec, **kw):
                     + (f"{pct(was)} -> " if was else "") + pct(out["fractions"]) + tw_txt
                     + (f", {100 * gain:+.2f} %" if gain else "")
                     + (". " + " ".join(out.get("tw_at_bound") or []) if out.get("tw_at_bound") else "")
+                    + (". " + step_note if step_note else "")
                     + ". This design file is unchanged until you save it.")}
     return s, note
+
+
+#: the loss models that are a formula rather than this vehicle's own flight: under them the search cannot see whether
+#: the split it settles on can fly, so its optimum is flown before it replaces the design's own split
+_FORMULA_LOSSES = ("book_penalty", "book_k1k2", "book_simple", "user")
+
+
+def _orbit(spec):
+    """trajectory.orbit_check of `spec` sized in full, or None when it does not size or the flight has no answer."""
+    from .convergence import size_vehicle
+    from . import trajectory as _tj
+    try:
+        res = size_vehicle(spec, keep_history=False)
+    except (InputError, SizingError):
+        return None
+    if not res.converged:
+        return None
+    return _tj.orbit_check(res)
+
+
+def _flight_refusal(spec, s, out, pct):
+    """The not-applied note when the optimum does not reach orbit but the design's own split does; otherwise None.
+
+    Reported 2026-12-11: on the book's loss regression (Eq. 3:37, which sees only the ascent time, the lift-off
+    acceleration and the mean Isp) the search gave a three-stage vehicle 6 % of the delta-v on stage 1 - a 38 s burn -
+    because that moves the delta-v onto the stages with the better Isp and the regression charges nothing for lighting
+    stage 2 low, slow and steep at a thrust-to-weight of 1.0. That vehicle sized and converged, and could not fly. The
+    optimum is refused only when the design's own split DOES reach orbit: when neither flies, the split is not what
+    stops it, and the Summary says the vehicle does not reach orbit either way."""
+    if (spec.mission.get("loss_model") or "book_penalty") not in _FORMULA_LOSSES:
+        return None
+    now = _orbit(s)
+    if now is None or now["reached"]:
+        return None
+    own = _orbit(spec)
+    if own is None or not own["reached"]:
+        return None
+    why_not = ((now.get("status") if now.get("verdict") == "no_ascent" else now.get("headline"))
+               or "it does not reach orbit").rstrip(".")
+    return {"applied": False, "result": out, "flight": now,
+            "why": (f"the split the search found, {pct(out['fractions'])}, sizes but does not reach orbit when the vehicle "
+                    f"is flown ({why_not[:1].lower()}{why_not[1:]}). The loss estimate it was optimised on is a formula "
+                    "that cannot see when each stage lights or how steeply the vehicle is still climbing, so it favoured "
+                    "a split this vehicle cannot fly. Your own split, which does reach orbit, was sized instead"),
+            "options": [{"label": "Optimise on losses from the simulated flight", "path": "mission.losses.model",
+                         "value": "simulated",
+                         "note": "every split the search tries is flown, so it can only settle on one that reaches orbit; "
+                                 "slower (about a minute on a three-stage vehicle)"},
+                        {"label": "Keep your own split, no optimisation", "path": "vehicle.optimise_dv_split",
+                         "value": False}]}
+
+
+def _spec_at(spec, idx, fractions, tw, factors):
+    """The design with this split, these T/W and this structure, as apply_optimum hands it on to be sized."""
+    s = copy.deepcopy(with_tw(spec, idx, tw))
+    s.dv_mode, s.dv_fractions, s.dv_fixed = "fractions", [float(x) for x in fractions], None
+    for k, f in (factors or {}).items():
+        s.stages[int(k) - 1].structure_mass_factor *= float(f)
+    return s
+
+
+def _sizable_optimum(spec, idx, out, verify=True, tries: int = 8, halvings: int = 5):
+    """(design to size, note, result) - the optimum, checked by sizing it exactly as the run will.
+
+    WHY. The search judges every split by sizing it, but with simulated losses those losses are interpolated between a
+    few flights, while the run that follows flies its own. An optimum pressed against a hard wall - a tank whose domes
+    only just leave a barrel - can land a few millimetres past it once the real losses are flown. The run then failed
+    with "stage 2: the tank is too wide", and narrowing the tank as the error offered only moved the optimum to the new
+    wall: the same error, 2 cm narrower, every time (default design, 3,000 kg payload, simulated losses: five rounds).
+
+    So the optimum is sized in full first. If it refuses, the next-best points the search found are tried in order, and
+    between the optimum and the first that sizes a bisection finds the split closest to the optimum that sizes. The
+    note says it stepped back and why. (None, reason, out) when nothing sizes."""
+    def sizes(fr, tw, sf):
+        try:
+            r = size_vehicle(_spec_at(spec, idx, fr, tw, sf), keep_history=False)
+        except (SizingError, InputError) as ex:
+            return None, str(ex)
+        return (r, "") if r.converged else (None, f"the sizing loop did not converge ({r.status})")
+
+    fr0, tw0, sf0 = list(out["fractions"]), out.get("tw"), dict(out.get("structure_factors") or {})
+    if not verify:
+        return _spec_at(spec, idx, fr0, tw0, sf0), "", out
+    r, why0 = sizes(fr0, tw0, sf0)
+    if r is not None:
+        return _spec_at(spec, idx, fr0, tw0, sf0), "", out
+    good = None
+    for c in [c for c in (out.get("candidates") or [])
+              if not np.allclose(c["fractions"], fr0, atol=1e-6) or (c.get("tw") or None) != (tw0 or None)][:tries]:
+        rc, _w = sizes(c["fractions"], c.get("tw"), c.get("structure_factors"))
+        if rc is not None:
+            good = (c["fractions"], c.get("tw"), dict(c.get("structure_factors") or {}), rc)
+            break
+    if good is None:
+        return None, reason(why0), out
+
+    def blend(t):
+        a, b = good, (fr0, tw0, sf0)
+        fr = [(1 - t) * x + t * y for x, y in zip(a[0], b[0])]
+        fr = [x / sum(fr) for x in fr]
+        tw = [(1 - t) * x + t * y for x, y in zip(a[1], b[1])] if (a[1] and b[1]) else a[1]
+        sf = {k: (1 - t) * a[2].get(k, 1.0) + t * b[2].get(k, 1.0) for k in set(a[2]) | set(b[2])}
+        return fr, tw, sf
+
+    lo_t, hi_t, best = 0.0, 1.0, good                  # t = 0 sizes (the candidate), t = 1 does not (the optimum)
+    for _ in range(halvings):
+        t = 0.5 * (lo_t + hi_t)
+        fr, tw, sf = blend(t)
+        rt, _w = sizes(fr, tw, sf)
+        if rt is not None:
+            lo_t, best = t, (fr, tw, sf, rt)
+        else:
+            hi_t = t
+    fr, tw, sf, rb = best
+    pct = lambda f: " / ".join(f"{100 * x:.1f} %" for x in f)                              # noqa: E731
+    out = dict(out, fractions=list(fr), tw=list(tw) if tw else out.get("tw"), structure_factors=sf or None,
+               glom_kg=rb.glom_kg, stepped_back_from=fr0)
+    base = out.get("baseline_glom_kg")
+    if out.get("objective") == "glom":
+        out["objective_value"] = rb.glom_kg
+        out["improvement_rel"] = (base - rb.glom_kg) / base if base else None
+    else:
+        out["improvement_rel"] = None                  # the search's figure was for the point it could not keep
+    note = (f"The search's optimum, {pct(fr0)}, does not size when the vehicle is sized in full ({reason(why0)}), so "
+            f"the split was stepped back to the nearest one that does")
+    return _spec_at(spec, idx, fr, tw, sf), note, out
 
 
 def compare_designs(specs: dict) -> list:

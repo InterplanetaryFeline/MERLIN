@@ -22,59 +22,80 @@ def _save(fig, png, pdf, rect=None):
     plt.close(fig)
 
 
+def plot_capability_vs_altitude(ax, va, k=1.0, legend=True):
+    """Payload against circular-orbit altitude, one curve per inclination, onto `ax` (book Sec. 3.8).
+
+    Shared by the Capability tab's chart and the vehicle poster, so the two cannot draw different curves. `k`
+    scales the lettering and the markers for a smaller rendering."""
+    cmap = plt.get_cmap("viridis")
+    cs = va["curves"]
+    for i, c in enumerate(cs):
+        pts = [p for p in c["points"] if p["payload_kg"] is not None]
+        if not pts:
+            continue
+        ax.plot([p["altitude_km"] for p in pts], [p["payload_kg"] for p in pts], "o-", ms=3.5 * k, lw=1.4 * k,
+                color=cmap(i / max(len(cs) - 1, 1) * 0.85), label=f"i = {c['inclination_deg']:.1f}°")
+    d = va["design"]
+    ax.plot([d["altitude_km"]], [d["payload_kg"]], marker="*", ms=15 * k, color=RED, zorder=5, ls="none",
+            label=f"design point ({d['payload_kg']:,.0f} kg)")
+    ax.set_xlabel("circular orbit altitude [km]", fontsize=10 * k)
+    ax.set_ylabel("payload delivered [kg]", fontsize=10 * k)
+    ax.set_title(f"Payload vs altitude ({va['orbit_type']}, circular)", fontsize=10 * k)
+    ax.grid(alpha=0.3)
+    if legend:
+        ax.legend(fontsize=8 * k)
+    ax.set_ylim(bottom=0)
+
+
+def plot_capability_vs_inclination(ax, vi, k=1.0):
+    """Payload against inclination at one altitude onto `ax`, with the band a direct ascent cannot reach shaded."""
+    pts = [p for p in vi["points"] if p["payload_kg"] is not None]
+    xs = [p["inclination_deg"] for p in vi["points"]]
+    ax.plot([p["inclination_deg"] for p in pts], [p["payload_kg"] for p in pts], "o-", ms=4 * k, lw=1.6 * k,
+            color=ACC)
+    ax.plot([vi["design"]["inclination_deg"]], [vi["design"]["payload_kg"]], marker="*", ms=15 * k, color=RED,
+            ls="none", zorder=5)
+    # the curve runs along the top of the axes, so the callout goes in the empty lower half on a leader
+    ax.annotate(f"design point\n{vi['design']['inclination_deg']:.1f}°, "
+                f"{vi['design']['payload_kg']:,.0f} kg",
+                xy=(vi["design"]["inclination_deg"], vi["design"]["payload_kg"]),
+                xytext=(0.33, 0.22), textcoords="axes fraction", fontsize=7.5 * k, color=RED, ha="center",
+                arrowprops=dict(arrowstyle="-", color=RED, lw=0.7, shrinkB=9 * k))
+    lat = vi.get("site_latitude_deg")
+    if lat is not None and xs and min(xs) < lat:
+        # the band a direct ascent cannot reach from this site: shown, not silently cropped
+        ax.axvspan(min(xs), lat, color="0.92", zorder=0)
+        ax.axvline(lat, color=RED, ls="--", lw=0.9, zorder=1)
+        # inside the band and rotated, so it cannot collide with the curve at any payload level
+        ax.text(0.5 * (min(xs) + lat), 0.5, f"below the site latitude:\nno direct ascent",
+                transform=ax.get_xaxis_transform(), fontsize=7 * k, color="#8a6d3b", rotation=90,
+                va="center", ha="center")
+        ax.set_xlim(min(xs), max(xs))
+    ax.set_xlabel("orbital inclination [deg]", fontsize=10 * k)
+    ax.set_ylabel("payload delivered [kg]", fontsize=10 * k)
+    ax.set_title(f"Payload vs inclination at {vi['altitude_km']:.0f} km", fontsize=10 * k)
+    ax.grid(alpha=0.3)
+    ax.set_ylim(bottom=0)
+
+
 def draw_performance(curves: dict, path_png=None, path_pdf=None, title=""):
     """Payload vs altitude (one curve per inclination) and payload vs inclination, side by side (book Sec. 3.8)."""
     va, vi = curves.get("vs_altitude"), curves.get("vs_inclination")
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(12.5, 5.6), gridspec_kw=dict(width_ratios=[1.45, 1]))
-    cmap = plt.get_cmap("viridis")
     if va:
-        cs = va["curves"]
-        for k, c in enumerate(cs):
-            pts = [p for p in c["points"] if p["payload_kg"] is not None]
-            if not pts:
-                continue
-            a1.plot([p["altitude_km"] for p in pts], [p["payload_kg"] for p in pts], "o-", ms=3.5, lw=1.4,
-                    color=cmap(k / max(len(cs) - 1, 1) * 0.85), label=f"i = {c['inclination_deg']:.1f}°")
-        d = va["design"]
-        a1.plot([d["altitude_km"]], [d["payload_kg"]], marker="*", ms=15, color=RED, zorder=5, ls="none",
-                label=f"design point ({d['payload_kg']:,.0f} kg)")
-        a1.set_xlabel("circular orbit altitude [km]")
-        a1.set_ylabel("payload delivered [kg]")
-        a1.set_title(f"Payload vs altitude ({va['orbit_type']}, circular)", fontsize=10)
-        a1.grid(alpha=0.3)
-        a1.legend(fontsize=8)
-        a1.set_ylim(bottom=0)
+        plot_capability_vs_altitude(a1, va)
     if vi:
-        pts = [p for p in vi["points"] if p["payload_kg"] is not None]
-        xs = [p["inclination_deg"] for p in vi["points"]]
-        a2.plot([p["inclination_deg"] for p in pts], [p["payload_kg"] for p in pts], "o-", ms=4, lw=1.6, color=ACC)
-        a2.plot([vi["design"]["inclination_deg"]], [vi["design"]["payload_kg"]], marker="*", ms=15, color=RED,
-                ls="none", zorder=5)
-        # the curve runs along the top of the axes, so the callout goes in the empty lower half on a leader
-        a2.annotate(f"design point\n{vi['design']['inclination_deg']:.1f}°, "
-                    f"{vi['design']['payload_kg']:,.0f} kg",
-                    xy=(vi["design"]["inclination_deg"], vi["design"]["payload_kg"]),
-                    xytext=(0.33, 0.22), textcoords="axes fraction", fontsize=7.5, color=RED, ha="center",
-                    arrowprops=dict(arrowstyle="-", color=RED, lw=0.7, shrinkB=9))
-        lat = vi.get("site_latitude_deg")
-        if lat is not None and xs and min(xs) < lat:
-            # the band a direct ascent cannot reach from this site: shown, not silently cropped
-            a2.axvspan(min(xs), lat, color="0.92", zorder=0)
-            a2.axvline(lat, color=RED, ls="--", lw=0.9, zorder=1)
-            # inside the band and rotated, so it cannot collide with the curve at any payload level
-            a2.text(0.5 * (min(xs) + lat), 0.5, f"below the site latitude:\nno direct ascent",
-                    transform=a2.get_xaxis_transform(), fontsize=7, color="#8a6d3b", rotation=90,
-                    va="center", ha="center")
-            a2.set_xlim(min(xs), max(xs))
-        a2.set_xlabel("orbital inclination [deg]")
-        a2.set_ylabel("payload delivered [kg]")
-        a2.set_title(f"Payload vs inclination at {vi['altitude_km']:.0f} km", fontsize=10)
-        a2.grid(alpha=0.3)
-        a2.set_ylim(bottom=0)
+        plot_capability_vs_inclination(a2, vi)
     if title:
         fig.suptitle(title, fontsize=11)
         fig.subplots_adjust(top=0.86)
-    _save(fig, path_png, path_pdf)
+    rect = None
+    if curves.get("loss_note"):
+        # which losses the curves stand on, when it is not the design's own formula (the simulated losses); the strip
+        # is kept clear of the axes by tight_layout's rect, which overrides subplots_adjust
+        fig.text(0.5, 0.01, curves["loss_note"], ha="center", va="bottom", fontsize=8, color="#555555")
+        rect = (0, 0.04, 1, 1)
+    _save(fig, path_png, path_pdf, rect=rect)
     return fig
 
 
@@ -141,7 +162,7 @@ def draw_trajectory(tr, path_png=None, path_pdf=None, title=""):
     """
     fig, axes = plt.subplots(2, 2, figsize=(12.6, 8.2))
     (a1, a2), (a3, a4) = axes
-    n = max(2, sum(1 for x in tr.t_s if x <= tr.burnout_t_s + 1e-6))
+    n = ascent_samples(tr)
     t = tr.t_s[:n]
     end = "first cutoff" if tr.converged else "end of the flight shown"
 
@@ -165,11 +186,7 @@ def draw_trajectory(tr, path_png=None, path_pdf=None, title=""):
                 color="#8a6d1f")
     a2.set_title("Flight path angle and dynamic pressure", fontsize=10)
 
-    xs_km = [x / 1e3 for x in tr.x_m[:n]]
-    hs_km = [h / 1e3 for h in tr.h_m[:n]]
-    a3.plot(xs_km, hs_km, color=ACC, lw=1.7)
-    _label_events(a3, tr, xs_km, hs_km)
-    a3.set_xlabel("downrange [km]"); a3.set_ylabel("altitude [km]"); a3.grid(alpha=0.3)
+    plot_ground_track(a3, tr)
     a3.set_title(f"Ground track - {tr.downrange_m/1e3:,.0f} km downrange at the {end}", fontsize=10)
 
     names = ["gravity", "drag", "propulsion\n(back pressure)", "steering"]
@@ -198,7 +215,28 @@ def draw_trajectory(tr, path_png=None, path_pdf=None, title=""):
     return fig
 
 
-def _label_events(ax, tr, xs_km, hs_km):
+def ascent_samples(tr):
+    """How many samples of a flown trajectory belong to the ascent: up to the first cutoff (at least two).
+
+    A coast and a second burn take the better part of an hour and would squash the ascent into the axis, so the
+    histories and the track that are drawn stop there."""
+    return max(2, sum(1 for x in tr.t_s if x <= tr.burnout_t_s + 1e-6))
+
+
+def plot_ground_track(ax, tr, k=1.0, color=ACC, rename=None):
+    """Altitude against downrange to the first cutoff, with the flight events marked, onto `ax`.
+
+    Shared by the trajectory chart and the vehicle poster."""
+    n = ascent_samples(tr)
+    xs_km = [x / 1e3 for x in tr.x_m[:n]]
+    hs_km = [h / 1e3 for h in tr.h_m[:n]]
+    ax.plot(xs_km, hs_km, color=color, lw=1.7 * k)
+    _label_events(ax, tr, xs_km, hs_km, k=k, rename=rename)
+    ax.set_xlabel("downrange [km]", fontsize=10 * k); ax.set_ylabel("altitude [km]", fontsize=10 * k)
+    ax.grid(alpha=0.3)
+
+
+def _label_events(ax, tr, xs_km, hs_km, k=1.0, rename=None):
     """Mark the flight events on the ground track without the labels fighting each other.
 
     Two things go wrong if the events are annotated naively. Several of them happen at nearly the same place -
@@ -220,6 +258,10 @@ def _label_events(ax, tr, xs_km, hs_km):
     for e in wanted:
         x, y = _at(tr, e["t_s"], tr.x_m) / 1e3, _at(tr, e["t_s"], tr.h_m) / 1e3
         label = e["name"].replace(" jettison", " jett.").replace("pitch kick", "kick")
+        if rename is not None:              # a caller with less room may shorten a label, or drop the event (None)
+            label = rename(e["name"])
+            if label is None:
+                continue
         for g in groups:
             if abs(g["x"] - x) < 0.04 * span_x and abs(g["y"] - y) < 0.04 * span_y:
                 g["labels"].append(label)
@@ -229,13 +271,13 @@ def _label_events(ax, tr, xs_km, hs_km):
 
     ax.margins(x=0.16, y=0.16)                    # headroom so no label is written onto the frame
     for i, g in enumerate(groups):
-        ax.plot([g["x"]], [g["y"]], marker="o", ms=4.5, color=RED, zorder=5)
+        ax.plot([g["x"]], [g["y"]], marker="o", ms=4.5 * k, color=RED, zorder=5)
         right = g["x"] > min(xs_km) + 0.62 * span_x
         up = i % 2 == 0
         ax.annotate(" + ".join(g["labels"]), (g["x"], g["y"]), textcoords="offset points",
-                    xytext=(-7 if right else 7, 7 if up else -11),
+                    xytext=(-7 * k if right else 7 * k, 7 * k if up else -11 * k),
                     ha="right" if right else "left", va="bottom" if up else "top",
-                    fontsize=6.6, color="0.25",
+                    fontsize=6.6 * k, color="0.25",
                     bbox=dict(fc="white", ec="none", alpha=0.75, pad=0.8))
 
 

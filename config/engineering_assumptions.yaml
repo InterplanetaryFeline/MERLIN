@@ -13,6 +13,12 @@ mer:
   gimbal_exp: {v: 0.9375, u: "-", d: "Gimbal MER exponent n", s: "Book Table 8.9 row 2, p.495", t: reference}
   thrust_structure_k: {v: 2.55e-4, u: "kg/N", d: "Thrust structure mass per total stage thrust", s: "Book Table 8.8 row 3, p.495 (verified: 1,068 kg, p.504)", t: reference}
   unpressurized_kg_m2: {v: 13.3, u: "kg/m^2", d: "Metal unpressurised structure areal mass (skirts, intertanks, interstages, fairing)", s: "Book Table 8.8 row 1, p.495", t: reference}
+  copv_kg_per_m3: {v: 115.3, u: "kg/m^3", d: "Pressurant bottle (COPV) mass per cubic metre it contains, for pressure-fed stages: m = k V + c", s: "Book Table 8.7, p.494", t: reference}
+  copv_fixed_kg: {v: 3.0, u: kg, d: "Pressurant bottle (COPV) constant c", s: "Book Table 8.7, p.494", t: reference}
+  pressurant_bottle_pressure_Pa: {v: 35.0e6, u: Pa, d: "Pressurant bottle pressure at lift-off, pressure-fed stages", s: "Book Sec. 4.7.5, p.254: 'approximately 350 bar'", t: reference}
+  pressurant_R_J_kgK: {v: 2077.0, u: "J/(kg K)", d: "Gas constant of the pressurant (helium)", s: "Book Chapter 4 exercise 3, p.268", t: reference}
+  pressurant_gamma: {v: 1.66, u: "-", d: "Ratio of specific heats of the pressurant (helium)", s: "Book Chapter 4 exercise 3, p.268", t: reference}
+  pressurant_temperature_K: {v: 293.0, u: K, d: "Pressurant temperature in the bottle at lift-off and in the tanks at burnout", s: "Engineering choice: room temperature, storable-propellant tanks; a cryogenic tank would hold more helium", t: assumed}
   composite_fairing_kg_m2: {v: 9.89, u: "kg/m^2", d: "Composite fairing areal mass", s: "Book Table 8.8 row 2, p.495", t: reference}
   paf_a: {v: 0.0755, u: "-", d: "Payload attach fitting: m = a m_PL + b", s: "Book Table 8.8 row 4, p.495 (verified p.505: 805 kg for 10 t)", t: reference}
   paf_b: {v: 50.0, u: kg, d: "PAF constant", s: "Book Table 8.8 row 4, p.495", t: reference}

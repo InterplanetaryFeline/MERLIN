@@ -135,3 +135,20 @@ def test_boosted_vehicle_freezes_the_parallel_phase_contribution():
     fv = pf.freeze(res)
     assert fv.booster_mass_kg > 0 and fv.booster_attach_stage == 1
     assert fv.delta_v(res.payload_mass_kg) == pytest.approx(res.dv_achieved_mps, rel=1e-9)
+
+
+def test_the_capability_curves_work_on_the_simulated_losses():
+    """Reported 2026-12-11: with mission.losses.model = simulated every point of the capability curves came back empty,
+    "loss model 'simulated' needs the flown losses". The flown loss is a number for the design orbit, not a formula; the
+    book regression now carries it to other orbits, anchored at the design orbit, and the plot says so."""
+    spec = load_design(DESIGN, ASSUMP, {"mission.losses.model": "simulated", "vehicle.optimise_dv_split": False})
+    res = size_vehicle(spec, keep_history=False)
+    cur = pf.standard_curves(res)
+    assert abs(cur["design_point_kg"] - res.payload_mass_kg) < 1.0
+    assert "flown loss" in cur["loss_note"]
+    pts = [p["payload_kg"] for c in cur["vs_altitude"]["curves"] for p in c["points"]]
+    assert all(p is not None for p in pts)
+    first = cur["vs_altitude"]["curves"][0]["points"]
+    assert first[0]["payload_kg"] > first[-1]["payload_kg"]        # still falls with altitude
+    # and on the book's own losses nothing changes: no offset, no note
+    assert pf.freeze(default_result()).loss_offset_mps == 0.0

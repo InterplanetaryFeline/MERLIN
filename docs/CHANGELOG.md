@@ -3,6 +3,109 @@
 Newest first. Entries are kept as written at each release, so what they say about the tool's limits and numbers
 was true of that version. [`ACCURACY.md`](ACCURACY.md) has the current measurements.
 
+**Not yet released: the Vehicle Poster, the staging optimiser's tank loop, shared engines**
+
+*The accuracy tables say which vehicles fly.* `tools/measure_simulated_losses.py` now flies each vehicle it sizes with the
+design's loss method, and `docs/ASCENT.md` §5 and `docs/ACCURACY.md` §1-2 carry a *reaches orbit* column. With the split
+optimised on the book's regression, 11 of the 24 validation vehicles do not reach orbit, among them five of the six smallest
+errors (Delta IV Heavy, Delta II, Vega, Ariane 5 ECA, Vega C). The median error over the 13 that fly is 13.4 %, against
+12.3 % over all 24: the headline barely moves, but the best-looking rows were partly the regression's blind spot.
+
+*The capability curves work on the simulated losses.* With `mission.losses.model: simulated`, which the new orbit
+fixes switch to, every point of the payload capability curves came back empty ("loss model 'simulated' needs the flown
+losses"). The flown loss at the design orbit is now carried to the other orbits by the book regression's trend
+(Eq. 3:37), so the design point comes back exact. The plot and the report say so, with the offset from the
+regression. The booster-count trade carries the same offset.
+
+*"Converged" no longer hides a vehicle that cannot fly.* On TRISTAGE-LOX-RP1-10t-LEO the split optimiser, working on
+the book's loss regression, gave stage 1 6 % of the delta-v (a 38 s burn). Stage 2 then lit a few kilometres up at a
+thrust-to-weight of 1.0 and the flight came back down, while the Summary said "Converged". With a formula loss model the
+optimum is now flown before it is applied. If it does not reach orbit and the design's own split does, the own split is
+sized, and the Summary offers *Optimise on losses from the simulated flight* (on this example: 34 / 25 / 41 %, and
+lighter than the formula's optimum) or *Keep your own split*. Every GUI sizing now flies the vehicle once (about 2 s),
+and the Summary leads with a red box when it does not reach its orbit.
+
+*The optimiser no longer loops on a tank that is too wide.* With the simulated losses, the split optimiser's optimum
+could sit a few millimetres past a tank whose domes only just leave a barrel. The run then failed, and narrowing the
+tank as the error offered moved the optimum to the new edge, five times in a row on the default design at 3,000 kg.
+`optimization.apply_optimum` now sizes the optimum exactly as the run will. If it fails, it steps back towards the
+search's next-best splits, by bisection, to the nearest one that sizes, and says so. When no split sizes, the note
+counts the reasons instead of "the vehicle would not size". A refusal of your own split, after the optimiser could not
+apply, now says that it is your own split.
+
+*Inputs a design needs are no longer folded away.* Switching a stage to pressure-fed demanded both tank pressures,
+and the oxidiser's could only be reached through the error's *Go to* button: it sat in the "assumed or unused" fold.
+Across the 37 shipped designs, twelve inputs a check can refuse over were folded in most of them, among them the
+delta-v split, the fairing diameter and the tank pressures. The panels now always show the design brief, every
+dropdown, every input the current choices require, and every input a current refusal names. A refusal offers a *Go to*
+button for each input it names. The sea-level Isp is in view whenever its stage (or the boosters) is sized on a
+weighted Isp: a first stage on weighted Isp used to keep its sea-level Isp folded whenever the file gave a value.
+
+*Every refusal offers a fix.* Before, 11 of the 80 checks that refuse a design's inputs offered a one-click fix. Now
+all of them do, except the two with no honest value to offer: the payload mass, and an air launch's release values.
+The fixes are of four kinds:
+- a choice set to its default (an unknown tank method becomes the volume relation, an unknown loss model the book's);
+- a value pulled back to its legal range (the embed fraction, the parking altitude, the booster counts);
+- a value the design or the library already holds (the combination's mixture ratio or c*, a neighbouring stage's
+  diameter, the core's propellants for a liquid booster);
+- switching off what demanded a missing input (vacuum Isp instead of weighted, no separate gimbal mass).
+
+Where a refusal names a value you typed yourself, it also offers to put back the design file's value.
+`tests/test_error_fixes.py` triggers each refusal, applies each fix, and requires one of them to clear it. One check
+was wrong and is fixed: a zero engine size was refused even when the engine is sized from the book relations, which
+never read the typed size.
+
+*Fixes for the pressure-fed refusals.*
+- **Tank pressures:** when both tanks are below the chamber pressure, one refusal names both, with one button that
+  sets both to the minimum viable pressure (the chamber pressure, rounded up to the next 0.1 bar). Its note says this
+  carries no injector or line losses. Before, two refusals joined by a semicolon read as one.
+- **Chamber pressure:** a pressure-fed stage at a pump-fed chamber pressure gets a warning with a one-click fix: the
+  top of the band pressure-fed engines fly at (35 bar), with the tanks just above it.
+- **Multi-field fixes:** a fix can now set several fields at once.
+- **Live preview:** it now shows each error, and each warning a change introduced, with its fix buttons.
+
+*Tank construction* (method M112). A liquid stage's tanks can be structural (the tank is the stage's skin), inside a
+separate skin at the stage diameter (the skin's mass is added, book Table 8.8 line 1), or exposed (narrower than the
+stage, nothing over it). Before, a tank narrower than its stage had no skin over it in the mass; the drawing showed one
+dashed. A design file that does not say is sized exactly as before. Narrowing a structural tank in the GUI switches it
+to a separate skin.
+
+*Pressure-fed stages* (method M113). *Propellant feed: pressure-fed* sizes the tank walls from a tank pressure above
+the chamber pressure, and replaces the pressurant fraction with helium (ideal-gas law, the book's constants) and its
+COPV bottle (book Table 8.7). The engine keeps the pump-fed mass relation, with a warning: the book has none for a
+pressure-fed engine. Electric-pump feed is not modelled, because its battery is not in the book.
+
+*Lock all diameters keeps the fairing clear of the payload.* The lock is meant to leave the fairing at the narrowest
+diameter that clears the payload when the locked diameter is narrower. It read the payload's width from an input that
+does not exist, so it put the fairing at the lock, and the sizing refused with the payload's diameter, which the user had
+not touched (Falcon 9 locked at 3.5 m: "3.60 m does not fit inside the 3.50 m fairing"). The lock also stays on now when
+a stage is added or removed, switched between liquid and solid, or given boosters; before, that silently switched it off.
+
+*Total thrust per stage.* The Stages tab has a *Thrust* table: the engine count, the thrust of one engine at sea level
+and in vacuum, and the stage total (thrust per engine times the number of engines), with strap-ons on a row of their
+own.
+
+*Stage 1 on a multiple of stage 2's engines.* A new stage-1 option, *Use a multiple of the 2nd stage's engines*
+(`engine_match.py`, SUPPLEMENTARY). Stage 1 gets stage 2's engine core (propellants, mixture ratio, mass flow per
+engine) with its own sea-level nozzle. The number of engines is the multiple of stage 2's count closest to stage 1's
+lift-off T/W target. The Summary says what was chosen and what the neighbouring counts give.
+
+
+*Vehicle Poster.* A new **Vehicle Poster** tab (`poster/`) draws an A4 portrait engineering summary sheet of the
+sized vehicle. **Export PDF (A4)** writes it as a one-page vector PDF with the font embedded. The page has:
+- the name, and the mission as a paragraph written from the design;
+- a to-scale side elevation from the Drawings tab's outline, with its dimensions;
+- the characteristics, a stage-by-stage propulsion table (sea-level and vacuum thrust and Isp kept apart), the
+  payload capability and ascent plots, the mass at lift-off, and the flown ascent's headline figures.
+
+Every value is read from the run and its analyses. The plots are drawn by the same functions as the Capability and
+Trajectory tabs, which were split out of `charts.py` for this (`plot_capability_vs_altitude`,
+`plot_capability_vs_inclination`, `plot_ground_track`). The vehicle outline is `schematic_2d.draw_hardware`.
+
+The title, the mission text, three colour themes, the plot choices and the blocks can be changed on the tab; they
+change the page only, never the design. A run without the capability curves or the ascent says so on the poster,
+and *Run missing analyses* adds them. [`VEHICLE_POSTER.md`](VEHICLE_POSTER.md) has where every value comes from.
+
 **What changed in v1.6.0 - export to Kerbal Space Program, and MERLIN's flight checked against KSP's**
 
 A sized vehicle can now be flown in Kerbal Space Program with MERLIN's own numbers. Three vehicles were flown in KSP

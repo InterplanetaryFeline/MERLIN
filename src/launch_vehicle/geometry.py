@@ -22,6 +22,17 @@ class Segment:
     tank: object = None
     z0: float = 0.0
     z1: float = 0.0
+    skin_d: float = 0.0    # a tank inside a separate skin (tank.construction 'skinned'): the skin's diameter. d_bot/d_top
+    #                        stay the tank's own, so everything that sizes or draws the tank is unchanged; the outer
+    #                        mold line (aerodynamics, drag, outline) is outer_d_bot/outer_d_top
+
+    @property
+    def outer_d_bot(self) -> float:
+        return max(self.d_bot, self.skin_d)
+
+    @property
+    def outer_d_top(self) -> float:
+        return max(self.d_top, self.skin_d) if self.d_top > 0 else self.d_top
 
     @property
     def z_mid(self) -> float:
@@ -68,10 +79,13 @@ def build_layout(stage, tanks: list, next_stage=None, env=None, next_env=None, f
         g = tanks[0]
         segs.append(Segment("tank", f"Motor casing {stage.index}", g.L_ext, g.D_ext, g.D_ext, stage.index, tank=g))
     else:
+        from .tank_sizing import construction
+        skin = D if construction(stage) == "skinned" else 0.0
         for k, t in enumerate(tanks):
             if k == 1 and stage.tank.arrangement == "separate":
                 segs.append(Segment("intertank", f"Intertank {stage.index}", stage.intertank_over_D * D, D, D, stage.index))
-            segs.append(Segment("tank", f"{t.role.capitalize()} tank {stage.index}", t.L_ext, t.D_ext, t.D_ext, stage.index, tank=t))
+            segs.append(Segment("tank", f"{t.role.capitalize()} tank {stage.index}", t.L_ext, t.D_ext, t.D_ext, stage.index,
+                                tank=t, skin_d=skin))
     segs.append(Segment("fwd_skirt", f"Forward skirt {stage.index}", stage.fwd_skirt_over_D * D, D, D, stage.index))
     if next_stage is not None:
         Dn = next_stage.diameter_m

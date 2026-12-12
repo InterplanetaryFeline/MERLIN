@@ -28,6 +28,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSUMPTIONS = os.path.join(ROOT, "config", "engineering_assumptions.yaml")
 DEFAULT = os.path.join(ROOT, "config", "default_design.yaml")
 THREE_STAGE = os.path.join(ROOT, "examples", "example_3stage_leo.yaml")
+# an optimum that is applied: it sizes and reaches orbit. The three-stage example's regression optimum (6 % on stage 1)
+# does not fly and is refused since 2026-12-11 (tests/test_orbit_check.py), so it cannot stand in for one.
+APPLIES = os.path.join(ROOT, "examples", "example_design.yaml")
 
 
 def spec_of(path):
@@ -172,7 +175,7 @@ def test_the_optimum_is_not_applied_unless_the_design_asks():
 
 
 def test_when_asked_the_vehicle_that_is_sized_is_the_vehicle_that_was_optimised():
-    spec = spec_of(THREE_STAGE)
+    spec = spec_of(APPLIES)
     before = size_vehicle(spec).glom_kg
     spec.optimise_dv = True
     sized_spec, note = opt.apply_optimum(spec)
@@ -193,7 +196,7 @@ def test_applying_the_optimum_does_not_mutate_the_design_it_was_given():
 
 
 def test_the_note_says_what_it_changed_and_from_what():
-    spec = spec_of(THREE_STAGE)
+    spec = spec_of(APPLIES)
     spec.optimise_dv = True
     _s, note = opt.apply_optimum(spec)
     for expected in ("optimised", "%"):
@@ -252,3 +255,81 @@ def test_the_search_never_returns_a_design_worse_than_the_one_it_was_given():
             f"{os.path.basename(path)}: returned {out['glom_kg']:,.0f} kg, worse than the design's own "
             f"{baseline:,.0f} kg")
         assert out["improvement_rel"] is None or out["improvement_rel"] >= -1e-9
+
+
+# ---- the optimum past a wall (2026-12-09) ------------------------------------------------------------------------------
+# Reported: "the optimiser gets stuck in a loop and throws a tank-size error even though I already changed the diameter
+# or the domes". Reproduced on the default design at 3,000 kg with simulated losses: the search's optimum, judged with
+# losses interpolated between flights, sat 4 mm past the stage-2 tank wall once the run flew its own losses; narrowing
+# the tank as the error offered moved the optimum to the new wall, five times in a row.
+
+def _small_payload(**more):
+    return load_design(DEFAULT, ASSUMPTIONS, {"mission.payload_mass_kg": 3000.0, **more})
+
+
+def test_an_optimum_that_does_not_size_is_stepped_back_to_the_nearest_split_that_does():
+    spec = _small_payload()
+    # with the book's losses at this payload, 38 % on stage 1 sizes and 40 % leaves stage 2's tanks too wide
+    assert opt._sized(spec, [0.38, 0.62]) is not None and opt._sized(spec, [0.42, 0.58]) is None
+    out = dict(fractions=[0.42, 0.58], tw=None, objective="glom", baseline_glom_kg=None,
+               candidates=[dict(fractions=[0.42, 0.58]), dict(fractions=[0.30, 0.70])])
+    s, note, got = opt._sizable_optimum(spec, [], out)
+    assert s is not None and "too wide" in note and "stepped back" in note
+    assert 0.36 < got["fractions"][0] < 0.42 and got["stepped_back_from"] == [0.42, 0.58]
+    assert abs(sum(got["fractions"]) - 1.0) < 1e-12
+    r = size_vehicle(s, keep_history=False)                  # what the run then sizes does size
+    assert r.converged and abs(r.glom_kg - got["glom_kg"]) < 1e-6 * r.glom_kg
+
+
+def test_an_optimum_that_sizes_is_left_alone():
+    spec = _small_payload()
+    out = dict(fractions=[0.34, 0.66], tw=None, objective="glom", candidates=[])
+    s, note, got = opt._sizable_optimum(spec, [], out)
+    assert note == "" and got is out and s.dv_fractions == [0.34, 0.66]
+
+
+def test_when_nothing_sizes_the_optimum_is_not_applied_and_says_why():
+    spec = _small_payload()
+    out = dict(fractions=[0.42, 0.58], tw=None, objective="glom", candidates=[dict(fractions=[0.45, 0.55])])
+    s, why, _ = opt._sizable_optimum(spec, [], out)
+    assert s is None and "stage 2's tanks are too wide" in why
+
+
+def test_the_search_names_why_its_splits_do_not_size():
+    """It used to say "201x the vehicle would not size", which hid the tank that was the actual cause."""
+    spec = load_design(DEFAULT, ASSUMPTIONS, {"mission.payload_mass_kg": 1500.0, "vehicle.optimise_dv_split": True})
+    s, note = opt.apply_optimum(spec)
+    assert note["applied"] is False and s is spec
+    assert "tanks are too wide for the propellant that split gives it" in note["why"]
+    assert "would not size" not in note["why"] and "tank.diameter_m" in note["why"]
+    assert "8,1" not in note["why"]                          # numbers are folded so the same cause counts once
+
+
+def test_reason_groups_the_same_cause():
+    a = opt.reason("infeasible design at iteration 3: stage 1 has been asked for 8,123 m/s on its own. More")
+    b = opt.reason("infeasible design at iteration 7: stage 1 has been asked for 7,950.5 m/s on its own. Other")
+    assert a == b == "stage 1 has been asked for … m/s on its own"
+
+
+def test_the_gui_says_a_refusal_is_the_designs_own_split_when_the_optimiser_could_not_apply():
+    import tempfile
+    from launch_vehicle import webgui
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            webgui.run_sizing(DEFAULT, ASSUMPTIONS, {"mission.payload_mass_kg": 1500.0, "vehicle.optimise_dv_split": True},
+                              tmp, "t1")
+            raised = None
+        except cvg.SizingError as ex:
+            raised = ex
+    assert raised is not None
+    assert "This is your own split" in str(raised) and "could not apply" in str(raised)
+    assert any(o.get("path") == "stages[1].tank.diameter_m" for o in raised.options)   # the one-click fixes survive
+
+
+def test_the_simulated_loss_loop_is_gone():
+    """The reported case itself: sizes at the first attempt, on a split stepped back from the search's optimum."""
+    spec = _small_payload(**{"vehicle.optimise_dv_split": True, "mission.losses.model": "simulated"})
+    s, note = opt.apply_optimum(spec)
+    assert note["applied"]
+    r = size_vehicle(s, keep_history=False)
+    assert r.converged

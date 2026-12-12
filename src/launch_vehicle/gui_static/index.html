@@ -190,6 +190,17 @@ th .arr{opacity:.85;margin-left:3px;font-size:9px}
 .msg.bad{background:#fee2e2;border-color:#fca5a5}
 .msg.warn{background:#fff7ed;border-color:#fdba74}
 .msg.info{background:#f6f8fa;border-color:var(--line);color:#3b4a5a}
+/* ---- Vehicle Poster: options on the left, the printed page on the right ---- */
+.poster{display:flex;gap:14px;align-items:stretch;height:calc(100vh - 205px);min-height:420px}
+.poster .pctl{width:285px;flex:none;overflow:auto;border:1px solid var(--line);border-radius:4px;padding:10px 12px;background:#fbfcfd}
+.poster .pctl label.f{display:block;font-size:11.5px;font-weight:600;color:#2c3e55;margin:9px 0 3px}
+.poster .pctl input[type=text],.poster .pctl select,.poster .pctl textarea{width:100%}
+.poster .pctl textarea{min-height:120px;resize:vertical;font-size:12px;padding:4px 6px;border:1px solid var(--line);border-radius:3px}
+.poster .pctl .chk{display:flex;gap:6px;align-items:center;font-size:12px;margin:2px 0}
+.poster .pview{flex:1;min-width:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.poster .pbox{flex:1;overflow:auto;background:#d9dfe6;padding:12px;position:relative}
+.poster .pbox img{display:block;margin:0 auto;background:#fff;box-shadow:0 2px 10px #0003}
+.poster .pbusy{position:absolute;top:10px;right:14px;background:#fff;border:1px solid var(--line);border-radius:3px;padding:2px 8px;font-size:11.5px}
 .lvl-ERROR td:first-child{background:#fee2e2;font-weight:600}
 .lvl-WARNING td:first-child{background:#fff7ed}
 .lvl-INFO td:first-child{background:#f1f5f9}
@@ -335,7 +346,7 @@ const S = {items: [], meta: {}, overrides: {}, res: null, baseline: null, tab: "
            designs: [], studyDefs: [], studies: new Set(["trajectory"]), busy: false, openSections: [],
            cad: null, modelChecks: null, modelChecksFor: null, combinations: null,
            launchSites: null, engines: null, pickNotes: {}, rowNotes: {}, choiceState: {disabled: {}, conflicts: []}, ws: "config",
-           cfgTab: "Mission", allStagesAll: false, preview: null, diaLock: {on: false, value: null}, newDesign: {}, stageCount: null, stageNote: "",
+           cfgTab: "Mission", allStagesAll: false, preview: null, diaLock: {on: false, value: null}, share: {saved: {}}, newDesign: {}, stageCount: null, stageNote: "",
            boosters: null, boostNote: "", writable: false, dirty: false,
            /* Where a value came from, when it was NOT typed by the person at the keyboard - the delta-v
               split the optimiser chose, for instance. Saved alongside the overrides so the file records
@@ -495,6 +506,7 @@ function requestPreview() {
   _pvTimer = setTimeout(async () => {
     if (!S.path) return;
     const seq = ++_pvSeq;
+    const errsBefore = [...errorFieldSet()].sort().join("|");
     $("#pvStat").textContent = "updating…";
     try {
       const pv = await api("/api/preview", {method: "POST", headers: {"Content-Type": "application/json"},
@@ -503,9 +515,16 @@ function requestPreview() {
       S.preview = pv;
     } catch (e) {
       // a design that cannot be sized arrives as an error; keep the input at fault and the fixes, not just the words
-      if (seq === _pvSeq) S.preview = {ok: false, error: e.message, field: e.field || null, options: e.options || []};
+      if (seq === _pvSeq) S.preview = {ok: false, error: e.message, field: e.field || null, options: e.options || [], fields: e.fields || []};
     }
-    if (seq === _pvSeq) { $("#pvStat").textContent = ""; drawPreview(); }
+    if (seq === _pvSeq) {
+      $("#pvStat").textContent = ""; drawPreview();
+      /* stage 1's count comes from the sizing when it shares stage 2's engines, so the table shows it once it is known */
+      if (valueOf(SHARE_PATH)) applyShare(S.preview && S.preview.engine_match);
+      else if (restoreShare()) { renderInputs(); countOverrides(); }   // unticked elsewhere (a search result's box)
+      // a refusal naming other inputs than before: redraw, so each of them is in view (errorFieldSet)
+      else if ([...errorFieldSet()].sort().join("|") !== errsBefore) renderInputs();
+    }
   }, 300);
 }
 
@@ -547,6 +566,11 @@ function previewSvg(pv) {
     const D = st.diameter_m;
     for (const sg of pv.segments) {
       if (sg.stage !== st.index || sg.kind !== "tank" || !(sg.d_bot < D - 1e-3)) continue;
+      if (sg.skin_d) {   // inside a separate skin: a real wall, in the mass and the aerodynamics
+        for (const xs of [-D / 2, D / 2])
+          parts.push(`<line x1="${xs.toFixed(3)}" y1="${y(sg.z1).toFixed(3)}" x2="${xs.toFixed(3)}" y2="${y(sg.z0).toFixed(3)}" stroke="#1d2a38" stroke-width="1.4" vector-effect="non-scaling-stroke"><title>Stage ${st.index} skin, ${D.toFixed(2)} m, around a ${sg.d_bot.toFixed(2)} m ${svgEsc(sg.name.toLowerCase())}</title></line>`);
+        continue;
+      }
       parts.push(`<rect x="${(-D / 2).toFixed(3)}" y="${y(sg.z1).toFixed(3)}" width="${D.toFixed(3)}" height="${(sg.z1 - sg.z0).toFixed(3)}" fill="none" stroke="#33475b" stroke-dasharray="5 3" stroke-width="1" vector-effect="non-scaling-stroke"><title>Stage ${st.index} diameter ${D.toFixed(2)} m around a ${sg.d_bot.toFixed(2)} m ${svgEsc(sg.name.toLowerCase())}: an outline only, with no skin in the mass estimate</title></rect>`);
     }
   }
@@ -571,7 +595,8 @@ function previewSvg(pv) {
     const narrow = [...new Set(pv.segments.filter(sg => sg.stage === st.index && sg.kind === "tank" && sg.d_bot < st.diameter_m - 1e-3)
                                           .map(sg => sg.d_bot.toFixed(2)))];
     if (narrow.length)
-      parts.push(`<text x="${(half + L * 0.03).toFixed(3)}" y="${(y(zm) + fs * 2.2).toFixed(3)}" font-size="${(fs * 0.85).toFixed(3)}" fill="#55657a">tanks ⌀ ${narrow.join(", ")} m (dashed: stage)</text>`);
+      parts.push(`<text x="${(half + L * 0.03).toFixed(3)}" y="${(y(zm) + fs * 2.2).toFixed(3)}" font-size="${(fs * 0.85).toFixed(3)}" fill="#55657a">tanks ⌀ ${narrow.join(", ")} m `
+        + `${pv.segments.some(sg => sg.stage === st.index && sg.skin_d) ? "inside a skin" : "(dashed: stage)"}</text>`);
   }
   // overall length
   const xl = -half - L * 0.06;
@@ -603,7 +628,18 @@ function drawPreview() {
     row("Length / diameter", fmt(pv.total_length_m / pv.max_diameter_m, 1));
     row("Lift-off thrust/weight", fmt(pv.liftoff_tw, 2));
     host.append(nums);
-    for (const e of pv.errors || []) host.append(el("div", {class: "rownote bad", text: e}));
+    /* each error, and each warning that carries a fix, with its ways out as buttons - the same box a refusal gets */
+    if (pv.issues) {
+      /* warnings the design carried as loaded belong to the Checks tab; the preview shows the ones a change brought */
+      const key = i => i.code;            // by check: the same warning may name another stage once one is fixed
+      if (!Object.keys(S.overrides).length && !S.pvBaseWarn) S.pvBaseWarn = new Set(pv.issues.filter(i => i.level !== "ERROR").map(key));
+      for (const i of pv.issues) {
+        if (i.level !== "ERROR" && S.pvBaseWarn && S.pvBaseWarn.has(key(i))) continue;
+        const box = errorBox({message: i.message, field: i.field, options: i.options || []}, i.level === "ERROR" ? "" : "Warning: ");
+        if (i.level !== "ERROR") box.classList.remove("bad");
+        host.append(box);
+      }
+    } else for (const e of pv.errors || []) host.append(el("div", {class: "rownote bad", text: e}));
     host.append(el("p", {class: "small", text: "Drawn to scale from a sizing of the inputs as they are now, with the "
       + "delta-v split as entered. Press Size vehicle for the full result (and the optimised split, if the design asks for it)."}));
   }
@@ -628,7 +664,11 @@ function applyLock(D) {
   const kept = [];
   for (const p of lockPaths()) {
     if (p === "fairing.diameter_m") {
-      const env = Number(valueOf("fairing.envelope_diameter_m") || 0), clr = Number(valueOf("fairing.radial_clearance_m") || 0);
+      /* the payload envelope is a mission input (mission.payload_envelope_diameter_m). This read
+         fairing.envelope_diameter_m, which does not exist, so the payload counted as zero wide: a lock narrower than the
+         payload put the fairing at the lock and the sizing refused with the payload's own diameter (reported 2026-12-09) */
+      const env = Number(valueOf("mission.payload_envelope_diameter_m") || valueOf("fairing.envelope_diameter_m") || 0),
+            clr = Number(valueOf("fairing.radial_clearance_m") || 0);
       const need = env + 2 * clr;
       if (D < need) { setVal(p, Math.round((need + 0.005) * 1000) / 1000); kept.push(`the fairing at ${need.toFixed(2)} m, the narrowest that clears the payload envelope`); }
       else setVal(p, D);
@@ -654,7 +694,7 @@ function setLock(on) {
     renderInputs(); drawPreview();
   }
 }
-function isLocked(path) { return S.diaLock.on && lockPaths().includes(path); }
+function isLocked(path) { return (S.diaLock.on && lockPaths().includes(path)) || (!!valueOf(SHARE_PATH) && path in S.share.saved); }
 function lockPanel() {
   const L = S.diaLock;
   const box = el("div", {class: "lock" + (L.on ? " on" : "")});
@@ -672,6 +712,66 @@ function lockPanel() {
   return box;
 }
 
+/* Stage 1 on a multiple of stage 2's engines: a statement about the engine-count row, so its switch lives in it, like
+   Lock all diameters in the diameter row. Offered when the inputs carry the option (a liquid stage 1 over a liquid
+   stage 2). The count it chose on the last Size is shown under it. */
+const SHARE_PATH = "stages[0].engine.use_upper_stage_engine";
+function engineSharePanel() {
+  if (!S.items.some(i => i.path === SHARE_PATH)) return null;
+  const on = !!valueOf(SHARE_PATH);
+  const box = el("div", {class: "lock" + (on ? " on" : ""), "data-path": SHARE_PATH});
+  const cb = el("input", {type: "checkbox", onchange: e => setShare(e.target.checked)});
+  cb.checked = on;
+  box.append(el("label", {style: "font-weight:600;display:flex;gap:6px;align-items:center"},
+    [cb, document.createTextNode("Use a multiple of the 2nd stage's engines")]));
+  const m = S.res && S.res.engine_match, pm = S.preview && S.preview.ok && S.preview.engine_match;
+  box.append(el("div", {class: "small", style: "margin-top:4px", text: on
+    ? "Active: stage 1 flies stage 2's engine core (same propellants, mixture ratio and mass flow per engine) with its own "
+      + "sea-level nozzle, in the multiple of stage 2's engine count closest to its lift-off T/W. Stage 1's engine count, mixture "
+      + "ratio, chamber pressure and nozzle below are set by it and greyed; untick to get yours back."
+      + (pm ? ` Preview, with the split as entered: ${pm.n_engines} engines, T/W ${pm.tw.toFixed(2)} against ${pm.target_tw.toFixed(2)}.` : "")
+      + (m ? ` Last Size: ${m.n_engines} engines, T/W ${m.tw.toFixed(2)}.` : "")
+      + (valueOf("vehicle.optimise_dv_split") ? " Size vehicle optimises the split first, which changes how big stage 2's "
+         + "engine is, so its count can differ from the preview's." : "")
+    : "Stage 1 takes stage 2's engine core with its own sea-level nozzle, and as many of them - a multiple of stage 2's "
+      + "count - as come closest to its lift-off T/W."}));
+  return box;
+}
+
+/* Like Lock all diameters: ticking writes what the option sets into stage 1's own fields, greyed, with a note; the
+   values come from the sizing (the preview while you edit, the Size result after it). Unticking puts back what was
+   there. Only a change of more than 0.5 % is written, so a preview that answers with the same numbers ends the cycle. */
+function applyShare(m) {
+  if (!valueOf(SHARE_PATH) || !m || !m.stage1) return;
+  let changed = false;
+  for (const [p, v] of Object.entries(m.stage1)) {
+    if (!S.items.some(i => i.path === p)) continue;
+    if (!(p in S.share.saved)) S.share.saved[p] = {had: p in S.overrides, v: S.overrides[p]};
+    const cur = Number(valueOf(p));
+    if (!(Math.abs(cur - v) <= 0.005 * Math.abs(v))) { setVal(p, v); changed = true; }
+    S.overrideSources[p] = {s: "Set by 'Use a multiple of the 2nd stage's engines' (stage 2's engine core)", t: "assumed"};
+    S.rowNotes[p] = "Set by 'Use a multiple of the 2nd stage's engines', on the Stages tab beside Number of engines. Untick it to edit this one.";
+  }
+  renderInputs();
+  if (changed) countOverrides();
+}
+function restoreShare() {
+  const saved = S.share.saved;
+  if (!Object.keys(saved).length) return false;
+  for (const [p, o] of Object.entries(saved)) {
+    if (o.had) S.overrides[p] = o.v; else delete S.overrides[p];
+    delete S.overrideSources[p];
+    if ((S.rowNotes[p] || "").startsWith("Set by 'Use a multiple")) delete S.rowNotes[p];
+  }
+  S.share.saved = {};
+  return true;
+}
+function setShare(on) {
+  setVal(SHARE_PATH, on);
+  if (!on) restoreShare();
+  renderInputs(); countOverrides();                // the preview that follows brings the values when on
+}
+
 function setWs(ws) {
   S.ws = ws;
   document.body.classList.toggle("ws-config", ws === "config");
@@ -681,7 +781,54 @@ function setWs(ws) {
   $("#wsHint").textContent = ws === "results" ? (S.res ? "" : "Nothing sized yet: press Size vehicle.")
                                               : (S.res ? "The results are on the Results tab." : "");
 }
+/* Tank construction and feed system, kept consistent as you edit (like Lock all diameters keeps the diameters):
+   - narrowing a structural tank below its stage puts it inside a separate skin (a structural tank IS the skin);
+   - choosing "structural" gives the tank its stage's diameter;
+   - choosing pressure-fed sizes that stage's tanks as pressure vessels (their walls come from the pressure they hold).
+   Each change it makes is written into the field, marked, with a note saying why. Runs after every change; it compares
+   with the values it saw last time, so it only reacts to what you just changed. */
+function tankRules() {
+  const prev = S.tankPrev = S.tankPrev || {};
+  let changed = false;
+  for (let i = 0; i < 12; i++) {
+    const pre = `stages[${i}]`, cp = `${pre}.tank.construction`, tp = `${pre}.tank.diameter_m`, fp = `${pre}.engine.feed_system`;
+    if (!S.items.some(it => it.path === cp)) continue;
+    const D = Number(valueOf(`${pre}.diameter_m`)), Dt = valueOf(tp), con = valueOf(cp), feed = valueOf(fp);
+    const was = prev[i] || {Dt, con, feed};
+    const narrow = Dt !== null && Dt !== undefined && Dt !== "" && Number(Dt) < D - 1e-9;
+    if (narrow && con === "structural" && was.Dt !== Dt) {
+      setVal(cp, "skinned"); changed = true;
+      S.rowNotes[cp] = `Set to a separate skin because the tank (${Number(Dt).toFixed(2)} m) is now narrower than its stage `
+        + `(${D.toFixed(2)} m): a structural tank is the stage's own skin. Choose "exposed" if nothing covers it.`;
+    } else if (narrow && con === "structural" && was.con !== con) {
+      setVal(tp, null); changed = true;
+      S.rowNotes[tp] = "Cleared because the tank was made structural: it is now the stage's skin, at the stage's diameter.";
+    }
+    if (feed === "pressure_fed" && was.feed !== "pressure_fed") {
+      for (const r of ["fuel", "oxidizer"]) {
+        const mp = `${pre}.tank.mass_method_${r}`;
+        if (S.items.some(it => it.path === mp) && valueOf(mp) !== "pressure_vessel") {
+          setVal(mp, "pressure_vessel"); changed = true;
+          S.rowNotes[mp] = "Set to pressure vessel because the stage is pressure-fed: its tanks hold more than the chamber "
+            + "pressure, so their walls come from that pressure. Set the tank pressures above the chamber pressure.";
+        }
+      }
+    }
+    // a note this wrote goes once what it explained is no longer so
+    const nowDt = valueOf(tp), nowCon = valueOf(cp);
+    if ((S.rowNotes[cp] || "").startsWith("Set to a separate skin") && nowCon !== "skinned") delete S.rowNotes[cp];
+    if ((S.rowNotes[tp] || "").startsWith("Cleared because") && nowDt !== null && nowDt !== undefined && nowDt !== "") delete S.rowNotes[tp];
+    if (valueOf(fp) !== "pressure_fed") for (const r of ["fuel", "oxidizer"]) {
+      const mp = `${pre}.tank.mass_method_${r}`;
+      if ((S.rowNotes[mp] || "").startsWith("Set to pressure vessel because")) delete S.rowNotes[mp];
+    }
+    prev[i] = {Dt: valueOf(tp), con: valueOf(cp), feed: valueOf(fp)};
+  }
+  return changed;
+}
+
 function countOverrides() {
+  if (tankRules()) renderInputs();
   refreshChoices();
   requestPreview();
   const n = Object.keys(S.overrides).length;
@@ -852,7 +999,9 @@ async function switchStageType(index, to) {
       body: JSON.stringify({path: S.path, overrides: S.overrides, index, to})});
     if (!out.note.changed) { busy(false, out.note.note); return; }
     const prevName = $("#name").value || S.meta.name || "";
+    const lockWas = {...S.diaLock};
     await loadDesign(out.path);
+    if (lockWas.on) { S.diaLock.on = true; applyLock(lockWas.value); }   // a shape change keeps the lock
     $("#name").value = prevName;                 // the draft has no name of its own; keep theirs for Save as
     /* the blanks of a half-filled brief do not go into the draft, because a document with a blank required
        field will not load; they come back here and are re-applied, so the design the user was building up is
@@ -887,7 +1036,9 @@ async function setStageCount(n) {
       body: JSON.stringify({path: S.path, overrides: S.overrides, count: n})});
     if (!out.note.changed) { busy(false, out.note.note); return; }
     const prevName = $("#name").value || S.meta.name || "";
+    const lockWas = {...S.diaLock};
     await loadDesign(out.path);
+    if (lockWas.on) { S.diaLock.on = true; applyLock(lockWas.value); }   // a shape change keeps the lock
     $("#name").value = prevName;                 // the draft has no name of its own; keep theirs for Save as
     const byPath = {};
     for (const it of S.items) byPath[it.path] = it;
@@ -945,7 +1096,9 @@ async function setBoosters(kind) {
       body: JSON.stringify({path: S.path, overrides: S.overrides, kind})});
     if (!out.note.changed) { busy(false, out.note.note); return; }
     const prevName = $("#name").value || S.meta.name || "";
+    const lockWas = {...S.diaLock};
     await loadDesign(out.path);
+    if (lockWas.on) { S.diaLock.on = true; applyLock(lockWas.value); }   // a shape change keeps the lock
     $("#name").value = prevName;                 // the draft has no name of its own; keep theirs for Save as
     const byPath = {};
     for (const it of S.items) byPath[it.path] = it;
@@ -1488,10 +1641,10 @@ function fieldNotes(it) {
   for (const c of (S.choiceState.conflicts || []).filter(c => c.field === it.path)) {
     const note = el("div", {class: "rownote" + (c.severity === "warning" ? "" : " bad"),
                             text: c.message + (c.severity === "warning" ? "" : " Change it before sizing.")});
-    const ways = (c.options || []).filter(o => o.path && o.value !== undefined && S.items.some(i => i.path === o.path));
+    const ways = (c.options || []).filter(o => optionChanges(o));
     if (ways.length) note.append(el("div", {style: "margin-top:4px;display:flex;gap:5px;flex-wrap:wrap"},
       ways.map(o => el("button", {class: "small", text: o.label, title: o.note || "",
-        onclick: ev => { ev.stopPropagation(); setVal(o.path, o.value); renderInputs(); countOverrides(); }}))));
+        onclick: ev => { ev.stopPropagation(); for (const [p, v] of optionChanges(o)) setVal(p, v); renderInputs(); countOverrides(); }}))));
     out.push(note);
   }
   return out;
@@ -1529,13 +1682,48 @@ function cfgTabs(secs) {
   for (const t of ["Libraries", "Assumptions"]) if (have.has(t)) out.push(t);
   return out;
 }
+/* Every input the current refusals name - the live preview's, and the last Size's - so none of them is folded out of
+   sight: fixing one tank's pressure and only then finding the other's behind "Go to" was reported 2026-12-09. */
+/* What a one-click fix writes: [[path, value], ...], or null when the page cannot apply it. A fix sets one field
+   ({path, value}) or several at once ({set: {path: value, ...}}) - both of a pressure-fed stage's tank pressures. */
+function optionChanges(o) {
+  if (!o) return null;
+  const pairs = o.set ? Object.entries(o.set) : (o.path && o.value !== undefined ? [[o.path, o.value]] : []);
+  if (!pairs.length || !pairs.every(([p]) => S.items.some(i => i.path === p))) return null;
+  return pairs;
+}
+function applyOption(o) {
+  const pairs = optionChanges(o);
+  if (!pairs) return false;
+  for (const [p, v] of pairs) { S.overrides[p] = v; delete S.overrideSources[p]; }
+  renderInputs(); countOverrides(); gotoField(pairs[0][0]);
+  return true;
+}
+function errorFieldSet() {
+  const out = new Set();
+  const add = e => { if (!e) return; if (e.field) out.add(e.field); for (const f of (e.fields || [])) out.add(f);
+                     for (const o of (e.options || [])) { if (o.path) out.add(o.path); if (o.field) out.add(o.field);
+                                                          for (const p of Object.keys(o.set || {})) out.add(p); } };
+  if (S.preview && !S.preview.ok) add(S.preview);
+  add(S.lastError);
+  return out;
+}
+/* An input the current choices REQUIRE (gui_meta.PROMOTE_WHEN): the tank pressures once a tank is a pressure vessel or
+   the stage is pressure-fed, the chamber pressure once a relation needs it. */
+function promoted(r) {
+  return (r.promote_when || []).some(c => c.values.includes(valueOf(c.path)));
+}
 function specRows(rows, drag) {
+  const errs = errorFieldSet();
   // What is shown is "the specification"; what folds away is "how the model fills the gaps".
   // Provenance alone is the wrong test: on a real-vehicle check case every published figure is tagged
   // `reference`, so grouping by `user` would hide the payload mass and the Isp and show nothing but the
   // empty optional overrides. The specification is anything you changed, plus anything that HAS a value
   // and came from a person or a source. Assumptions, and optional fields left empty, fold.
   return rows.filter(r => r.path in S.overrides ||
+    /* the design brief, every choice (a dropdown is a decision, not a gap the model filled), every input the current
+       choices require, and every input a current refusal names - never folded away */
+    r.brief || !!r.choices || promoted(r) || errs.has(r.path) ||
     (r.value !== null && r.value !== undefined && (r.provenance === "user" || r.provenance === "reference")) ||
     // an empty dropdown is an invitation, not clutter: "pick a real engine" and "name a propellant
     // combination" are the two most useful controls on a stage and both start empty
@@ -1679,11 +1867,12 @@ function renderCfgTabs(secs, searching) {
 function allStagesTable(secs, drag) {
   const stages = [...secs.keys()].filter(s => /^Stage \d+$/.test(s)).sort((a, b) => +a.slice(6) - +b.slice(6));
   const key = p => p.replace(/^stages\[\d+\]\./, "");
-  const flagged = new Set([S.reveal, ...(S.choiceState.conflicts || []).map(c => c.field)]);
+  const flagged = new Set([S.reveal, ...(S.choiceState.conflicts || []).map(c => c.field), ...errorFieldSet()]);
   const rows = new Map();                         // topic -> key -> {label, cells: {stage: item}, show}
   for (const sec of stages) for (const [topic, items] of secs.get(sec)) {
     const spec = new Set(S.allStagesAll ? items : specRows(items, drag));
     for (const it of items) {
+      if (it.path === SHARE_PATH) continue;       // shown as its own panel in the engine-count row
       if (!rows.has(topic)) rows.set(topic, new Map());
       const t = rows.get(topic), k = key(it.path);
       if (!t.has(k)) t.set(k, {label: it.label, description: it.description || "",
@@ -1716,6 +1905,7 @@ function allStagesTable(secs, drag) {
                                        el("div", {class: "small", style: "color:var(--muted)", text: r.description})]);
       // one diameter for every stage is a statement about this row, so its switch lives in it
       if (k === "diameter_m") lbl.append(lockPanel());
+      if (k === "engine.n_engines") { const sp = engineSharePanel(); if (sp) lbl.append(sp); }
       const tr = el("tr", {}, [lbl, el("td", {class: "small", text: r.units})]);
       for (const sec of stages) {
         const it = r.cells[sec];
@@ -1745,6 +1935,7 @@ async function api(path, opts) {
     const err = Error(j.error || ("HTTP " + r.status));
     err.field = j.field || null;
     err.options = j.options || null;
+    err.fields = j.fields || null;           // every input the refusal names, not only the first
     throw err;
   }
   return j;
@@ -1759,7 +1950,7 @@ async function loadDesign(path) {
   busy(true, "loading");
   try {
     const d = await api("/api/design?path=" + encodeURIComponent(path));
-    S.path = path; S.items = d.items; S.meta = d.meta || {}; S.overrides = {};
+    S.path = path; S.items = d.items; S.meta = d.meta || {}; S.overrides = {}; S.tankPrev = {}; S.pvBaseWarn = null;
     S.overrideSources = {};
     // the drop zones belong to the design that was flown, so they do not survive opening another one
     S.hz = null; S.hzAz = null; S.sens = null; S.study = null;
@@ -1773,7 +1964,7 @@ async function loadDesign(path) {
     $("#name").value = S.meta.name || "";
     renderInputs(); countOverrides();
     S.res = null; renderTabs(); render();
-    S.diaLock = {on: false, value: null}; S.preview = null; drawPreview(); setWs("config");
+    S.diaLock = {on: false, value: null}; S.share = {saved: {}}; S.preview = null; drawPreview(); setWs("config");
     busy(false, "");
   } catch (e) { busy(false, ""); showError(e); }
 }
@@ -1786,7 +1977,7 @@ async function size() {
     const body = {path: S.path, overrides: S.overrides, studies: [...S.studies]};
     const r = await api("/api/size", {method: "POST", headers: {"Content-Type": "application/json"},
                                       body: JSON.stringify(body)});
-    S.res = r; renderTabs(); setWs("results");
+    S.res = r; S.lastError = null; renderTabs(); setWs("results");
     if (!TABS().some(t => t[0] === S.tab)) S.tab = "summary";
     /* The design asked to be optimised, so the vehicle that was sized is NOT the one in the panel. Write
        the split that was actually used back into the inputs, or the user is reading a lift-off mass for a
@@ -1822,12 +2013,17 @@ async function size() {
       renderInputs();
       note = " — optimisation was requested but did not apply";
     }
+    /* the values stage 1 got from stage 2's engines, written into its fields like Lock all diameters does */
+    if (r.engine_match) { applyShare(r.engine_match); note += ` — stage 1 on ${r.engine_match.n_engines} of stage 2's engines`; }
     render();
-    busy(false, (r.converged ? `converged in ${r.iterations} iterations` : "did not converge") + note);
+    busy(false, (r.converged ? `converged in ${r.iterations} iterations` : "did not converge") + note
+      + (r.orbit_check && !r.orbit_check.reached ? " — but the vehicle does not reach orbit when flown (see Summary)" : ""));
   } catch (e) { busy(false, ""); showError(e); }
 }
 
 function showError(e) {
+  S.lastError = {field: e.field || null, fields: e.fields || [], options: e.options || []};   // kept in view (errorFieldSet)
+  renderInputs();
   setWs("results");
   S.tab = "summary"; renderTabs();
   $("#view").textContent = "";
@@ -1870,10 +2066,19 @@ function errorBox(e, lead) {
   const reachable = p => SHAPE_ROWS.includes(p) || S.items.some(i => i.path === p);
   const labelOf = p => SHAPE_LABELS[p] || ((S.items.find(i => i.path === p) || {}).label || p);
   const act = el("div", {style: "margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"});
-  if (e.field && reachable(e.field))
-    act.append(el("button", {text: "Go to " + labelOf(e.field), onclick: () => gotoField(e.field)}));
+  /* a button to EVERY input the refusal names: a pressure-fed stage's two tank pressures are two fields, and offering
+     only the first left the second to be found after fixing it (reported 2026-12-09) */
+  const gotos = [...new Set([e.field, ...(e.fields || []), ...(e.options || []).flatMap(o => Object.keys(o.set || {}))]
+                             .filter(Boolean))].filter(reachable);
+  const optPaths = new Set((e.options || []).map(o => o.path).filter(Boolean));
+  for (const f of gotos) {
+    if (optPaths.has(f) && f !== e.field) continue;     // a one-click fix for it follows anyway
+    const st = /^stages\[(\d+)\]\./.exec(f);
+    act.append(el("button", {text: "Go to " + (st ? `stage ${+st[1] + 1} ` : "") + labelOf(f).replace(/^./, c => c.toLowerCase()),
+                             onclick: () => gotoField(f)}));
+  }
   for (const opt of (e.options || [])) {
-    const canApply = opt.path && opt.value !== undefined && S.items.some(i => i.path === opt.path);
+    const canApply = !!optionChanges(opt);
     /* some ways out are not a value to set but a control to use - "give the vehicle another stage" is the
        stage-count dropdown, not an override - so those carry `field` and get a button that goes there */
     const canGo = !canApply && reachable(opt.field || opt.path);
@@ -1883,10 +2088,22 @@ function errorBox(e, lead) {
       title: opt.note || "",
       onclick: () => {
         if (!canApply) { if (canGo) gotoField(opt.field || opt.path); return; }
-        S.overrides[opt.path] = opt.value;
-        renderInputs(); countOverrides(); gotoField(opt.path);
-        busy(false, `${labelOf(opt.path)} ${opt.value === null ? "cleared" : "set to " + opt.value}. Press Size vehicle to try again.`);
+        applyOption(opt);
+        busy(false, opt.set ? `${opt.label}. Press Size vehicle to try again.`
+                            : `${labelOf(opt.path)} ${opt.value === null ? "cleared" : "set to " + opt.value}. Press Size vehicle to try again.`);
       }}));
+  }
+  /* and for every input the refusal names that you typed yourself: put the file's value back - the one fix that is
+     always honest, so a refusal with no value to offer still has a button (every refusal offers a fix) */
+  for (const f of gotos) {
+    if (!(f in S.overrides)) continue;
+    const it = S.items.find(i => i.path === f);
+    if (!it) continue;
+    const shown = it.value === null || it.value === undefined ? "empty" : (typeof it.value === "number" ? fmt(it.value, it.value < 100 ? 3 : 0) : String(it.value));
+    act.append(el("button", {text: `Put back ${labelOf(f).replace(/^./, c => c.toLowerCase())} (${shown})`,
+                             title: "the value in the design file",
+                             onclick: () => { delete S.overrides[f]; renderInputs(); countOverrides(); gotoField(f);
+                                              busy(false, `${labelOf(f)} put back to the file's value. Press Size vehicle to try again.`); }}));
   }
   if (act.children.length) box.append(act);
   for (const opt of (e.options || [])) {
@@ -1952,8 +2169,166 @@ function TABS() {
                 ["checks", "Checks"], ["model", "Model checks"]];
   base = base.filter(t => !HIDDEN_TABS.includes(t[0]));
   for (const k of (S.res ? S.res.studies || [] : [])) if (STUDY_TABS[k]) base.push([STUDY_TABS[k][0], STUDY_TABS[k][1]]);
+  base.push(["poster", "Vehicle Poster"]);
   base.push(["report", "Report"]);
   return base;
+}
+/* ------------------------------------------------------------------ Vehicle Poster tab
+   An A4 engineering summary sheet of the sized vehicle, drawn by the server (launch_vehicle/poster) from the stored
+   result: the preview is the same figure as the PDF, written as SVG. The title, the mission text, the theme, the
+   blocks and the plot choices are the poster's own: they live here, per design, while MERLIN is open, and are
+   never written into the design or sent to Size. */
+const PAGE_PX = {w: 210 / 25.4 * 96, h: 297 / 25.4 * 96};      // A4 at 100 % (96 px per inch)
+S.posterOpts = {};
+S.poster = {info: null, url: null, zoom: "fit", timer: null, seq: 0};
+function posterOpts() {
+  const key = S.path || "-";
+  if (!S.posterOpts[key]) {
+    const d = (S.poster.info && S.poster.info.schema.defaults) || {};
+    S.posterOpts[key] = {title: "", description: "", theme: d.theme || "navy", capability: d.capability || "altitude",
+      trajectory: d.trajectory || "downrange", annotations: true, blocks: Object.assign({}, d.blocks || {})};
+  }
+  return S.posterOpts[key];
+}
+function posterZoom(img, box) {
+  const fit = Math.min((box.clientWidth - 26) / PAGE_PX.w, (box.clientHeight - 26) / PAGE_PX.h);
+  const k = S.poster.zoom === "fit" ? fit : S.poster.zoom;
+  img.style.width = Math.max(120, PAGE_PX.w * k) + "px";
+  img.style.height = "auto";
+  const lab = document.getElementById("pzoom");
+  if (lab) lab.textContent = Math.round(100 * k) + " %" + (S.poster.zoom === "fit" ? " (fit)" : "");
+  return k;
+}
+async function posterRefresh() {
+  const r = S.res, img = document.getElementById("pimg"), busyEl = document.getElementById("pbusy");
+  if (!r || !img) return;
+  const seq = ++S.poster.seq;
+  if (busyEl) busyEl.style.display = "";
+  try {
+    const rr = await fetch("/api/poster", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({token: r.token, options: posterOpts(), format: "svg"})});
+    if (!rr.ok) { const j = await rr.json().catch(() => ({})); throw Error(j.error || ("HTTP " + rr.status)); }
+    const blob = await rr.blob();
+    if (seq !== S.poster.seq) return;                         // a newer request is on its way
+    if (S.poster.url) URL.revokeObjectURL(S.poster.url);
+    S.poster.url = URL.createObjectURL(blob);
+    const now = document.getElementById("pimg");
+    if (now) now.src = S.poster.url;
+  } catch (e) { showError(e); }
+  finally { const b = document.getElementById("pbusy"); if (b && seq === S.poster.seq) b.style.display = "none"; }
+}
+function posterLater() { clearTimeout(S.poster.timer); S.poster.timer = setTimeout(posterRefresh, 450); }
+async function renderPoster(v) {
+  const r = S.res;
+  v.append(el("h2", {class: "sect", text: "Vehicle poster"}));
+  if (!S.poster.info || S.poster.info.token !== r.token) {
+    try { S.poster.info = Object.assign(await api("/api/poster_info?token=" + r.token), {token: r.token}); }
+    catch (e) { showError(e); return; }
+    if (S.tab !== "poster") return;
+    v = $("#view"); v.textContent = "";
+    v.append(el("h2", {class: "sect", text: "Vehicle poster"}));
+  }
+  const info = S.poster.info, sch = info.schema, P = posterOpts();
+  v.append(el("p", {class: "small", text: "An A4 summary sheet of the vehicle on the Summary tab, drawn from its sized "
+    + "result and the analyses that ran with it. Change the vehicle and press Size vehicle to update it. The title, the "
+    + "text and the look below change the poster only, never the design."}));
+  const ctl = el("div", {class: "pctl"});
+  const sel = (label, list, key) => {
+    const s = el("select", {onchange: () => { P[key] = s.value; posterLater(); }});
+    for (const o of list) s.append(el("option", {value: o.key, text: o.label}));
+    s.value = P[key];
+    ctl.append(el("label", {class: "f", text: label}), s);
+  };
+  if (info.missing.length) {
+    const names = info.missing.map(k => (info.labels[k] || k).toLowerCase()).join(" and ");
+    const tried = info.missing.filter(k => info.tried.includes(k));
+    ctl.append(el("div", {class: "msg warn", style: "margin:0 0 8px"}, [
+      el("span", {text: tried.length ? `The ${names} produced nothing for this vehicle, so the poster says so where `
+        + "its plot would be. The analysis tab explains why."
+        : `This run has no ${names}, so the poster has nothing to plot there. They take from a few seconds to about a `
+        + "minute and use the same code as ticking them before Size."}),
+      tried.length ? el("span") : el("button", {class: "primary", style: "margin-top:6px", text: "Run missing analyses",
+        onclick: async () => {
+          busy(true, "running " + names + " …");
+          try {
+            const o = await api("/api/poster_run", {method: "POST", headers: {"Content-Type": "application/json"},
+                                                    body: JSON.stringify({token: r.token})});
+            Object.assign(S.res, {studies: o.studies, study_summary: o.study_summary, figures: o.figures});
+            S.poster.info = null; renderTabs(); render();
+            busy(false, "analyses added: their tabs are on the right");
+          } catch (e) { busy(false, ""); showError(e); }
+        }})]));
+  }
+  const title = el("input", {type: "text", placeholder: info.title, value: P.title,
+    oninput: () => { P.title = title.value; posterLater(); }});
+  ctl.append(el("label", {class: "f", text: "Title"}), title);
+  const desc = el("textarea", {placeholder: info.description,
+    oninput: () => { P.description = desc.value; posterLater(); }});
+  desc.value = P.description;
+  ctl.append(el("label", {class: "f", text: "Mission description"}), desc,
+    el("div", {style: "display:flex;gap:6px;margin-top:4px"}, [
+      el("button", {text: "Edit the generated text", title: "Copy the generated paragraph into the box to edit it",
+        onclick: () => { desc.value = info.description; P.description = desc.value; posterLater(); desc.focus(); }}),
+      el("button", {text: "Reset", title: "Back to the generated title and paragraph",
+        onclick: () => { P.title = ""; P.description = ""; title.value = ""; desc.value = ""; posterLater(); }})]),
+    el("p", {class: "small", style: "margin:4px 0 0", text: "Empty fields use the text MERLIN writes from the design. "
+      + "What you type is kept for this design while MERLIN is open; it is not saved into the design."}));
+  sel("Colour theme", sch.themes, "theme");
+  sel("Capability plot", sch.capability, "capability");
+  sel("Trajectory plot", sch.trajectory, "trajectory");
+  ctl.append(el("label", {class: "f", text: "Show"}));
+  const chk = (label, get, set) => {
+    const c = el("input", {type: "checkbox", onchange: () => { set(c.checked); posterLater(); }});
+    c.checked = get();
+    ctl.append(el("label", {class: "chk"}, [c, document.createTextNode(label)]));
+  };
+  chk("Dimensions on the drawing", () => P.annotations, x => { P.annotations = x; });
+  for (const b of sch.blocks) chk(b.label, () => P.blocks[b.key] !== false, x => { P.blocks[b.key] = x; });
+  ctl.append(el("button", {class: "primary", style: "margin-top:12px;width:100%", text: "Export PDF (A4)",
+    title: "A vector PDF of exactly this page, fonts embedded",
+    onclick: async () => {
+      busy(true, "writing the PDF …");
+      try {
+        const rr = await fetch("/api/poster", {method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({token: r.token, options: P, format: "pdf"})});
+        if (!rr.ok) { const j = await rr.json().catch(() => ({})); throw Error(j.error || ("HTTP " + rr.status)); }
+        const cd = rr.headers.get("Content-Disposition") || "";
+        const name = (cd.match(/filename="([^"]+)"/) || [])[1] || "vehicle_poster.pdf";
+        const a = el("a", {href: URL.createObjectURL(await rr.blob()), download: name});
+        document.body.append(a); a.click(); a.remove();
+        busy(false, "poster saved as " + name);
+      } catch (e) { busy(false, ""); showError(e); }
+    }}));
+  if (info.config_id) ctl.append(el("p", {class: "small", style: "margin:6px 0 0",
+    text: `Configuration ${info.config_id}: a fingerprint of the design file and your changes, printed in the footer.`}));
+  const box = el("div", {class: "pbox"});
+  const img = el("img", {id: "pimg", alt: "Vehicle poster preview"});
+  box.append(img, el("span", {id: "pbusy", class: "pbusy", text: "updating …"}));
+  const zb = (text, z, tip) => el("button", {text, title: tip, onclick: () => {
+    const cur = posterZoom(img, box);
+    S.poster.zoom = z === "fit" ? "fit" : z === 1 ? 1 : Math.min(4, Math.max(0.2, cur * z));
+    posterZoom(img, box);
+  }});
+  const bar = el("div", {class: "toolbar"}, [zb("Fit", "fit", "Zoom to fit the whole page"),
+    zb("−", 1 / 1.25, "Zoom out"), zb("+", 1.25, "Zoom in"), zb("100 %", 1, "Actual size on a 96 dpi screen"),
+    el("span", {id: "pzoom", class: "small"}), el("span", {class: "grow"}),
+    el("span", {class: "small", text: "A4 portrait, 210 × 297 mm. The preview is the printed page."})]);
+  const wrapEl = el("div", {class: "poster"}, [ctl, el("div", {class: "pview"}, [bar, box])]);
+  v.append(wrapEl);
+  /* the preview takes the window's height from where it starts, so "Fit" shows the whole page without scrolling */
+  const fitHeight = () => {
+    const w = document.querySelector(".poster"), b = document.querySelector(".poster .pbox"), i = $("#pimg");
+    if (!w || !b || !i) return;
+    w.style.height = Math.max(420, window.innerHeight - w.getBoundingClientRect().top - 16) + "px";
+    posterZoom(i, b);
+  };
+  if (!S.poster.resizeHooked) { window.addEventListener("resize", () => { if (S.tab === "poster") fitHeight(); });
+                                S.poster.resizeHooked = true; }
+  img.addEventListener("load", () => posterZoom(img, box));
+  requestAnimationFrame(fitHeight);
+  if (S.poster.url && S.poster.urlToken === r.token) img.src = S.poster.url;
+  S.poster.urlToken = r.token;
+  posterRefresh();
 }
 /* ------------------------------------------------------------------ Payload environment tab
    What a payload user's guide gives the spacecraft designer, as far as this tool can honestly produce it: the
@@ -3315,15 +3690,53 @@ function render() {
     return `<em class="${good ? "dn" : "up"}">${p > 0 ? "+" : ""}${p.toFixed(2)} %</em>`;
   };
   if (S.tab === "summary") {
-    v.append(el("div", {class: "msg " + (r.converged ? "ok" : "bad")},
-      [el("b", {text: r.converged ? "Converged. " : "Did not converge. "}),
+    const flies = !(r.orbit_check && !r.orbit_check.reached);
+    v.append(el("div", {class: "msg " + (r.converged ? (flies ? "ok" : "") : "bad")},
+      [el("b", {text: r.converged ? (flies ? "Converged. " : "Mass converged, but see below. ") : "Did not converge. "}),
        el("span", {text: r.converged ? `${r.iterations} iterations, residual ${r.residual.toExponential(2)}. Achieved Δv ${fmt(r.dv_achieved_mps)} m/s against ${fmt(r.dv_required_mps)} m/s required.`
                                      : r.status})]));
     /* the optimiser replaced the split (and, when asked, the thrust-to-weight) before sizing: say what it chose here,
        where the vehicle is described, not only in the status line that the next action overwrites */
-    if (r.optimised)
+    /* "Converged" is about the mass closing on the delta-v budget, not about the vehicle flying: the vehicle is flown
+       after every sizing, and one that does not reach orbit is said so here, first, with its fixes (reported
+       2026-12-11: an optimised three-stage vehicle read "Converged" and could not fly) */
+    const oc = r.orbit_check;
+    if (oc && !oc.reached) {
+      const own = !(r.optimised && r.optimised.applied);
+      /* The fix that works is a split chosen by flying it. Simulated losses alone are not one: on a split that cannot
+         fly no loss closes the flight, and the sizing refuses (tried 2026-12-11 on the three-stage example at
+         6 / 42 / 52 %). And "your own split" is not offered after an applied optimum: had the own split flown, the
+         optimiser would have refused its optimum and sized the own split instead. */
+      /* The search with simulated losses looks round the split it starts from, so it starts from the design file's
+         split: started from 6 / 42 / 52 % it settled on 10 / 40 / 51 % at 406 t, against 34 / 25 / 41 % at 335 t from
+         the file's 25 / 30 / 45 % (measured 2026-12-11). */
+      const opts = [];
+      const fileSplit = (S.items.find(i => i.path === "vehicle.dv_fractions") || {}).value;
+      if (r.loss_model !== "simulated")
+        opts.push({label: "Optimise the split on losses from the simulated flight",
+                   set: Object.assign({"vehicle.optimise_dv_split": true, "mission.losses.model": "simulated"},
+                                      Array.isArray(fileSplit) ? {"vehicle.dv_fractions": fileSplit} : {}),
+                   note: "every split the search tries is flown, so it can only settle on one that reaches orbit; slower "
+                         + "(about a minute on a three-stage vehicle)"});
+      const why = [oc.verdict === "no_ascent" ? (oc.status || oc.headline) : oc.headline].concat(oc.diagnosis || [])
+        .filter(Boolean).map(s => s.charAt(0).toUpperCase() + s.slice(1).replace(/\.?$/, ".")).join(" ");
+      v.append(errorBox({message: (oc.verdict === "short" ? "It reaches orbit, but not the one asked for. "
+                                                             : "The sized vehicle does not reach orbit when it is flown. ")
+                                  + why + (own ? "" : " This is the optimised split.")
+                                  + " The mass figures below are for a vehicle that closes the delta-v budget, not one that flies the mission; the Trajectory analysis shows the flight.",
+                         fields: ["vehicle.dv_fractions"], options: opts},
+                        oc.verdict === "short" ? "Orbit missed. " : "Does not reach orbit. "));
+    }
+    if (r.optimised && !r.optimised.applied && (r.optimised.options || []).length)
+      v.append(errorBox({message: r.optimised.why.charAt(0).toUpperCase() + r.optimised.why.slice(1) + ".",
+                         options: r.optimised.options}, "Optimisation not applied. "));
+    else if (r.optimised)
       v.append(el("p", {class: "note", style: NOTE, text: (r.optimised.applied ? "Optimised: " : "Optimisation requested but not applied: ")
         + r.optimised.why.charAt(0).toUpperCase() + r.optimised.why.slice(1)}));
+    /* stage 1 on a multiple of stage 2's engines: the count was chosen by the sizing, so say which and why */
+    if (r.engine_match)
+      v.append(el("p", {class: "note", style: NOTE, text: "Engines shared with stage 2: "
+        + r.engine_match.why.charAt(0).toUpperCase() + r.engine_match.why.slice(1) + "."}));
     // An analysis that ran and had nothing to say gets no tab. Saying so beats leaving the user to wonder
     // whether their tick was ignored.
     const empty = r.studies_empty || [];
@@ -3356,7 +3769,12 @@ function render() {
       if (ss.structure && ss.structure.mass_ratio) rows.push(["Monocoque vs relationship mass", `${fmt(ss.structure.mass_ratio, 2)} ×`, "sized shells against the mass-estimating relationships"]);
       if (ss.trajectory && ss.trajectory.orbit && ss.trajectory.orbit.checked)
         rows.push(["Orbit reached", ORBIT_WORD[ss.trajectory.orbit.verdict] || "", "from the flown ascent"]);
-      if (ss.trajectory && ss.trajectory.max_q_kPa) rows.push(["Maximum dynamic pressure", `${fmt(ss.trajectory.max_q_kPa, 1)} kPa`, "from the flown ascent"]);
+      /* an ascent that did not close used to leave no orbit row at all, and a peak dynamic pressure from the attempt
+         that failed - 535 kPa on the optimised three-stage example (reported 2026-12-11) - read as a result */
+      else if (ss.trajectory && ss.trajectory.attempted !== false && ss.trajectory.converged === false)
+        rows.push(["Orbit reached", "No", "the ascent did not close (see the box above and the Trajectory tab)"]);
+      if (ss.trajectory && ss.trajectory.max_q_kPa && ss.trajectory.converged !== false)
+        rows.push(["Maximum dynamic pressure", `${fmt(ss.trajectory.max_q_kPa, 1)} kPa`, "from the flown ascent"]);
       if (ss.control) rows.push(["Worst control authority", fmt(ss.control.controllability, 2),
         `t = ${fmt(ss.control.t_s, 0)} s, trim ${fmt(ss.control.trim_deg, 2)}°`
         + (ss.control.trim_note ? ` — ${ss.control.trim_note}` : "")]);
@@ -3413,6 +3831,21 @@ function render() {
       r.stages.map(s => [s.index, s.name, s.type, fmt(s.dv_mps), fmt(s.isp_eff_s, 1), fmt(s.m_prop_loaded_kg),
         fmt(s.m_dry_kg), s.s.toFixed(4), fmt(s.burn_time_s, 1), s.tw_ignition.toFixed(2),
         s.accel_max_g.toFixed(2), s.length_m.toFixed(2)]), [0, 3, 4, 5, 6, 7, 8, 9, 10, 11]));
+    /* thrust per stage: one engine's, and the stage's total (one engine's times the count), at sea level and in vacuum.
+       A vacuum engine has no sea-level thrust to give, so that cell is a dash; a solid motor counts as one */
+    v.append(el("h3", {class: "sect", text: "Thrust"}));
+    const kN = x => (x === null || x === undefined) ? "—" : fmt(x / 1e3, 1);
+    const thr = r.stages.map(s => [s.index, s.name, s.type === "solid" ? "1 motor" : String(s.n_engines),
+      kN(s.thrust_sl_each_N), kN(s.thrust_vac_each_N), kN(s.thrust_sl_N), kN(s.thrust_vac_N), s.tw_ignition.toFixed(2)]);
+    if (r.boosters && r.boosters.thrust_vac_each_N) {
+      const b = r.boosters, n = b.n_total;
+      thr.push(["B", b.name, `${n} booster${n > 1 ? "s" : ""}`, kN(b.thrust_sl_each_N), kN(b.thrust_vac_each_N),
+                kN(b.thrust_sl_each_N ? n * b.thrust_sl_each_N : null), kN(n * b.thrust_vac_each_N), ""]);
+    }
+    v.append(table(["#", "Name", "Engines", "Each, sea level [kN]", "Each, vacuum [kN]",
+                    "Stage total, sea level [kN]", "Stage total, vacuum [kN]", "T/W<sub>0</sub>"], thr, [0, 2, 3, 4, 5, 6, 7]));
+    v.append(el("p", {class: "small", text: "Stage total = thrust per engine × number of engines. "
+      + `Lift-off thrust, core and boosters together: ${kN(r.liftoff_thrust_N)} kN.`}));
     for (const s of r.stages) {
       v.append(el("h3", {class: "sect", text: `Stage ${s.index} dry mass`}));
       const tot = Object.values(s.components).reduce((a, b) => a + b, 0) || 1;
@@ -3531,14 +3964,9 @@ function render() {
             onclick: () => gotoField(i.field)}));
         }
         for (const o of (i.options || [])) {
-          const apply = o.path && o.value !== null && o.value !== undefined
-                        && S.items.some(x => x.path === o.path);
-          if (!apply) continue;
+          if (!optionChanges(o) || (!o.set && o.value === null)) continue;
           acts.push(el("button", {class: "small", text: o.label, title: o.note || "",
-            onclick: () => {
-              S.overrides[o.path] = o.value; renderInputs(); countOverrides(); gotoField(o.path);
-              busy(false, `${o.label}. Press Size vehicle to try again.`);
-            }}));
+            onclick: () => { applyOption(o); busy(false, `${o.label}. Press Size vehicle to try again.`); }}));
         }
         if (acts.length) msg.append(el("div", {style: "margin-top:5px;display:flex;gap:6px;flex-wrap:wrap"}, acts));
         return {cls: "lvl-" + i.level, cells: [i.level, i.code, msg]};
@@ -3616,6 +4044,9 @@ function render() {
           + "against flown hardware, which is why they are offered but not recommended as a default."}));
       }
     }
+  }
+  else if (S.tab === "poster") {
+    renderPoster(v);
   }
   else if (S.tab === "report") {
     v.append(el("h2", {class: "sect", text: "Design report"}));

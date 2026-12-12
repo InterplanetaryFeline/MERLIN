@@ -76,6 +76,9 @@ python -m launch_vehicle.main family --help
 * **Outputs:** a self-contained design report, an Excel workbook with live cross-check formulas, dimensioned
   drawings, DXF, STL, OBJ and 3MF exports, KML and GeoJSON drop zones, STEP through an optional geometry kernel,
   and the whole vehicle as one MATLAB struct in a `.mat` file ([docs/MATLAB_EXPORT.md](docs/MATLAB_EXPORT.md)).
+* **Vehicle poster:** an A4 engineering summary sheet of the sized vehicle, exported as a vector PDF. It has a
+  to-scale elevation, the propulsion table, the capability and ascent plots, and the mass at lift-off, all drawn
+  from the run ([docs/VEHICLE_POSTER.md](docs/VEHICLE_POSTER.md)).
 * **Kerbal Space Program:** a flyable export for KSP 1.12.5 with Real Solar System, liquid and solid stages,
   installed straight into a save from the Summary tab. KSP flies MERLIN's masses, thrust and Isp, and an engine
   cluster is one part placed once per engine as a symmetry group ([docs/KSP_EXPORT.md](docs/KSP_EXPORT.md)).
@@ -129,6 +132,7 @@ each error to its cause.
 | [`docs/COST_VALIDATION.md`](docs/COST_VALIDATION.md) | the cost model against real programmes' work-years |
 | [`docs/KSP_EXPORT.md`](docs/KSP_EXPORT.md), [`docs/KSP_TRAJECTORY_CHECK.md`](docs/KSP_TRAJECTORY_CHECK.md) | the Kerbal Space Program export, and MERLIN's ascent against KSP's |
 | [`docs/MATLAB_EXPORT.md`](docs/MATLAB_EXPORT.md) | every field of the MATLAB export |
+| [`docs/VEHICLE_POSTER.md`](docs/VEHICLE_POSTER.md) | the Vehicle Poster: where every value on it comes from, its options, the PDF |
 | [`docs/EXTERNAL_MERS.md`](docs/EXTERNAL_MERS.md) | mass relations from outside the book, and why none was adopted |
 | [`docs/ERRATA_COMPLIANCE.md`](docs/ERRATA_COMPLIANCE.md) | how the book's published errata were applied |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | coverage of the book by chapter, and open work |

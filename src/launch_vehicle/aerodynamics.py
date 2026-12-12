@@ -262,7 +262,7 @@ def panels_from_geometry(geom) -> list:
     attachment reactions, which is past what this station method covers (see LoadCase.notes)."""
     out = []
     for s in sorted(geom.segments, key=lambda s: s.z0):
-        out.append(Panel(s.name, s.kind, s.stage, s.z0, s.z1, s.d_bot, s.d_top))
+        out.append(Panel(s.name, s.kind, s.stage, s.z0, s.z1, s.outer_d_bot, s.outer_d_top))
     return out
 
 

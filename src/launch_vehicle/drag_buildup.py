@@ -370,7 +370,7 @@ def core_body(geom, first_stage: int = 1, options: BuildupOptions | None = None,
     sections = []
     tip = 0.0
     for k, s in enumerate(segs):
-        d_fwd, d_aft, shape = s.d_top, s.d_bot, "cone"
+        d_fwd, d_aft, shape = s.outer_d_top, s.outer_d_bot, "cone"         # a skinned tank: the skin
         if k == 0 and s.kind == "fairing_nose":
             shape = o.nose_shape
             tip = o.nose_bluntness * s.d_bot

@@ -313,6 +313,10 @@ def run(design, assump, outdir, with_sens=True, with_opt=False, verbose=True, wi
         print(("  " + opt_note["why"]) if opt_note.get("applied")
               else f"  optimisation requested but not applied: {opt_note['why']}")
     res = size_vehicle(spec)
+    if getattr(res, "engine_match", None):
+        # stage 1 on a multiple of stage 2's engines: the analyses study the vehicle with the count that was chosen
+        spec = res.spec
+        print("  " + res.engine_match["why"])
     figs = {}
     figs["vehicle_png"] = os.path.join(outdir, "vehicle_schematic.png")
     figs["vehicle_pdf"] = os.path.join(outdir, "vehicle_schematic.pdf")
