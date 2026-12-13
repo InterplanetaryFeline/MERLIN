@@ -3,21 +3,43 @@
 Newest first. Entries are kept as written at each release, so what they say about the tool's limits and numbers
 was true of that version. [`ACCURACY.md`](ACCURACY.md) has the current measurements.
 
-**Not yet released: the Vehicle Poster, the staging optimiser's tank loop, shared engines**
+**What changed in v1.7.0 - Vehicle Poster, frozen stages, a flight-checked optimiser, pressure-fed stages, KSP with ReStock and Sol**
 
-*Results say when they are out of date.* After a Size vehicle, any change to the inputs turns the Results button amber
-("Results (out of date)") and puts a banner on top of every results tab naming what changed, with a Size vehicle
-button. What the sizing writes back itself (the optimised split, the shared engines) does not count as a change.
+In short:
+- **Added:** a *Vehicle Poster* tab (an A4 engineering summary sheet, exported as PDF); *Freeze this stage*, to hold an
+  existing stage's hardware and size the others around it; stage 1 on a multiple of stage 2's engines; structural,
+  skinned or exposed tanks; pressure-fed stages; a total-thrust table per stage; an *out of date* banner on the Results
+  tab when the inputs have changed since the last Size.
+- **Changed:** the delta-v split optimiser flies its optimum and refuses one that cannot reach orbit, and every sizing
+  in the GUI is flown, with the Summary saying when the vehicle does not reach its orbit; the capability curves work on
+  the simulated losses; the accuracy tables say which validation vehicles fly.
+- **Errors:** 78 of the 80 checks that refuse a design now offer a one-click fix; inputs a design needs are never folded
+  away; clearer refusals for strap-on boosters and pressure-fed stages.
+- **Fixed:** the optimiser looping on a tank that is too wide; *Lock all diameters* refusing on the payload's width;
+  the Vehicle Poster failing in the desktop app.
+- **KSP export:** works with ReStock installed, and accepts Sol as well as Real Solar System.
 
-*The KSP export accepts Sol as well as Real Solar System.* It checks the home planet the installed planet pack defines,
-by its radius in the pack's Kopernicus file, whatever the pack's folder is called: a real-size Earth is accepted, and a
-scaled-down one (Sol at quarter or stock scale) is flagged. It also checks that the three stock models the generated
-parts are built on are in GameData.
+New methods: M112 (tank construction), M113 (pressure-fed stages), M114 (stage 1 on stage 2's engines), M115 (frozen
+stage), all SUPPLEMENTARY. Tests: 1,465 passed and 1 skipped under pytest, 1,446 passed under the project's own runner.
 
-*The KSP export works with ReStock.* On another PC the craft loaded with every part missing although its files were in
-place: ReStock stops the stock models the parts are built on from loading, and KSP drops such parts. Confirmed by
-installing ReStock. Every export now carries `restock.cfg`, a ModuleManager patch that moves the parts onto ReStock's
-models of the same origin and size only when ReStock is installed, so one export loads with ReStock and without it.
+#### New
+
+*Vehicle Poster.* A new **Vehicle Poster** tab (`poster/`) draws an A4 portrait engineering summary sheet of the
+sized vehicle. **Export PDF (A4)** writes it as a one-page vector PDF with the font embedded. The page has:
+- the name, and the mission as a paragraph written from the design;
+- a to-scale side elevation from the Drawings tab's outline, with its dimensions;
+- the characteristics, a stage-by-stage propulsion table (sea-level and vacuum thrust and Isp kept apart), the
+  payload capability and ascent plots, the mass at lift-off, and the flown ascent's headline figures.
+
+Every value is read from the run and its analyses. The plots are drawn by the same functions as the Capability and
+Trajectory tabs, which were split out of `charts.py` for this (`plot_capability_vs_altitude`,
+`plot_capability_vs_inclination`, `plot_ground_track`). The vehicle outline is `schematic_2d.draw_hardware`.
+
+The title, the mission text, three colour themes, the plot choices and the blocks can be changed on the tab; they
+change the page only, never the design. A run without the capability curves or the ascent says so on the poster,
+and *Run missing analyses* adds them. [`VEHICLE_POSTER.md`](VEHICLE_POSTER.md) has where every value comes from.
+
+The desktop app now bundles matplotlib's SVG and PDF writers, which it loads only by name, so the build tool could not see them: the first build of this tab opened with "No module named matplotlib.backends.backend_svg". `tools/build_app.py` names them, and refuses to report a build that lacks them.
 
 *Freeze a stage.* A Freeze row in the Stages table holds a stage's hardware (mission propellant, dry mass and vacuum
 thrust, with its engines, diameter and propellants) and sizes the other stages around it. The three values are fields
@@ -26,28 +48,31 @@ delta-v follows from that hardware and the stack above it; the open stages share
 varies only them. Freezing a stage at its own sizing reproduces the vehicle exactly. Saved in the design file as
 `stages[N].frozen`; method M115.
 
-*Boosters that outweigh a stage's share say so.* When strap-ons give a stage more delta-v than its share, the
-refusal used to read "the core stage runs out of propellant 0 kg before the boosters burn out" and offered to change
-the boosters. It now says that a core which outlasts its boosters already delivers more than the stage is allocated,
-and offers what works. A core with a set thrust or burn time is offered the larger share it needs (a PSLV-like vehicle
-settles in two clicks). A core sized from the lift-off T/W is offered a lower T/W, when that still leaves the pad,
-because there a larger share only makes a bigger, thirstier core. When nothing works, the message says that the real
-vehicles in this position (Falcon Heavy, Delta IV Heavy) throttle the core, which the model does not. The seed check
-no longer refuses a boosted stage for a share only the boosters make reachable. "The boosters alone already exceed the
-requested lift-off T/W" now offers fixes, and a booster casing that cannot be built is reported like any other
-refusal instead of as a raw error.
+*Stage 1 on a multiple of stage 2's engines.* A new stage-1 option, *Use a multiple of the 2nd stage's engines*
+(`engine_match.py`, SUPPLEMENTARY). Stage 1 gets stage 2's engine core (propellants, mixture ratio, mass flow per
+engine) with its own sea-level nozzle. The number of engines is the multiple of stage 2's count closest to stage 1's
+lift-off T/W target. The Summary says what was chosen and what the neighbouring counts give.
 
-*The accuracy tables say which vehicles fly.* `tools/measure_simulated_losses.py` now flies each vehicle it sizes with the
-design's loss method, and `docs/ASCENT.md` §5 and `docs/ACCURACY.md` §1-2 carry a *reaches orbit* column. With the split
-optimised on the book's regression, 11 of the 24 validation vehicles do not reach orbit, among them five of the six smallest
-errors (Delta IV Heavy, Delta II, Vega, Ariane 5 ECA, Vega C). The median error over the 13 that fly is 13.4 %, against
-12.3 % over all 24: the headline barely moves, but the best-looking rows were partly the regression's blind spot.
+*Tank construction* (method M112). A liquid stage's tanks can be structural (the tank is the stage's skin), inside a
+separate skin at the stage diameter (the skin's mass is added, book Table 8.8 line 1), or exposed (narrower than the
+stage, nothing over it). Before, a tank narrower than its stage had no skin over it in the mass; the drawing showed one
+dashed. A design file that does not say is sized exactly as before. Narrowing a structural tank in the GUI switches it
+to a separate skin.
 
-*The capability curves work on the simulated losses.* With `mission.losses.model: simulated`, which the new orbit
-fixes switch to, every point of the payload capability curves came back empty ("loss model 'simulated' needs the flown
-losses"). The flown loss at the design orbit is now carried to the other orbits by the book regression's trend
-(Eq. 3:37), so the design point comes back exact. The plot and the report say so, with the offset from the
-regression. The booster-count trade carries the same offset.
+*Pressure-fed stages* (method M113). *Propellant feed: pressure-fed* sizes the tank walls from a tank pressure above
+the chamber pressure, and replaces the pressurant fraction with helium (ideal-gas law, the book's constants) and its
+COPV bottle (book Table 8.7). The engine keeps the pump-fed mass relation, with a warning: the book has none for a
+pressure-fed engine. Electric-pump feed is not modelled, because its battery is not in the book.
+
+*Total thrust per stage.* The Stages tab has a *Thrust* table: the engine count, the thrust of one engine at sea level
+and in vacuum, and the stage total (thrust per engine times the number of engines), with strap-ons on a row of their
+own.
+
+*Results say when they are out of date.* After a Size vehicle, any change to the inputs turns the Results button amber
+("Results (out of date)") and puts a banner on top of every results tab naming what changed, with a Size vehicle
+button. What the sizing writes back itself (the optimised split, the shared engines) does not count as a change.
+
+#### The optimiser and the flight check
 
 *"Converged" no longer hides a vehicle that cannot fly.* On TRISTAGE-LOX-RP1-10t-LEO the split optimiser, working on
 the book's loss regression, gave stage 1 6 % of the delta-v (a 38 s burn). Stage 2 then lit a few kilometres up at a
@@ -65,13 +90,19 @@ search's next-best splits, by bisection, to the nearest one that sizes, and says
 counts the reasons instead of "the vehicle would not size". A refusal of your own split, after the optimiser could not
 apply, now says that it is your own split.
 
-*Inputs a design needs are no longer folded away.* Switching a stage to pressure-fed demanded both tank pressures,
-and the oxidiser's could only be reached through the error's *Go to* button: it sat in the "assumed or unused" fold.
-Across the 37 shipped designs, twelve inputs a check can refuse over were folded in most of them, among them the
-delta-v split, the fairing diameter and the tank pressures. The panels now always show the design brief, every
-dropdown, every input the current choices require, and every input a current refusal names. A refusal offers a *Go to*
-button for each input it names. The sea-level Isp is in view whenever its stage (or the boosters) is sized on a
-weighted Isp: a first stage on weighted Isp used to keep its sea-level Isp folded whenever the file gave a value.
+*The capability curves work on the simulated losses.* With `mission.losses.model: simulated`, which the new orbit
+fixes switch to, every point of the payload capability curves came back empty ("loss model 'simulated' needs the flown
+losses"). The flown loss at the design orbit is now carried to the other orbits by the book regression's trend
+(Eq. 3:37), so the design point comes back exact. The plot and the report say so, with the offset from the
+regression. The booster-count trade carries the same offset.
+
+*The accuracy tables say which vehicles fly.* `tools/measure_simulated_losses.py` now flies each vehicle it sizes with the
+design's loss method, and `docs/ASCENT.md` §5 and `docs/ACCURACY.md` §1-2 carry a *reaches orbit* column. With the split
+optimised on the book's regression, 11 of the 24 validation vehicles do not reach orbit, among them five of the six smallest
+errors (Delta IV Heavy, Delta II, Vega, Ariane 5 ECA, Vega C). The median error over the 13 that fly is 13.4 %, against
+12.3 % over all 24: the headline barely moves, but the best-looking rows were partly the regression's blind spot.
+
+#### Errors, fixes and the input panels
 
 *Every refusal offers a fix.* Before, 11 of the 80 checks that refuse a design's inputs offered a one-click fix. Now
 all of them do, except the two with no honest value to offer: the payload mass, and an air launch's release values.
@@ -96,16 +127,24 @@ never read the typed size.
 - **Multi-field fixes:** a fix can now set several fields at once.
 - **Live preview:** it now shows each error, and each warning a change introduced, with its fix buttons.
 
-*Tank construction* (method M112). A liquid stage's tanks can be structural (the tank is the stage's skin), inside a
-separate skin at the stage diameter (the skin's mass is added, book Table 8.8 line 1), or exposed (narrower than the
-stage, nothing over it). Before, a tank narrower than its stage had no skin over it in the mass; the drawing showed one
-dashed. A design file that does not say is sized exactly as before. Narrowing a structural tank in the GUI switches it
-to a separate skin.
+*Inputs a design needs are no longer folded away.* Switching a stage to pressure-fed demanded both tank pressures,
+and the oxidiser's could only be reached through the error's *Go to* button: it sat in the "assumed or unused" fold.
+Across the 37 shipped designs, twelve inputs a check can refuse over were folded in most of them, among them the
+delta-v split, the fairing diameter and the tank pressures. The panels now always show the design brief, every
+dropdown, every input the current choices require, and every input a current refusal names. A refusal offers a *Go to*
+button for each input it names. The sea-level Isp is in view whenever its stage (or the boosters) is sized on a
+weighted Isp: a first stage on weighted Isp used to keep its sea-level Isp folded whenever the file gave a value.
 
-*Pressure-fed stages* (method M113). *Propellant feed: pressure-fed* sizes the tank walls from a tank pressure above
-the chamber pressure, and replaces the pressurant fraction with helium (ideal-gas law, the book's constants) and its
-COPV bottle (book Table 8.7). The engine keeps the pump-fed mass relation, with a warning: the book has none for a
-pressure-fed engine. Electric-pump feed is not modelled, because its battery is not in the book.
+*Boosters that outweigh a stage's share say so.* When strap-ons give a stage more delta-v than its share, the
+refusal used to read "the core stage runs out of propellant 0 kg before the boosters burn out" and offered to change
+the boosters. It now says that a core which outlasts its boosters already delivers more than the stage is allocated,
+and offers what works. A core with a set thrust or burn time is offered the larger share it needs (a PSLV-like vehicle
+settles in two clicks). A core sized from the lift-off T/W is offered a lower T/W, when that still leaves the pad,
+because there a larger share only makes a bigger, thirstier core. When nothing works, the message says that the real
+vehicles in this position (Falcon Heavy, Delta IV Heavy) throttle the core, which the model does not. The seed check
+no longer refuses a boosted stage for a share only the boosters make reachable. "The boosters alone already exceed the
+requested lift-off T/W" now offers fixes, and a booster casing that cannot be built is reported like any other
+refusal instead of as a raw error.
 
 *Lock all diameters keeps the fairing clear of the payload.* The lock is meant to leave the fairing at the narrowest
 diameter that clears the payload when the locked diameter is narrower. It read the payload's width from an input that
@@ -113,30 +152,17 @@ does not exist, so it put the fairing at the lock, and the sizing refused with t
 not touched (Falcon 9 locked at 3.5 m: "3.60 m does not fit inside the 3.50 m fairing"). The lock also stays on now when
 a stage is added or removed, switched between liquid and solid, or given boosters; before, that silently switched it off.
 
-*Total thrust per stage.* The Stages tab has a *Thrust* table: the engine count, the thrust of one engine at sea level
-and in vacuum, and the stage total (thrust per engine times the number of engines), with strap-ons on a row of their
-own.
+#### Kerbal Space Program export
 
-*Stage 1 on a multiple of stage 2's engines.* A new stage-1 option, *Use a multiple of the 2nd stage's engines*
-(`engine_match.py`, SUPPLEMENTARY). Stage 1 gets stage 2's engine core (propellants, mixture ratio, mass flow per
-engine) with its own sea-level nozzle. The number of engines is the multiple of stage 2's count closest to stage 1's
-lift-off T/W target. The Summary says what was chosen and what the neighbouring counts give.
+*The KSP export works with ReStock.* On another PC the craft loaded with every part missing although its files were in
+place: ReStock stops the stock models the parts are built on from loading, and KSP drops such parts. Confirmed by
+installing ReStock. Every export now carries `restock.cfg`, a ModuleManager patch that moves the parts onto ReStock's
+models of the same origin and size only when ReStock is installed, so one export loads with ReStock and without it.
 
-
-*Vehicle Poster.* A new **Vehicle Poster** tab (`poster/`) draws an A4 portrait engineering summary sheet of the
-sized vehicle. **Export PDF (A4)** writes it as a one-page vector PDF with the font embedded. The page has:
-- the name, and the mission as a paragraph written from the design;
-- a to-scale side elevation from the Drawings tab's outline, with its dimensions;
-- the characteristics, a stage-by-stage propulsion table (sea-level and vacuum thrust and Isp kept apart), the
-  payload capability and ascent plots, the mass at lift-off, and the flown ascent's headline figures.
-
-Every value is read from the run and its analyses. The plots are drawn by the same functions as the Capability and
-Trajectory tabs, which were split out of `charts.py` for this (`plot_capability_vs_altitude`,
-`plot_capability_vs_inclination`, `plot_ground_track`). The vehicle outline is `schematic_2d.draw_hardware`.
-
-The title, the mission text, three colour themes, the plot choices and the blocks can be changed on the tab; they
-change the page only, never the design. A run without the capability curves or the ascent says so on the poster,
-and *Run missing analyses* adds them. [`VEHICLE_POSTER.md`](VEHICLE_POSTER.md) has where every value comes from.
+*The KSP export accepts Sol as well as Real Solar System.* It checks the home planet the installed planet pack defines,
+by its radius in the pack's Kopernicus file, whatever the pack's folder is called: a real-size Earth is accepted, and a
+scaled-down one (Sol at quarter or stock scale) is flagged. It also checks that the three stock models the generated
+parts are built on are in GameData.
 
 **What changed in v1.6.0 - export to Kerbal Space Program, and MERLIN's flight checked against KSP's**
 

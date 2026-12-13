@@ -1,4 +1,4 @@
-# MERLIN (v1.6.0)
+# MERLIN (v1.7.0)
 
 **Mass Estimation Relationships for Launch vehicle Initial sizing**, by Szymon Błażejewicz.
 
@@ -56,8 +56,10 @@ python -m launch_vehicle.main family --help
 ## What it does
 
 * **Sizing:** serial liquid and solid stages and strap-on boosters, with the number of stages and boosters as
-  inputs; tank and motor-case geometry; engine and nozzle dimensions; mass ledger, centre of mass and moments of
-  inertia at every flight event.
+  inputs; tank and motor-case geometry, with structural, skinned or exposed tanks; pump-fed or pressure-fed stages;
+  engine and nozzle dimensions, and a first stage on a multiple of the second stage's engines; mass ledger, centre of
+  mass and moments of inertia at every flight event. A stage that already exists can be frozen at its own propellant,
+  dry mass and thrust, and the others are sized around it.
 * **Mission:** LEO, SSO, GTO and GEO delta-v budgets, 30 launch sites, and ascent losses from the book's methods
   or the vehicle's own simulated flight.
 * **Libraries:** real engines and motors, propellants, propellant combinations and tank materials, and your own
@@ -80,7 +82,7 @@ python -m launch_vehicle.main family --help
   to-scale elevation, the propulsion table, the capability and ascent plots, and the mass at lift-off, all drawn
   from the run ([docs/VEHICLE_POSTER.md](docs/VEHICLE_POSTER.md)).
 * **Kerbal Space Program:** a flyable export for KSP 1.12.5 with Real Solar System or Sol, liquid and solid stages,
-  installed straight into a save from the Summary tab. KSP flies MERLIN's masses, thrust and Isp, and an engine
+  installed straight into a save from the Summary tab, with or without ReStock. KSP flies MERLIN's masses, thrust and Isp, and an engine
   cluster is one part placed once per engine as a symmetry group ([docs/KSP_EXPORT.md](docs/KSP_EXPORT.md)).
   `tools/ksp_trajectory_check.py` flies the same vehicle from KSP's pad to the same orbit in both MERLIN and KSP
   and compares delta-v, the ascent, the loads and the orbit
@@ -93,9 +95,11 @@ python -m launch_vehicle.main family --help
   need. The vehicle is not re-sized around the better ascent the trajectory optimiser finds, and no motor casing is
   re-sized for the chamber pressure its own grain reaches.
 * **Reusable vehicles** cannot be represented, and there is no reuse economics.
-* **The lightest vehicle may not be one that flies well.** With the book's loss methods the search for the best stage split
-  does not see the ascent. The Trajectory tab says whether the orbit is reached, and an optional loss method sizes the vehicle
-  with the losses of its own simulated flight (`docs/ASCENT.md`).
+* **The book's loss methods do not see the ascent.** They charge losses from the ascent time, the lift-off
+  acceleration and the mean Isp, so a closed mass budget does not mean the vehicle flies. Every sizing in the GUI is
+  therefore flown once, and the Summary says when the vehicle does not reach its orbit; the stage-split optimiser flies
+  its optimum and refuses one that cannot reach orbit. An optional loss method sizes the vehicle with the losses of its
+  own simulated flight (`docs/ASCENT.md`).
 * **Shared-core families are biased.** The sizer never carries a core oversized for the mission being flown, so
   a family's smaller variants come out too light when sized alone, and over-predict payload when the core is
   pinned. This is measured in `docs/ACCURACY.md` section 6b, and is not corrected.
@@ -103,8 +107,11 @@ python -m launch_vehicle.main family --help
   interference or plume effects, and it depends on the nose length, which most designs carry as an assumption.
   `docs/DRAG.md` has the measured error.
 * **Not modelled:** propellant crossfeed, more than one booster set or boosters on a stage other than the first,
-  engine shutdowns in flight, dog-leg ascents and plane changes, boil-off and chill-down mass, products of inertia, and
-  acoustic or shock prediction. A motor below about one tonne of propellant is badly served by every mass
+  a core that throttles to outlast its boosters (Falcon Heavy, Delta IV Heavy) or boosters that outlast the core
+  (GSLV Mk II), solid boosters lit before the core (Titan III/IV), several motors in one solid stage, stage-and-a-half
+  and drop tanks, electric-pump feed and hybrid motors, a fairing jettisoned during a stage's burn, engine shutdowns in
+  flight, dog-leg ascents and plane changes, boil-off and chill-down mass, products of inertia, and acoustic or shock
+  prediction. A motor below about one tonne of propellant is badly served by every mass
   relation here.
 * **Out of scope:** six-degree-of-freedom simulation, finite elements, CFD and flight software.
 
@@ -117,8 +124,10 @@ Twenty-four real vehicles, sized from payload and orbit alone, against their pub
 | All-liquid | 17 | 13.2 % |
 | With serial solid stages | 7 | 11.5 % |
 
-No input was tuned to match a vehicle. [`docs/ACCURACY.md`](docs/ACCURACY.md) gives every vehicle and attributes
-each error to its cause.
+No input was tuned to match a vehicle. With the split optimised on the book's loss regression, 11 of
+these 24 vehicles do not reach orbit when flown; over the 13 that do, the medians are 14.2 % (all-liquid) and 12.5 % (solid
+stages).
+[`docs/ACCURACY.md`](docs/ACCURACY.md) gives every vehicle, whether it flies, and attributes each error to its cause.
 
 ## Documentation
 
@@ -162,8 +171,8 @@ Releases are built automatically. Push a version tag that matches `pyproject.tom
 `MERLIN-<version>-windows.zip` to the release that the download link above points at:
 
 ```bash
-git tag v1.6.0
-git push origin v1.6.0
+git tag v1.7.0
+git push origin v1.7.0
 ```
 
 To build it on your own machine instead, from a clean virtual environment:
