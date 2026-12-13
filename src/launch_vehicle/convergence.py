@@ -106,7 +106,19 @@ def _thrust_block(st, pre_kg, isp_ref_s, boost_mass_kg, boost_thrust_ref_N, mp_k
             raise SizingError(f"stage {st.index}: start-up propellant fraction >= 1")
         startup = tstart * (p.tw_ignition * G0 * (pre_kg + boost_mass_kg) - boost_thrust_ref_N) / (G0 * isp_ref_s * (1 - k))
         if startup < 0:
-            raise SizingError(f"stage {st.index}: the boosters alone already exceed the requested lift-off T/W")
+            # same situation as the T_ref <= 0 branch below, reached a step earlier; it used to offer no way out
+            m_lift = pre_kg + boost_mass_kg
+            tw_min = boost_thrust_ref_N / (m_lift * G0) if m_lift > 0 else 0.0
+            tw_path = f"stages[{st.index - 1}].{'motor' if st.is_solid else 'engine'}.thrust_to_weight_ignition"
+            opts = [{"label": "Fewer or smaller boosters", "field": "boosters",
+                     "note": "the strap-ons alone supply more than the whole lift-off thrust this design asks for"}]
+            if tw_min > 0:
+                opts.insert(0, {"label": f"Lift off harder, at a T/W of {1.02 * tw_min:.2f}", "path": tw_path,
+                                "value": round(1.02 * tw_min, 3),
+                                "note": f"the boosters alone give {tw_min:.2f}; above that the core has thrust to add"})
+            raise SizingError(f"stage {st.index}: the boosters alone already exceed the requested lift-off T/W "
+                              f"({tw_min:.2f} against {p.tw_ignition:.2f}), so there is no thrust left for the core",
+                              field=(tw_path if tw_min > 0 else "boosters"), options=opts)
         M0 = pre_kg + boost_mass_kg + startup
         T_ref = p.tw_ignition * M0 * G0 - boost_thrust_ref_N
         if T_ref <= 0:
@@ -149,6 +161,89 @@ def _thrust_block(st, pre_kg, isp_ref_s, boost_mass_kg, boost_thrust_ref_N, mp_k
     return mdot, startup, M0, T_ref
 
 
+#: headroom on the stage share offered when the boosters alone exceed it: the core's mass flow follows the stage's
+#: mass, so the limit moves as the stage grows, and an exact share would refuse again on the next iteration
+SHARE_HEADROOM = 1.05
+#: the largest secant slope taken when settling a frozen stage's delta-v. 0.95 was not enough: Ariane 64 with stage 1
+#: frozen settles at a slope just under it and did not converge in 200 passes; at 0.99 it does in 148 (2026-12-12)
+FZ_SLOPE_CAP = 0.99
+#: the seed mass ratio (as mu x s) for a boosted stage whose share the core alone could not give: a starting guess only
+SEED_BOOSTED_MU_S = 0.8
+
+
+#: headroom on the core mass flow offered with the lower lift-off T/W, for the same reason as SHARE_HEADROOM
+FLOW_HEADROOM = 0.9
+
+
+def _share_fixes(spec, st, dv, dv_min, mdot_now=None, mdot_max=None, isp_ref=None, boost_thrust=0.0, booster_opts=()):
+    """One-click fixes when the boosters give a stage more delta-v than its share (boosters.solve_core_propellant).
+
+    A core whose thrust is set by a fixed thrust or a burn time keeps its mass flow when the share grows, so a larger
+    share settles in a click or two. A core whose thrust follows the lift-off T/W does not: more share is more core,
+    more thrust and a higher minimum, a fix that chases itself (56, 66, 71, 77, 81 % in five clicks on a Falcon
+    Heavy-like vehicle, measured 2026-12-12). For it the lever is a lower lift-off T/W, which lowers the core flow
+    directly; the share is not offered."""
+    out = []
+    j, n = st.index - 1, len(spec.stages)
+    mode = thrust_mode(st)
+    p = st.prop_system
+    tw_new = None
+    floor = max(1.0, float((spec.constraints or {}).get("min_tw_liftoff", 0.0) or 0.0))
+    if mode == "tw" and mdot_max and mdot_now and isp_ref and p.tw_ignition:
+        t_now = mdot_now * G0 * isp_ref
+        t_new = FLOW_HEADROOM * mdot_max * G0 * isp_ref
+        tw_new = p.tw_ignition * (t_new + boost_thrust) / (t_now + boost_thrust)
+        if tw_new < floor:
+            tw_new = None                   # below the design's lift-off floor: a vehicle that does not leave the pad
+    if tw_new is not None:
+        tw_path = f"stages[{j}].{'motor' if st.is_solid else 'engine'}.thrust_to_weight_ignition"
+        out.append({"label": f"Lift off at a T/W of {tw_new:.2f} instead of {p.tw_ignition:.2f}",
+                    "path": tw_path, "value": round(tw_new, 3),
+                    "note": f"the core's thrust is what the lift-off T/W leaves after the boosters, so a lower T/W is a "
+                            f"slower core: {FLOW_HEADROOM * mdot_max:,.0f} kg/s instead of {mdot_now:,.0f}, which "
+                            f"outlasts the boosters within this stage's {dv:,.0f} m/s. A real core does this by "
+                            "throttling, which this model does not; 10 % is left in hand because the limit moves"})
+    new_split = None
+    if spec.dv_mode == "fractions" and spec.dv_fractions and n > 1 and dv > 0:
+        fr = [float(x) for x in spec.dv_fractions]
+        tot = sum(fr) or 1.0
+        fr = [x / tot for x in fr]
+        want = min(0.9, fr[j] * dv_min * SHARE_HEADROOM / dv)
+        rest = 1.0 - fr[j]
+        new_split = (want, [round(want if i == j else (x * (1.0 - want) / rest if rest > 0 else (1.0 - want) / (n - 1)), 4)
+                            for i, x in enumerate(fr)])
+    if mode == "tw" and tw_new is None:
+        # No lift-off T/W both leaves the pad and slows the core enough, and a larger share chases itself (the core's
+        # thrust follows its mass). Neither a share nor a fixed full core thrust settles either: tried 2026-12-12 on
+        # Falcon Heavy- and Delta IV Heavy-like vehicles, 56 -> 85 % in five clicks. The real vehicles in this position
+        # throttle the core to outlast same-size boosters, which this model does not, so it is said rather than offered.
+        out.append({"label": "Why no split is offered", "explain": True,
+                    "note": "this core's thrust follows the lift-off T/W, so a larger share only makes a bigger, "
+                            "thirstier core. Real vehicles in this position (Falcon Heavy, Delta IV Heavy) throttle the "
+                            "core to outlast boosters of their own size, which this model does not: use smaller "
+                            "boosters, or set the core's thrust yourself at its burn-average (throttled) value, as the "
+                            "Delta IV Heavy validation case does"})
+    if mode != "tw" and new_split:
+        want = new_split[0]
+        out.append({"label": f"Give stage {st.index} {100 * want:.1f} % of the delta-v",
+                    "path": "vehicle.dv_fractions", "value": new_split[1],
+                    "note": f"covers the {dv_min:,.0f} m/s the stage delivers while its core outlasts the boosters, with "
+                            f"{100 * (SHARE_HEADROOM - 1):.0f} % in hand because the limit moves as the stage grows; the "
+                            "other stages keep their proportions"})
+    if n > 1 and not getattr(spec, "optimise_dv", False):
+        out.append({"label": "Let the optimiser choose the split", "path": "vehicle.optimise_dv_split", "value": True,
+                    "note": "the search skips splits that do not size, so it can only settle on one this stage can fly"})
+    if spec.dv_mode != "fractions":
+        out.append({"label": "Go to the delta-v per stage", "field": "vehicle.dv_fixed_mps"})
+    # the order: shrinking the boosters first when they outweigh the core, then this stage's own lever (share or T/W),
+    # then the shorter booster burn, then the rest - the booster levers keep the order they were measured to settle in
+    shrink = [o for o in booster_opts if o.get("booster") == "shrink"]
+    burn = [o for o in booster_opts if o.get("booster") == "burn"]
+    own = [o for o in out if o.get("path") in ("vehicle.dv_fractions",) or str(o.get("path", "")).endswith("thrust_to_weight_ignition")]
+    rest = [o for o in out if o not in own]
+    return shrink + own + burn + rest
+
+
 def _stage_pass(spec, st, dv, U, dry_prev, wiring_kg, avionics_kg, next_stage, next_env,
                 groups=None, boost_mass=0.0, boost_thrust_ref=0.0, isp_sl_derived=None):
     p = st.prop_system
@@ -164,38 +259,73 @@ def _stage_pass(spec, st, dv, U, dry_prev, wiring_kg, avionics_kg, next_stage, n
     cond = "sea_level" if use_sl else "vacuum"
     phases = []
 
-    if st.structure_mode == "aggregate_s":
+    fz = st.frozen
+    dv_ach = None
+    if fz:
+        # A FROZEN stage (stages[N].frozen): its hardware is an input, not sized. Propellant, dry mass and thrust are
+        # held; its delta-v is what they give under the stack above it, and the open stages share the rest
+        # (size_vehicle). Asked for 2026-12-12: "a fixed design of 1st stage that we want to utilize, and optimise
+        # the 2nd and 3rd that are yet to be developed".
+        mp, dry = fz["m_prop_kg"], fz["m_dry_kg"]
+        mdot = fz["thrust_vac_N"] / (G0 * p.isp_vac_s)
+        res_p, mar_p = st.residual_fraction * mp, st.loading_margin_fraction * mp
+        startup = prop.startup_propellant(mdot, st.startup_time_s)
+        pre = U + dry + mp + res_p + mar_p
+        M0 = pre + boost_mass + startup
+        T_ref = mdot * G0 * isp_ref
+        m_bs, m_bo = M0 - startup, U + dry + res_p + mar_p
         if groups:
-            raise SizingError("aggregate_s structure mode does not support strap-on boosters")
-        s = st.structural_factor_s
-        mp = staging.propellant_aggregate(U, s, mu)
-        dry = staging.inert_from_propellant_s(mp, s) - f_un * mp
-        if dry <= 0:
-            raise SizingError(f"stage {st.index}: aggregate structural factor too small to contain residual+margin propellant")
+            try:
+                phases = bst.phase_sequence(m_bs, mdot, isp_eff, mp, groups)
+            except bst.BoosterError as ex:
+                raise SizingError(f"stage {st.index} is frozen, and with its fixed propellant and thrust the core does "
+                                  f"not outlast its boosters: {ex}", field=f"stages[{st.index - 1}].frozen.enabled",
+                                  options=[{"label": f"Unfreeze stage {st.index}",
+                                            "path": f"stages[{st.index - 1}].frozen.enabled", "value": False}]) from ex
+            dv_ach = bst.total_dv(phases)
+        else:
+            dv_ach = staging.delta_v(isp_eff, m_bs, m_bo)
+        mu = m_bs / m_bo
     else:
-        dry = dry_prev
-        mp = staging.propellant_bottom_up(U, dry, mu, f_un)
-        if groups:
-            # thrust depends on lift-off mass, which depends on the propellant: small inner fixed point
-            for _ in range(200):
-                pre_i = U + dry + mp * (1.0 + f_un)
-                mdot_i, _, _, _ = _thrust_block(st, pre_i, isp_ref, boost_mass, boost_thrust_ref, mp)
-                try:
-                    mp_new, phases = bst.solve_core_propellant(dv, U, dry, f_un, mdot_i, isp_eff, groups)
-                except bst.BoosterError as ex:
-                    raise SizingError(f"stage {st.index}: {ex}",
-                                      field=getattr(ex, "field", None),
-                                      options=getattr(ex, "options", None)) from ex
-                if abs(mp_new - mp) <= 1e-13 * max(mp, 1.0):
+        if st.structure_mode == "aggregate_s":
+            if groups:
+                raise SizingError("aggregate_s structure mode does not support strap-on boosters")
+            s = st.structural_factor_s
+            mp = staging.propellant_aggregate(U, s, mu)
+            dry = staging.inert_from_propellant_s(mp, s) - f_un * mp
+            if dry <= 0:
+                raise SizingError(f"stage {st.index}: aggregate structural factor too small to contain residual+margin propellant")
+        else:
+            dry = dry_prev
+            mp = staging.propellant_bottom_up(U, dry, mu, f_un)
+            if groups:
+                # thrust depends on lift-off mass, which depends on the propellant: small inner fixed point
+                for _ in range(200):
+                    pre_i = U + dry + mp * (1.0 + f_un)
+                    mdot_i, _, _, _ = _thrust_block(st, pre_i, isp_ref, boost_mass, boost_thrust_ref, mp)
+                    try:
+                        mp_new, phases = bst.solve_core_propellant(dv, U, dry, f_un, mdot_i, isp_eff, groups)
+                    except bst.BoosterError as ex:
+                        opts, why = getattr(ex, "options", None), ""
+                        if getattr(ex, "dv_min_mps", None):
+                            opts = _share_fixes(spec, st, dv, ex.dv_min_mps, mdot_now=mdot_i,
+                                                mdot_max=getattr(ex, "mdot_max_kgs", None), isp_ref=isp_ref,
+                                                boost_thrust=boost_thrust_ref, booster_opts=ex.options or [])
+                            # an explanation is text, not a button: it goes into the message
+                            why = "".join(". " + o["note"][:1].upper() + o["note"][1:] for o in opts if o.get("explain"))
+                            opts = [o for o in opts if not o.get("explain")]
+                        raise SizingError(f"stage {st.index}: {ex}{why}",
+                                          field=getattr(ex, "field", None), options=opts) from ex
+                    if abs(mp_new - mp) <= 1e-13 * max(mp, 1.0):
+                        mp = mp_new
+                        break
                     mp = mp_new
-                    break
-                mp = mp_new
-            else:
-                raise SizingError(f"stage {st.index}: parallel-burn propellant iteration did not converge")
+                else:
+                    raise SizingError(f"stage {st.index}: parallel-burn propellant iteration did not converge")
 
-    res_p, mar_p = st.residual_fraction * mp, st.loading_margin_fraction * mp
-    pre = U + dry + mp + res_p + mar_p
-    mdot, startup, M0, T_ref = _thrust_block(st, pre, isp_ref, boost_mass, boost_thrust_ref, mp)
+        res_p, mar_p = st.residual_fraction * mp, st.loading_margin_fraction * mp
+        pre = U + dry + mp + res_p + mar_p
+        mdot, startup, M0, T_ref = _thrust_block(st, pre, isp_ref, boost_mass, boost_thrust_ref, mp)
     F_vac = mdot * G0 * p.isp_vac_s
     F_sl = mdot * G0 * isp_sl if isp_sl else None
     loaded = mp + res_p + mar_p + startup
@@ -223,6 +353,11 @@ def _stage_pass(spec, st, dv, U, dry_prev, wiring_kg, avionics_kg, next_stage, n
         dry_new = base + comps["Mass growth margin"]
     else:
         comps, dry_new = {}, dry
+    if fz:
+        # the dry mass is the frozen one; the relations' breakdown is kept for the mass table, scaled to add up to it
+        k = dry / dry_new if dry_new > 0 else 1.0
+        comps = {name: v * k for name, v in comps.items()}
+        dry_new = dry
     ox_fuel = (0.0, 0.0) if st.is_solid else ts.split_propellant(loaded, st.of_ratio)
     # an engine that can throttle holds the acceleration limit, as the simulated ascent flies it: the burn is longer
     # and the highest acceleration is the limit (or what the minimum throttle leaves); a solid, or a burn alongside
@@ -234,7 +369,8 @@ def _stage_pass(spec, st, dv, U, dry_prev, wiring_kg, avionics_kg, next_stage, n
     return dict(isp_eff=isp_eff, mu=mu, mp=mp, res=res_p, mar=mar_p, startup=startup, loaded=loaded, dry=dry,
                 dry_new=dry_new, M0=M0, T_ref=T_ref, cond=cond, mdot=mdot, F_vac=F_vac, F_sl=F_sl, tanks=tanks,
                 layout=layout, len=stage_len, comps=comps, eng_each=eng_each, ox_fuel=ox_fuel, env=env, phases=phases,
-                isp_sl_next=isp_sl_next, burn_s=burn_s, accel_g=accel_g, throttled=burn_s > mp / mdot + 1e-6 if mdot else False)
+                isp_sl_next=isp_sl_next, burn_s=burn_s, accel_g=accel_g, throttled=burn_s > mp / mdot + 1e-6 if mdot else False,
+                dv_ach=dv_ach)
 
 
 def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
@@ -253,7 +389,12 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
     # ---- strap-on boosters: their propellant load is an input, so they are sized once -----------------
     bres, groups_all = (None, [])
     if spec.boosters:
-        bres, groups_all = mb.build_booster(spec)
+        try:
+            bres, groups_all = mb.build_booster(spec)
+        except ts.InfeasibleGeometry as ex:
+            # a booster casing that cannot be built is a refusal like any other, with its fixes; it used to escape
+            # raw, and the GUI showed it as "InfeasibleGeometry: ..." with a traceback (found 2026-12-12)
+            raise SizingError(str(ex), field=getattr(ex, "field", None), options=getattr(ex, "options", None)) from ex
     boost_mass = bres.m_total_kg if bres else 0.0
     boost_T_sl = (bres.n_ground_lit * (bres.thrust_sl_each_N or bres.thrust_vac_each_N)) if bres else 0.0
 
@@ -280,7 +421,44 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
         seed = dict(mission, simulated_loss_mps=min(mission["simulated_loss_mps"], SEED_LOSS_MPS))
     budget = make_budget(ascent, seed)
     dv_req = budget.total_mps
-    dvs = staging.allocate_dv(dv_req, N, spec.dv_mode, spec.dv_fractions, spec.dv_fixed)
+    # Frozen stages (stages[N].frozen) deliver what their fixed hardware gives under the stack above them; the open
+    # stages share the rest of the requirement in proportion to their own shares. dv_fz holds each frozen stage's
+    # delta-v from the last pass - a fixed point the loop closes along with everything else. The first guess is its
+    # share of the split.
+    frozen_idx = [j for j, st in enumerate(spec.stages) if st.frozen]
+    dv_fz = {}
+    if frozen_idx:
+        if len(frozen_idx) == N:
+            raise SizingError("every stage is frozen, so there is nothing left to size: unfreeze the stages that are to "
+                              "be designed", field=f"stages[{N - 1}].frozen.enabled",
+                              options=[{"label": f"Unfreeze stage {j + 1}", "path": f"stages[{j}].frozen.enabled",
+                                        "value": False} for j in range(N)])
+        w0 = (list(spec.dv_fractions) if spec.dv_mode == "fractions" and spec.dv_fractions
+              else [float(v or 1.0) for v in (spec.dv_fixed or [1.0] * N)])
+        dv_fz = {j: dv_req * float(w0[j]) / sum(float(x) for x in w0) for j in frozen_idx}
+
+    def allocate(total):
+        if not frozen_idx:
+            return staging.allocate_dv(total, N, spec.dv_mode, spec.dv_fractions, spec.dv_fixed)
+        open_ = [j for j in range(N) if j not in dv_fz]
+        rem = total - sum(dv_fz.values())
+        if rem <= 0:
+            names = ", ".join(str(j + 1) for j in sorted(dv_fz))
+            raise SizingError(
+                f"the frozen stage{'s' if len(dv_fz) > 1 else ''} {names} already deliver{'' if len(dv_fz) > 1 else 's'} "
+                f"{sum(dv_fz.values()):,.0f} m/s of the {total:,.0f} m/s this mission needs, so nothing is left for the "
+                f"stage{'s' if len(open_) > 1 else ''} still to be designed ({', '.join(str(j + 1) for j in open_)}). "
+                "The vehicle could fly a heavier payload or a harder orbit on the frozen hardware, or have fewer stages",
+                field=f"stages[{min(dv_fz)}].frozen.enabled",
+                options=[{"label": f"Unfreeze stage {j + 1}", "path": f"stages[{j}].frozen.enabled", "value": False}
+                         for j in sorted(dv_fz)] + [{"label": "Give the vehicle fewer stages", "field": "stage_count"}])
+        w = (list(spec.dv_fractions) if spec.dv_mode == "fractions" and spec.dv_fractions
+             else [float(v or 1.0) for v in (spec.dv_fixed or [1.0] * N)])
+        sw = sum(float(w[j]) for j in open_) or 1.0
+        return [dv_fz[j] if j in dv_fz else rem * float(w[j]) / sw for j in range(N)]
+
+    dvs = allocate(dv_req)
+    fz_hist = {}                        # each frozen stage's last (delta-v in, delta-v out), for the secant step
     geo.check_fairing_fit(spec)
     paf_m = mb.paf_mass(spec)
     D_top = spec.stages[-1].diameter_m
@@ -300,10 +478,26 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
     loaded = [0.0] * N
     for j in range(N - 1, -1, -1):
         st = spec.stages[j]
+        if st.frozen:
+            fz = st.frozen                  # a frozen stage's masses are known: they are its seed
+            dry[j] = fz["m_dry_kg"]
+            loaded[j] = fz["m_prop_kg"] * (1.0 + st.residual_fraction + st.loading_margin_fraction) + \
+                fz["thrust_vac_N"] / (G0 * st.prop_system.isp_vac_s) * st.startup_time_s
+            continue
         mu = staging.mass_ratio_from_dv(dvs[j], isp_of(st))
         try:
             mp = staging.propellant_aggregate(carried(j, dry, loaded), SEED_S, mu)
         except staging.StagingError as ex:
+            if spec.boosters is not None and j == spec.boosters.attach_stage - 1:
+                # The ceiling below is the rocket equation for the core ALONE, and this stage has strap-ons adding
+                # their own delta-v, so it is not this stage's ceiling: a share the boosters make reachable was
+                # refused here before the parallel burn was ever solved (found 2026-12-12 applying the stage-share
+                # fix offered by boosters.solve_core_propellant). Seed with a capped mass ratio instead; the
+                # parallel-burn solve is the real check, and it refuses with its own reason when no core can fly.
+                mp = staging.propellant_aggregate(carried(j, dry, loaded), SEED_S, SEED_BOOSTED_MU_S / SEED_S)
+                dry[j] = staging.inert_from_propellant_s(mp, SEED_S) * SEED_DRY_FACTOR
+                loaded[j] = mp * SEED_LOADED_FACTOR
+                continue
             # The staging algebra's own message is correct but internal: mu*s >= 1 says nothing about what the
             # user should do. What it MEANS is that this stage has been asked for more delta-v than any single
             # stage of that structural fraction can give, whatever it is built from - the rocket equation caps
@@ -360,10 +554,13 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
             if it > 1 and next_budget is not None:
                 budget = next_budget
                 dv_req = budget.total_mps
-                dvs = staging.allocate_dv(dv_req, N, spec.dv_mode, spec.dv_fractions, spec.dv_fixed)
+                dvs = allocate(dv_req)
+            elif it > 1:
+                dvs = allocate(dv_req)
             new_dry, new_loaded = list(dry), list(loaded)
             passes = [None] * N
             envs = {}
+            fz_new = dict(dv_fz)
             for j in range(N - 1, -1, -1):
                 st = spec.stages[j]
                 U = carried(j, new_dry, new_loaded)
@@ -379,6 +576,8 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
                 if st.index == 1 and p["isp_sl_next"] is not None:
                     isp_sl_first = p["isp_sl_next"]
                 passes[j] = (p, U)
+                if p.get("dv_ach") is not None:
+                    fz_new[j] = p["dv_ach"]
                 envs[st.index] = p["env"]
                 new_dry[j] = dry[j] + cv.relax * (p["dry_new"] - dry[j]) if st.structure_mode == "bottom_up" else p["dry"]
                 new_loaded[j] = p["loaded"]
@@ -409,6 +608,23 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
                 if it > 1 else ascent_new
             next_budget = make_budget(ascent)
             dv_change = abs(next_budget.total_mps - budget.total_mps) / budget.total_mps
+            if dv_fz:
+                # a frozen stage's delta-v moves with the stack above it: the loop is not done until it has settled
+                dv_change = max([dv_change] + [abs(fz_new[j] - dv_fz[j]) / max(budget.total_mps, 1.0) for j in dv_fz])
+                # That fixed point approaches slowly and from one side - on Ariane 64 with stage 1 frozen each pass
+                # moved 92 % as far as the last and 200 passes did not reach the tolerance (measured 2026-12-12). A
+                # secant step on each frozen stage's delta-v jumps to where it is heading; the slope is capped so a
+                # step can never run away, and a plain update is taken until two passes give a slope.
+                for j in dv_fz:
+                    x1, g1 = dv_fz[j], fz_new[j]
+                    h = fz_hist.get(j)
+                    step = g1
+                    if h is not None and abs(x1 - h[0]) > 1e-9:
+                        slope = (g1 - h[1]) / (x1 - h[0])
+                        if -FZ_SLOPE_CAP < slope < FZ_SLOPE_CAP:
+                            step = x1 + (g1 - x1) / (1.0 - slope)
+                    fz_hist[j] = (x1, g1)
+                    dv_fz[j] = step
             if prev is None:
                 resid = 1.0
             else:
@@ -475,7 +691,8 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
         m_bo = U + m_inert
         dv_chk = bst.total_dv(p["phases"]) if p["phases"] else staging.delta_v(p["isp_eff"], m_bs, m_bo)
         sr = StageResult(
-            index=st.index, name=st.name, dv_mps=dvs[j], isp_eff_s=p["isp_eff"], mass_ratio=m_bs / m_bo, m_carried_kg=U,
+            index=st.index, name=st.name, dv_mps=(p["dv_ach"] if p.get("dv_ach") is not None else dvs[j]),
+            isp_eff_s=p["isp_eff"], mass_ratio=m_bs / m_bo, m_carried_kg=U,
             m_prop_mission_kg=p["mp"], m_startup_kg=p["startup"], m_residual_kg=p["res"], m_margin_prop_kg=p["mar"],
             m_prop_loaded_kg=p["loaded"], m_dry_kg=p["dry"], m_inert_burnout_kg=m_inert, m_ignition_kg=m_ign,
             m_burn_start_kg=m_bs, m_burnout_kg=m_bo, m_after_sep_kg=U,

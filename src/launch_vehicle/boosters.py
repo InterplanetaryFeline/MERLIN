@@ -29,11 +29,16 @@ class BoosterError(ValueError):
     is a number this module can actually compute, rather than advice the user has to translate.
     """
 
-    def __init__(self, message, field=None, options=None):
+    def __init__(self, message, field=None, options=None, dv_min_mps=None, mdot_max_kgs=None):
         super().__init__(message)
         self.message = message
         self.field = field
         self.options = options
+        #: set when the stage's delta-v share is below what a core that outlasts its boosters delivers: the smallest
+        #: delta-v such a stage can have, for the caller (which knows the split) to turn into a one-click fix
+        self.dv_min_mps = dv_min_mps
+        #: with it, the largest core mass flow that fits the stage's share (None: no core flow does)
+        self.mdot_max_kgs = mdot_max_kgs
 
 
 @dataclass
@@ -170,6 +175,36 @@ def total_dv(phases: list) -> float:
     return sum(p.dv_mps for p in phases)
 
 
+def _core_flow_for_share(dv_target_mps, u_above_kg, dry_core_kg, f_unburned, mdot_now, isp_core_eff_s, groups,
+                         boost_mass, t_b):
+    """The largest core mass flow at which a core that just outlasts its boosters still fits a delta-v of
+    `dv_target_mps`, or None when even a vanishing core flow does not (the boosters alone exceed it).
+
+    The other way out of the share refusal: in thrust-to-weight mode the core's thrust follows the stage's mass, so a
+    larger share makes a larger core with more thrust, and the minimum propellant chases it (measured 2026-12-12 on a
+    Falcon Heavy-like vehicle: 56, 66, 71, 77, 81 % in five clicks). Less core flow lowers the minimum directly."""
+    def dv_at(mdot):
+        mp = mdot * t_b * (1.0 + 1e-6)
+        m0 = u_above_kg + dry_core_kg + mp * (1.0 + f_unburned) + boost_mass
+        return total_dv(phase_sequence(m0, mdot, isp_core_eff_s, mp, groups))
+    lo, hi = mdot_now * 1e-4, mdot_now
+    try:
+        if dv_at(lo) >= dv_target_mps:
+            return None
+    except BoosterError:
+        return None
+    for _ in range(60):
+        mid = 0.5 * (lo + hi)
+        try:
+            ok = dv_at(mid) < dv_target_mps
+        except BoosterError:
+            ok = False
+        lo, hi = (mid, hi) if ok else (lo, mid)
+        if hi - lo <= 1e-6 * mdot_now:
+            break
+    return lo
+
+
 def solve_core_propellant(dv_target_mps: float, u_above_kg: float, dry_core_kg: float, f_unburned: float,
                           mdot_core_kgs: float, isp_core_eff_s: float, groups: list,
                           m_startup_kg: float = 0.0, tol: float = 1e-10, max_iter: int = 200) -> tuple:
@@ -185,6 +220,46 @@ def solve_core_propellant(dv_target_mps: float, u_above_kg: float, dry_core_kg: 
         m_burn_start = u_above_kg + dry_core_kg + mp * (1.0 + f_unburned) + boost_mass
         return total_dv(phase_sequence(m_burn_start, mdot_core_kgs, isp_core_eff_s, mp, groups)), m_burn_start
 
+    # The core burns alongside every booster group, so it needs at least mdot x (their burn times) of propellant, and
+    # with that much the stage already delivers some delta-v. A target below it has no solution: the bisection used
+    # to settle on the boundary and report "the core runs out of propellant 0 kg before the boosters burn out", with
+    # fixes to the boosters - the wrong levers (reported 2026-12-12, probing PSLV-, GSLV- and Falcon Heavy-like
+    # vehicles). The way out is a larger delta-v share for this stage, or less core thrust, so say that.
+    m_min = mdot_core_kgs * sum(g.burn_time_s for g in groups)
+    if m_min > 0:
+        try:
+            dv_min, _ = dv_of(m_min * (1.0 + 1e-6))
+        except BoosterError:
+            dv_min = None                   # another failure (mass, burn time): the checks below report it
+        if dv_min is not None and dv_target_mps < dv_min:
+            t_b = sum(g.burn_time_s for g in groups)
+            mdot_max = _core_flow_for_share(dv_target_mps, u_above_kg, dry_core_kg, f_unburned, mdot_core_kgs,
+                                            isp_core_eff_s, groups, boost_mass, t_b)
+            # The booster levers the old refusal offered stay, in its order: they were measured to settle (10 % on the
+            # burn time; shrink first when the boosters outweigh the core). The caller adds the stage's own levers.
+            g0_ = groups[0]
+            m_boost = sum(g.n * getattr(g, "m_prop_mission_each_kg", 0.0) for g in groups)
+            n_boost = sum(g.n for g in groups) or 1
+            lever = []
+            if m_boost > m_min:
+                each = m_min / n_boost
+                lever.append({"label": f"Carry {each:,.0f} kg per booster instead of "
+                                       f"{getattr(g0_, 'm_prop_mission_each_kg', 0.0):,.0f} kg",
+                              "path": "boosters.propellant_mass_each_kg", "value": round(each, 1), "booster": "shrink",
+                              "note": "brings the boosters' total propellant down to what the core burns alongside "
+                                      "them. At the same burn time that lowers their thrust in proportion - a starting "
+                                      "point, not an optimum"})
+            lever.append({"label": f"Shorten the booster burn to {0.90 * g0_.burn_time_s:.0f} s",
+                          "path": "boosters.burn_time_s", "value": round(0.90 * g0_.burn_time_s, 1), "booster": "burn",
+                          "note": "a shorter burn is less core propellant used alongside the boosters. 10 % at a time "
+                                  "because the limit moves with the vehicle, and a thinner margin oscillates"})
+            raise BoosterError(
+                f"the boosters give this stage more than its delta-v share. The core burns {mdot_core_kgs:,.0f} kg/s "
+                f"alongside them for {t_b:.0f} s, so it needs at least {m_min:,.0f} kg of propellant, and with that "
+                f"much the stage already delivers {dv_min:,.0f} m/s against the {dv_target_mps:,.0f} m/s it is "
+                "allocated. A core that outlasts its boosters cannot deliver less: give the stage a larger share of "
+                "the delta-v, or less core thrust (a smaller core mass flow uses less propellant while the boosters "
+                "burn)", field="vehicle.dv_fractions", options=lever, dv_min_mps=dv_min, mdot_max_kgs=mdot_max)
     lo, hi = 1.0, max(10.0, (u_above_kg + dry_core_kg + boost_mass) * 50.0)
     try:
         dv_hi, _ = dv_of(hi)

@@ -106,6 +106,16 @@ CREATABLE_LEAVES = {("engine", "use_upper_stage_engine"): dict(u="-", d="Stage 1
                                                                  "ratio, mass flow per engine) with this stage's own sea-level "
                                                                  "nozzle - in the whole-number multiple of stage 2's count that "
                                                                  "comes closest to this stage's lift-off thrust-to-weight"),
+                    ("frozen", "enabled"): dict(u="-", d="Freeze this stage: its propellant, dry mass and thrust are held "
+                                                "at the values below instead of being sized, so the other stages are sized "
+                                                "around it. Its delta-v is whatever that hardware gives under the stack "
+                                                "above it; the stages left open share the rest of the requirement"),
+                    ("frozen", "propellant_mass_kg"): dict(u="kg", d="Frozen stage: mission propellant (burned for "
+                                                           "delta-v; residual, loading margin and start-up come on top as "
+                                                           "this stage's fractions give them)"),
+                    ("frozen", "dry_mass_kg"): dict(u="kg", d="Frozen stage: dry mass, including its engines and the "
+                                                    "mass growth margin"),
+                    ("frozen", "thrust_vac_N"): dict(u="N", d="Frozen stage: total vacuum thrust of all its engines"),
                     ("tank", "construction"): dict(u="-", d="How the tanks relate to the stage's skin: structural (the "
                                                     "tank wall is the stage's outer skin and carries its loads, at the stage "
                                                     "diameter), skinned (the tank sits inside a separate skin at the stage "
@@ -132,6 +142,33 @@ CREATABLE_LEAVES = {("engine", "use_upper_stage_engine"): dict(u="-", d="Stage 1
                     ("vehicle", "tw_upper_range"): dict(u="-", d="Range the search may choose each upper stage's ignition thrust-to-weight from, [lowest, highest]")}
 
 
+#: a frozen stage's block (stages[N].frozen), written by the GUI's Freeze button from the stage as last sized
+FROZEN_KEYS = ("enabled", "propellant_mass_kg", "dry_mass_kg", "thrust_vac_N")
+
+
+def _read_frozen(sd: dict, ctx: str):
+    """The stage's frozen hardware as the sizing reads it, or None when the stage is not frozen."""
+    fz = sd.get("frozen")
+    if not isinstance(fz, dict) or not fz.get("enabled"):
+        return None
+    out = {}
+    for key, name in (("propellant_mass_kg", "m_prop_kg"), ("dry_mass_kg", "m_dry_kg"), ("thrust_vac_N", "thrust_vac_N")):
+        v = fz.get(key)
+        if v is None:
+            what = {"propellant_mass_kg": "mission propellant", "dry_mass_kg": "dry mass",
+                    "thrust_vac_N": "vacuum thrust"}[key]
+            n = int(re.sub(r"\D", "", ctx) or 0) + 1
+            ex = ConfigError(f"stage {n} is frozen but its {what} is empty: type it under "
+                             "the stage's Freeze switch (from the stage's own data, or press Size first and freeze again "
+                             "to take it from the sizing), or unfreeze the stage",
+                             field=f"{ctx}.frozen.{key}")
+            # the way out that needs no number: unfreezing (the go-to for the empty field comes from `field`)
+            ex.options = [{"label": "Unfreeze the stage", "path": f"{ctx}.frozen.enabled", "value": False}]
+            raise ex
+        out[name] = float(v)
+    return out
+
+
 def creatable_meta(keys) -> dict | None:
     """Units and description of an optional input that may be created, or None."""
     if len(keys) == 3 and list(keys[:2]) == ["mission", "cost"]:
@@ -147,7 +184,15 @@ def creatable_leaf(keys) -> bool:
 
 
 def creatable_parent(node, keys) -> None:
-    """A design without a `mission.cost` block gets an empty one when its first setting is made."""
+    """A design without a `mission.cost` block gets an empty one when its first setting is made; a stage without a
+    `frozen` block gets one when it is first frozen."""
+    if len(keys) == 4 and keys[0] == "stages" and keys[2] == "frozen":
+        if keys[3] not in FROZEN_KEYS:
+            raise ConfigError(f"unknown parameter path '{'.'.join(keys)}'")
+        st = node["stages"][int(keys[1])]
+        if not isinstance(st.get("frozen"), dict):
+            st["frozen"] = {}
+        return
     if list(keys[:2]) == ["mission", "cost"]:
         if not creatable_leaf(keys):
             raise ConfigError(f"unknown parameter path '{'.'.join(keys)}'")
@@ -407,6 +452,8 @@ def build_spec(design: dict, assump: dict, reg: list | None = None, name: str = 
             inert_margin_fraction=_need(sd, "inert_mass_margin_fraction", ctx), structure_mass_factor=_need(sd, "structure_mass_factor", ctx), max_length_m=sd.get("max_length_m"),
             avionics_kg_override=sd.get("avionics_mass_override_kg")))
 
+    for i, sd in enumerate(design["stages"]):
+        stages[i].frozen = _read_frozen(sd, f"stages[{i}]")
     vh = _need(design, "vehicle", "")
     cv = _need(assump, "convergence", "assumptions")
     spec = VehicleSpec(

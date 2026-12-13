@@ -330,6 +330,23 @@ def validate_spec(spec) -> list:
     for st in spec.stages:
         p = f"stage {st.index}"
         fp = f"stages[{st.index - 1}]"              # the page's path to this stage's inputs
+        fz = getattr(st, "frozen", None)
+        if fz:
+            for key, name, what in (("m_prop_kg", "propellant_mass_kg", "propellant"), ("m_dry_kg", "dry_mass_kg", "dry mass"),
+                                    ("thrust_vac_N", "thrust_vac_N", "thrust")):
+                if not fz.get(key) or fz[key] <= 0:
+                    E("FROZEN", f"{p} is frozen with a {what} of {fz.get(key)}, which no stage has: size the vehicle "
+                                f"and freeze it again, or unfreeze it", field=f"{fp}.frozen.{name}",
+                      options=[_set(f"Unfreeze stage {st.index}", f"{fp}.frozen.enabled", False)])
+            # stage 1 on a multiple of stage 2's engines chooses stage 1's engine count by sizing it: that is a stage
+            # being designed, not a frozen one, and stage 2's engine is the one it copies
+            share = len(spec.stages) > 1 and getattr(spec.stages[0].prop_system, "use_upper_engine", False)
+            if share and st.index in (1, 2):
+                E("FROZENMATCH", f"{p} is frozen, and stage 1 is set to fly a multiple of stage 2's engines, which "
+                                 "re-chooses stage 1's engine count every sizing. The two cannot both hold",
+                  field=f"{fp}.frozen.enabled",
+                  options=[_set("Turn engine sharing off", "stages[0].engine.use_upper_stage_engine", False),
+                           _set(f"Unfreeze stage {st.index}", f"{fp}.frozen.enabled", False)])
         if st.stage_type not in ("liquid", "solid"):
             E("STAGETYPE", f"{p}: stage_type must be 'liquid' or 'solid'", field=f"{fp}.stage_type",
               options=[_go("Pick liquid or solid", f"{fp}.stage_type")])

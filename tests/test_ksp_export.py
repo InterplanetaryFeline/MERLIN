@@ -217,12 +217,13 @@ def test_the_zip_holds_the_readme_parts_resources_and_craft():
         names = set(n.replace("\\", "/") for n in z.namelist())
     tag = ex["tag"]
     assert names == {"README_KSP.txt", f"GameData/MERLIN_Export/{tag}/parts.cfg",
-                     f"GameData/MERLIN_Export/{tag}/resources.cfg", f"Ships/VAB/{tag}_MERLIN.craft"}
+                     f"GameData/MERLIN_Export/{tag}/resources.cfg", f"GameData/MERLIN_Export/{tag}/restock.cfg",
+                     f"Ships/VAB/{tag}_MERLIN.craft"}
 
 
 def test_generated_files_are_lf_and_utf8():
     _, ex = _ex()
-    for k in ("parts", "resources", "craft", "readme"):
+    for k in ("parts", "resources", "restock", "craft", "readme"):
         with open(ex["files"][k], "rb") as fh:
             raw = fh.read()
         assert b"\r\n" not in raw
@@ -316,11 +317,27 @@ def test_a_vacuum_engines_isp_never_goes_negative_at_sea_level():
     assert kx.isp_keys(dict(isp_vac_s=300.0, isp_1atm_s=270.0)) == [(0, 300.0, -30.0, -30.0), (1, 270.0, -30.0, -30.0)]
 
 
-def _fake_ksp(name, mods=("ModuleManager.4.2.3.dll", "RealSolarSystem")):
+EARTH_CFG = ("@Kopernicus:FOR[{mod}]\n{{\n\tBody\n\t{{\n\t\tname = Kerbin\n\t\tProperties\n\t\t{{\n"
+             "\t\t\tisHomeWorld = true\n\t\t\tradius = {r}\n\t\t}}\n\t}}\n}}\n")
+
+
+def _fake_ksp(name, mods=("ModuleManager.4.2.3.dll", "RealSolarSystem"), home=("RealSolarSystem", 6371000),
+              stock_models=True):
+    """A KSP folder as the status check reads it: mods as folders, a planet pack's home world as a Kopernicus file
+    (`home` = (folder, radius) or None), and the stock models the generated parts are built on."""
     root = TMP / name
     (root / "GameData").mkdir(parents=True)
     for m in mods:
         (root / "GameData" / m).mkdir()
+    if home:
+        d = root / "GameData" / home[0] / "Configs"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "Earth.cfg").write_text(EARTH_CFG.format(mod=home[0], r=home[1]), encoding="utf-8")
+    if stock_models:
+        for m in kx.STOCK_MODELS:
+            f = root / "GameData" / (m + ".mu")
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_bytes(b"")
     for s in ("career1", "training"):
         (root / "saves" / s).mkdir(parents=True)
         (root / "saves" / s / "persistent.sfs").write_text("GAME\n{\n}\n", encoding="utf-8")
@@ -330,11 +347,31 @@ def _fake_ksp(name, mods=("ModuleManager.4.2.3.dll", "RealSolarSystem")):
 
 
 def test_status_lists_real_saves_and_warns_when_rss_is_missing():
-    st = kx.ksp_status(str(_fake_ksp("k1", mods=("ModuleManager.4.2.3.dll",))))
+    st = kx.ksp_status(str(_fake_ksp("k1", mods=("ModuleManager.4.2.3.dll",), home=None)))
     assert st["found"] and st["saves"] == ["career1"]
-    assert st["mods"]["ModuleManager"] and not st["mods"]["Real Solar System"]
-    assert any("Real Solar System" in p for p in st["problems"])
+    assert st["mods"]["ModuleManager"] and not st["mods"]["Real Solar System or Sol"]
+    assert any("Neither Real Solar System nor Sol" in p for p in st["problems"])
     assert not kx.ksp_status(str(TMP / "nowhere"))["found"]
+
+
+def test_sol_at_real_scale_is_accepted_like_rss_and_a_scaled_down_system_is_flagged():
+    """Asked for 2026-12-13: Sol, the newer real solar system, as well as RSS. What is checked is the home world's
+    radius, from the planet pack's Kopernicus file, whatever the pack's folder is called."""
+    st = kx.ksp_status(str(_fake_ksp("sol", mods=("ModuleManager.4.2.3.dll", "Kopernicus"), home=("Sol", 6371000))))
+    assert st["mods"]["Real Solar System or Sol"] and not st["problems"]
+    q = kx.ksp_status(str(_fake_ksp("solq", mods=("ModuleManager.4.2.3.dll",), home=("Sol", 1592750))))
+    assert not q["mods"]["Real Solar System or Sol"]
+    assert any("1,593 km" in p and "scaled-down" in p for p in q["problems"])
+
+
+def test_missing_stock_models_and_restock_are_named():
+    """Reported 2026-12-13: on another PC the craft loaded with every part missing although its files were in place.
+    Every generated part is built on a stock model, and KSP drops a part whose model does not load."""
+    st = kx.ksp_status(str(_fake_ksp("nomodels", stock_models=False)))
+    assert any("stock models are not in GameData" in p for p in st["problems"])
+    rs = kx.ksp_status(str(_fake_ksp("restock", mods=("ModuleManager.4.2.3.dll", "RealSolarSystem", "ReStock"))))
+    # handled by the export's restock.cfg, so said as a note, not a problem
+    assert not rs["problems"] and any(n.startswith("ReStock is installed") for n in rs["notes"])
 
 
 def test_install_writes_only_merlins_folder_and_the_one_craft():
@@ -381,3 +418,20 @@ def test_no_part_is_lighter_than_ksp_allows_and_the_stages_still_weigh_merlins()
     assert min(p.dry_kg for p in own) >= kx.KSP_MIN_PART_KG - 1e-9
     assert sum(1 for p in own if abs(p.dry_kg - kx.KSP_MIN_PART_KG) < 1e-9) >= 4, "the four nozzles, at least"
     assert abs(ex["check"]["export_glom_kg"] - res.glom_kg) < 0.01
+
+
+def test_with_restock_installed_every_part_moves_to_restocks_models():
+    """Reported 2026-12-13, confirmed by installing ReStock: the craft loaded with every part missing. ReStock stops the
+    stock models the parts are built on from loading (its blacklist names Squad/Parts/FuelTank/Size3Tanks/ and
+    Squad/Parts/Engine/liquidEngineMainsail_v2/). restock.cfg moves each part onto ReStock's model of the same origin
+    and size, only when ReStock is installed, so one export loads on either install."""
+    _, ex = _ex()
+    patch = _read(ex["files"]["restock"])
+    names = {_value(b, "name") for b in _blocks(_read(ex["files"]["parts"]), "PART")}
+    patched = set(re.findall(r"^@PART\[([^\]]+)\]:NEEDS\[ReStock\]$", patch, re.M))
+    blocked = {nm for nm in names if "fairing" not in nm}           # every part but the fairing base, which is not blocked
+    assert patched == blocked, (patched ^ blocked)
+    assert patch.count("@PART[") == patch.count(":NEEDS[ReStock]")  # nothing applies without ReStock
+    assert "@model = " + kx.RESTOCK_TANK[0] in patch and "@model = " + kx.RESTOCK_ENGINE[0] in patch
+    assert "@gimbalTransformName = B_Gimbal" in patch
+    assert patch.count("{") == patch.count("}")

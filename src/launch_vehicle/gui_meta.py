@@ -581,6 +581,10 @@ PATH_LABELS: dict = {
     "boosters.max_length_m": "Maximum booster length",
     "boosters.type": "Booster type",
     "boosters.nose_length_over_D": "Booster nose length / diameter",
+    "stages.*.frozen.enabled": "Freeze this stage",
+    "stages.*.frozen.propellant_mass_kg": "Frozen: mission propellant",
+    "stages.*.frozen.dry_mass_kg": "Frozen: dry mass",
+    "stages.*.frozen.thrust_vac_N": "Frozen: vacuum thrust",
 }
 
 _SCATTER_NAMES = {"paf": "payload adapter mass", "isp_delivered": "delivered Isp",
@@ -620,7 +624,7 @@ _DISPLAY_BY_LEAF = {
     "pressure_oxidizer_Pa": ("bar", 1.0e5),
     "max_dynamic_pressure_Pa": ("kPa", 1.0e3), "max_q_alpha_Pa_deg": ("kPa deg", 1.0e3),
     "sigma_allow_Pa": ("MPa", 1.0e6), "yield_min_Pa": ("MPa", 1.0e6), "E_Pa": ("GPa", 1.0e9),
-    "thrust_vac_per_engine_N": ("kN", 1.0e3), "thrust_vac_total_N": ("kN", 1.0e3),
+    "thrust_vac_per_engine_N": ("kN", 1.0e3), "thrust_vac_total_N": ("kN", 1.0e3), "thrust_vac_N": ("kN", 1.0e3),
     "wall_thickness_assumed_m": ("mm", 1.0e-3), "wall_t_assumed_m": ("mm", 1.0e-3),
     "t_min_m": ("mm", 1.0e-3), "t_min_structural_m": ("mm", 1.0e-3),
     "corrosion_allowance_m": ("mm", 1.0e-3), "surface_roughness_m": ("mm", 1.0e-3),

@@ -49,6 +49,8 @@ header .sp{flex:1}
 #wsbar{display:flex;gap:2px;align-items:flex-end;background:#c9d4e0;padding:5px 10px 0;border-bottom:1px solid var(--line)}
 #wsbar button{border-radius:4px 4px 0 0;border-bottom:none;background:#e3e9f0;padding:5px 16px;font-weight:600;color:#3d5168}
 #wsbar button.on{background:var(--paper);color:var(--accent)}
+#wsbar button.stale{color:#9a5b00;background:#fff3d6}
+.msg.stale{background:#fff3d6;border-color:#e3b341;color:#5c3d00}
 #wsbar .sp{flex:1}
 #wsbar .small{padding-bottom:6px}
 main{flex:1;display:flex;min-height:0}
@@ -85,6 +87,9 @@ table.stagetable td.topic{background:#eef2f7;font-weight:600;color:#2c3e55}
 table.stagetable td.changed{background:var(--edit)}
 table.stagetable td .rownote{max-width:260px;margin-top:4px}
 table.stagetable td.locked .ctl input{background:#eef2f7;color:var(--muted)}
+.frozenval{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center;margin-top:4px}
+.frozenval .ctl{min-width:0}table.stagetable td .frozenval .ctl input[type]{width:100%;min-width:0;box-sizing:border-box}
+.frozenval.needs .ctl input{outline:2px solid #e3b341}
 table.stagetable td .ctl{display:flex;gap:3px;align-items:center}
 table.stagetable td .ctl select,table.stagetable td .ctl input[type=text],table.stagetable td .ctl input[type=number]{width:150px}
 /* ---- live preview ---- */
@@ -441,6 +446,7 @@ function kspPanel(r) {
     box.append(el("p", {class: "small", text: "Installed: " + mods}));
   }
   for (const pr of (k.problems || [])) box.append(el("p", {class: "lvl-WARNING small", text: pr}));
+  for (const nt of (k.notes || [])) box.append(el("p", {class: "small", text: nt}));
   box.append(el("div", {style: "display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:6px"}, [
     el("label", {class: "small", text: "Put the craft in save"}), save,
     el("button", {text: "Install into KSP", disabled: k.found ? null : "disabled",
@@ -651,7 +657,9 @@ function drawPreview() {
    narrower than the payload envelope and its clearance. The locked fields are greyed with a note, and unticking
    the lock gives them back. */
 function lockPaths() {
-  return S.items.filter(i => /^stages\[\d+\]\.diameter_m$/.test(i.path) || i.path === "fairing.diameter_m").map(i => i.path);
+  // a frozen stage keeps its own diameter: it is part of the hardware that was frozen
+  return S.items.filter(i => (/^stages\[\d+\]\.diameter_m$/.test(i.path) && frozenStageOf(i.path) === null)
+                             || i.path === "fairing.diameter_m").map(i => i.path);
 }
 function setVal(path, v) {
   const it = S.items.find(i => i.path === path); if (!it) return;
@@ -694,7 +702,8 @@ function setLock(on) {
     renderInputs(); drawPreview();
   }
 }
-function isLocked(path) { return (S.diaLock.on && lockPaths().includes(path)) || (!!valueOf(SHARE_PATH) && path in S.share.saved); }
+function isLocked(path) { return (S.diaLock.on && lockPaths().includes(path)) || (!!valueOf(SHARE_PATH) && path in S.share.saved)
+                                 || frozenStageOf(path) !== null; }
 function lockPanel() {
   const L = S.diaLock;
   const box = el("div", {class: "lock" + (L.on ? " on" : "")});
@@ -772,6 +781,75 @@ function setShare(on) {
   renderInputs(); countOverrides();                // the preview that follows brings the values when on
 }
 
+/* Freeze a stage (stages[N].frozen): its hardware - mission propellant, dry mass and vacuum thrust - is held at what the
+   last Size gave it, and the other stages are sized around it (asked for 2026-12-12: a first stage that exists, upper
+   stages still to be designed). Its other inputs grey out like the locked diameters: they made that hardware, and a
+   change to one would describe a stage that is not the frozen one. The switch lives in the Stages table, one per
+   stage, under the stage names. */
+const FROZEN_RE = /^stages\[(\d+)\]\.frozen\.(enabled|propellant_mass_kg|dry_mass_kg|thrust_vac_N)$/;
+function isFrozen(j) { return !!valueOf(`stages[${j}].frozen.enabled`); }
+function frozenStageOf(path) {
+  const m = /^stages\[(\d+)\]\./.exec(path);
+  if (!m || FROZEN_RE.test(path) || /\.name$/.test(path)) return null;
+  return isFrozen(+m[1]) ? +m[1] : null;
+}
+function freezeCell(j) {
+  const P = k => `stages[${j}].frozen.${k}`;
+  if (!S.items.some(i => i.path === P("enabled"))) return el("td", {class: "small", text: "–"});
+  const on = isFrozen(j);
+  const sized = S.res && S.res.stages && S.res.stages[j];
+  const cb = el("input", {type: "checkbox", onchange: e => setFrozen(j, e.target.checked)});
+  cb.checked = on;
+  const box = el("div", {class: "lock" + (on ? " on" : ""), "data-path": P("enabled")});
+  box.append(el("label", {style: "font-weight:600;display:flex;gap:6px;align-items:center"},
+                [cb, document.createTextNode("Freeze this stage")]));
+  if (on) {
+    /* the frozen hardware, editable: taken from the last Size when there was one, or typed from the stage's own data
+       (a stage that exists - asked for 2026-12-12: "make them typeable") */
+    for (const [k, lab] of [["propellant_mass_kg", "Mission propellant"], ["dry_mass_kg", "Dry mass"], ["thrust_vac_N", "Vacuum thrust"]]) {
+      const it = S.items.find(i => i.path === P(k));
+      if (!it) continue;
+      const row = el("div", {class: "frozenval" + (isBlank(valueOf(it.path)) ? " needs" : ""), "data-path": it.path},
+                     [el("span", {class: "small", text: lab}),
+                      el("div", {class: "ctl"}, fieldControl(it)),
+                      el("span", {class: "small", text: it.display_units || it.units})]);
+      box.append(row);
+    }
+  }
+  const missing = on && ["propellant_mass_kg", "dry_mass_kg", "thrust_vac_N"].some(k => isBlank(valueOf(P(k))));
+  box.append(el("div", {class: "small", style: "margin-top:4px", text: on
+    ? (missing ? "Type the stage's mission propellant, dry mass (engines and margin included) and total vacuum thrust, "
+                 + "from its own data. " : "")
+      + "Its engines, diameter and propellants are its inputs as they are; they are greyed below. The other stages are "
+      + "sized around it, and its delta-v is what this hardware gives under them. Untick to design it again."
+    : sized ? "Hold this stage's hardware (propellant, dry mass, thrust) at the last Size, or type your own, and size the "
+              + "others around it."
+            : "Hold this stage's hardware and size the others around it: tick, then type its propellant, dry mass and "
+              + "thrust - or press Size first to start from the sizing's values."}));
+  return el("td", {}, [box]);
+}
+function setFrozen(j, on) {
+  const P = k => `stages[${j}].frozen.${k}`;
+  const r = S.res && S.res.stages && S.res.stages[j];
+  if (on && r) {
+    /* start from the last Size; every value stays editable. A value you typed is kept; one an earlier freeze took from
+       an earlier Size is refreshed, or freezing again after a re-size would hold the old stage */
+    const fromSize = {propellant_mass_kg: Math.round(r.m_prop_mission_kg * 10) / 10, dry_mass_kg: Math.round(r.m_dry_kg * 10) / 10,
+                      thrust_vac_N: Math.round(r.thrust_vac_N)};
+    for (const [k, v] of Object.entries(fromSize)) {
+      const src = (S.overrideSources[P(k)] || {}).s || "";
+      if (!isBlank(valueOf(P(k))) && !src.startsWith("Frozen from the Size")) continue;
+      setVal(P(k), v);
+      S.overrideSources[P(k)] = {s: `Frozen from the Size of ${new Date().toLocaleString()}`, t: "user"};
+    }
+  }
+  setVal(P("enabled"), on);
+  renderInputs(); countOverrides(); drawPreview();
+  busy(false, !on ? `Stage ${j + 1} unfrozen: it is sized again.`
+    : r ? `Stage ${j + 1} frozen at the last Size; edit its values under the switch if you like, then press Size vehicle.`
+        : `Stage ${j + 1} frozen: type its propellant, dry mass and thrust under the switch, then press Size vehicle.`);
+}
+
 function setWs(ws) {
   S.ws = ws;
   document.body.classList.toggle("ws-config", ws === "config");
@@ -827,7 +905,40 @@ function tankRules() {
   return changed;
 }
 
+/* Results that are not of the inputs as they stand. Asked for 2026-12-13: "Results tab should say in a visible spot
+   whether changes have been made since last time Size vehicle has been pressed". Each successful Size keeps the inputs
+   it sized (after the page wrote back what the sizing chose - the optimised split, the shared engines - so that a Size
+   is never out of date with itself); every edit is compared against them. Saving reloads the design and clears the
+   result, so a saved file never shows as changed. */
+function changedSinceSize() {
+  if (!S.res || !S.sized) return [];
+  if (S.sized.path !== S.path) return ["the design file"];
+  const a = S.sized.o, b = S.overrides;
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+}
+function markStale() {
+  const ch = changedSinceSize(), btn = $("#wsRes");
+  btn.classList.toggle("stale", ch.length > 0);
+  btn.textContent = ch.length ? "Results (out of date)" : "Results";
+  btn.title = ch.length ? `${ch.length} input${ch.length === 1 ? "" : "s"} changed since the last Size vehicle`
+                        : "What the sizing and the analyses found";
+}
+function staleBanner() {
+  const ch = changedSinceSize();
+  if (!ch.length) return null;
+  const lab = p => {
+    const it = S.items.find(i => i.path === p), st = /^stages\[(\d+)\]\./.exec(p);
+    return (st ? `stage ${+st[1] + 1} ` : "") + ((it && it.label) || p).replace(/^./, c => st ? c.toLowerCase() : c);
+  };
+  const names = ch.slice(0, 4).map(lab).join(", ") + (ch.length > 4 ? ` and ${ch.length - 4} more` : "");
+  return el("div", {class: "msg stale", id: "staleBanner"}, [
+    el("b", {text: "Out of date. "}),
+    el("span", {text: `These results are from the last Size vehicle, and ${ch.length} input${ch.length === 1 ? " has" : "s have"} `
+                      + `changed since: ${names}. Press Size vehicle to bring them up to date.`}),
+    el("button", {class: "primary", text: "Size vehicle", style: "margin-left:8px", onclick: () => size()})]);
+}
 function countOverrides() {
+  markStale();
   if (tankRules()) renderInputs();
   refreshChoices();
   requestPreview();
@@ -1873,6 +1984,7 @@ function allStagesTable(secs, drag) {
     const spec = new Set(S.allStagesAll ? items : specRows(items, drag));
     for (const it of items) {
       if (it.path === SHARE_PATH) continue;       // shown as its own panel in the engine-count row
+      if (FROZEN_RE.test(it.path)) continue;      // shown as the Freeze row under the stage names
       if (!rows.has(topic)) rows.set(topic, new Map());
       const t = rows.get(topic), k = key(it.path);
       if (!t.has(k)) t.set(k, {label: it.label, description: it.description || "",
@@ -1896,6 +2008,12 @@ function allStagesTable(secs, drag) {
   const head = el("tr", {}, [el("th", {text: "Parameter"}), el("th", {text: "Units"})]);
   for (const sec of stages) head.append(el("th", {text: nameOf(sec)}));
   t.append(head);
+  const frow = el("tr", {}, [el("td", {}, [el("div", {text: "Freeze"}),
+                                          el("div", {class: "small", style: "color:var(--muted)",
+                                                     text: "Hold a stage's hardware and size the others around it"})]),
+                             el("td", {class: "small", text: ""})]);
+  for (const sec of stages) frow.append(freezeCell(+sec.slice(6) - 1));
+  t.append(frow);
   for (const [topic, m] of rows) {
     const shown = [...m.entries()].filter(([, r]) => r.show);
     if (!shown.length) continue;
@@ -1963,7 +2081,7 @@ async function loadDesign(path) {
     S.rowNotes = {};
     $("#name").value = S.meta.name || "";
     renderInputs(); countOverrides();
-    S.res = null; renderTabs(); render();
+    S.res = null; S.sized = null; markStale(); renderTabs(); render();
     S.diaLock = {on: false, value: null}; S.share = {saved: {}}; S.preview = null; drawPreview(); setWs("config");
     busy(false, "");
   } catch (e) { busy(false, ""); showError(e); }
@@ -2015,6 +2133,12 @@ async function size() {
     }
     /* the values stage 1 got from stage 2's engines, written into its fields like Lock all diameters does */
     if (r.engine_match) { applyShare(r.engine_match); note += ` — stage 1 on ${r.engine_match.n_engines} of stage 2's engines`; }
+    /* the inputs show things that come from the last Size - the Freeze switches above all, which freeze a stage at it -
+       so they are redrawn after every Size; they used to be only when the optimiser changed the split, which left the
+       Freeze switches greyed after a Size of a design that does not optimise (reported 2026-12-12) */
+    renderInputs();
+    S.sized = {path: S.path, o: JSON.parse(JSON.stringify(S.overrides))};     // what this result is of
+    markStale();
     render();
     busy(false, (r.converged ? `converged in ${r.iterations} iterations` : "did not converge") + note
       + (r.orbit_check && !r.orbit_check.reached ? " — but the vehicle does not reach orbit when flown (see Summary)" : ""));
@@ -3682,6 +3806,8 @@ function render() {
     return;
   }
   const r = S.res, base = S.baseline;
+  const stale = staleBanner();
+  if (stale) v.append(stale);                    // first, on every results tab
   const delta = (now, was, nd, invert) => {
     if (!was || !Number.isFinite(was) || was === 0) return "";
     const p = 100 * (now - was) / was;
@@ -3733,6 +3859,12 @@ function render() {
     else if (r.optimised)
       v.append(el("p", {class: "note", style: NOTE, text: (r.optimised.applied ? "Optimised: " : "Optimisation requested but not applied: ")
         + r.optimised.why.charAt(0).toUpperCase() + r.optimised.why.slice(1)}));
+    /* frozen stages: their hardware was held, so their delta-v is a result here, not a share that was asked for */
+    const fzn = (r.stages || []).filter(s => s.frozen);
+    if (fzn.length)
+      v.append(el("p", {class: "note", style: NOTE, text: "Frozen: " + fzn.map(s => `stage ${s.index} (its propellant, dry mass and `
+        + `thrust held; it gives ${fmt(s.dv_mps)} m/s under the stages above it)`).join("; ")
+        + ". The other stages were sized for the rest of the requirement."}));
     /* stage 1 on a multiple of stage 2's engines: the count was chosen by the sizing, so say which and why */
     if (r.engine_match)
       v.append(el("p", {class: "note", style: NOTE, text: "Engines shared with stage 2: "

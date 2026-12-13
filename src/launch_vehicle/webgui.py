@@ -365,6 +365,24 @@ def design_inputs(design_path, assump_path, describe: bool = False):
                "type": "null", "required": False}
         at = next(i for i, it in enumerate(items) if it["path"] == f"stages[{ix}].engine.geometry_method")
         items.insert(at + 1, row)
+    # Freezing a stage (its hardware held, the others sized around it) is newer than every design file: each stage gets
+    # the four fields of its `frozen` block, which the Stages tab's Freeze switch fills from the last Size
+    declared = {it["path"] for it in items}
+    for s in spec.stages:
+        ix = s.index - 1
+        fz = s.frozen or {}
+        for key, val, units, typ in (("enabled", bool(s.frozen), "-", "bool"),
+                                     ("propellant_mass_kg", fz.get("m_prop_kg"), "kg", "null"),
+                                     ("dry_mass_kg", fz.get("m_dry_kg"), "kg", "null"),
+                                     ("thrust_vac_N", fz.get("thrust_vac_N"), "N", "null")):
+            path = f"stages[{ix}].frozen.{key}"
+            if path in declared:
+                continue
+            meta = _creatable_meta(["frozen", key])
+            items.append({"path": path, "value": val, "units": units, "description": meta["d"],
+                          "source": "Your choice: not frozen unless you freeze it", "provenance": "user",
+                          "group": _group_of(path), "type": typ if (typ == "bool" or val is None) else "number",
+                          "required": False})
 
     out = {"name": spec.name, "n_stages": len(spec.stages), "items": items}
     if describe:
@@ -412,6 +430,7 @@ def _stage_json(s, st=None):
             "thrust_sl_each_N": s.thrust_sl_N / n if s.thrust_sl_N else None,
             "index": s.index, "name": s.name, "type": s.stage_type, "dv_mps": s.dv_mps, "isp_eff_s": s.isp_eff_s,
             "mass_ratio": s.mass_ratio, "m_prop_loaded_kg": s.m_prop_loaded_kg, "m_dry_kg": s.m_dry_kg,
+            "m_prop_mission_kg": s.m_prop_mission_kg, "frozen": bool(st is not None and getattr(st, "frozen", None)),
             "m_ignition_kg": s.m_ignition_kg, "m_burnout_kg": s.m_burnout_kg, "s": s.structural_factor_s,
             "burn_time_s": s.burn_time_s, "tw_ignition": s.tw_ignition, "tw_burnout": s.tw_burnout,
             "accel_max_g": s.accel_max_g, "length_m": s.length_m, "thrust_vac_N": s.thrust_vac_N,

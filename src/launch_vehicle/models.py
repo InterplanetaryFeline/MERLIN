@@ -192,6 +192,9 @@ class StageSpec:
     stage_type: str = "liquid"               # liquid | solid
     propellant: Optional[str] = None         # solid propellant name (solid stages)
     motor: Optional[MotorSpec] = None        # solid stages
+    #: a frozen stage: its hardware is fixed, not sized - {"m_prop_kg": mission propellant, "m_dry_kg": dry mass,
+    #: "thrust_vac_N": total vacuum thrust}; its delta-v follows from those and the stack above it (convergence.py)
+    frozen: Optional[dict] = None
 
     @property
     def is_solid(self) -> bool:

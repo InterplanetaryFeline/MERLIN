@@ -7,12 +7,31 @@ those of a stock part that looks similar.
 
 ## What you need
 
-* **KSP 1.12.5** with **Real Solar System** (and Kopernicus, which it needs) and **ModuleManager**. Without RSS the
-  vehicle still loads, but on stock Kerbin (a tenth of Earth's size) it is hugely overpowered and MERLIN's
-  delta-v budget does not apply.
+* **KSP 1.12.5** with a real-scale Earth, from **Real Solar System** or **Sol** (its successor) at real scale, with
+  Kopernicus, which both need, and **ModuleManager**. The export panel checks the home planet the installed pack
+  defines, by its radius in the pack's Kopernicus file, whatever the pack's folder is called: 6,371 km is accepted, and
+  a scaled-down system (Sol at quarter or stock scale) is flagged, as is stock Kerbin. On either, the vehicle still
+  loads but is hugely overpowered, because MERLIN's delta-v budget is for a real-size Earth.
 * **Ferram Aerospace Research** is optional. With it, drag comes from the parts' shapes.
 * Not needed, and not the target: RealFuels, Realism Overhaul, RP-1. The parts define their own propellants,
   so nothing from those mods is used.
+
+## ReStock, and a craft with every part missing
+
+Every generated part is built on a stock model (the Size 3 tank, the Mainsail engine, the size 3 fairing base), so no
+art of MERLIN's own is needed. KSP drops a part whose model does not load, and a craft made only of such parts then
+loads with every part missing although its files are in `GameData/MERLIN_Export/`. Reported 2026-12-13 from a second
+PC, and confirmed by installing ReStock on the first: ReStock stops the original stock models loading (its
+`Restock.restockblacklist` names `Squad/Parts/FuelTank/Size3Tanks/` and `Squad/Parts/Engine/liquidEngineMainsail_v2/`;
+the size 3 fairing base is not on it).
+
+Every export therefore carries `restock.cfg` beside `parts.cfg`: a ModuleManager patch, every block of it
+`:NEEDS[ReStock]`, that moves each part onto ReStock's model of the same part (`restock-fueltank-375-2` for the
+tank-shaped parts, `restock-engine-mainsail-2` with ReStock's `B_Gimbal` and its *Bare* variant for the engines).
+ReStock keeps the stock parts' attach nodes, so its models have the stock models' origin and size, and the generated
+scales and positions stay right. Without ReStock nothing in the file applies, so one export loads on either install,
+and a craft copied from one to the other keeps working. The export panel says when ReStock is installed, and checks
+that the three stock models are in `GameData/Squad/Parts/` (a damaged install; Steam's *Verify* restores them).
 
 ## Using it
 

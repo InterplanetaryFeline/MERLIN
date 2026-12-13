@@ -5,6 +5,38 @@ was true of that version. [`ACCURACY.md`](ACCURACY.md) has the current measureme
 
 **Not yet released: the Vehicle Poster, the staging optimiser's tank loop, shared engines**
 
+*Results say when they are out of date.* After a Size vehicle, any change to the inputs turns the Results button amber
+("Results (out of date)") and puts a banner on top of every results tab naming what changed, with a Size vehicle
+button. What the sizing writes back itself (the optimised split, the shared engines) does not count as a change.
+
+*The KSP export accepts Sol as well as Real Solar System.* It checks the home planet the installed planet pack defines,
+by its radius in the pack's Kopernicus file, whatever the pack's folder is called: a real-size Earth is accepted, and a
+scaled-down one (Sol at quarter or stock scale) is flagged. It also checks that the three stock models the generated
+parts are built on are in GameData.
+
+*The KSP export works with ReStock.* On another PC the craft loaded with every part missing although its files were in
+place: ReStock stops the stock models the parts are built on from loading, and KSP drops such parts. Confirmed by
+installing ReStock. Every export now carries `restock.cfg`, a ModuleManager patch that moves the parts onto ReStock's
+models of the same origin and size only when ReStock is installed, so one export loads with ReStock and without it.
+
+*Freeze a stage.* A Freeze row in the Stages table holds a stage's hardware (mission propellant, dry mass and vacuum
+thrust, with its engines, diameter and propellants) and sizes the other stages around it. The three values are fields
+under the switch: filled from the last Size, or typed from an existing stage's data before any Size. Its
+delta-v follows from that hardware and the stack above it; the open stages share the rest, and the split optimiser
+varies only them. Freezing a stage at its own sizing reproduces the vehicle exactly. Saved in the design file as
+`stages[N].frozen`; method M115.
+
+*Boosters that outweigh a stage's share say so.* When strap-ons give a stage more delta-v than its share, the
+refusal used to read "the core stage runs out of propellant 0 kg before the boosters burn out" and offered to change
+the boosters. It now says that a core which outlasts its boosters already delivers more than the stage is allocated,
+and offers what works. A core with a set thrust or burn time is offered the larger share it needs (a PSLV-like vehicle
+settles in two clicks). A core sized from the lift-off T/W is offered a lower T/W, when that still leaves the pad,
+because there a larger share only makes a bigger, thirstier core. When nothing works, the message says that the real
+vehicles in this position (Falcon Heavy, Delta IV Heavy) throttle the core, which the model does not. The seed check
+no longer refuses a boosted stage for a share only the boosters make reachable. "The boosters alone already exceed the
+requested lift-off T/W" now offers fixes, and a booster casing that cannot be built is reported like any other
+refusal instead of as a raw error.
+
 *The accuracy tables say which vehicles fly.* `tools/measure_simulated_losses.py` now flies each vehicle it sizes with the
 design's loss method, and `docs/ASCENT.md` §5 and `docs/ACCURACY.md` §1-2 carry a *reaches orbit* column. With the split
 optimised on the book's regression, 11 of the 24 validation vehicles do not reach orbit, among them five of the six smallest

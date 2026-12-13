@@ -531,6 +531,25 @@ orbit. The design point comes back exact, and a note under the plot and in the r
 on TRISTAGE-LOX-RP1-10t-LEO). It is an assumption (SUPPLEMENTARY, method M54): the flown loss is taken to differ from
 the regression by the same amount at nearby orbits.
 
+**Freezing a stage** (*Freeze this stage*, in the Freeze row of the Stages table, one per stage;
+`stages[N].frozen`, method M115, SUPPLEMENTARY). For a stage that already exists, or is decided, while the others are
+still to be designed. Tick the stage's box, and its mission propellant, dry mass and vacuum thrust appear under it as
+three fields. After a Size they are filled from it; before one, or for a stage that exists, type them from the stage's
+own data (thrust in kN). Every value stays editable while the stage is frozen; ticking again after a re-size refreshes
+the values the switch took from a Size and keeps the ones you typed. An empty one is refused, with a Go to for it and
+an Unfreeze button. Its engines, diameter, propellants and fractions are its own inputs, unchanged, and
+greyed while it is frozen (Lock all diameters leaves its diameter alone). From then on the stage is not sized. Its
+delta-v is whatever that hardware gives under the stack above it, and the open stages share the rest of the
+requirement in proportion to their shares. The split optimiser varies only the open stages; with one open stage there
+is no split left to choose, and it says so. The Summary says which stage was frozen and what it delivered.
+
+Freezing a stage at its own sizing reproduces the vehicle exactly (checked on two- and three-stage designs and on a
+core with strap-ons). On TRISTAGE-LOX-RP1-10t-LEO with stage 1 frozen and the payload cut from 10 t to 8 t, stage 1
+keeps its 200.3 t of propellant, 11.3 t dry and 5,034 kN, and its delta-v rises from 2,377 to 2,842 m/s under the
+lighter stack. Stages 2 and 3 are re-split and re-sized (318.7 t at lift-off). The sizing refuses, with fixes, when
+the frozen stages alone already cover the requirement, when every stage is frozen, and when stage 1 or 2 is frozen
+while stage 1 flies a multiple of stage 2's engines. The freeze is saved in the design file as a `frozen` block.
+
 **Stage 1 on a multiple of stage 2's engines** (*Use a multiple of the 2nd stage's engines*, under stage 1's engine
 count; `stages[0].engine.use_upper_stage_engine`, off unless ticked). Real launchers often share one engine between the
 stages: nine Merlins below one Merlin Vacuum, nine Rutherfords below one vacuum Rutherford. What they share is the
@@ -746,6 +765,11 @@ interface. It is the way to drive this tool: nobody should be typing a nine-hund
 tabs. Pressing *Size vehicle* takes you to Results, and the *Configure* tab, or any "Go to" button on an error, takes
 you back to the input concerned.
 
+**Results that are out of date say so.** Change any input after a *Size vehicle* and the *Results* button turns amber and
+reads *Results (out of date)*. Every results tab then opens with a banner naming what has changed since that Size, with a
+*Size vehicle* button of its own. What the sizing itself wrote back into the panel (the optimised split, the T/W, the
+shared engines) is part of the result and does not count; putting a changed value back to what was sized clears it.
+
 **Configure** has, from the top:
 
 * **Discipline tabs.** *Mission* (payload, orbit, launch site, ascent losses, trajectory model), *Vehicle & fairing*
@@ -832,7 +856,7 @@ it. **Export PDF (A4)** writes it as a vector PDF. If the run has no capability 
 *Run missing analyses* adds them. [`VEHICLE_POSTER.md`](VEHICLE_POSTER.md) lists where every value on it comes from.
 
 **Export to Kerbal Space Program**, on the Summary tab, turns the sized vehicle into KSP parts and a craft file, for
-KSP 1.12.5 with Real Solar System (Ferram Aerospace Research optional). The parts carry MERLIN's dry masses, usable
+KSP 1.12.5 with Real Solar System, or Sol at real scale (Ferram Aerospace Research optional). The parts carry MERLIN's dry masses, usable
 propellant, thrust, Isp and mixture ratio. The panel lists each beside MERLIN's before anything is written; then
 *Install into KSP* puts the craft into a save of the game it finds, or *Download zip* gives the files. Strap-on
 boosters are not exported yet. [`KSP_EXPORT.md`](KSP_EXPORT.md) has what is generated and how it was checked in the

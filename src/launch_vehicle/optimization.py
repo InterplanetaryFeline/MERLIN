@@ -90,6 +90,8 @@ def tw_stages(spec) -> list:
     out = []
     for i, st in enumerate(spec.stages):
         p = st.prop_system
+        if getattr(st, "frozen", None):
+            continue                        # a frozen stage's thrust is part of its fixed hardware
         if st.is_solid:
             if getattr(p, "thrust_mode", None) == "tw_ignition" and getattr(p, "tw_ignition", None):
                 out.append(i)
@@ -600,6 +602,14 @@ def apply_optimum(spec, verify: bool = True, **kw):
         return spec, None
     if len(spec.stages) < 2:
         return spec, {"applied": False, "why": "a single-stage vehicle has no allocation to optimise"}
+    frozen = [st.index for st in spec.stages if getattr(st, "frozen", None)]
+    if frozen and len(spec.stages) - len(frozen) < 2:
+        # one open stage takes whatever delta-v the frozen ones leave: there is no split left to choose
+        open_ = [st.index for st in spec.stages if not getattr(st, "frozen", None)]
+        return spec, {"applied": False, "objective": getattr(spec, "optimise_objective", "glom") or "glom",
+                      "why": (f"stage{'s' if len(frozen) > 1 else ''} {', '.join(map(str, frozen))} "
+                              f"{'are' if len(frozen) > 1 else 'is'} frozen, so stage {open_[0] if open_ else '-'} "
+                              "takes whatever delta-v the frozen hardware leaves: there is no split to optimise")}
     objective = getattr(spec, "optimise_objective", "glom") or "glom"
     try:
         out = optimize_dv_split(spec, objective=objective, **kw)
@@ -614,6 +624,18 @@ def apply_optimum(spec, verify: bool = True, **kw):
     idx = [i - 1 for i in (out.get("tw_stages") or [])]
     tw_was = tw_of(spec, idx) if out.get("tw") else None
     s, step_note, out = _sizable_optimum(spec, idx, out, verify)
+    if s is not None and frozen:
+        # A frozen stage's share in the search is a flat direction: its delta-v is what its hardware gives. Report and
+        # apply the split the vehicle actually flies, so the panel does not show a share the sizing never used.
+        try:
+            r_ = size_vehicle(s, keep_history=False)
+            tot = sum(st_.dv_mps for st_ in r_.stages)
+            if tot > 0:
+                s = copy.deepcopy(s)
+                s.dv_fractions = [st_.dv_mps / tot for st_ in r_.stages]
+                out = dict(out, fractions=list(s.dv_fractions))
+        except (InputError, SizingError):
+            pass
     if s is None:
         return spec, {"applied": False, "objective": objective,
                       "why": "the optimum the search found does not size when the vehicle is sized in full, and "
