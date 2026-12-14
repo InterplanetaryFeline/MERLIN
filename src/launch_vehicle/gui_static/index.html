@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MERLIN - launch vehicle sizing</title>
+<script>
+/* the theme before anything paints: the server writes the saved choice into <html data-theme-pref>, so the window
+   opens in it with no white flash; "system" follows Windows' own light or dark setting */
+function themeResolve(pref) {
+  return pref === "dark" || pref === "light" ? pref
+    : (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+}
+document.documentElement.dataset.theme = themeResolve(document.documentElement.dataset.themePref || "system");
+</script>
 <link rel="icon" type="image/png" href="/favicon.png">
 <style>
 /* One instrument: the palette and the provenance colours are the design report's, so a value looks the same
@@ -14,6 +23,8 @@
   --user:#2b5fa8; --reference:#15803d; --assumed:#b45309;      /* provenance, as stripes */
   --user-bg:#eff6ff; --reference-bg:#f0fdf4; --assumed-bg:#fffbeb;
   --ok:#15803d; --warn:#b45309; --bad:#b91c1c; --edit:#fff4d6;
+  --accent-ink:#1f3864;                                       /* the accent as text (dark mode lightens it) */
+  --note-bg:#f8fafc; --good-bg:#e8f5e9; --short-bg:#fff8e1; --badbox-bg:#fdecea;
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
@@ -27,6 +38,12 @@ button.primary{background:var(--accent2);border-color:#24528f;color:#fff;font-we
 button.primary:hover:not(:disabled){background:#3270bd}
 button.ghost{background:transparent;border-color:#ffffff55;color:#fff}
 button.ghost:hover:not(:disabled){background:#ffffff1f;border-color:#fff9}
+/* "+ own" beside a library dropdown (propellant combination, fuel, oxidiser, ...). It used the header's ghost style,
+   white on transparent, so on the white input panels it was invisible and showed only in dark mode (reported
+   2026-12-14). Blue on the panel's own background, dashed for "add your own", in either theme. */
+button.addown{padding:1px 6px;font-size:11px;white-space:nowrap;background:transparent;border:1px dashed var(--accent2);
+     color:var(--accent2)}
+button.addown:hover:not(:disabled){background:var(--user-bg);border-style:solid}
 select,input[type=text],input[type=number],input[type=search]{padding:3px 6px;border:1px solid var(--line);
      border-radius:3px;background:#fff}
 :focus-visible{outline:2px solid #ffb703;outline-offset:1px}
@@ -48,7 +65,7 @@ header .sp{flex:1}
 /* ---- workspaces: Configure (inputs + live preview) and Results (the analysis tabs), each the full window ---- */
 #wsbar{display:flex;gap:2px;align-items:flex-end;background:#c9d4e0;padding:5px 10px 0;border-bottom:1px solid var(--line)}
 #wsbar button{border-radius:4px 4px 0 0;border-bottom:none;background:#e3e9f0;padding:5px 16px;font-weight:600;color:#3d5168}
-#wsbar button.on{background:var(--paper);color:var(--accent)}
+#wsbar button.on{background:var(--paper);color:var(--accent-ink)}
 #wsbar button.stale{color:#9a5b00;background:#fff3d6}
 .msg.stale{background:#fff3d6;border-color:#e3b341;color:#5c3d00}
 #wsbar .sp{flex:1}
@@ -66,7 +83,7 @@ body.ws-results #left, body.ws-results #preview{display:none}
 #shape .inp.shape{border-bottom:none}
 #cfgtabs{display:flex;gap:2px;background:#dde4ec;padding:6px 8px 0;border-bottom:1px solid var(--line);overflow-x:auto}
 #cfgtabs button{border-radius:3px 3px 0 0;border-bottom:none;background:#eef2f7;white-space:nowrap;padding:4px 11px}
-#cfgtabs button.on{background:var(--desk);font-weight:600;color:var(--accent)}
+#cfgtabs button.on{background:var(--desk);font-weight:600;color:var(--accent-ink)}
 #cfgtabs button .cnt{color:var(--muted);font-size:10.5px;margin-left:4px;font-weight:400}
 #cfgtabs button.attn::after{content:" \25CF";color:#d19b1f}
 .secblock{padding:10px 12px 2px}
@@ -167,7 +184,7 @@ details.fold>summary{padding:3px 0;font-size:11px;color:var(--muted);font-weight
 /* ---- results ---- */
 nav{display:flex;gap:2px;background:#dde4ec;padding:6px 8px 0;border-bottom:1px solid var(--line);overflow-x:auto}
 nav button{border-radius:3px 3px 0 0;border-bottom:none;background:#eef2f7;white-space:nowrap;padding:4px 10px}
-nav button.on{background:#fff;font-weight:600;color:var(--accent)}
+nav button.on{background:#fff;font-weight:600;color:var(--accent-ink)}
 #view{flex:1;overflow:auto;padding:14px 17px;background:#fff}
 h2.sect{font-size:14px;margin:0 0 9px;font-weight:600}
 h3.sect{font-size:12.5px;margin:16px 0 5px;font-weight:600;color:#2c3e55}
@@ -244,6 +261,76 @@ dialog input,dialog textarea{width:100%;border:1px solid var(--line);border-radi
 .pick .g{font-size:11px;font-weight:600;color:var(--muted);margin:9px 0 2px}
 .pick .ds{font-size:11px;color:var(--muted);display:block;margin-top:1px;
      overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ---- dark mode (asked for 2026-12-14). Chosen with the sun/moon button in the header and kept in
+   designs/gui_settings.json, because the desktop window keeps no browser storage between launches. The application is
+   dark; the drawings and charts - the vehicle preview, the figures, the report, the poster - stay on white, like sheets
+   on a dark desk: their colours are the documents' own, and they print and export as they are drawn. ---- */
+html[data-theme="dark"]{color-scheme:dark;
+  --ink:#d9e0e8; --muted:#97a5b4; --line:#3a4654; --hair:#2b343f;
+  --accent:#172a47; --accent-ink:#9cc0ef; --accent2:#4f86d0; --desk:#12171d; --paper:#1a2028;
+  --user:#6fa8f2; --reference:#4cc47a; --assumed:#e6a03c;
+  --user-bg:#18263a; --reference-bg:#142a1d; --assumed-bg:#30240f;
+  --ok:#4cc47a; --warn:#e6a03c; --bad:#f07171; --edit:#3a3015;
+  --note-bg:#222a34; --good-bg:#142a1d; --short-bg:#30280f; --badbox-bg:#3a1a1a}
+html[data-theme="dark"] button{background:#232b35}
+html[data-theme="dark"] button:hover:not(:disabled){background:#2c3744}
+html[data-theme="dark"] button.primary{background:#3a6fb8;border-color:#5b8fd6;color:#fff}
+html[data-theme="dark"] button.primary:hover:not(:disabled){background:#4a80cb}
+html[data-theme="dark"] button.ghost{background:transparent;border-color:#ffffff40}
+html[data-theme="dark"] button.ghost:hover:not(:disabled){background:#ffffff1a}
+html[data-theme="dark"] select,html[data-theme="dark"] input[type=text],html[data-theme="dark"] input[type=number],
+html[data-theme="dark"] input[type=search],html[data-theme="dark"] textarea{background:#11161c;color:var(--ink)}
+html[data-theme="dark"] header button.attn{background:#c8921a;color:#16110a;border-color:#e0ad3a}
+html[data-theme="dark"] .needs{outline-color:#c8921a;background:#2b2412}
+html[data-theme="dark"] #wsbar{background:#0e1318}
+html[data-theme="dark"] #wsbar button{background:#1c232c;color:#a9b6c4}
+html[data-theme="dark"] #wsbar button.on{background:var(--paper);color:var(--accent-ink)}
+html[data-theme="dark"] #wsbar button.stale{color:#f0c060;background:#33280f}
+html[data-theme="dark"] .msg.stale{background:#33280f;border-color:#8a6a1f;color:#f3d48a}
+html[data-theme="dark"] #cfgtabs,html[data-theme="dark"] nav{background:#161c23}
+html[data-theme="dark"] #cfgtabs button,html[data-theme="dark"] nav button{background:#1f262f}
+html[data-theme="dark"] #cfgtabs button.on{background:var(--desk);color:var(--accent-ink)}
+html[data-theme="dark"] nav button.on{background:var(--paper);color:var(--accent-ink)}
+html[data-theme="dark"] .secblock>h3,html[data-theme="dark"] .card>.cardhead,html[data-theme="dark"] h3.sect,
+html[data-theme="dark"] details.top>summary,html[data-theme="dark"] .poster .pctl label.f{color:#b9c7d6}
+html[data-theme="dark"] .card>.cardhead,html[data-theme="dark"] details.sec>summary{background:#212932}
+html[data-theme="dark"] details.sec>summary:hover,html[data-theme="dark"] details.top>summary:hover{background:#26303b}
+html[data-theme="dark"] details.top>summary{background:#1d242d}
+html[data-theme="dark"] table.stagetable td.topic,html[data-theme="dark"] tr.sum td{background:#222a34 !important;color:#b9c7d6}
+html[data-theme="dark"] table.stagetable td.locked .ctl input,html[data-theme="dark"] .inp.locked .ctl input{background:#1f262f;color:var(--muted)}
+html[data-theme="dark"] .lock,html[data-theme="dark"] .legend,html[data-theme="dark"] .kpi div,
+html[data-theme="dark"] .poster .pctl,html[data-theme="dark"] .poster .pbusy{background:#1f262f}
+html[data-theme="dark"] .lock.on{background:#1b2a3d;border-color:#4f86d0}
+html[data-theme="dark"] .inp:hover{background:#1f262f}
+html[data-theme="dark"] .inp.shape{background:#1f262f}
+html[data-theme="dark"] .inp .path{color:#7f8d9b}
+html[data-theme="dark"] .rownote{color:#b9d3f0;background:#172537;border-left-color:#4f86d0}
+html[data-theme="dark"] .rownote.bad{color:#f4b8b8;background:#3a1a1a;border-left-color:#c05656}
+html[data-theme="dark"] #view{background:var(--paper)}
+html[data-theme="dark"] tbody tr:nth-child(even) td{background:#1e252e}
+html[data-theme="dark"] tr.here td{background:#173022 !important}
+html[data-theme="dark"] .msg.ok{background:#132a1b;border-color:#2f7a4a}
+html[data-theme="dark"] .msg.bad{background:#361818;border-color:#8a3a3a}
+html[data-theme="dark"] .msg.warn{background:#33240f;border-color:#8a5d1f}
+html[data-theme="dark"] .msg.info{background:#1f262f;color:#b4c0cc}
+html[data-theme="dark"] .lvl-ERROR td:first-child{background:#3a1a1a}
+html[data-theme="dark"] .lvl-WARNING td:first-child{background:#33240f}
+html[data-theme="dark"] .lvl-INFO td:first-child{background:#1f262f}
+html[data-theme="dark"] .bar .tr{background:#26303b}
+html[data-theme="dark"] dialog{background:var(--paper);color:var(--ink)}
+html[data-theme="dark"] dialog .ft{background:#1f262f}
+html[data-theme="dark"] .studies label:hover,html[data-theme="dark"] .pick button:hover{background:#26303b}
+html[data-theme="dark"] .pick button{background:#1f262f}
+html[data-theme="dark"] .studygroup h4{color:#97a5b4}
+html[data-theme="dark"] .poster .pbox{background:#0e1318}
+#themeBtn{font-size:16px;line-height:1;padding:3px 9px;min-width:34px}
+/* Figures and drawings in dark mode (asked for 2026-12-14: "plots and drawings should also have their dark mode applied
+   or they burn the eyes"). The figures are pictures the server draws, so they are inverted on screen and their hues
+   turned back (a red line stays red, a blue tank stays blue); the vehicle preview, the page's own charts and the report
+   likewise. Only the screen changes: a download, a PDF or the report file is as it prints. The poster preview is left
+   as it is, because its colours are the theme being chosen for it. */
+html[data-theme="dark"] img.fig,html[data-theme="dark"] #preview svg,html[data-theme="dark"] #view svg,
+html[data-theme="dark"] #view iframe{filter:invert(.9) hue-rotate(180deg)}
 </style>
 </head>
 <body class="ws-config">
@@ -257,6 +344,7 @@ dialog input,dialog textarea{width:100%;border:1px solid var(--line);border-radi
   <button class="ghost attn" id="attn" hidden></button>
   <span class="sp"></span>
   <span id="stat"></span>
+  <button class="ghost" id="themeBtn" aria-label="Switch between light and dark mode"></button>
   <button class="ghost" id="libBtn" title="Add your own fuels, oxidisers and tank materials">Library&hellip;</button>
   <button class="ghost" id="studiesBtn">Analyses&hellip;</button>
   <button class="primary" id="run">Size vehicle</button>
@@ -346,7 +434,7 @@ const toShown = (v, it) => (typeof v === "number" && it.display_factor) ? Number
 const fromShown = (v, it) => (typeof v === "number" && it.display_factor) ? Number((v * it.display_factor).toPrecision(12)) : v;
 const shown = v => v === null || v === undefined ? "" : Array.isArray(v) ? v.join(", ") : String(v);
 
-const NOTE = "margin:6px 0 0;font-size:11px;opacity:.72;background:#f8fafc;padding:6px 8px;border-radius:4px";
+const NOTE = "margin:6px 0 0;font-size:11px;opacity:.72;background:var(--note-bg);padding:6px 8px;border-radius:4px";
 const S = {items: [], meta: {}, overrides: {}, res: null, baseline: null, tab: "summary", path: "",
            designs: [], studyDefs: [], studies: new Set(["trajectory"]), busy: false, openSections: [],
            cad: null, modelChecks: null, modelChecksFor: null, combinations: null,
@@ -408,7 +496,7 @@ async function kspOpen(r, kspDir) {
 function kspPanel(r) {
   const K = S.ksp;
   if (!K || K.token !== r.token) return el("span");
-  const box = el("div", {id: "kspPanel", style: "margin-top:10px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px"});
+  const box = el("div", {id: "kspPanel", style: "margin-top:10px;padding:8px 10px;border:1px solid var(--line);border-radius:6px"});
   box.append(el("h3", {class: "sect", text: "Export to Kerbal Space Program"}));
   if (K.loading) { box.append(el("p", {class: "small", text: "Building the KSP parts…"})); return box; }
   if (K.error) { box.append(el("p", {class: "lvl-ERROR", text: "This vehicle cannot be exported yet: " + K.error})); return box; }
@@ -736,8 +824,9 @@ function engineSharePanel() {
   const m = S.res && S.res.engine_match, pm = S.preview && S.preview.ok && S.preview.engine_match;
   box.append(el("div", {class: "small", style: "margin-top:4px", text: on
     ? "Active: stage 1 flies stage 2's engine core (same propellants, mixture ratio and mass flow per engine) with its own "
-      + "sea-level nozzle, in the multiple of stage 2's engine count closest to its lift-off T/W. Stage 1's engine count, mixture "
-      + "ratio, chamber pressure and nozzle below are set by it and greyed; untick to get yours back."
+      + "sea-level nozzle, in the multiple of stage 2's engine count closest to its lift-off T/W. Stage 1's engine count, fuel and "
+      + "oxidiser (with their tank insulation), mixture ratio, chamber pressure, nozzle and Isp below are set by it and greyed - "
+      + "the Isp is stage 2's carried to stage 1's own expansion ratio. Untick to get yours back."
       + (pm ? ` Preview, with the split as entered: ${pm.n_engines} engines, T/W ${pm.tw.toFixed(2)} against ${pm.target_tw.toFixed(2)}.` : "")
       + (m ? ` Last Size: ${m.n_engines} engines, T/W ${m.tw.toFixed(2)}.` : "")
       + (valueOf("vehicle.optimise_dv_split") ? " Size vehicle optimises the split first, which changes how big stage 2's "
@@ -756,8 +845,15 @@ function applyShare(m) {
   for (const [p, v] of Object.entries(m.stage1)) {
     if (!S.items.some(i => i.path === p)) continue;
     if (!(p in S.share.saved)) S.share.saved[p] = {had: p in S.overrides, v: S.overrides[p]};
-    const cur = Number(valueOf(p));
-    if (!(Math.abs(cur - v) <= 0.005 * Math.abs(v))) { setVal(p, v); changed = true; }
+    /* numbers within 0.5 % count as the same, so a preview that answers with the same numbers ends the cycle; names
+       (the propellants, the combination) and true/false (the tank insulation) are compared as they are - compared as
+       numbers they never matched, and every preview would have started another */
+    const cur = valueOf(p);
+    // the Isp is worked out exactly from stage 2's, so a greyed Isp shows the value the sizing uses, to 0.01 %
+    const tol = /\.isp_(vac|sl)_s$/.test(p) ? 1e-4 : 0.005;
+    const same = typeof v === "number" ? Math.abs(Number(cur) - v) <= tol * Math.abs(v)
+                                       : (cur ?? null) === (v ?? null);
+    if (!same) { setVal(p, v); changed = true; }
     S.overrideSources[p] = {s: "Set by 'Use a multiple of the 2nd stage's engines' (stage 2's engine core)", t: "assumed"};
     S.rowNotes[p] = "Set by 'Use a multiple of the 2nd stage's engines', on the Stages tab beside Number of engines. Untick it to edit this one.";
   }
@@ -1630,7 +1726,7 @@ function control(it) {
     if (LIB_TARGET_RE.test(it.path)) {
       const kind = libKindFor(it.path);
       return el("span", {style: "display:flex;gap:4px;align-items:center"}, [ctl,
-        el("button", {class: "ghost", style: "padding:1px 6px;font-size:11px;white-space:nowrap",
+        el("button", {class: "addown",
                       title: LIB_TIP[kind],
                       text: "+ own", onclick: () => openLibrary(kind, it.path)})]);
     }
@@ -1690,7 +1786,7 @@ function dvSplitEditor(it) {
 
   const total = 100 * sum;
   const bad = Math.abs(total - 100) > 0.05;
-  wrap.append(el("div", {class: "small", style: "margin-top:2px" + (bad ? ";color:#b45309;font-weight:600" : ""),
+  wrap.append(el("div", {class: "small", style: "margin-top:2px" + (bad ? ";color:var(--warn);font-weight:600" : ""),
                          text: bad ? `adds up to ${total.toFixed(1)} % — it will be normalised to 100 %`
                                    : "adds up to 100 %"}));
 
@@ -2918,7 +3014,7 @@ function orbitCheck(o) {
   box.append(el("h3", {class: "sect", text: "Orbit reached?"}));
   const km = x => fmt(x / 1e3, 0);
   const good = o.verdict === "reached";
-  const colour = !o.checked ? "#f8fafc" : good ? "#e8f5e9" : o.verdict === "short" ? "#fff8e1" : "#fdecea";
+  const colour = !o.checked ? "var(--note-bg)" : good ? "var(--good-bg)" : o.verdict === "short" ? "var(--short-bg)" : "var(--badbox-bg)";
   box.append(el("p", {style: `margin:4px 0 8px;padding:8px 10px;border-radius:4px;background:${colour}`,
                       html: (o.checked ? `<b>${ORBIT_WORD[o.verdict] || ""}.</b> ` : "") + (o.headline || "")}));
   if (!o.checked) return box;
@@ -4331,6 +4427,30 @@ async function init() {
 $("#run").onclick = size;
 $("#wsCfg").onclick = () => setWs("config");
 $("#wsRes").onclick = () => { setWs("results"); render(); };
+/* the theme: a sun/moon button (asked for 2026-12-14) - the moon in light mode, the sun in dark. Until it is first
+   pressed the theme follows Windows ("system"); a press sets it, applied at once and kept in designs/gui_settings.json
+   by the server (the desktop window keeps no browser storage between launches) */
+function themeButton() {
+  const dark = document.documentElement.dataset.theme === "dark", b = $("#themeBtn");
+  b.textContent = dark ? "\u2600" : "\u263E";
+  b.title = dark ? "Switch to light mode" : "Switch to dark mode";
+}
+themeButton();
+$("#themeBtn").onclick = async () => {
+  const pref = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.themePref = pref;
+  document.documentElement.dataset.theme = pref;
+  themeButton();
+  try { await api("/api/settings", {method: "POST", headers: {"Content-Type": "application/json"},
+                                    body: JSON.stringify({theme: pref})}); }
+  catch (err) { busy(false, "The theme is on, but could not be kept for the next start: " + err.message); }
+};
+if (window.matchMedia) matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+  if ((document.documentElement.dataset.themePref || "system") === "system") {
+    document.documentElement.dataset.theme = themeResolve("system");
+    themeButton();
+  }
+});
 $("#filter").oninput = renderInputs;
 $("#onlychanged").onchange = renderInputs;
 $("#libBtn").onclick = () => openLibrary(null, null).catch(showError);

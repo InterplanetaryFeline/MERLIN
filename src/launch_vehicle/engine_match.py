@@ -8,8 +8,14 @@ for vacuum and would separate at sea level, so the first stage keeps its own (it
 
 So with the box ticked:
 
-* stage 1 burns stage 2's propellants at stage 2's mixture ratio (different propellants are refused, because the tanks,
-  their insulation and their load temperature belong to the propellant and are not this option's to change);
+* stage 1 burns stage 2's propellants at stage 2's mixture ratio, with stage 2's tank insulation for them: one engine
+  core burns one pair (asked for 2026-12-14; this used to refuse different propellants instead of setting them);
+* stage 1's Isp is stage 2's carried to stage 1's own nozzle: the same chamber (c*, chamber pressure) behind a
+  different expansion ratio changes only the thrust coefficient, so Isp_vac1 = Isp_vac2 x Cf_vac(eps1) / Cf_vac(eps2),
+  from the thrust equation and the exhaust velocity (book Eqs. 4:8, 4:9, 4:11, pp.216-219) with the isentropic
+  area-Mach relation for the exit pressure (SUPPLEMENTARY; gamma assumed, mer.engine_share_gamma); its sea-level Isp
+  is that less the back pressure on its exit, P0 Ae / (mdot g0) with Ae / mdot = eps c* / Pc from the engine itself
+  (c* from stage 2's Isp and thrust coefficient), the tool's own thrust model (Eq. 4:8);
 * each stage 1 engine has stage 2's mass flow per engine, and so a vacuum thrust of that mass flow at stage 1's own
   vacuum Isp; its mass follows from that thrust through the engine relations, as any engine's does;
 * stage 1 has k x n2 engines, n2 being stage 2's count and k the whole number whose lift-off thrust-to-weight comes
@@ -55,16 +61,26 @@ def _check(spec):
                                field="stages[0].engine.use_upper_stage_engine",
                                options=[{"label": "Turn the option off", "path": "stages[0].engine.use_upper_stage_engine",
                                          "value": False}])
-    if (s1.fuel, s1.oxidizer) != (s2.fuel, s2.oxidizer):
-        raise EngineMatchError(
-            f"stage 1 is set to use a multiple of the second stage's engines, but it burns {s1.oxidizer}/{s1.fuel} and "
-            f"stage 2 burns {s2.oxidizer}/{s2.fuel}. One engine core burns one pair of propellants, and the tanks, their "
-            "insulation and their load temperature follow the propellant, so this is not changed for you",
-            field="stages[0].fuel",
-            options=[{"label": "Turn the option off", "path": "stages[0].engine.use_upper_stage_engine", "value": False,
-                      "note": "stage 1 then sizes its own engines from its thrust-to-weight"},
-                     {"label": f"Give stage 1 the propellants of stage 2 ({s2.oxidizer}/{s2.fuel})", "field": "stages[0].fuel",
-                      "note": "and check its tank settings (insulation, load temperature) for the new propellant"}])
+
+
+def cf_vac(eps: float, gamma: float) -> float:
+    """Vacuum thrust coefficient of an ideal nozzle of expansion ratio `eps` (Ae/At): the momentum term of the exhaust
+    velocity (book Eq. 4:9, p.218) plus the exit-pressure term (Eq. 4:11, p.219), per unit chamber pressure and throat
+    area. The exit pressure comes from the isentropic area-Mach relation, which the book does not give (SUPPLEMENTARY)."""
+    g = float(gamma)
+    def area_ratio(m):
+        return (1.0 / m) * ((2.0 / (g + 1.0)) * (1.0 + 0.5 * (g - 1.0) * m * m)) ** ((g + 1.0) / (2.0 * (g - 1.0)))
+    lo, hi = 1.0 + 1e-9, 2.0
+    while area_ratio(hi) < eps:
+        hi *= 2.0
+    for _ in range(200):                                  # the supersonic root: area ratio rises with Mach above 1
+        mid = 0.5 * (lo + hi)
+        lo, hi = (mid, hi) if area_ratio(mid) < eps else (lo, mid)
+    m = 0.5 * (lo + hi)
+    pr = (1.0 + 0.5 * (g - 1.0) * m * m) ** (-g / (g - 1.0))            # Pe / Pc
+    mom = math.sqrt(2.0 * g * g / (g - 1.0) * (2.0 / (g + 1.0)) ** ((g + 1.0) / (g - 1.0))
+                    * (1.0 - pr ** ((g - 1.0) / g)))
+    return mom + pr * eps
 
 
 def size(spec, keep_history: bool = True):
@@ -77,6 +93,12 @@ def size(spec, keep_history: bool = True):
     e1.use_upper_engine = False                          # the copies size normally; this function picks the count
     n2 = max(1, int(e2.n_engines))
     notes = []
+    # one engine core burns one pair of propellants: stage 2's, with stage 2's tank insulation for them
+    if (b1.fuel, b1.oxidizer) != (b2.fuel, b2.oxidizer):
+        notes.append(f"stage 1's propellants set to stage 2's, {b2.oxidizer}/{b2.fuel} (was {b1.oxidizer}/{b1.fuel})")
+    b1.fuel, b1.oxidizer = b2.fuel, b2.oxidizer
+    if b1.tank is not None and b2.tank is not None:
+        b1.tank.insulated = dict(b2.tank.insulated)
     if abs(b1.of_ratio - b2.of_ratio) > 1e-9:
         notes.append(f"stage 1's mixture ratio set to stage 2's, {b2.of_ratio:g} (was {b1.of_ratio:g})")
         b1.of_ratio = b2.of_ratio
@@ -99,6 +121,33 @@ def size(spec, keep_history: bool = True):
         e2.thrust_vac_per_engine_N, e2.tw_ignition = mdot_e * G0 * e2.isp_vac_s, None
         notes.append(f"stage 2's thrust is held at the {mdot_e * G0 * e2.isp_vac_s / 1e3:,.1f} kN per engine its "
                      f"thrust-to-weight gave, so both stages carry the same core")
+    # stage 1's Isp: stage 2's, carried to stage 1's own nozzle (same chamber, own expansion ratio), and at sea level
+    # that less the back pressure on its exit, which is stage 2's throat times stage 1's expansion ratio
+    gamma = float((spec.mer or {}).get("engine_share_gamma", 1.2) or 1.2)
+    env2 = getattr(r0.stages[1], "envelope", None)
+    if e1.expansion_ratio and e2.expansion_ratio:
+        cf2 = cf_vac(e2.expansion_ratio, gamma)
+        isp_vac1 = e2.isp_vac_s * cf_vac(e1.expansion_ratio, gamma) / cf2
+        # Sea level: the back pressure on the exit, P0 Ae / (mdot g0), with the exit area per unit mass flow taken from
+        # the engine itself - Ae / mdot = eps c* / Pc, c* = Isp_vac2 g0 / Cf_vac(eps2) - so it does not move with the
+        # vehicle. Taking Ae from stage 2's typed exit diameter instead made it follow the vehicle's size: 269 s in the
+        # preview, 285 s once the optimiser had re-split the default design (measured 2026-12-14).
+        isp_sl1 = None
+        pc = getattr(e2, "chamber_pressure_Pa", None) or getattr(e1, "chamber_pressure_Pa", None)
+        if pc:
+            cstar = e2.isp_vac_s * G0 / cf2
+            isp_sl1 = isp_vac1 - 101325.0 * e1.expansion_ratio * cstar / (pc * G0)
+        elif env2 is not None and env2.exit_diameter_m:
+            ae1 = math.pi / 4.0 * env2.exit_diameter_m ** 2 * e1.expansion_ratio / e2.expansion_ratio
+            isp_sl1 = isp_vac1 - 101325.0 * ae1 / (mdot_e * G0)
+        if abs(isp_vac1 - e1.isp_vac_s) > 0.05:
+            notes.append(f"stage 1's Isp set from stage 2's {e2.isp_vac_s:.1f} s at its own expansion ratio "
+                         f"({e1.expansion_ratio:g} against {e2.expansion_ratio:g}): {isp_vac1:.1f} s in vacuum"
+                         + (f", {isp_sl1:.1f} s at sea level" if isp_sl1 else "")
+                         + f" (was {e1.isp_vac_s:.1f} s)")
+        e1.isp_vac_s = isp_vac1
+        if isp_sl1 is not None and isp_sl1 > 0:
+            e1.isp_sl_s = isp_sl1
     f1_vac = mdot_e * G0 * e1.isp_vac_s
     # The nozzle. Stage 1 has stage 2's core, so stage 2's THROAT: the exit area is the expansion ratio times the throat
     # area, so stage 1's exit diameter is stage 2's times sqrt(eps1 / eps2), and its length is scaled the same way
@@ -188,13 +237,20 @@ def size(spec, keep_history: bool = True):
     e1r = p1.prop_system
     # the stage-1 inputs this choice sets, by their input paths, for the GUI to write into the panel (like Lock all
     # diameters does) - rounded, so that writing them back and sizing again gives the same numbers
-    stage1 = {"stages[0].engine.n_engines": int(e1r.n_engines), "stages[0].mixture_ratio_OF": round(float(p1.of_ratio), 4),
+    combo2 = next((n.get("entry") for n in (spec.propellant_combination_notes or []) if n.get("context") == "stages.1"), None)
+    stage1 = {"stages[0].fuel": p1.fuel, "stages[0].oxidizer": p1.oxidizer,
+              "stages[0].propellant_combination": combo2,
+              "stages[0].tank.insulated_fuel": bool(p1.tank.insulated.get("fuel")) if p1.tank else None,
+              "stages[0].tank.insulated_oxidizer": bool(p1.tank.insulated.get("oxidizer")) if p1.tank else None,
+              "stages[0].engine.isp_vac_s": round(float(e1r.isp_vac_s), 2),
+              "stages[0].engine.isp_sl_s": round(float(e1r.isp_sl_s), 2) if e1r.isp_sl_s else None,
+              "stages[0].engine.n_engines": int(e1r.n_engines), "stages[0].mixture_ratio_OF": round(float(p1.of_ratio), 4),
               "stages[0].engine.exit_diameter_m": round(float(e1r.exit_diameter_m), 3) if e1r.exit_diameter_m else None,
               "stages[0].engine.length_m": round(float(e1r.length_m), 3) if e1r.length_m else None,
               "stages[0].engine.chamber_pressure_Pa": round(float(e1r.chamber_pressure_Pa)) if e1r.chamber_pressure_Pa else None,
               "stages[0].engine.cstar_mps": round(float(e1r.cstar_mps), 1) if getattr(e1r, "cstar_mps", None) else None}
     res.engine_match = dict(
-        stage1={k_: v for k_, v in stage1.items() if v is not None},
+        stage1={k_: v for k_, v in stage1.items() if v is not None or k_ == "stages[0].propellant_combination"},
         k=k, n_engines=k * n2, n_upper=n2, target_tw=target, target_from=target_from, tw=tw,
         thrust_vac_each_N=f1_vac, thrust_vac_each_upper_N=mdot_e * G0 * e2.isp_vac_s, mdot_each_kgs=mdot_e,
         upper_engine=e2.name, tried={str(kk * n2): (r.stages[0].tw_ignition if r is not None else None)

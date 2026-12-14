@@ -1,4 +1,4 @@
-# MERLIN (v1.7.0)
+# MERLIN (v1.7.1)
 
 **Mass Estimation Relationships for Launch vehicle Initial sizing**, by Szymon Błażejewicz.
 
@@ -40,8 +40,9 @@ python tools/gui.py
 The GUI opens on http://127.0.0.1:8000 and is the main way to use the tool. It runs locally and sends nothing
 anywhere. It has two workspaces. *Configure* has a tab per discipline (Mission, Vehicle & fairing, Stages,
 Boosters, Libraries, Model assumptions) with a search across all of them, and a to-scale preview of the vehicle that
-redraws a moment after each change. *Results* has the Summary and every analysis tab. The same work is available
-from the command line:
+redraws a moment after each change. *Results* has the Summary and every analysis tab. The sun/moon button in the
+header switches between light and dark; until it is pressed the GUI follows Windows' own setting. The same work is
+available from the command line:
 
 ```bash
 python -m launch_vehicle.main run --design config/default_design.yaml --out outputs --all-studies
@@ -57,8 +58,9 @@ python -m launch_vehicle.main family --help
 
 * **Sizing:** serial liquid and solid stages and strap-on boosters, with the number of stages and boosters as
   inputs; tank and motor-case geometry, with structural, skinned or exposed tanks; pump-fed or pressure-fed stages;
-  engine and nozzle dimensions, and a first stage on a multiple of the second stage's engines; mass ledger, centre of
-  mass and moments of inertia at every flight event. A stage that already exists can be frozen at its own propellant,
+  engine and nozzle dimensions, and a first stage on a multiple of the second stage's engines, burning its propellants
+  with its Isp carried to the first stage's own nozzle ([docs/SHARED_ENGINE.md](docs/SHARED_ENGINE.md)); mass ledger,
+  centre of mass and moments of inertia at every flight event. A stage that already exists can be frozen at its own propellant,
   dry mass and thrust, and the others are sized around it.
 * **Mission:** LEO, SSO, GTO and GEO delta-v budgets, 30 launch sites, and ascent losses from the book's methods
   or the vehicle's own simulated flight.
@@ -141,6 +143,7 @@ stages).
 | [`docs/COST_VALIDATION.md`](docs/COST_VALIDATION.md) | the cost model against real programmes' work-years |
 | [`docs/KSP_EXPORT.md`](docs/KSP_EXPORT.md), [`docs/KSP_TRAJECTORY_CHECK.md`](docs/KSP_TRAJECTORY_CHECK.md) | the Kerbal Space Program export, and MERLIN's ascent against KSP's |
 | [`docs/MATLAB_EXPORT.md`](docs/MATLAB_EXPORT.md) | every field of the MATLAB export |
+| [`docs/SHARED_ENGINE.md`](docs/SHARED_ENGINE.md) | stage 1 on stage 2's engines: how its Isp is carried, checked against Merlin 1D and Merlin Vacuum |
 | [`docs/VEHICLE_POSTER.md`](docs/VEHICLE_POSTER.md) | the Vehicle Poster: where every value on it comes from, its options, the PDF |
 | [`docs/EXTERNAL_MERS.md`](docs/EXTERNAL_MERS.md) | mass relations from outside the book, and why none was adopted |
 | [`docs/ERRATA_COMPLIANCE.md`](docs/ERRATA_COMPLIANCE.md) | how the book's published errata were applied |
@@ -171,8 +174,8 @@ Releases are built automatically. Push a version tag that matches `pyproject.tom
 `MERLIN-<version>-windows.zip` to the release that the download link above points at:
 
 ```bash
-git tag v1.7.0
-git push origin v1.7.0
+git tag v1.7.1
+git push origin v1.7.1
 ```
 
 To build it on your own machine instead, from a clean virtual environment:

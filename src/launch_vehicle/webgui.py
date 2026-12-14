@@ -817,6 +817,48 @@ def poster_run_missing(st) -> dict:
             "figures": sorted(k for k, v in st["figs"].items() if v and os.path.exists(v))}
 
 
+#: the GUI settings and the values each may take (the theme: System follows Windows' own light or dark setting)
+GUI_SETTINGS = {"theme": ("system", "light", "dark")}
+
+
+def gui_settings(path: str | None = None) -> dict:
+    """The saved GUI settings, each a value it may take; a missing, unreadable or stray file gives the defaults."""
+    from .paths import GUI_SETTINGS_PATH
+    out = {k: v[0] for k, v in GUI_SETTINGS.items()}
+    try:
+        with open(path or GUI_SETTINGS_PATH, encoding="utf-8") as fh:
+            saved = json.load(fh)
+    except (OSError, ValueError):
+        return out
+    for k, allowed in GUI_SETTINGS.items():
+        if isinstance(saved, dict) and saved.get(k) in allowed:
+            out[k] = saved[k]
+    return out
+
+
+def save_gui_settings(changes: dict, path: str | None = None) -> dict:
+    """Merge known settings into the file and return them all. An unknown setting or value is refused, not stored."""
+    from .paths import GUI_SETTINGS_PATH
+    cur = gui_settings(path)
+    for k, v in (changes or {}).items():
+        if k not in GUI_SETTINGS or v not in GUI_SETTINGS[k]:
+            raise ConfigError(f"unknown GUI setting {k}={v!r}: the theme is one of {', '.join(GUI_SETTINGS['theme'])}")
+        cur[k] = v
+    p = path or GUI_SETTINGS_PATH
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(cur, fh, indent=1)
+    return cur
+
+
+def index_page(settings: dict | None = None) -> bytes:
+    """The page, with the saved theme written into <html> so the window opens in it without a white flash."""
+    with open(os.path.join(STATIC, "index.html"), "rb") as f:
+        page = f.read()
+    theme = (settings or gui_settings()).get("theme", "system")
+    return page.replace(b'<html lang="en">', f'<html lang="en" data-theme-pref="{theme}">'.encode("ascii"), 1)
+
+
 def poster_info(st) -> dict:
     """What the Vehicle Poster tab needs before it draws: the options it can offer, the generated title and
     mission text (for the user to edit from), and which analyses are missing."""
@@ -1196,8 +1238,9 @@ class Handler(BaseHTTPRequestHandler):
         q = parse_qs(u.query)
         try:
             if u.path in ("/", "/index.html"):
-                with open(os.path.join(STATIC, "index.html"), "rb") as f:
-                    return self._send(200, f.read(), "text/html; charset=utf-8")
+                return self._send(200, index_page(), "text/html; charset=utf-8")
+            if u.path == "/api/settings":
+                return self._send(200, gui_settings())
             if u.path in ("/favicon.png", "/favicon.ico"):          # the rocket in the wizard's hat
                 name = "favicon.png" if u.path.endswith(".png") else "merlin.ico"
                 with open(os.path.join(STATIC, name), "rb") as f:
@@ -1373,6 +1416,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, run_sizing(p, DEFAULT_ASSUMPTIONS, b.get("overrides") or {},
                                                   self.workdir, token, b.get("studies") or (),
                                                   int(b.get("mc_samples") or 200)))
+            if u.path == "/api/settings":
+                return self._send(200, save_gui_settings(b))
             if u.path == "/api/library":
                 # add, change or remove an entry of the personal library (user_library)
                 from . import user_library as _ul

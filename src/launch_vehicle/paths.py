@@ -24,3 +24,6 @@ def project_root(frozen: bool | None = None, executable: str | None = None, envi
 
 
 ROOT = project_root()
+#: the GUI's own settings (the theme), in the user's writable designs/ folder: the desktop window keeps no browser
+#: storage between launches, so the page cannot remember them itself
+GUI_SETTINGS_PATH = os.path.join(ROOT, "designs", "gui_settings.json")

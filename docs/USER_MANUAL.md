@@ -555,10 +555,20 @@ count; `stages[0].engine.use_upper_stage_engine`, off unless ticked). Real launc
 stages: nine Merlins below one Merlin Vacuum, nine Rutherfords below one vacuum Rutherford. What they share is the
 engine core: the propellants, the mixture ratio and the mass flow per engine. The nozzle is not shared, because the
 upper stage's is expanded for vacuum and would not work at sea level. So with the box ticked:
-- stage 1 burns stage 2's propellants at stage 2's mixture ratio. Different propellants are refused, not changed for
-  you, because the tanks, their insulation and their load temperature follow the propellant;
-- each stage 1 engine has stage 2's mass flow per engine, at stage 1's own Isp. Its mass follows from its thrust
-  through the engine relations, like any engine's;
+- stage 1 burns stage 2's propellants at stage 2's mixture ratio, with stage 2's tank insulation for them: its fuel
+  and oxidiser are set from stage 2's and greyed (until 2026-12-14 a mismatch was refused instead);
+- stage 1's Isp is stage 2's carried to stage 1's own nozzle. The same chamber behind a different expansion ratio
+  changes only the thrust coefficient, so the vacuum Isp is stage 2's times Cf(eps1) / Cf(eps2), from the thrust
+  equation and the exhaust velocity (book Eqs. 4:8, 4:9 and 4:11, pp.216-219) with the isentropic area-Mach relation
+  for the exit pressure, which the book does not give. The ratio of specific heats is assumed, 1.2
+  (`mer.engine_share_gamma`): between 1.15 and 1.25 it moves the result by -1.3/+1.1 % for the default design's
+  expansion ratios (20 and 100). The sea-level Isp is that less the back pressure on the exit, with the exit area per
+  unit mass flow taken from the engine itself, so it does not change with the vehicle's size. On the default design:
+  317.1 s in vacuum and 267.3 s at sea level, from stage 2's 340 s. Checked on Falcon 9's Merlin 1D under its Merlin
+  Vacuum, it predicts the sea-level engine 1.4 % high (315.3 s and 286.0 s against the published 311 s and 282 s);
+  [`SHARED_ENGINE.md`](SHARED_ENGINE.md) has the method, the check and how stage 2's expansion ratio reaches stage 1;
+- each stage 1 engine has stage 2's mass flow per engine, at that Isp. Its mass follows from its thrust through the
+  engine relations, like any engine's;
 - its nozzle has stage 2's throat at stage 1's own expansion ratio. The exit diameter is stage 2's times
   sqrt(eps1 / eps2), and the length scales the same way. The nozzle typed for stage 1's own engines would otherwise be
   kept on much smaller ones. That happened on the default design: a 1.20 m exit drawn for 968 kN engines was kept on
@@ -573,8 +583,8 @@ When stage 2's thrust follows from a T/W, its mass flow per engine is what a siz
 then held, so both stages carry the same core.
 
 The box is on the Stages tab, in the *Number of engines* row, like *Lock all diameters* in the diameter row. Ticking it
-writes what it sets into stage 1's own fields and greys them: the engine count, the mixture ratio, the chamber
-pressure and the nozzle. The values come from the live preview while you edit, and from the result when you press
+writes what it sets into stage 1's own fields and greys them: the engine count, the fuel and oxidiser with their tank
+insulation, the mixture ratio, the chamber pressure, the nozzle and the vacuum and sea-level Isp. The values come from the live preview while you edit, and from the result when you press
 Size vehicle. Unticking puts your own values back. The live preview sizes the split as entered, but Size vehicle
 optimises the split first when the design asks for it, and a bigger stage 2 means bigger shared engines. So the count
 after Size can differ from the preview's, and the fields then show the count Size chose. The Summary says how many
@@ -764,6 +774,11 @@ interface. It is the way to drive this tool: nobody should be typing a nine-hund
 **Two workspaces, each the whole window.** *Configure* is where the vehicle is set up; *Results* holds the analysis
 tabs. Pressing *Size vehicle* takes you to Results, and the *Configure* tab, or any "Go to" button on an error, takes
 you back to the input concerned.
+
+**Light or dark.** The sun/moon button in the header switches between light and dark (the moon in light mode, the sun in
+dark); until it is first pressed the theme follows Windows' own setting. It is kept for the next start in
+`designs/gui_settings.json`. In dark mode the figures, drawings and report are shown dark too, inverted on screen with
+their colours kept; what you download or print is unchanged. The Vehicle Poster preview keeps its own colours.
 
 **Results that are out of date say so.** Change any input after a *Size vehicle* and the *Results* button turns amber and
 reads *Results (out of date)*. Every results tab then opens with a banner naming what has changed since that Size, with a

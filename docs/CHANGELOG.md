@@ -3,6 +3,44 @@
 Newest first. Entries are kept as written at each release, so what they say about the tool's limits and numbers
 was true of that version. [`ACCURACY.md`](ACCURACY.md) has the current measurements.
 
+**What changed in v1.7.1 - dark mode, and stage 1 on stage 2's engines takes their propellants and Isp**
+
+In short:
+- **Added:** dark mode, with a sun/moon button in the header; the figures, drawings and report go dark on screen too.
+- **Changed:** with *Use a multiple of the 2nd stage's engines* ticked, stage 1's fuel, oxidiser and Isp now follow
+  stage 2's (set and greyed, like the mixture ratio). The Isp is carried to stage 1's own nozzle, and checked against
+  Falcon 9's Merlin 1D under its Merlin Vacuum: 1.4 % high ([`SHARED_ENGINE.md`](SHARED_ENGINE.md)).
+- **Fixed:** the *+ own* buttons beside the propellant dropdowns were invisible in the light theme.
+
+Tests: on the files this release touches, 211 passed under each runner, and the full suite is run before the tag.
+
+*Stage 1 on stage 2's engines takes their propellants and Isp too.* With *Use a multiple of the 2nd stage's engines*
+ticked, stage 1's fuel and oxidiser (with their tank insulation) are set from stage 2's and greyed, like the mixture
+ratio; a mismatch used to be refused instead. Its Isp is stage 2's carried to stage 1's own nozzle: the same chamber
+behind a different expansion ratio, so the vacuum Isp scales with the thrust coefficient (book Eqs. 4:8, 4:9, 4:11,
+with the isentropic area-Mach relation; gamma assumed 1.2, which moves it by about 1 %), and the sea-level Isp is that
+less the back pressure on the exit. On the default design, 317.1 s in vacuum and 267.3 s at sea level from stage 2's
+340 s, where stage 1 had its own 300 s and 270 s typed. Ticking writes these into stage 1's fields; unticking puts
+them back.
+
+*The Merlin check.* [`SHARED_ENGINE.md`](SHARED_ENGINE.md) has the method by which stage 1's Isp is carried from
+stage 2's, and measures it on Falcon 9's engines, which share one core: from Merlin 1D Vacuum (348 s at expansion
+ratio 165), it predicts Merlin 1D at 315.3 s in vacuum and 286.0 s at sea level, against the published 311 s and 282 s.
+gamma is not fitted to the pair; `tests/test_engine_match.py` keeps the prediction within 2 %. The page also shows how
+stage 2's expansion ratio reaches stage 1.
+
+*The "+ own" buttons are visible.* The button beside each library dropdown (propellant combination, fuel, oxidiser)
+used the header's white-on-transparent style, so on the white input panels it could not be seen; dark mode revealed it.
+It has its own style now, blue and dashed, in either theme.
+
+*Dark mode.* A sun/moon button in the header switches between light and dark; until it is first pressed, the theme
+follows Windows' own setting. The choice is kept in `designs/gui_settings.json`, because the desktop window keeps no
+browser storage between launches, and the page is served already in it, so the window opens dark with no white flash.
+In dark mode the figures, drawings, the vehicle preview, the page's own charts and the report are shown inverted with
+their hues turned back, so a red line stays red and a blue tank stays blue. That is on screen only: downloads, PDFs and
+the report file are as they print. The Vehicle Poster preview keeps the colours chosen for it. The light theme is
+unchanged.
+
 **What changed in v1.7.0 - Vehicle Poster, frozen stages, a flight-checked optimiser, pressure-fed stages, KSP with ReStock and Sol**
 
 In short:

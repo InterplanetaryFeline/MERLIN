@@ -65,17 +65,46 @@ def test_where_the_count_barely_moves_the_t_w_the_lightest_vehicle_is_taken():
     assert m["n_engines"] == min(int(n) for n, tw in m["tried"].items() if tw is not None)
 
 
-def test_different_propellants_are_refused_not_changed():
+def test_stage_1_takes_stage_2s_propellants_and_insulation():
+    """Asked for 2026-12-14: with the option on, stage 1's fuel and oxidiser are stage 2's, set and greyed like the mixture
+    ratio, where they used to be refused when they differed. Their tank insulation comes with them."""
     spec = load_design(DEFAULT, ASSUMPTIONS, ON)
     spec.stages[0].fuel = "LH2"
-    try:
-        engine_match.size(spec)
-        refused = None
-    except InputError as ex:
-        refused = ex
-    assert refused is not None and "burns" in str(refused) and refused.field == "stages[0].fuel"
-    assert any(o.get("path") == "stages[0].engine.use_upper_stage_engine" and o.get("value") is False
-               for o in refused.options)
+    r = engine_match.size(spec)
+    s1, s2 = r.spec.stages[0], r.spec.stages[1]
+    assert (s1.fuel, s1.oxidizer) == (s2.fuel, s2.oxidizer)
+    assert s1.tank.insulated == s2.tank.insulated
+    st = r.engine_match["stage1"]
+    assert st["stages[0].fuel"] == s2.fuel and st["stages[0].oxidizer"] == s2.oxidizer
+    assert any("propellants set to stage 2's" in n for n in r.engine_match["notes"])
+
+
+def test_stage_1s_isp_is_stage_2s_carried_to_its_own_nozzle():
+    """Same chamber, own expansion ratio: Isp_vac1 = Isp_vac2 Cf_vac(eps1) / Cf_vac(eps2), and at sea level that less the
+    back pressure on the exit, with Ae/mdot = eps c*/Pc from the engine - so it does not move with the vehicle's size
+    (taking Ae from the typed exit diameter gave 269 s before the optimiser re-split the design and 285 s after)."""
+    from launch_vehicle.optimization import apply_optimum
+    spec = load_design(DEFAULT, ASSUMPTIONS, {**ON, "vehicle.optimise_dv_split": False})
+    e1, e2 = spec.stages[0].engine, spec.stages[1].engine
+    g = float(spec.mer.get("engine_share_gamma", 1.2))
+    want_vac = e2.isp_vac_s * engine_match.cf_vac(e1.expansion_ratio, g) / engine_match.cf_vac(e2.expansion_ratio, g)
+    cstar = e2.isp_vac_s * G0 / engine_match.cf_vac(e2.expansion_ratio, g)
+    want_sl = want_vac - 101325.0 * e1.expansion_ratio * cstar / (e2.chamber_pressure_Pa * G0)
+    vals = []
+    for opt in (False, True):
+        s, _ = apply_optimum(load_design(DEFAULT, ASSUMPTIONS, {**ON, "vehicle.optimise_dv_split": opt}))
+        st = size_vehicle(s, keep_history=False).engine_match["stage1"]
+        vals.append((st["stages[0].engine.isp_vac_s"], st["stages[0].engine.isp_sl_s"]))
+    assert vals[0] == vals[1], "the vehicle's size must not move a shared engine's Isp"
+    assert abs(vals[0][0] - want_vac) < 0.01 and abs(vals[0][1] - want_sl) < 0.01
+    assert want_sl < want_vac < e2.isp_vac_s                  # a shorter nozzle, and back pressure at sea level
+
+
+def test_the_thrust_coefficient_rises_with_expansion_and_its_gamma_matters_little():
+    assert engine_match.cf_vac(16, 1.2) < engine_match.cf_vac(100, 1.2) < engine_match.cf_vac(165, 1.2)
+    for a, b in ((20, 100), (16, 165)):
+        r = [engine_match.cf_vac(a, g) / engine_match.cf_vac(b, g) for g in (1.15, 1.2, 1.25)]
+        assert abs(r[0] / r[1] - 1) < 0.02 and abs(r[2] / r[1] - 1) < 0.02     # the measured spread, 2026-12-14
 
 
 def test_the_option_is_for_stage_1_only():
@@ -196,3 +225,20 @@ def test_the_preview_reports_the_count_it_chose():
     # ticking writes the values into stage 1's fields and greys them; unticking puts the user's back
     assert "function applyShare(m)" in page and "function restoreShare()" in page
     assert "path in S.share.saved" in page
+
+
+def test_the_carried_isp_predicts_merlin_1d_from_merlin_vacuum_within_2_percent():
+    """One core, two nozzles: Falcon 9's Merlin 1D under its Merlin 1D Vacuum. From the vacuum engine's published Isp and
+    expansion ratio, the method predicts the sea-level engine 1.4 % high at the assumed gamma of 1.2 (measured
+    2026-12-14, docs/SHARED_ENGINE.md). gamma is not fitted to this pair; this pins the measured error."""
+    from launch_vehicle import engine_db
+    rows = {r["name"]: r for r in engine_db.entries()}
+    sl, vac = rows["Merlin 1D"], rows["Merlin 1D Vacuum"]
+    g = 1.2
+    cf2 = engine_match.cf_vac(vac["expansion_ratio"], g)
+    isp_vac = vac["isp_vac_s"] * engine_match.cf_vac(sl["expansion_ratio"], g) / cf2
+    cstar = vac["isp_vac_s"] * G0 / cf2
+    isp_sl = isp_vac - 101325.0 * sl["expansion_ratio"] * cstar / (sl["chamber_pressure_Pa"] * G0)
+    assert abs(isp_vac / sl["isp_vac_s"] - 1) < 0.02, isp_vac
+    assert abs(isp_sl / sl["isp_sl_s"] - 1) < 0.02, isp_sl
+    assert round(isp_vac, 1) == 315.3 and round(isp_sl, 1) == 286.0       # the figures docs/SHARED_ENGINE.md gives
