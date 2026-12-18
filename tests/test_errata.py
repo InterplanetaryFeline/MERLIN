@@ -3,7 +3,8 @@
 Each test pins a value that the errata corrects or adds, so that a future change cannot silently drift away
 from the corrected form. Where the 2nd edition (the copy this tool is built from) already prints the corrected
 value, the test records that agreement; where the errata supplies new guidance, the test pins the behaviour the
-tool adopted. See docs/ERRATA_COMPLIANCE.md for the full item-by-item table.
+tool adopted. The item-by-item table was docs/ERRATA_COMPLIANCE.md, removed after v1.7.1
+(read it with `git show v1.7.1:docs/ERRATA_COMPLIANCE.md`).
 """
 import math
 import pytest

@@ -175,7 +175,7 @@ def _cover(res, design_path, assump_path, figures):
             ["Tool version", f"MERLIN {_e(__version__)}"],
             ["Generated", _e(now)],
             ["Reference", "Edberg &amp; Costa, <i>Design of Rockets and Space Launch Vehicles</i>, 2nd ed., AIAA 2022 "
-                          "(with the published 1st-edition errata applied; see docs/ERRATA_COMPLIANCE.md)"]]
+                          "(with the published 1st-edition errata applied)"]]
     return (f"<h1>Launch vehicle conceptual design report</h1>"
             f'<p class="sub">{_e(spec.name)} — {_e(cfg)}</p>'
             f'<div class="kpi">{cards}</div>{banner}'

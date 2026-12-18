@@ -8,7 +8,7 @@ Two questions, answered in order:
 
 Reference throughout: Edberg & Costa, *Design of Rockets and Space Launch Vehicles*, 2nd ed., AIAA 2022
 (printed page numbers; PDF page = printed + 35), with the published 1st-edition errata applied
-(`docs/ERRATA_COMPLIANCE.md`).
+(`tests/test_errata.py` pins each correction).
 
 ---
 
@@ -466,7 +466,7 @@ Written at v0.6, kept with what became of each; `docs/ACCURACY.md` has the curre
 |---|---|---|---|
 | **A1** | **Solved in v0.26 by `kibbey_medium`.** *Was:* **Solid-motor casing MER is 20–60 % heavy.** Eq. 8:18–8:19 with `k = 0.1154` gives `s = 0.1035`; real filament-wound motors are 0.08–0.09 (Vega P80 0.083, Zefiro 23 0.081, Orion 50S XL 0.091) | every solid stage in the validation set; substituting published ratios moves Vega from +25 % to +5 % | a modern composite-casing option alongside the book's, with its own source; properly, R7 |
 | **A2** | **Avionics MER steps 75 → 350 kg at 1 t payload**, which is heavy for a small launcher and contributes several per cent of GLOM on Electron-class vehicles | small-launcher cases in the validation set | a continuous small-vehicle avionics relation with a cited source |
-| **A3** | *(retired in v1.3 for those who choose it: the simulated loss method sizes with the flown losses, M109. Before that, largely retired in v0.6: `--trajectory` computes the losses instead of fitting them, and the two agree to a few per cent on the default design's own split but differ by 21 % on its optimised one. The regression remains the default inside the sizing loop, because the trajectory needs a converged vehicle to fly.)* **Ascent-loss regressions are fitted to LEO ground launches** and are extrapolated for air launch, high-energy orbits and very small vehicles. The three book fits disagree by 302 m/s on the default case, which is ±6 % on GLOM | `docs/ERRATA_COMPLIANCE.md` §3 | R5: compute the losses instead of fitting them |
+| **A3** | *(retired in v1.3 for those who choose it: the simulated loss method sizes with the flown losses, M109. Before that, largely retired in v0.6: `--trajectory` computes the losses instead of fitting them, and the two agree to a few per cent on the default design's own split but differ by 21 % on its optimised one. The regression remains the default inside the sizing loop, because the trajectory needs a converged vehicle to fly.)* **Ascent-loss regressions are fitted to LEO ground launches** and are extrapolated for air launch, high-energy orbits and very small vehicles. The three book fits disagree by 302 m/s on the default case, which is ±6 % on GLOM | measured in the errata review (`git show v1.7.1:docs/ERRATA_COMPLIANCE.md`, §3) | R5: compute the losses instead of fitting them |
 | **A4** | **Pegasus XL is now −17.6 %.** *Was:* **Pegasus XL is +45 % on GLOM**, the worst case, after the errata's measured 322 m/s drag loss was applied | `docs/VALIDATION_REPORT.md` | partly A1 (three solid stages), partly A3 (air launch is outside the fit) |
 
 ---

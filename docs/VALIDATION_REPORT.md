@@ -60,7 +60,7 @@ apart to separate the mass model from the loss model, and section 4 gives the bo
 The table above lists thirteen vehicles; the suite also runs H-IIA 202, Soyuz-2.1b and Delta IV Heavy, whose
 results are in `docs/VALIDATION_REPORT_DATA.md` (generated) and section 4.
 
-Two numbers moved when the published errata was applied (`docs/ERRATA_COMPLIANCE.md`):
+Two numbers moved when the published errata was applied (`tests/test_errata.py` pins each correction):
 
 * **Pegasus XL got worse, from +30 % to +45 %.** The errata (pp.165/183) replaces the 40 m/s drag loss printed
   in the 1st edition with the **322 m/s measured on Pegasus' first flight** [Mosier et al., 1990], and notes
