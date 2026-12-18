@@ -2,7 +2,7 @@
 
 v1.3.1 had three ways to show a different one: the Masses tab added the burnout residuals to the lift-off mass,
 the Sensitivity tab re-read the design file without the optimised split or the unsaved edits, and the hidden
-Architecture and Drop-zone tabs sized their own copy the same way. These tests pin each of them.
+Architecture tab sized its own copy the same way. These tests pin each of them.
 """
 import json
 import os
@@ -65,13 +65,13 @@ def test_the_report_totals_the_ledger_at_lift_off():
 
 
 def test_sensitivity_is_centred_on_the_design_and_starts_from_the_sized_vehicle():
-    """Electron is designed for 300 kg; its payload study ran from 5 to 15 t. And on a design whose split is
+    """Electron is designed for 200 kg (300 kg until 2026-12-17); its payload study ran from 5 to 15 t. And on a design whose split is
     optimised, the 0 % case was sized from the file's own split, a different vehicle from the baseline."""
     res = _sized("electron")
     rows = sensitivity.standard_studies(os.path.join(ROOT, "validation", "electron.yaml"), ASSUMP, res)
     pay = [r for r in rows if r["study"].startswith("Payload mass")]
     vals = [r["value"] for r in pay]
-    assert min(vals) == pytest.approx(240.0) and max(vals) == pytest.approx(360.0)
+    assert min(vals) == pytest.approx(160.0) and max(vals) == pytest.approx(240.0)
     here = [r for r in rows if r["design_point"]]
     assert here and all(r["glom_kg"] == pytest.approx(res.glom_kg, rel=1e-9) for r in here)
     # a case is the base vehicle with one thing changed, so the split it is sized with is the base's
@@ -96,7 +96,7 @@ def test_every_route_about_this_design_starts_from_the_stored_result():
     stored result, never through load_design on its own."""
     import inspect
     src = inspect.getsource(webgui.Handler.do_POST)
-    for route in ("/api/sensitivity", "/api/architecture", "/api/hazard", "/api/hazard_export"):
+    for route in ("/api/sensitivity", "/api/architecture"):
         body = src.split(f'u.path == "{route}"')[1].split("if u.path ==")[0]
         assert "load_design(" not in body, route
         assert "_baseline(b)" in body or "_STATE.get(" in body, route

@@ -97,7 +97,11 @@ BOOSTED_CASES = ("delta2_7920", "atlas5_551", "ariane5_eca")
 #: solid stages moved to kibbey_medium it is no longer sized 40-60 % heavy, its nozzles shrank with it,
 #: and the geometry error it used to produce correctly disappeared. M-V stays, because M-V is the one
 #: solid case still on the book flat constant (see its design file).
-OVERSIZED_GEOMETRY = {"m_v": {"ENGFIT"}}
+# Scout G-1 since its split was derived from its published stage masses (2026-12-16): stage 3 is sized at 1,067 kg of
+# propellant against the Antares IIIA's published 1,300 kg, yet the nozzle envelope relation gives it a 0.82 m exit at its
+# expansion ratio of 56.8, wider than the 0.79 m stage. The motor is not oversized; the nozzle model is, and the old
+# assumed split hid it by starving stage 3 (62 % below its published propellant).
+OVERSIZED_GEOMETRY = {"m_v": {"ENGFIT"}, "scout_g1": {"ENGFIT"}}
 
 
 def test_v03_validation_cases_converge_without_hard_errors():

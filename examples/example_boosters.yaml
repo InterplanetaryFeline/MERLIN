@@ -18,7 +18,7 @@ mission:
   launch_site:
     site: {v: null, u: "-", d: "Launch site from config/launch_sites.yaml; fills latitude and longitude. null = Custom, type the coordinates below", s: "User choice; the coordinates it fills are registered against the library's own source", t: user}
     latitude_deg: {v: 28.5, u: deg, d: "Launch site geodetic latitude (spherical Earth assumed)", s: "User (KSC-like latitude, book Example 3.9 p.185)", t: user}
-    longitude_deg: {v: null, u: deg, d: "Launch site longitude, east positive; used only to place impact points on a map. null = unknown, which gives drop-zone distances but no coordinates", s: "Not stated; type one to place drop zones on a map", t: user}
+    longitude_deg: {v: null, u: deg, d: "Launch site longitude, east positive. The sizing does not use it; it is carried for the launch-site library and the MATLAB export. null = unknown", s: "Not stated", t: user}
     altitude_m: {v: 0.0, u: m, d: "Launch site altitude (recorded; not used in v1 performance model)", s: "User", t: user}
     azimuth_deg: {v: null, u: deg, d: "Launch azimuth from North; null = computed from inclination (sin b = cos i / cos lat)", s: "Computed when null", t: assumed}
     include_earth_rotation: {v: true, u: "-", d: "Include Earth's rotation, by subtracting the launch site's eastward speed from the delta-v the vehicle must supply (justified for a direct, eastward-type ascent from a fixed site)", s: "Book Example 3.9 (p.185) method", t: reference}

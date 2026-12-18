@@ -82,8 +82,8 @@ mission:
     longitude_deg:
       v: null
       u: deg
-      d: Launch site longitude, east positive; used only to place impact points on a map. null = unknown, which gives drop-zone distances but no coordinates
-      s: Not stated; type one to place drop zones on a map
+      d: Launch site longitude, east positive. The sizing does not use it; it is carried for the launch-site library and the MATLAB export. null = unknown
+      s: Not stated
       t: user
     altitude_m:
       v: 0.0

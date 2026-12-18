@@ -806,7 +806,7 @@ def test_the_drag_model_dropdown_is_never_folded_away_and_only_its_own_inputs_sh
 def test_the_hidden_tabs_are_hidden_and_nothing_else_is():
     with open(os.path.join(os.path.dirname(webgui.__file__), "gui_static", "index.html"), encoding="utf-8") as fh:
         page = fh.read()
-    assert 'const HIDDEN_TABS = ["architecture", "model", "dropzones"];' in page
+    assert 'const HIDDEN_TABS = ["architecture", "model"];' in page
     assert page.count("HIDDEN_INPUTS.includes(it.path)") == 2, "the longitude is neither shown nor asked for"
     assert "base = base.filter(t => !HIDDEN_TABS.includes(t[0]));" in page
 

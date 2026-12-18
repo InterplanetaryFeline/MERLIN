@@ -7,7 +7,8 @@ mission:
     v: 28370.0
     u: kg
     d: Payload mass delivered to the injection orbit (excludes adapter and fairing)
-    s: 'Wikipedia ''Delta IV Heavy'': 28,370 kg to LEO'
+    s: 'ULA Delta IV page: 28,370 kg to LEO-Reference. ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), Fig. 2-9: 28,790 kg USEFUL LOAD (payload plus the payload attach fitting,
+      which the tool adds itself) to 200 x 200 km at 28.7 deg, RS-68A performance'
     t: reference
   payload_adapter_mass_kg:
     v: null
@@ -41,11 +42,11 @@ mission:
       s: Payload figure is the LEO one
       t: reference
     perigee_altitude_km:
-      v: 400.0
+      v: 200.0
       u: km
       d: Injection (perigee) altitude
-      s: ASSUMED reference LEO
-      t: assumed
+      s: 'ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), Fig. 2-9: LEO (Reference) is 200 x 200 km at 28.7 deg. Was an assumed 400 km until 2026-12-16'
+      t: reference
     apogee_altitude_km:
       v: null
       u: km
@@ -59,11 +60,11 @@ mission:
       s: User requirement
       t: user
     inclination_deg:
-      v: 28.5
+      v: 28.7
       u: deg
       d: 'Orbital inclination (ignored for SSO: computed)'
-      s: ASSUMED due-east from the Cape
-      t: assumed
+      s: 'ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), Fig. 2-9: 28.7 deg (was an assumed 28.5)'
+      t: reference
   launch_site:
     site:
       v: null
@@ -80,8 +81,8 @@ mission:
     longitude_deg:
       v: null
       u: deg
-      d: Launch site longitude, east positive; used only to place impact points on a map. null = unknown, which gives drop-zone distances but no coordinates
-      s: Not stated; type one to place drop zones on a map
+      d: Launch site longitude, east positive. The sizing does not use it; it is carried for the launch-site library and the MATLAB export. null = unknown
+      s: Not stated
       t: user
     altitude_m:
       v: 0.0
@@ -397,12 +398,14 @@ vehicle:
     t: user
   dv_fractions:
     v:
-    - 0.7
-    - 0.3
+    - 0.734
+    - 0.266
     u: '-'
     d: What share of the total delta-v each stage provides. This is the staging decision - it sets how big each stage is. Entered as a percentage per stage in the GUI, and normalised to 100 % if it does not add up
-    s: Assumed starting split (the runner re-optimises)
-    t: assumed
+    s: 'DERIVED from the published stage and strap-on masses: ideal delta-v of each burn of the vehicle tools/validate_ascent.py builds from them (core and strap-ons together while both burn, book Eq. 5:66 mass-averaged Isp,
+      stage 1 weighted 1/3 sea level), summed per stage, 9,522 m/s in total, with the user''s guide RS-68A and throttle (re-derived 2026-12-17; 0.732 / 0.268 at 9,464 m/s with the old burn-averaged core). Was an assumed starting
+      split, 0.70 / 0.30, until 2026-12-16, which is what the app sizes whenever it refuses the optimum'
+    t: reference
   dv_fixed_mps:
     v: null
     u: m/s
@@ -417,10 +420,10 @@ constraints:
     s: User (lenient; published 70.7 m)
     t: user
   min_tw_liftoff:
-    v: 1.05
+    v: 1.15
     u: '-'
     d: Minimum liftoff thrust/weight (sea-level thrust)
-    s: 'Lowered: the core is modelled at its BURN-AVERAGE throttled flow, so modelled lift-off thrust is ~16 % below the real vehicle''s full-thrust lift-off'
+    s: The tool's default. Was lowered to 1.05 while the core was modelled at its burn-average flow; since 2026-12-17 it lifts off at full thrust and throttles down after
     t: assumed
   max_accel_g:
     v: 6.0
@@ -472,8 +475,8 @@ stages:
     v: 6.0
     u: '-'
     d: O/F = m_ox / m_fuel (book's f = m_fuel/m_ox = 1/OF)
-    s: ASSUMED LH2/LOX O/F
-    t: assumed
+    s: 'Owner-supplied slide ''RS-68 Operating Characteristics'': engine mixture ratio 6.0, for the RS-68 (the RS-68A''s is not in the user''s guide)'
+    t: reference
   residual_fraction:
     v: 0.02
     u: '-'
@@ -496,8 +499,9 @@ stages:
     v: 5.1
     u: m
     d: Stage external diameter
-    s: 'Wikipedia ''Delta IV Heavy'': RS-68 Isp 360 s SL / 412 s vac; CBC propellant 200,400 kg, empty 26,760 kg, core burn 334 s. Thrust here is the BURN-AVERAGE 200,400/334 = 600 kg/s x g0 x 412 s = 2,424 kN, NOT the published
-      3,140 kN peak: the tool runs the core at one constant mass flow'
+    s: 'ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), para 1.2.1: RS-68A 3,137 kN (705,250 lbf) sea-level thrust, vacuum Isp 411.9 s, expansion ratio 21.5, throttles down to
+      55 %; ULA Delta IV page: sea-level Isp 362 s. Vacuum thrust DERIVED at the same flow: 3,137 kN x 411.9 / 362 = 3,569 kN. Wikipedia ''Delta IV Heavy'': CBC propellant 200,400 kg, empty 26,760 kg. Was the RS-68 of an owner-supplied
+      slide (3,341 kN, 409 s) for a few hours on 2026-12-17, and the burn-average 2,424 kN at 412 / 360 s before that'
     t: reference
   structure_mode:
     v: bottom_up
@@ -730,8 +734,9 @@ stages:
       v: 1
       u: '-'
       d: Number of engines (6 gives one-engine-out T/W margin, book p.504)
-      s: 'Wikipedia ''Delta IV Heavy'': RS-68 Isp 360 s SL / 412 s vac; CBC propellant 200,400 kg, empty 26,760 kg, core burn 334 s. Thrust here is the BURN-AVERAGE 200,400/334 = 600 kg/s x g0 x 412 s = 2,424 kN, NOT the published
-        3,140 kN peak: the tool runs the core at one constant mass flow'
+      s: 'ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), para 1.2.1: RS-68A 3,137 kN (705,250 lbf) sea-level thrust, vacuum Isp 411.9 s, expansion ratio 21.5, throttles down to
+        55 %; ULA Delta IV page: sea-level Isp 362 s. Vacuum thrust DERIVED at the same flow: 3,137 kN x 411.9 / 362 = 3,569 kN. Wikipedia ''Delta IV Heavy'': CBC propellant 200,400 kg, empty 26,760 kg. Was the RS-68 of an
+        owner-supplied slide (3,341 kN, 409 s) for a few hours on 2026-12-17, and the burn-average 2,424 kN at 412 / 360 s before that'
       t: reference
     thrust_to_weight_ignition:
       v: null
@@ -740,25 +745,28 @@ stages:
       s: fixed thrust mode
       t: user
     thrust_vac_per_engine_N:
-      v: 2424000.0
+      v: 3569421
       u: N
       d: 'Fixed-thrust mode: vacuum thrust per engine (null = use T/W)'
-      s: 'Wikipedia ''Delta IV Heavy'': RS-68 Isp 360 s SL / 412 s vac; CBC propellant 200,400 kg, empty 26,760 kg, core burn 334 s. Thrust here is the BURN-AVERAGE 200,400/334 = 600 kg/s x g0 x 412 s = 2,424 kN, NOT the published
-        3,140 kN peak: the tool runs the core at one constant mass flow'
+      s: 'ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), para 1.2.1: RS-68A 3,137 kN (705,250 lbf) sea-level thrust, vacuum Isp 411.9 s, expansion ratio 21.5, throttles down to
+        55 %; ULA Delta IV page: sea-level Isp 362 s. Vacuum thrust DERIVED at the same flow: 3,137 kN x 411.9 / 362 = 3,569 kN. Wikipedia ''Delta IV Heavy'': CBC propellant 200,400 kg, empty 26,760 kg. Was the RS-68 of an
+        owner-supplied slide (3,341 kN, 409 s) for a few hours on 2026-12-17, and the burn-average 2,424 kN at 412 / 360 s before that'
       t: reference
     isp_vac_s:
-      v: 412.0
+      v: 411.9
       u: s
       d: Vacuum specific impulse
-      s: 'Wikipedia ''Delta IV Heavy'': RS-68 Isp 360 s SL / 412 s vac; CBC propellant 200,400 kg, empty 26,760 kg, core burn 334 s. Thrust here is the BURN-AVERAGE 200,400/334 = 600 kg/s x g0 x 412 s = 2,424 kN, NOT the published
-        3,140 kN peak: the tool runs the core at one constant mass flow'
+      s: 'ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), para 1.2.1: RS-68A 3,137 kN (705,250 lbf) sea-level thrust, vacuum Isp 411.9 s, expansion ratio 21.5, throttles down to
+        55 %; ULA Delta IV page: sea-level Isp 362 s. Vacuum thrust DERIVED at the same flow: 3,137 kN x 411.9 / 362 = 3,569 kN. Wikipedia ''Delta IV Heavy'': CBC propellant 200,400 kg, empty 26,760 kg. Was the RS-68 of an
+        owner-supplied slide (3,341 kN, 409 s) for a few hours on 2026-12-17, and the burn-average 2,424 kN at 412 / 360 s before that'
       t: reference
     isp_sl_s:
-      v: 360.0
+      v: 362.0
       u: s
       d: Sea-level specific impulse
-      s: 'Wikipedia ''Delta IV Heavy'': RS-68 Isp 360 s SL / 412 s vac; CBC propellant 200,400 kg, empty 26,760 kg, core burn 334 s. Thrust here is the BURN-AVERAGE 200,400/334 = 600 kg/s x g0 x 412 s = 2,424 kN, NOT the published
-        3,140 kN peak: the tool runs the core at one constant mass flow'
+      s: 'ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), para 1.2.1: RS-68A 3,137 kN (705,250 lbf) sea-level thrust, vacuum Isp 411.9 s, expansion ratio 21.5, throttles down to
+        55 %; ULA Delta IV page: sea-level Isp 362 s. Vacuum thrust DERIVED at the same flow: 3,137 kN x 411.9 / 362 = 3,569 kN. Wikipedia ''Delta IV Heavy'': CBC propellant 200,400 kg, empty 26,760 kg. Was the RS-68 of an
+        owner-supplied slide (3,341 kN, 409 s) for a few hours on 2026-12-17, and the burn-average 2,424 kN at 412 / 360 s before that'
       t: reference
     isp_effective_mode:
       v: weighted
@@ -782,14 +790,14 @@ stages:
       v: 21.5
       u: '-'
       d: Nozzle area expansion ratio
-      s: Assumed (RS-68)
-      t: assumed
+      s: 'ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), para 1.2.1: RS-68A expansion ratio 21.5'
+      t: reference
     chamber_pressure_Pa:
-      v: 9700000.0
+      v: 10900000.0
       u: Pa
       d: Chamber pressure (gimbal MER input)
-      s: Assumed (RS-68)
-      t: assumed
+      s: 'Wikipedia ''RS-68'' infobox: RS-68A chamber pressure 10.9 MPa'
+      t: reference
     length_m:
       v: 5.2
       u: m
@@ -896,7 +904,8 @@ stages:
     v: 5.1
     u: m
     d: Stage external diameter
-    s: 'Wikipedia ''Delta IV Heavy'': RL10B-2 110 kN, Isp 465.5 s; DCSS propellant 27,220 kg, empty 3,490 kg'
+    s: 'ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), para 1.2.2: RL10B-2 110 kN (24,750 lb), 465 s; 5 m stage propellant 27,200 kg, burn over 1,125 s. ULA Delta IV page: 465.5
+      s. Wikipedia ''Delta IV Heavy'': DCSS propellant 27,220 kg, empty 3,490 kg'
     t: reference
   structure_mode:
     v: bottom_up
@@ -1129,7 +1138,8 @@ stages:
       v: 1
       u: '-'
       d: Number of engines
-      s: 'Wikipedia ''Delta IV Heavy'': RL10B-2 110 kN, Isp 465.5 s; DCSS propellant 27,220 kg, empty 3,490 kg'
+      s: 'ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), para 1.2.2: RL10B-2 110 kN (24,750 lb), 465 s; 5 m stage propellant 27,200 kg, burn over 1,125 s. ULA Delta IV page: 465.5
+        s. Wikipedia ''Delta IV Heavy'': DCSS propellant 27,220 kg, empty 3,490 kg'
       t: reference
     thrust_to_weight_ignition:
       v: null
@@ -1141,19 +1151,22 @@ stages:
       v: 110000.0
       u: N
       d: Fixed thrust mode (null = T/W)
-      s: 'Wikipedia ''Delta IV Heavy'': RL10B-2 110 kN, Isp 465.5 s; DCSS propellant 27,220 kg, empty 3,490 kg'
+      s: 'ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), para 1.2.2: RL10B-2 110 kN (24,750 lb), 465 s; 5 m stage propellant 27,200 kg, burn over 1,125 s. ULA Delta IV page: 465.5
+        s. Wikipedia ''Delta IV Heavy'': DCSS propellant 27,220 kg, empty 3,490 kg'
       t: reference
     isp_vac_s:
       v: 465.5
       u: s
       d: Vacuum Isp
-      s: 'Wikipedia ''Delta IV Heavy'': RL10B-2 110 kN, Isp 465.5 s; DCSS propellant 27,220 kg, empty 3,490 kg'
+      s: 'ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), para 1.2.2: RL10B-2 110 kN (24,750 lb), 465 s; 5 m stage propellant 27,200 kg, burn over 1,125 s. ULA Delta IV page: 465.5
+        s. Wikipedia ''Delta IV Heavy'': DCSS propellant 27,220 kg, empty 3,490 kg'
       t: reference
     isp_sl_s:
       v: null
       u: s
       d: Sea-level Isp (not applicable)
-      s: 'Wikipedia ''Delta IV Heavy'': RL10B-2 110 kN, Isp 465.5 s; DCSS propellant 27,220 kg, empty 3,490 kg'
+      s: 'ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), para 1.2.2: RL10B-2 110 kN (24,750 lb), 465 s; 5 m stage propellant 27,200 kg, burn over 1,125 s. ULA Delta IV page: 465.5
+        s. Wikipedia ''Delta IV Heavy'': DCSS propellant 27,220 kg, empty 3,490 kg'
       t: assumed
     isp_effective_mode:
       v: vacuum
@@ -1250,25 +1263,37 @@ boosters:
     v: Common Booster Core (strap-on)
     u: '-'
     d: Booster label
-    s: 'Wikipedia ''Delta IV Heavy'': CBC propellant 200,400 kg, empty 26,760 kg, booster burn 246 s, diameter 5.1 m; RS-68 Isp 360 s SL / 412 s vac'
+    s: 'Wikipedia ''Delta IV Heavy'': CBC propellant 200,400 kg, empty 26,760 kg, diameter 5.1 m. ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), Figs. 2-4 and 2-6: strap-on cutoff
+      at 242 s. ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), para 1.2.1: RS-68A 3,137 kN (705,250 lbf) sea-level thrust, vacuum Isp 411.9 s, expansion ratio 21.5, throttles
+      down to 55 %; ULA Delta IV page: sea-level Isp 362 s. Vacuum thrust DERIVED at the same flow: 3,137 kN x 411.9 / 362 = 3,569 kN. The tool takes a liquid strap-on''s flow from its load and burn time: 200,400 kg in 242
+      s is 828 kg/s, 94 % of the guide''s 883.7 kg/s - the published load is short of the guide''s thrust and timeline (see the case header)'
     t: reference
   type:
     v: liquid
     u: '-'
     d: solid | liquid
-    s: 'Wikipedia ''Delta IV Heavy'': CBC propellant 200,400 kg, empty 26,760 kg, booster burn 246 s, diameter 5.1 m; RS-68 Isp 360 s SL / 412 s vac'
+    s: 'Wikipedia ''Delta IV Heavy'': CBC propellant 200,400 kg, empty 26,760 kg, diameter 5.1 m. ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), Figs. 2-4 and 2-6: strap-on cutoff
+      at 242 s. ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), para 1.2.1: RS-68A 3,137 kN (705,250 lbf) sea-level thrust, vacuum Isp 411.9 s, expansion ratio 21.5, throttles
+      down to 55 %; ULA Delta IV page: sea-level Isp 362 s. Vacuum thrust DERIVED at the same flow: 3,137 kN x 411.9 / 362 = 3,569 kN. The tool takes a liquid strap-on''s flow from its load and burn time: 200,400 kg in 242
+      s is 828 kg/s, 94 % of the guide''s 883.7 kg/s - the published load is short of the guide''s thrust and timeline (see the case header)'
     t: reference
   n_total:
     v: 2
     u: '-'
     d: Number of strap-on boosters
-    s: 'Wikipedia ''Delta IV Heavy'': CBC propellant 200,400 kg, empty 26,760 kg, booster burn 246 s, diameter 5.1 m; RS-68 Isp 360 s SL / 412 s vac'
+    s: 'Wikipedia ''Delta IV Heavy'': CBC propellant 200,400 kg, empty 26,760 kg, diameter 5.1 m. ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), Figs. 2-4 and 2-6: strap-on cutoff
+      at 242 s. ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), para 1.2.1: RS-68A 3,137 kN (705,250 lbf) sea-level thrust, vacuum Isp 411.9 s, expansion ratio 21.5, throttles
+      down to 55 %; ULA Delta IV page: sea-level Isp 362 s. Vacuum thrust DERIVED at the same flow: 3,137 kN x 411.9 / 362 = 3,569 kN. The tool takes a liquid strap-on''s flow from its load and burn time: 200,400 kg in 242
+      s is 828 kg/s, 94 % of the guide''s 883.7 kg/s - the published load is short of the guide''s thrust and timeline (see the case header)'
     t: reference
   n_ground_lit:
     v: 2
     u: '-'
     d: How many ignite at lift-off (the rest ignite at ground-lit burnout)
-    s: 'Wikipedia ''Delta IV Heavy'': CBC propellant 200,400 kg, empty 26,760 kg, booster burn 246 s, diameter 5.1 m; RS-68 Isp 360 s SL / 412 s vac'
+    s: 'Wikipedia ''Delta IV Heavy'': CBC propellant 200,400 kg, empty 26,760 kg, diameter 5.1 m. ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), Figs. 2-4 and 2-6: strap-on cutoff
+      at 242 s. ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), para 1.2.1: RS-68A 3,137 kN (705,250 lbf) sea-level thrust, vacuum Isp 411.9 s, expansion ratio 21.5, throttles
+      down to 55 %; ULA Delta IV page: sea-level Isp 362 s. Vacuum thrust DERIVED at the same flow: 3,137 kN x 411.9 / 362 = 3,569 kN. The tool takes a liquid strap-on''s flow from its load and burn time: 200,400 kg in 242
+      s is 828 kg/s, 94 % of the guide''s 883.7 kg/s - the published load is short of the guide''s thrust and timeline (see the case header)'
     t: reference
   attach_stage:
     v: 1
@@ -1286,31 +1311,46 @@ boosters:
     v: LH2
     u: '-'
     d: Liquid booster fuel
-    s: 'Wikipedia ''Delta IV Heavy'': CBC propellant 200,400 kg, empty 26,760 kg, booster burn 246 s, diameter 5.1 m; RS-68 Isp 360 s SL / 412 s vac'
+    s: 'Wikipedia ''Delta IV Heavy'': CBC propellant 200,400 kg, empty 26,760 kg, diameter 5.1 m. ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), Figs. 2-4 and 2-6: strap-on cutoff
+      at 242 s. ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), para 1.2.1: RS-68A 3,137 kN (705,250 lbf) sea-level thrust, vacuum Isp 411.9 s, expansion ratio 21.5, throttles
+      down to 55 %; ULA Delta IV page: sea-level Isp 362 s. Vacuum thrust DERIVED at the same flow: 3,137 kN x 411.9 / 362 = 3,569 kN. The tool takes a liquid strap-on''s flow from its load and burn time: 200,400 kg in 242
+      s is 828 kg/s, 94 % of the guide''s 883.7 kg/s - the published load is short of the guide''s thrust and timeline (see the case header)'
     t: reference
   oxidizer:
     v: LOX
     u: '-'
     d: Liquid booster oxidiser
-    s: 'Wikipedia ''Delta IV Heavy'': CBC propellant 200,400 kg, empty 26,760 kg, booster burn 246 s, diameter 5.1 m; RS-68 Isp 360 s SL / 412 s vac'
+    s: 'Wikipedia ''Delta IV Heavy'': CBC propellant 200,400 kg, empty 26,760 kg, diameter 5.1 m. ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), Figs. 2-4 and 2-6: strap-on cutoff
+      at 242 s. ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), para 1.2.1: RS-68A 3,137 kN (705,250 lbf) sea-level thrust, vacuum Isp 411.9 s, expansion ratio 21.5, throttles
+      down to 55 %; ULA Delta IV page: sea-level Isp 362 s. Vacuum thrust DERIVED at the same flow: 3,137 kN x 411.9 / 362 = 3,569 kN. The tool takes a liquid strap-on''s flow from its load and burn time: 200,400 kg in 242
+      s is 828 kg/s, 94 % of the guide''s 883.7 kg/s - the published load is short of the guide''s thrust and timeline (see the case header)'
     t: reference
   mixture_ratio_OF:
     v: 6.0
     u: '-'
     d: Liquid booster O/F
-    s: 'Wikipedia ''Delta IV Heavy'': CBC propellant 200,400 kg, empty 26,760 kg, booster burn 246 s, diameter 5.1 m; RS-68 Isp 360 s SL / 412 s vac'
+    s: 'Wikipedia ''Delta IV Heavy'': CBC propellant 200,400 kg, empty 26,760 kg, diameter 5.1 m. ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), Figs. 2-4 and 2-6: strap-on cutoff
+      at 242 s. ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), para 1.2.1: RS-68A 3,137 kN (705,250 lbf) sea-level thrust, vacuum Isp 411.9 s, expansion ratio 21.5, throttles
+      down to 55 %; ULA Delta IV page: sea-level Isp 362 s. Vacuum thrust DERIVED at the same flow: 3,137 kN x 411.9 / 362 = 3,569 kN. The tool takes a liquid strap-on''s flow from its load and burn time: 200,400 kg in 242
+      s is 828 kg/s, 94 % of the guide''s 883.7 kg/s - the published load is short of the guide''s thrust and timeline (see the case header)'
     t: assumed
   isp_vac_s:
-    v: 412.0
+    v: 411.9
     u: s
     d: Vacuum Isp of one booster
-    s: 'Wikipedia ''Delta IV Heavy'': CBC propellant 200,400 kg, empty 26,760 kg, booster burn 246 s, diameter 5.1 m; RS-68 Isp 360 s SL / 412 s vac'
+    s: 'Wikipedia ''Delta IV Heavy'': CBC propellant 200,400 kg, empty 26,760 kg, diameter 5.1 m. ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), Figs. 2-4 and 2-6: strap-on cutoff
+      at 242 s. ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), para 1.2.1: RS-68A 3,137 kN (705,250 lbf) sea-level thrust, vacuum Isp 411.9 s, expansion ratio 21.5, throttles
+      down to 55 %; ULA Delta IV page: sea-level Isp 362 s. Vacuum thrust DERIVED at the same flow: 3,137 kN x 411.9 / 362 = 3,569 kN. The tool takes a liquid strap-on''s flow from its load and burn time: 200,400 kg in 242
+      s is 828 kg/s, 94 % of the guide''s 883.7 kg/s - the published load is short of the guide''s thrust and timeline (see the case header)'
     t: reference
   isp_sl_s:
-    v: 360.0
+    v: 362.0
     u: s
     d: Sea-level Isp of one booster
-    s: 'Wikipedia ''Delta IV Heavy'': CBC propellant 200,400 kg, empty 26,760 kg, booster burn 246 s, diameter 5.1 m; RS-68 Isp 360 s SL / 412 s vac'
+    s: 'Wikipedia ''Delta IV Heavy'': CBC propellant 200,400 kg, empty 26,760 kg, diameter 5.1 m. ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), Figs. 2-4 and 2-6: strap-on cutoff
+      at 242 s. ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), para 1.2.1: RS-68A 3,137 kN (705,250 lbf) sea-level thrust, vacuum Isp 411.9 s, expansion ratio 21.5, throttles
+      down to 55 %; ULA Delta IV page: sea-level Isp 362 s. Vacuum thrust DERIVED at the same flow: 3,137 kN x 411.9 / 362 = 3,569 kN. The tool takes a liquid strap-on''s flow from its load and burn time: 200,400 kg in 242
+      s is 828 kg/s, 94 % of the guide''s 883.7 kg/s - the published load is short of the guide''s thrust and timeline (see the case header)'
     t: assumed
   isp_effective_mode:
     v: weighted
@@ -1328,13 +1368,19 @@ boosters:
     v: 200400.0
     u: kg
     d: Mission propellant per booster
-    s: 'Wikipedia ''Delta IV Heavy'': CBC propellant 200,400 kg, empty 26,760 kg, booster burn 246 s, diameter 5.1 m; RS-68 Isp 360 s SL / 412 s vac'
+    s: 'Wikipedia ''Delta IV Heavy'': CBC propellant 200,400 kg, empty 26,760 kg, diameter 5.1 m. ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), Figs. 2-4 and 2-6: strap-on cutoff
+      at 242 s. ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), para 1.2.1: RS-68A 3,137 kN (705,250 lbf) sea-level thrust, vacuum Isp 411.9 s, expansion ratio 21.5, throttles
+      down to 55 %; ULA Delta IV page: sea-level Isp 362 s. Vacuum thrust DERIVED at the same flow: 3,137 kN x 411.9 / 362 = 3,569 kN. The tool takes a liquid strap-on''s flow from its load and burn time: 200,400 kg in 242
+      s is 828 kg/s, 94 % of the guide''s 883.7 kg/s - the published load is short of the guide''s thrust and timeline (see the case header)'
     t: reference
   burn_time_s:
-    v: 246.0
+    v: 242.0
     u: s
     d: Booster burn time
-    s: 'Wikipedia ''Delta IV Heavy'': CBC propellant 200,400 kg, empty 26,760 kg, booster burn 246 s, diameter 5.1 m; RS-68 Isp 360 s SL / 412 s vac'
+    s: 'Wikipedia ''Delta IV Heavy'': CBC propellant 200,400 kg, empty 26,760 kg, diameter 5.1 m. ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), Figs. 2-4 and 2-6: strap-on cutoff
+      at 242 s. ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), para 1.2.1: RS-68A 3,137 kN (705,250 lbf) sea-level thrust, vacuum Isp 411.9 s, expansion ratio 21.5, throttles
+      down to 55 %; ULA Delta IV page: sea-level Isp 362 s. Vacuum thrust DERIVED at the same flow: 3,137 kN x 411.9 / 362 = 3,569 kN. The tool takes a liquid strap-on''s flow from its load and burn time: 200,400 kg in 242
+      s is 828 kg/s, 94 % of the guide''s 883.7 kg/s - the published load is short of the guide''s thrust and timeline (see the case header)'
     t: reference
   residual_fraction:
     v: 0.0
@@ -1358,7 +1404,10 @@ boosters:
     v: 26760.0
     u: kg
     d: Inert mass per booster
-    s: 'Wikipedia ''Delta IV Heavy'': CBC propellant 200,400 kg, empty 26,760 kg, booster burn 246 s, diameter 5.1 m; RS-68 Isp 360 s SL / 412 s vac'
+    s: 'Wikipedia ''Delta IV Heavy'': CBC propellant 200,400 kg, empty 26,760 kg, diameter 5.1 m. ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), Figs. 2-4 and 2-6: strap-on cutoff
+      at 242 s. ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), para 1.2.1: RS-68A 3,137 kN (705,250 lbf) sea-level thrust, vacuum Isp 411.9 s, expansion ratio 21.5, throttles
+      down to 55 %; ULA Delta IV page: sea-level Isp 362 s. Vacuum thrust DERIVED at the same flow: 3,137 kN x 411.9 / 362 = 3,569 kN. The tool takes a liquid strap-on''s flow from its load and burn time: 200,400 kg in 242
+      s is 828 kg/s, 94 % of the guide''s 883.7 kg/s - the published load is short of the guide''s thrust and timeline (see the case header)'
     t: reference
   inert_mass_margin_fraction:
     v: 0.0
@@ -1370,7 +1419,10 @@ boosters:
     v: 5.1
     u: m
     d: Booster external diameter
-    s: 'Wikipedia ''Delta IV Heavy'': CBC propellant 200,400 kg, empty 26,760 kg, booster burn 246 s, diameter 5.1 m; RS-68 Isp 360 s SL / 412 s vac'
+    s: 'Wikipedia ''Delta IV Heavy'': CBC propellant 200,400 kg, empty 26,760 kg, diameter 5.1 m. ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), Figs. 2-4 and 2-6: strap-on cutoff
+      at 242 s. ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), para 1.2.1: RS-68A 3,137 kN (705,250 lbf) sea-level thrust, vacuum Isp 411.9 s, expansion ratio 21.5, throttles
+      down to 55 %; ULA Delta IV page: sea-level Isp 362 s. Vacuum thrust DERIVED at the same flow: 3,137 kN x 411.9 / 362 = 3,569 kN. The tool takes a liquid strap-on''s flow from its load and burn time: 200,400 kg in 242
+      s is 828 kg/s, 94 % of the guide''s 883.7 kg/s - the published load is short of the guide''s thrust and timeline (see the case header)'
     t: reference
   dome_aspect_ratio:
     v: 1.0
@@ -1426,3 +1478,16 @@ boosters:
     d: Casing wall thickness for geometry
     s: Assumed
     t: assumed
+  core_throttle_fraction:
+    v: 0.545
+    u: '-'
+    d: Core thrust while the boosters burn (fraction of full)
+    s: 'ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), Figs. 2-4 and 2-6 (sequence of events): ''Core throttle at 54.5 %''. Para 1.2.1 says it can go to 55 %'
+    t: reference
+  core_throttle_after_s:
+    v: 46.0
+    u: s
+    d: Core throttles down at (time after lift-off)
+    s: 'ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), Fig. 2-6 (Heavy, LEO): throttle-down starts at 43 s and reaches 54.5 % at 49 s (47 and 53 s on the GTO flight of Fig. 2-4).
+      The tool steps the throttle; 46 s is the middle of the LEO ramp'
+    t: reference

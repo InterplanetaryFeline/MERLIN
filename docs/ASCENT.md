@@ -33,8 +33,12 @@ second burn needs less.
 **Solving it.** Eq. 6:59 with both ends free has two constants, which are exactly enough for two terminal conditions: the
 altitude and a level arrival. A damped Newton iteration finds them, starting in vacuum when it has nothing better to start
 from. The pitch kick is what is left, and it is chosen for the most speed in hand at the end: kicks are spread over the flight
-path angle they reach the hand-over with, because a slow lift-off makes the turn depend on the kick exponentially. A flight
-takes about a second; a vehicle that fails takes 5 to 30.
+path angle they reach the hand-over with, because a slow lift-off makes the turn depend on the kick exponentially. A
+failed turn counts by the way it failed: one that tips over backwards stands for 90 deg and one that noses into the ground
+for 0 deg, so the grid is refined between the two. Until 2026-12-17 it was refined only next to a kick that worked, and on
+Delta IV Heavy's slow lift-off (T/W 1.2, core throttled at 26 s) every kick that works lies between 0.030 and 0.032 deg,
+between two grid points that both failed, so the search reported no ascent. A flight takes about a second; a vehicle
+that fails takes 5 to 30.
 
 **When nothing closes** there is no orbit to report, so the closest attempt is flown and shown: over pitch kicks and steering
 constants (a grid, then a pattern search), the one on the highest perigee when its last stage stops or when it falls back
@@ -60,17 +64,20 @@ stages below and the moment of ignition.
 ## 4. How it compares with reality
 
 With the sizing taken out (published masses, thrust, payload and orbit), a perfect model and perfect data would leave no speed in
-hand. Seven of fifteen flights are within 150 m/s of zero, which is about 1.5 % of the speed to orbit. The larger misses have a
-likely reason that can be named:
+hand. Six of the fifteen flights that reach orbit are within 150 m/s of zero, which is about 1.5 % of the speed to orbit (measured
+2026-12-17, `ASCENT_VALIDATION.md` §1). The larger misses have a likely reason that can be named:
 
 * **M-V +956**: the published masses are the motors; 5.6 t of the lift-off mass is in none of them.
 * **Vega +523**: the published AVUM empty mass is 131 kg, and its successor's is 695.
-* **Soyuz +529, Atlas V +377, Minotaur I +249, Saturn V +197**: incomplete hardware in the published masses (Saturn V's
-  instrument unit, escape tower and interstages), cores that really throttle, and this tool's own fairing and adapter masses.
-* **Scout −543, Electron −459**: Scout's published masses and Isp give 8,879 m/s in total for a polar 555 km orbit; Electron's
+* **Soyuz +531, H-IIA +429, Atlas V +376, Minotaur I +248, Saturn V +197**: incomplete hardware in the published masses (Saturn
+  V's instrument unit, escape tower and interstages; H-IIA's assumed second-stage empty mass), cores that really throttle, and
+  this tool's own fairing and adapter masses. H-IIA carried 11 t until 2026-12-16; JAXA's own figure is 10 t.
+* **Scout −545, Electron −237**: Scout's published masses and Isp give 8,879 m/s in total for a polar 555 km orbit; Electron's
   masses are a community wiki's.
-* **Delta IV Heavy** does not fly: its core really throttles to about 55 % beside its strap-ons, and the design file's engine
-  stands for the average, which leaves too little thrust to lift off.
+* **Delta IV Heavy** does not fly. It is flown with the RS-68A, the core throttle-down and the strap-on cutoff of ULA's Delta IV
+  user's guide (2013), and those need about 212 t of propellant per core where the published load is 200,400 kg: about 250 m/s
+  short. With 212 t it reaches orbit and cuts the core off at the guide's 327 s and 5.92 km/s, but lifts off at 780 t against
+  the published 733 t. The published figures disagree with each other.
 
 The Pegasus of the book's Fig. 6.41 is followed to about 10 s and 25 km through two burnouts without its wing, with 68.6 kPa of
 dynamic pressure against 66.9. Saturn V's S-IC burns out at 162 s and 64 km, and the S-II flies at up to 17 deg of angle of attack
@@ -79,57 +86,57 @@ against the book's 10-14.
 ## 5. Feeding the losses back into the sizing
 
 Error in lift-off mass against the published figure, sized with the design's own loss method and with the simulated losses, with
-the design's own Δv split and with the split optimised for lift-off mass. Regenerate with `python tools/measure_simulated_losses.py`.
+the design's own Δv split and with the split optimised for lift-off mass. Measured 2026-12-18; regenerate with
+`python tools/measure_simulated_losses.py`.
 
 | Vehicle | Design's loss method, own split | Simulated, own split | Design's method, optimised split | Simulated, optimised split | Optimised split: method / simulated [%] | Reaches orbit: own / optimised, design's method | Refused because |
 |---|---|---|---|---|---|---|---|
 | Ariane 5 ECA (2 x EAP + EPC + ESC-A) | +9.7 % | - | +2.9 % | - | 46 / 54; - | no / no | own split: ascent does not close; optimised: no split sizes and flies |
 | Ariane 62 (2 x P120C + Vulcain 2.1 + Vinci) | -23.5 % | - | -23.6 % | - | 47 / 53; - | yes / yes | own split: core too small for its strap-ons; optimised: no split sizes and flies |
 | Ariane 64 (4 x P120C + Vulcain 2.1 + Vinci) | -9.3 % | - | -10.3 % | -15.7 % | 60 / 40; 66 / 34 | no / yes | own split: core too small for its strap-ons |
-| Atlas V 551 (5 x AJ-60A + CCB + Centaur III) | -8.2 % | - | -19.0 % | - | 36 / 64; - | no / no | own split: ascent does not close; optimised: no split sizes and flies |
+| Atlas V 551 (5 x AJ-60A + CCB + Centaur III) | +7.1 % | -7.8 % | -19.0 % | -7.2 % | 36 / 64; 70 / 30 | yes / no |  |
 | CASC/SAST Long March 12 (2 kerolox stages) | -15.9 % | - | -19.3 % | - | 47 / 53; - | no / yes | own split: ascent does not close; optimised: ascent does not close |
 | Delta II 7920 (9 x GEM-40, 6 ground-lit + 3 air-lit) | +28.3 % | - | -0.4 % | - | 40 / 60; - | no / no | own split: ascent does not close; optimised: no split sizes and flies |
-| Delta IV Heavy (3 x Common Booster Core + DCSS) | +0.4 % | - | +0.4 % | - | 70 / 30; - | no / no | own split: ascent does not close; optimised: no split sizes and flies |
-| Rocket Lab Electron (LOX/RP-1, composite) | +29.0 % | +16.2 % | +25.8 % | +16.4 % | 33 / 67; 43 / 57 | yes / yes |  |
+| Delta IV Heavy (3 x Common Booster Core + DCSS) | -2.4 % | - | -2.4 % | - | 73 / 27; - | no / no | own split: ascent does not close; optimised: no split sizes and flies |
+| Rocket Lab Electron (LOX/RP-1, composite) | +21.8 % | +9.5 % | +18.0 % | +8.9 % | 34 / 66; 40 / 60 | yes / yes |  |
 | Epsilon (3 solid stages) | -19.8 % | -24.5 % | -25.2 % | -24.6 % | 29 / 32 / 39; 36 / 38 / 26 | yes / no |  |
-| SpaceX Falcon 9 Block 5 (expendable, LOX/RP-1) | +15.9 % | +6.6 % | +14.2 % | +5.1 % | 32 / 68; 46 / 54 | yes / yes |  |
+| SpaceX Falcon 9 Block 5 (expendable, LOX/RP-1) | +17.6 % | +5.4 % | +14.2 % | +5.1 % | 32 / 68; 47 / 53 | yes / yes |  |
 | Firefly Alpha (LOX/RP-1, composite) | +8.9 % | - | +6.1 % | -19.4 % | 40 / 60; 41 / 59 | yes / yes | own split: tank not buildable |
-| H-IIA 202 (2 x SRB-A + LE-7A core + LE-5B) | +6.0 % | -5.9 % | +6.0 % | - | 66 / 34; - | yes / yes | optimised: tank not buildable |
+| H-IIA 202 (2 x SRB-A + LE-7A core + LE-5B) | +1.6 % | -11.1 % | +1.6 % | -11.0 % | 67 / 33; 67 / 33 | yes / yes |  |
 | JAXA/MHI H3-24L (4 x SRB-3 + 2 x LE-9 + LE-5B-3) | -3.8 % | - | -6.4 % | -17.6 % | 54 / 46; 52 / 48 | yes / yes | own split: tank not buildable |
 | M-V (3 solid stages) | +3.9 % | +1.6 % | +0.6 % | +0.4 % | 25 / 30 / 45; 26 / 26 / 48 | yes / yes |  |
-| Orbital/Northrop Minotaur I (4 solid stages) | -8.0 % | -13.0 % | -13.4 % | -15.0 % | 17 / 17 / 33 / 33; 19 / 16 / 37 / 28 | yes / yes |  |
+| Orbital/Northrop Minotaur I (4 solid stages) | -6.1 % | -11.6 % | -13.4 % | -14.9 % | 17 / 17 / 33 / 33; 19 / 16 / 37 / 29 | yes / yes |  |
 | Pegasus XL (3 solid stages, air-launched) | -13.0 % | -22.3 % | -17.6 % | -26.5 % | 32 / 31 / 37; 35 / 28 / 37 | yes / yes |  |
 | Saturn V (RP-1/LOX, LH2/LOX, LH2/LOX) to TLI | -2.4 % | +1.7 % | -13.2 % | +1.7 % | 16 / 44 / 39; 26 / 38 / 35 | short / short |  |
-| Scout G-1 (4 solid stages) | +41.3 % | +9.1 % | -11.5 % | -21.5 % | 22 / 23 / 24 / 31; 20 / 24 / 27 / 28 | yes / yes |  |
+| Scout G-1 (4 solid stages) | -8.7 % | -21.7 % | -11.5 % | -21.2 % | 22 / 23 / 24 / 31; 23 / 21 / 26 / 31 | yes / yes |  |
 | NASA SLS Block 1 (2 x five-segment SRB + 4 x RS-25 + ICPS) | -10.2 % | - | -20.8 % | -22.4 % | 43 / 57; 64 / 36 | yes / no | own split: losses run away |
-| Soyuz-2.1b (4 tapered strap-ons + Blok A + Blok I) | +15.7 % | - | -10.5 % | -13.6 % | 38 / 62; 55 / 45 | no / no | own split: ascent does not close |
-| Titan II GLV (N2O4/Aerozine-50) | +16.0 % | +16.7 % | +15.8 % | - | 40 / 60; - | short / yes | optimised: tank not buildable |
+| Soyuz-2.1b (4 tapered strap-ons + Blok A + Blok I) | -3.6 % | -13.1 % | -10.5 % | -13.9 % | 38 / 62; 51 / 49 | yes / no |  |
+| Titan II GLV (N2O4/Aerozine-50) | +15.8 % | +15.1 % | +15.8 % | - | 40 / 60; - | yes / yes | optimised: tank not buildable |
 | Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM) | +37.5 % | -4.3 % | +0.5 % | - | 21 / 17 / 22 / 41; - | yes / no | optimised: ascent does not close |
 | Vega C (3 solid stages + AVUM+) | +37.0 % | -0.1 % | +4.6 % | - | 29 / 16 / 17 / 39; - | yes / no | optimised: ascent does not close |
-| LandSpace Zhuque-2 (LOX/CH4) | -31.5 % | -22.9 % | -31.7 % | - | 41 / 59; - | no / no | optimised: tank not buildable |
+| LandSpace Zhuque-2 (LOX/CH4) | -18.6 % | -8.7 % | -19.8 % | -13.9 % | 44 / 56; 49 / 51 | no / no |  |
 
-own split: 13 vehicles size both ways. Mean absolute error 20.1 % with the design's method, 11.1 % simulated; median 16.0 % and 9.1 %; mean signed +8.6 % and -3.2 %.
+own split: 15 vehicles size both ways. Mean absolute error 14.3 % with the design's method, 10.6 % simulated; median 13.0 % and 9.5 %; mean signed +4.7 % and -6.1 %.
 
-optimised split: 13 vehicles size both ways. Mean absolute error 13.5 % with the design's method, 15.4 % simulated; median 13.2 % and 16.4 %; mean signed -6.3 % and -11.8 %.
-
-own split, design's method: 24 vehicles size, 14 of them reach orbit when flown. Median absolute error 14.4 % over all, 14.4 % over those that reach orbit; mean 16.5 % and 18.4 %.
-
-optimised split, design's method: 24 vehicles size, 13 of them reach orbit when flown. Median absolute error 12.3 % over all, 13.4 % over those that reach orbit; mean 12.5 % and 13.1 %.
+optimised split: 16 vehicles size both ways. Mean absolute error 13.0 % with the design's method, 14.0 % simulated; median 13.3 % and 14.4 %; mean signed -7.9 % and -12.0 %.
 
 A dash is a vehicle the simulated method refuses. Most are refused because the vehicle as this tool sizes it cannot be flown, and
-CZ-12, Soyuz and SLS because their engines are fixed: a heavier vehicle flies worse on them, and the sizing runs away.
+SLS because its engines are fixed: a heavier vehicle flies worse on them, and the sizing runs away. (Soyuz-2.1b was refused this way too until its split was derived from its published masses on 2026-12-16.)
 
-**What it says.** At the design's own split, for the 13 vehicles that size both ways, the mean absolute error falls from 20.1 % to
-11.1 % and the median from 16.0 % to 9.1 %. Vega, Vega C and Scout, where the regression charges a fast solid or a slow last stage
-far too much, go from about +40 % to within 10 %. With the split optimised for the lowest mass it does not help: 13.5 % against
-15.4 %, and everything comes out lighter, because an optimiser takes every optimism there is in the mass model. So it is a good
-check on a design whose split is known, and it stays off by default: it refuses 11 of the 24 vehicles at their own split.
+**What it says.** At the design's own split, for the 15 vehicles that size both ways, the mean absolute error falls from 14.3 % to
+10.6 % and the median from 13.0 % to 9.5 %. Vega and Vega C, where the regression charges a fast solid or a slow last stage far
+too much, go from +37 % to within 5 %. Scout goes the other way, from −8.7 % to −21.7 %: since 2026-12-16 its split is derived
+from its published masses, and the simulated losses are lighter than the regression's. With the split optimised for the lowest
+mass it does not help: 13.0 % against 14.0 %, and everything comes out lighter, because an optimiser takes every optimism there
+is in the mass model. So it is a good check on a design whose split is known, and it stays off by default: it refuses 9 of the
+24 vehicles at their own split.
 
 **Which of these vehicles fly.** The *Reaches orbit* column flies each vehicle sized with the design's loss method
 (`trajectory.orbit_check`, added 2026-12-11). Optimised on the regression, 11 of the 24 do not reach orbit, among them
-Vega (+0.5 %), Vega C (+4.6 %), Delta II (-0.4 %), Ariane 5 ECA (+2.9 %) and Delta IV Heavy (+0.4 %). Those were five of the
-six smallest errors in the optimised column, so the closeness was partly the regression's blind spot, not the mass model.
-Vega, Vega C, Epsilon and SLS fly at their own split and not at the optimum, which is the failure reported on
+Delta II (-0.4 %), Vega (+0.5 %), Delta IV Heavy (-2.4 %), Ariane 5 ECA (+2.9 %) and Vega C (+4.6 %). Four of them are among
+the six smallest errors in the optimised column, so the closeness was partly the regression's blind spot, not the mass model.
+At their own split 17 of the 24 reach orbit. Vega, Vega C, Epsilon, SLS, Atlas V 551 and Soyuz-2.1b fly at their own split and
+not at the optimum, which is the failure reported on
 TRISTAGE-LOX-RP1-10t-LEO: the regression sees only the ascent time, the lift-off acceleration and the mean Isp, so moving
 delta-v off a low-Isp lower stage looks free, and the stage above then lights low and steep at a low thrust-to-weight. The
 GUI's optimiser now flies its optimum and refuses one that does not reach orbit when the design's own split does
@@ -142,5 +149,8 @@ On the shipped default the lift-off mass goes from 410.0 t to 349.4 t with its o
 ## 6. What it does not do
 
 No wind, lift or attitude dynamics; no plane change; no apogee burn for a geostationary orbit (a GTO is where the flight ends);
-no engines shut down in flight and no thrust profile beyond a minimum throttle held to an acceleration limit; no propellant lost
-between two burns, and every liquid last stage may restart once; no optimal control, only one kick and one tangent arc.
+no engines shut down in flight and no thrust profile beyond a minimum throttle held to an acceleration limit and a liquid core
+stepped down beside its strap-ons (`boosters.core_throttle_*`); no propellant lost between two burns, and every liquid last stage
+may restart once; no optimal control, only one kick and one tangent arc. A second arc, the last stage steered on its own, was
+tried on Delta IV Heavy on 2026-12-17: no steering with one arc or two gave it more than the equivalent of 7.53 of the 7.79 km/s
+it needs, so the arc was not built.

@@ -80,8 +80,8 @@ mission:
     longitude_deg:
       v: null
       u: deg
-      d: Launch site longitude, east positive; used only to place impact points on a map. null = unknown, which gives drop-zone distances but no coordinates
-      s: Not stated; type one to place drop zones on a map
+      d: Launch site longitude, east positive. The sizing does not use it; it is carried for the launch-site library and the MATLAB export. null = unknown
+      s: Not stated
       t: user
     altitude_m:
       v: 0.0
@@ -397,12 +397,13 @@ vehicle:
     t: user
   dv_fractions:
     v:
-    - 0.72
-    - 0.28
+    - 0.57
+    - 0.43
     u: '-'
     d: What share of the total delta-v each stage provides. This is the staging decision - it sets how big each stage is. Entered as a percentage per stage in the GUI, and normalised to 100 % if it does not add up
-    s: Assumed starting split (the runner re-optimises)
-    t: assumed
+    s: 'DERIVED from the published stage and strap-on masses (2026-12-16): ideal delta-v of each burn of the vehicle tools/validate_ascent.py builds from them (core and strap-ons together while both burn, book Eq. 5:66 mass-averaged
+      Isp, stage 1 weighted 1/3 sea level), summed per stage, 9,266 m/s in total. Was an assumed starting split, 0.72 / 0.28, which put too little on Blok I and made the as-published run +16 %'
+    t: reference
   dv_fixed_mps:
     v: null
     u: m/s

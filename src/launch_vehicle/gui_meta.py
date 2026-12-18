@@ -562,6 +562,8 @@ PATH_LABELS: dict = {
     "boosters.exit_diameter_m": "Booster nozzle exit diameter",
     "boosters.nozzle_length_m": "Booster nozzle length",
     "boosters.burn_time_s": "Booster burn time",
+    "boosters.core_throttle_fraction": "Core thrust while the boosters burn (fraction of full)",
+    "boosters.core_throttle_after_s": "Core throttles down at (time after lift-off)",
     "boosters.residual_fraction": "Booster residual propellant",
     "mission.wind.profile": "Winds-aloft profile (wind speed against altitude, for the air loads)",
     # --- added at v1.1: a bare "Diameter", "Length" or "Material" does not say of what

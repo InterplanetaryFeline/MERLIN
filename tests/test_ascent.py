@@ -168,8 +168,9 @@ def test_an_upper_stage_too_weak_to_hold_itself_up_is_diagnosed():
 
 
 def test_a_failed_ascent_shows_its_closest_attempt():
-    """It once showed the first kick tried: Atlas V went almost straight up, to 1,450 km."""
-    res, t = flown("atlas5_551")
+    """It once showed the first kick tried: Atlas V went almost straight up, to 1,450 km. Atlas V flies since its split
+    was derived from its published masses (2026-12-16), so Delta IV Heavy, which still does not, is the example."""
+    res, t = flown("delta4_heavy")
     assert not t.converged and t.closest_attempt and t.insertion["verdict"] == "no_ascent"
     assert t.notes[0].startswith("the flight shown is the closest attempt found")
     assert f"{t.burnout_h_m/1e3:,.0f} km" in t.notes[0]
@@ -366,6 +367,37 @@ def test_real_vehicles_on_their_published_masses_reach_their_published_orbits():
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import validate_ascent as V
     REF, CAP = V.reference_tables()
-    for key, within in (("falcon9", 100.0), ("titan2", 100.0), ("ariane5_eca", 150.0), ("h2a_202", 150.0)):
+    for key, within in (("falcon9", 100.0), ("titan2", 100.0), ("ariane5_eca", 150.0)):
         _, _, _, out = V.fly(key, REF[key], CAP)
         assert out.converged and abs(out.margin_mps) < within, (key, out.margin_mps, out.status)
+    # H-IIA 202 was within 150 m/s carrying 11,000 kg, a secondary site's figure with no orbit. JAXA's own is 10,000 kg to
+    # 300 km at 30.4 deg (brochure Oct 2015, AIAA vehicle guide; case corrected 2026-12-16), and with it the published
+    # masses reach orbit with about 430 m/s in hand. That is a finding, not a tolerance to tune: its stage 2 empty mass is
+    # assumed in the reference table. Pinned so that a change in it is seen.
+    _, _, _, out = V.fly("h2a_202", REF["h2a_202"], CAP)
+    assert out.converged and 300.0 < out.margin_mps < 560.0, (out.margin_mps, out.status)
+
+
+def test_a_slow_lift_off_finds_the_narrow_window_of_kicks_between_two_failures():
+    """Delta IV Heavy on its published masses, as the case stood that day, lifts off at T/W 1.2 and throttles its core
+    to 57.5 % at 26 s. The kicks
+    that leave the atmosphere are a window a fraction of the search grid's spacing wide: a smaller kick tips the climb
+    over backwards, a larger one noses it into the ground. The search used to refine only next to a kick that worked, so
+    it never looked between the two failures and reported no ascent (found 2026-12-17)."""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import validate_ascent as V
+    REF, CAP = V.reference_tables()
+    # the configuration the bug was found on, held here so a change to the case does not move the test: the RS-68 of
+    # an owner-supplied slide (3,341 kN, 409 / 357 s) with the core at 57.5 % from 26.1 s
+    slow = {"stages[0].engine.thrust_vac_per_engine_N": 3341e3, "stages[0].engine.isp_vac_s": 409.0,
+            "stages[0].engine.isp_sl_s": 357.0, "boosters.isp_vac_s": 409.0, "boosters.isp_sl_s": 357.0,
+            "boosters.burn_time_s": 246.0, "boosters.core_throttle_fraction": 1922.0 / 3341.0,
+            "boosters.core_throttle_after_s": 26.1}
+    veh, res = V.published_vehicle("delta4_heavy", REF["delta4_heavy"], 0.0, slow)
+    f = ascent.flight_for(res, veh)
+    below, above = f.atmosphere_leg(0.0216), f.atmosphere_leg(0.0632)
+    assert below[1] == "ground" and math.degrees(below[0].g) > 90.0       # tipped over backwards
+    assert above[1] == "nose"                                             # nosed over forwards
+    kicks = f.kicks()
+    assert kicks and all(0.0216 < k < 0.0632 for k in kicks), kicks
+    assert all(f.atmosphere_leg(k)[1] == "handover" for k in kicks)

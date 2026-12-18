@@ -1,7 +1,9 @@
 # How close is this tool to real launch vehicles, and why isn't it closer?
 
 Generated from `outputs/validation/validation_results.json` and `outputs/validation/error_attribution.json`
-(`tools/run_validation.py`, then `tools/attribute_error.py`). **No parameter has been tuned to match a
+(`tools/run_validation.py`, then `tools/attribute_error.py`), and the *reaches orbit* column from
+`tools/measure_simulated_losses.py`; all re-measured on 2026-12-18 against the working tree after v1.7.1. Sections that
+record an analysis of an earlier version say which. **No parameter has been tuned to match a
 vehicle.** Every input in `validation/*.yaml` carries its own source in its `s:` field.
 
 This document answers two questions that the validation report answers only in pieces: *how far off is each
@@ -15,7 +17,7 @@ Twenty-four real vehicles, sized from payload and orbit with the delta-v split r
 
 | | N | median \|GLOM error\| | mean |
 |---|---|---|---|
-| **All-liquid vehicles** | 17 | **13.2 %** | 13.3 % |
+| **All-liquid vehicles** | 17 | **13.2 %** | 12.0 % |
 | **Vehicles with serial solid stages** | 7 | **11.5 %** | 10.5 % |
 
 Both groups now sit near 12 %, which is the headline result: the solid penalty that dominated this document
@@ -49,15 +51,15 @@ generated the previous table, not because anything in the mass model changed. Fo
 under-predicts, a better GLOM-minimising optimiser makes the error against the published mass *larger* —
 Saturn V goes −8.4 % → −13.2 %. That is the optimiser working as specified.
 
-**Eleven of these 24 vehicles do not reach orbit when they are flown** (measured 2026-12-11; the *reaches orbit* column of §2,
+**Eleven of these 24 vehicles do not reach orbit when they are flown** (measured 2026-12-18; the *reaches orbit* column of §2,
 from `trajectory.orbit_check` on each sized vehicle). The split is optimised on the book's loss regression, which sees only the
 ascent time, the lift-off acceleration and the mean Isp, so it cannot tell a split that closes the delta-v budget from one
-that flies. Five of the six smallest errors in §2 are such vehicles: Delta IV Heavy and Delta II (+0.4 % and −0.4 %), Vega
-(+0.5 %), Ariane 5 ECA (+2.9 %) and Vega C (+4.6 %). Vega, Vega C, Epsilon and SLS fly at their own split and not at the
-optimum; the others (and Saturn V, which ends short of its trans-lunar target) do not fly at either, which
-[`ASCENT.md`](ASCENT.md) §4 puts down to throttled cores and incomplete published masses. Over the 13 that reach orbit the
-medians are **14.2 %** for the nine all-liquid vehicles and **12.5 %** for the four with serial solid stages (means 14.2 % and
-10.8 %), against the 13.2 % and 11.5 % above. The headline barely moves; the individual rows do, so do not read
+that flies. Four of the six smallest errors in §2 are such vehicles: Delta II (−0.4 %), Vega (+0.5 %), Delta IV Heavy
+(−2.4 %) and Ariane 5 ECA (+2.9 %). Vega, Vega C, Epsilon, SLS, Atlas V 551 and Soyuz-2.1b fly at their own split and not at
+the optimum; the others (and Saturn V, which ends short of its trans-lunar target) do not fly at either, which
+[`ASCENT.md`](ASCENT.md) §4 puts down to throttled cores, incomplete or inconsistent published masses and upper stages with
+very little thrust. Over the 13 that reach orbit the medians are **14.2 %** for the nine all-liquid vehicles and **12.4 %**
+for the four with serial solid stages (means 12.8 % and 10.8 %), against the 13.2 % and 11.5 % above. The headline barely moves; the individual rows do, so do not read
 Vega's +0.5 % as the mass model being exact. The GUI's optimiser now flies its optimum and refuses one that does not reach
 orbit when the design's own split does. [`ASCENT.md`](ASCENT.md) §5 has the table with the simulated losses beside it.
 
@@ -75,30 +77,30 @@ stage's inert margin is raised 10 % and the resulting GLOM change is divided by 
 
 | vehicle | solid | GLOM error | dv gap [m/s] | mass bias | dGLOM/dInert | reaches orbit |
 |---|---|---|---|---|---|---|
-| Delta IV Heavy | – | +0.4 % | | | 0.11 | no |
-| **Vega** | **YES** | **+0.5 %** | +403 | **−0.1 %** | 0.90 | no |
+| Delta II 7920 | – | −0.4 % |  |  | 0.48 | no |
+| **Vega** | **YES** | **+0.5 %** | **+403** | **−0.1 %** | 0.90 | no |
 | **M-V** | **YES** | **+0.6 %** | **−1,088** | **+34.2 %** | 1.28 | yes |
-| Delta II 7920 | – | −0.4 % | | | 0.48 | no |
-| Ariane 5 ECA | – | +2.9 % | | | 0.32 | no |
-| **Vega C** | **YES** | **+4.6 %** | +85 | **−1.9 %** | 0.84 | no |
-| H-IIA 202 | – | +6.0 % | | | 0.24 | yes |
-| Firefly Alpha | – | +6.1 % | | | 0.79 | yes |
-| H3-24L | – | −6.4 % | | | 0.40 | yes |
-| Ariane 64 | – | −10.3 % | | | 0.13 | yes |
-| Soyuz-2.1b | – | −10.5 % | | | 0.43 | no |
-| **Scout G-1** | **YES** | **−11.5 %** | +616 | **−33.4 %** | 1.43 | yes |
-| Saturn V | – | −13.2 % | −628 | | 0.40 | short of TLI |
-| **Minotaur I** | **YES** | **−13.4 %** | +319 | **+2.2 %** | 0.68 | yes |
-| Falcon 9 | – | +14.2 % | −123 | | 0.23 | yes |
-| Titan II GLV | – | +15.8 % | −213 | | 0.53 | yes |
-| **Pegasus XL** | **YES** | **−17.6 %** | +485 | **−23.2 %** | 0.53 | yes |
-| Atlas V 551 | – | −19.0 % | | | 0.21 | no |
-| Long March 12 | – | −19.3 % | | | 0.41 | yes |
-| SLS Block 1 | – | −20.8 % | | | 0.25 | no |
-| Ariane 62 | – | −23.6 % | | | 0.11 | yes |
-| **Epsilon** | **YES** | **−25.2 %** | | | 0.57 | no |
-| Electron | – | +25.8 % | +415 | | 0.53 | yes |
-| Zhuque-2 | – | −31.7 % | | | 0.59 | no |
+| H-IIA 202 | – | +1.6 % |  |  | 0.24 | yes |
+| Delta IV Heavy | – | −2.4 % |  |  | 0.11 | no |
+| Ariane 5 ECA | – | +2.9 % |  |  | 0.32 | no |
+| **Vega C** | **YES** | **+4.6 %** | **+85** | **−1.9 %** | 0.84 | no |
+| Firefly Alpha | – | +6.1 % |  |  | 0.79 | yes |
+| H3-24L | – | −6.4 % |  |  | 0.40 | yes |
+| Ariane 64 | – | −10.3 % |  |  | 0.13 | yes |
+| Soyuz-2.1b | – | −10.5 % |  |  | 0.22 | no |
+| **Scout G-1** | **YES** | **−11.5 %** | **+616** | **−33.4 %** | 0.94 | yes |
+| Saturn V | – | −13.2 % | −628 |  | 0.40 | short of TLI |
+| **Minotaur I** | **YES** | **−13.4 %** | **+319** | **+2.2 %** | 0.70 | yes |
+| Falcon 9 | – | +14.2 % | +67 |  | 0.23 | yes |
+| Titan II GLV | – | +15.8 % | −213 |  | 0.51 | yes |
+| **Pegasus XL** | **YES** | **−17.6 %** | **+485** | **−23.2 %** | 0.53 | yes |
+| Electron | – | +18.0 % | +223 |  | 0.63 | yes |
+| Atlas V 551 | – | −19.0 % |  |  | 0.30 | no |
+| Long March 12 | – | −19.3 % |  |  | 0.41 | yes |
+| Zhuque-2 | – | −19.8 % |  |  | 0.65 | no |
+| SLS Block 1 | – | −20.8 % |  |  | 0.25 | no |
+| Ariane 62 | – | −23.6 % |  |  | 0.11 | yes |
+| **Epsilon** | **YES** | **−25.2 %** |  |  | 0.57 | no |
 
 Two things changed shape in this table when the composite solid relation changed, and both are worth noting.
 **The solid errors changed sign.** Vega and Vega C now land at +0.5 % and +4.6 % with a mass bias of
@@ -106,24 +108,26 @@ Two things changed shape in this table when the composite solid relation changed
 to *under*-predicting. A solid estimate from this tool is no longer reliably conservative. Both Vega optimised
 vehicles do not reach orbit when flown (§1), so their small GLOM error is not the whole story; the mass bias, measured at the
 published propellant load, is.
-**The solid sensitivities fell**, from 1.16–1.87 to 0.53–1.43, because a lighter, better-estimated stage sits
-further from the edge of its own capability. M-V keeps the highest leverage at 1.28 and is also the one case
-still on the book relation (see §6).
+**The solid sensitivities fell**, from 1.16–1.87 to 0.53–1.28 (measured 2026-12-18), because a lighter,
+better-estimated stage sits further from the edge of its own capability. M-V keeps the highest leverage at 1.28 and is
+also the one case still on the book relation (see §6).
 
 Blank cells mean the published data needed for that measurement does not exist for that vehicle — per-stage
 inert masses for the mass bias, per-stage masses and Isp for the dv gap. Nothing has been estimated to fill
 a blank.
 
 **The sensitivity column is the one most worth staring at.** Liquid vehicles sit at 0.11–0.79: a 10 % inert
-error moves GLOM by 1–8 %. Solid vehicles sit at **1.16–1.87**: the same 10 % error moves GLOM by 12–19 %.
-A solid stage carries a bigger inert fraction and a worse mass ratio, so the fixed point amplifies rather
-than damps. **The solid mass model is worse AND it matters more.** That is the whole story in one line.
+error moves GLOM by 1–8 %. Solid vehicles sit at **0.53–1.28**: the same 10 % error moves GLOM by 5–13 %. A solid
+stage carries a bigger inert fraction and a worse mass ratio, so the fixed point amplifies rather than damps. Under
+the book's casing constant (v0.25) the solids sat at 1.16–1.87, and the solid mass model was both worse and more
+leveraged; Kibbey's relation (§6) narrowed both.
 
 ---
 
 ## 3. Why each solid vehicle lands where it does
 
-These six are the interesting cases, and no two fail the same way.
+Measured 2026-12-18 with the delta-v split optimised (§2). These seven are the interesting cases, and no two fail the
+same way.
 
 **M-V, +0.6 % — the one the book gets right, for the wrong reason.** Its dv gap is **−1,088 m/s**: the real
 vehicle carries over a kilometre per second more capability than the tool asks of the mission. An earlier
@@ -134,29 +138,30 @@ otherwise is what nearly produced a bogus loss correction (§6b). That surplus a
 exactly cancels a **+34.2 %** mass bias. Two large errors in opposite directions. M-V is also the only solid
 vehicle here whose first stage is **heavier** than the book's constant — inert/propellant 0.153 against
 k = 0.1154 — which is a useful corrective to the idea that the book is uniformly conservative about solids.
-It is not conservative; it is uncalibrated, and which way it errs depends on the vehicle.
+It is not conservative; it is uncalibrated, and which way it errs depends on the vehicle. It is the one solid case
+still on the book relation (§6).
 
-**Vega C, +17.3 % and Vega, +24.8 % — the clean cases.** Modest dv gaps (+174, +389 m/s) and the largest mass
-biases in the set (**+62.0 %, +65.2 %**). These are modern filament-wound motors, which are much lighter than
-the book's coefficient, and nothing else is going on. Substituting each stage's own published
-inert/propellant ratio brings Vega to **+5 %** and Vega C to **+3.4 %**, which is the proof that the sizing
-machinery around the coefficient is sound.
+**Vega, +0.5 % and Vega C, +4.6 % — the clean cases.** Mass biases of **−0.1 %** and **−1.9 %**, measured at the
+published propellant loads: Kibbey's relation gets these large filament-wound motors right, and nothing else is going
+on beyond modest dv gaps (+403 and +85 m/s). Neither optimised vehicle reaches orbit when flown (§1); at their own
+splits they do, at +37 % (§4.5).
 
-**Epsilon, +42.0 %.** No published per-stage inert masses, so no mass bias can be measured. Its sensitivity
-is 1.30 and its stages are the same filament-wound class as Vega's, so the same cause is the likely one, but
-this is inference rather than measurement and is labelled as such.
+**Epsilon, −25.2 %.** No published per-stage inert masses, so no mass bias can be measured, and no dv gap either. Its
+sensitivity is 0.57. Why it comes out light is not measured here, and this document does not guess.
 
-**Pegasus XL, +45.4 %.** A +485 m/s dv gap on top of a +42.3 % mass bias, and both are explicable. The dv gap
-is an air-launch loss regression that was never fitted to air launch — the published errata replaces the
-40 m/s drag figure with the **322 m/s measured on the first flight**, and the tool now carries that. The
-mass bias is the usual filament-wound story.
+**Pegasus XL, −17.6 %.** A **+485 m/s** dv gap and a **−23.2 %** mass bias pull in opposite directions, and the mass
+bias wins. The dv gap is an air-launch loss regression that was never fitted to air launch — the published errata
+replaces the 40 m/s drag figure with the **322 m/s measured on the first flight**, and the tool carries that. The mass
+bias is §4.3: its stages are small, and their equipment does not scale.
 
-**Scout G-1, +62.3 % — the worst, and the one with the *smallest* mass bias.** Only **+12.4 %**, yet the
-largest GLOM error in the set. Two reasons. Its dv gap is the largest (**+651 m/s**, against a loss
-regression whose own stated RMS error is 260 m/s), and its sensitivity is the highest (**1.87**). A
-four-stage solid sized to the edge of its capability multiplies everything. The low mass bias is itself
-two errors cancelling: the book over-predicts Scout's motors by ~50 % while the build-up under-charges its
-stage equipment by a similar amount — see §4.3.
+**Scout G-1, −11.5 %.** The largest dv gap among the solids (**+616 m/s**, against a loss regression whose own stated
+RMS error is 260 m/s) and the largest light mass bias (**−33.4 %**), with a sensitivity of 0.94. Under the book's
+constant Scout was the worst case in the set, at +62 % (v0.25); Kibbey's relation and an equipment build-up that
+under-charges its small stages (§4.3) took it to the light side.
+
+**Minotaur I, −13.4 %.** The strongest independent check: four motors spanning 770 kg to 20,785 kg of propellant, a
+mass bias of **+2.2 %**, and a +319 m/s dv gap. It uses `book_steel` on its two Minuteman stages and `kibbey_medium` on
+its two composite Orion motors, which is its real construction rather than a fitted choice.
 
 ---
 
@@ -187,12 +192,12 @@ three-stage solid carrying 150 kg to 500 km polar.
 
 ### 4.2 The ascent-loss regression was not fitted to small multi-stage solids
 
-Book Eq. 3:37–3:38, stated RMS error ~260 m/s. Measured dv gaps: Scout **+651**, Pegasus **+485**,
-Electron **+415**, Vega **+389**. All four are small vehicles; the large ones sit at −123 to −628 m/s, i.e.
-the regression is generous to them.
+Book Eq. 3:37–3:38, stated RMS error ~260 m/s. Measured dv gaps (§2): Scout **+616**, Pegasus **+485**,
+Vega **+403**, Minotaur I **+319**, Electron **+223**. All are small vehicles; the large ones sit between +67 (Falcon 9)
+and −628 m/s (Saturn V), i.e. the regression is about right or generous to them.
 
-On Scout this accounts for roughly **35 of its 62 percentage points** — more than the mass model does. A
-four-stage solid that is over in 176 s of burn is not the kind of ascent the regression was fitted to.
+On Scout the gap is more than twice the regression's own stated error. A four-stage solid that is over in 176 s of
+burn is not the kind of ascent the regression was fitted to.
 `losses.model: user` or the 3-DoF trajectory are the ways out.
 
 ### 4.3 Stage equipment that does not scale
@@ -226,9 +231,11 @@ before believing the model is wrong**.
 
 ### 4.5 The delta-v split matters more than almost anything else
 
-Vega sized with its as-published split is **304 t**; re-optimised it is **171 t**, against 137 t published.
-The same vehicle, the same mass model, a 78 % difference. Scout: 54.7 t against 35.2 t. A fixed split that
-is far from optimal inflates mass enormously, and for a marginal vehicle the inflation is violent.
+Vega sized with its as-written split is **188 t**; re-optimised it is **138 t**, against 137 t published.
+The same vehicle, the same mass model, a 37 % difference. Delta II 7920: 297 t against 231 t. A fixed split that
+is far from optimal inflates mass enormously, and for a marginal vehicle the inflation is violent. (Measured
+2026-12-18. Nine check cases now carry a split derived from their published masses rather than assumed, which is why
+Scout no longer shows this: 19.8 t as written against 19.2 t optimised.)
 
 The optimiser also **does not know about casing geometry**: on M-V it starves the 2.2 m third stage below
 what that diameter can physically hold, and the run falls back to the as-published split and says so.
@@ -244,15 +251,16 @@ what that diameter can physically hold, and the run falls back to the as-publish
   out low (1.12 against ~1.8 for Ariane 5). A modelling choice, not an error, but it matters if you
   constrain on lift-off T/W.
 * **Liquid strap-ons are one bulk-density envelope** with no intertank, so the modelled Delta IV Common
-  Booster Core is 37.3 m against a real 40.8 m (roadmap R27).
+  Booster Core strap-on is 34.3 m against a real 40.8 m (roadmap R27).
 * **An oversized design produces oversized hardware, and the tool says so.** Scout G-1 and M-V both raise
   `ENGFIT` on the as-published split: the nozzle is computed from the thrust the *sized* vehicle needs, and
   a nozzle for a 54 t Scout does not fit on a 1.14 m case. The error is a true statement about the design
   the tool produced, not a bad assumption, and it is left in rather than suppressed by lowering an assumed
   expansion ratio - which would hide the oversizing instead of fixing it.
-* **Length is predicted worse than mass, everywhere.** The tool runs long — Vega 60 m against 30 m, Scout
-  42.5 m against 22.9 m — because stages are sized at a fixed user diameter and the layout adds generous
-  skirts and interstages. Treat predicted length as an upper bound.
+* **Length is predicted worse than mass.** The tool mostly runs long — Vega 58.8 m against 30.0 m, Vega C
+  64.6 m against 34.8 m, Ariane 5 ECA 80.6 m against 52.0 m, Falcon 9 81.5 m against 70.0 m — because stages are
+  sized at a fixed user diameter and the layout adds generous skirts and interstages. A few come out close or short
+  (Soyuz-2.1b 45.4 m against 46.1 m, Zhuque-2 44.2 m against 49.5 m), so it is not a bound either way.
 
 ---
 
@@ -331,8 +339,10 @@ Seven check cases can supply it: the ones with published stage masses that also 
 book_penalty`. Saturn V and Pegasus XL are excluded because they use `user` losses and so cannot calibrate
 the book model at all.
 
-Gaps below are on the **as-written** splits, which is how the fits were scored; the
-optimised-split column in §2 differs slightly (M-V −1,088).
+*Measured at v0.26 and kept as the record of that analysis.* Gaps below are on the **as-written** splits of that
+time, which is how the fits were scored. Since 2026-12-16 nine as-written splits are derived from published masses
+and Electron carries its user's guide payload (200 kg to 500 km SSO), so today's gaps differ; §2 has them for the
+optimised splits (Electron +223, Falcon 9 +67, M-V −1,088 m/s).
 
 | vehicle | payload | perigee | Δv gap |
 |---|---|---|---|
@@ -375,6 +385,8 @@ vehicle. What the tool offers instead is `losses.model: user`, where you supply 
 losses yourself and the budget says so — which is what Saturn V and Pegasus XL already do.
 
 ### 6b.1 The confound was broken in v0.27, and the answer did not change
+
+*Measured at v0.27, on the as-written splits of that time.*
 
 Two cases were added for exactly this purpose, and one of them is the small-payload/low-orbit example the
 analysis above had none of:
@@ -533,15 +545,15 @@ core.** This is the measurement, not a target:
 
 | pinned core | asked for | published | pinned answer | error |
 |---|---|---|---|---|
-| Delta II 7920 (9 × GEM-40) | 3 × GEM-40 | 2,800 kg | 3,436 kg | **+22.7 %** |
-| Delta II 7920 (9 × GEM-40) | 4 × GEM-40 | 3,200 kg | 3,820 kg | **+19.4 %** |
+| Delta II 7920 (9 × GEM-40) | 3 × GEM-40 | 2,800 kg | 3,446 kg | **+23.1 %** |
+| Delta II 7920 (9 × GEM-40) | 4 × GEM-40 | 3,200 kg | 3,830 kg | **+19.7 %** |
 | Ariane 64 (4 × P120C) | 2 × P120C | 7,200 kg | 10,910 kg | **+51.5 %** |
 
 Delta II figures: Space Launch Report Delta II data sheet (NASA-hosted copy), one table, 185 km × 28.5°, one
 core, three counts. Ariane figures: the user-manual values the two design files already carry, 500 km SSO.
 
 Stated as the slope a user actually reads off the sweep, Delta II's real payload ratio from 3 to 9 boosters is
-5,100/2,800 = **1.82**; the pinned model gives 5,089/3,436 = **1.48**. Ariane 6's real 2→4 ratio is **2.15**
+5,100/2,800 = **1.82**; the pinned model gives 5,100/3,446 = **1.48**. Ariane 6's real 2→4 ratio is **2.15**
 against the pinned model's **1.42**. Two independent families, same direction, and the two pinned Ariane cores
 agree with each other (1.38 from the A62, 1.42 from the A64) while both disagree with reality the same way —
 so this is a reproducible property of the model, not scatter.
@@ -584,7 +596,7 @@ Sizing each variant **on its own**, which is what the tool does everywhere else:
 | Delta II 7320 (3 × GEM-40) | 136,843 kg | 152,000 kg | **−10.0 %** |
 | Delta II 7420 (4 × GEM-40) | 150,764 kg | 162,000 kg | **−6.9 %** |
 | Delta II 7920 (9 × GEM-40) | 231,365 kg | 228,000 kg | **+1.5 %** |
-| Ariane 62 (2 × P120C) | 404,877 kg | 530,000 kg | **−23.6 %** |
+| Ariane 62 (2 × P120C) | 404,880 kg | 530,000 kg | **−23.6 %** |
 | Ariane 64 (4 × P120C) | 771,076 kg | 860,000 kg | **−10.3 %** |
 
 Pinning the **reference variant's** core and asking it for each other variant's booster count (§6b.5):
@@ -633,7 +645,7 @@ From the roadmap, ordered by measured payoff rather than by effort:
 | | what | worth |
 |---|---|---|
 | **R33** | A stage-equipment model that scales with stage size | the other half of the solid error; currently masked by §4.1 |
-| **R32** | Flag when a design falls outside the loss regression's fitted population | 35 of Scout's 62 points |
+| **R32** | Flag when a design falls outside the loss regression's fitted population | Scout's +616 m/s dv gap, more than twice the regression's stated error |
 | **R30** | Refuse to extrapolate an affine relation below its fitted floor | prevents a 378 % error that currently just happens |
 | **R29** | The avionics step function | the biggest single term on a small launcher |
 | **R21** | Close the structure → mass loop | the largest error the tool can see and declines to act on |
@@ -658,12 +670,14 @@ From the roadmap, ordered by measured payoff rather than by effort:
   converged GLOM is **identical to ~1e-8 relative**, i.e. to the convergence tolerance. Pinned as a test.
   Prompted by Balesdent (2011) App. B, which found a comparable iteration landing on *different* optima
   from different seeds; ours does not. See [`OPTIMISATION.md`](OPTIMISATION.md) §6.
-* **Of the 24 check vehicles as this tool sizes them, 14 reach their orbit in the simulated ascent, 2 are in orbit but short,
-  3 fall short of orbit and 5 have no ascent at all.** Until v1.3 it was 2, 4, 9 and 7, with 2 not attempted: the model burned
-  every stage continuously, straight to the target altitude, on a gravity turn. What is left is the vehicles and not the
-  flight: Delta II, Atlas V 551, Ariane 64, Ariane 5 ECA and Delta IV Heavy are sized with second stages that burn for 12 to 30
-  minutes at a thrust-to-weight of 0.16 to 0.27, which is the Δv-split defect of §6. On their published masses
-  Delta II, Atlas V and Ariane 5 do reach orbit (with 108, 377 and 21 m/s to spare).
+* **Of the 24 check vehicles as this tool sizes them (each at its own split), 17 reach their orbit in the simulated
+  ascent, 1 is short (Saturn V), 2 are suborbital (Long March 12, Zhuque-2) and 4 have no ascent at all (Ariane 5 ECA,
+  Ariane 64, Delta II, Delta IV Heavy)** (measured 2026-12-17). Until v1.3 it was 2, 4, 9 and 7, with 2 not attempted:
+  the model burned every stage continuously, straight to the target altitude, on a gravity turn. Most of what is left is
+  the vehicles and not the flight: the four with no ascent are sized with second stages that burn for 12 to 32 minutes at a
+  thrust-to-weight of 0.16 to 0.27. On their published masses Delta II, Atlas V and Ariane 5 do reach orbit (with 108,
+  376 and 21 m/s to spare); Delta IV Heavy does not, and its published figures disagree with each other (§2 of
+  [`ASCENT_VALIDATION.md`](ASCENT_VALIDATION.md)).
   [`ASCENT_VALIDATION.md`](ASCENT_VALIDATION.md) has the tables, [`ASCENT.md`](ASCENT.md) the model and what feeding the
   simulated losses back into the sizing does to the lift-off mass errors. None of this touches the errors in §1: the default
   loss method is still the regression.

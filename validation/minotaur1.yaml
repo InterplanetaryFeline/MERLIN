@@ -86,8 +86,8 @@ mission:
     longitude_deg:
       v: null
       u: deg
-      d: Launch site longitude, east positive; used only to place impact points on a map. null = unknown, which gives drop-zone distances but no coordinates
-      s: Not stated; type one to place drop zones on a map
+      d: Launch site longitude, east positive. The sizing does not use it; it is carried for the launch-site library and the MATLAB export. null = unknown
+      s: Not stated
       t: user
     altitude_m:
       v: 0.0
@@ -404,14 +404,15 @@ vehicle:
     t: user
   dv_fractions:
     v:
-    - 0.24
-    - 0.21
-    - 0.34
-    - 0.21
+    - 0.252
+    - 0.216
+    - 0.342
+    - 0.19
     u: '-'
     d: What share of the total delta-v each stage provides. This is the staging decision - it sets how big each stage is. Entered as a percentage per stage in the GUI, and normalised to 100 % if it does not add up
-    s: Assumed starting split, scaled from the published stage propellant loads (the runner re-optimises)
-    t: assumed
+    s: 'DERIVED from the published stage masses (2026-12-16): ideal delta-v per stage over their sum, 8,424 m/s in total (2,124 / 1,821 / 2,878 / 1,602), stage 1 Isp weighted 1/3 sea level (book Eq. 4:18), from the stage masses
+      and payload of CAP in tools/run_validation.py. Was an assumed starting split, 0.24 / 0.21 / 0.34 / 0.21, which the app sizes whenever it refuses the optimum'
+    t: reference
   dv_fixed_mps:
     v: null
     u: m/s

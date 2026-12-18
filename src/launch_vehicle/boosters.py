@@ -11,8 +11,11 @@ This module turns that into a phase sequence with constant mass flow in each pha
   * ground-lit boosters (ignited at lift-off) and, optionally, a second group lit when the first group burns out
     (e.g. Delta II 7920: 6 ground-lit + 3 air-lit GEM-40s),
   * jettison of each group's inert mass at its burnout,
-  * the core engine running continuously at constant mass flow through all phases.
-NOT modelled: propellant crossfeed (book Sec. 5.11.3), throttling profiles, booster ignition at an arbitrary
+  * the core engine running continuously through all phases, at full mass flow or, with `core_throttle`, at a
+    fraction of it from a given time after lift-off until the last strap-on group burns out (Delta IV Heavy's core
+    throttles to about 58 % some 50 s into flight to outlast its two same-size strap-ons; added 2026-12-16). The
+    throttled engine keeps its full-thrust Isp, which real engines do not quite do (SUPPLEMENTARY extension of M44).
+NOT modelled: propellant crossfeed (book Sec. 5.11.3), other throttling profiles, booster ignition at an arbitrary
 time other than the previous group's burnout, boosters attached to a stage other than the one that is burning.
 """
 from __future__ import annotations
@@ -52,6 +55,9 @@ class Phase:
     m_end_kg: float
     dv_mps: float
     note: str = ""
+    #: the core's mass flow (and so its thrust) in this phase, as a fraction of full: below 1 while it is throttled
+    #: alongside strap-ons (`core_throttle`). The flight scales the core's thrust by it (trajectory.ascent_vehicle_...)
+    core_fraction: float = 1.0
 
 
 @dataclass
@@ -84,22 +90,49 @@ def mass_averaged_isp(items: list) -> float:
     return num / den
 
 
+def _windows(t0_s, burn_s, core_throttle):
+    """[(duration, core fraction)] of a booster group burning from t0_s for burn_s, under `core_throttle`
+    = (fraction, after_s) or None: full flow before `after_s` from lift-off, the fraction from then on."""
+    if not core_throttle or core_throttle[0] >= 1.0:
+        return [(burn_s, 1.0)]
+    f, after = core_throttle
+    t1 = t0_s + burn_s
+    if after >= t1:
+        return [(burn_s, 1.0)]
+    if after <= t0_s:
+        return [(burn_s, f)]
+    return [(after - t0_s, 1.0), (t1 - after, f)]
+
+
+def core_propellant_alongside(mdot_core_kgs, groups, core_throttle=None):
+    """Core propellant burned while the strap-on groups burn, with the throttle profile."""
+    t, used = 0.0, 0.0
+    for g in groups:
+        used += sum(d * f for d, f in _windows(t, g.burn_time_s, core_throttle)) * mdot_core_kgs
+        t += g.burn_time_s
+    return used
+
+
 def phase_sequence(m_start_kg: float, mdot_core_kgs: float, isp_core_eff_s: float, m_prop_core_mission_kg: float,
-                   groups: list) -> list:
+                   groups: list, core_throttle=None) -> list:
     """Build the phases of a parallel burn and return them with delta-v filled in.
 
     groups must be ordered by ignition: groups[0] is ground-lit; groups[k>0] ignites when groups[k-1] burns out.
     The core burns continuously at mdot_core until its mission propellant is used up; it must outlast the boosters.
+    `core_throttle` = (fraction, after_s): from `after_s` after lift-off until the last group burns out the core
+    runs at `fraction` of mdot_core, and a group's parallel burn is split into a full and a throttled phase there.
     """
     if mdot_core_kgs <= 0:
         raise BoosterError("core mass flow must be positive")
     phases = []
     m = m_start_kg
     prop_left = m_prop_core_mission_kg
+    t_now = 0.0
     for k, g in enumerate(groups):
         if g.n <= 0 or g.burn_time_s <= 0:
             raise BoosterError(f"booster group '{g.label}': n and burn time must be positive")
-        core_used = mdot_core_kgs * g.burn_time_s
+        wins = _windows(t_now, g.burn_time_s, core_throttle)
+        core_used = mdot_core_kgs * sum(d * f for d, f in wins)
         if core_used >= prop_left:
             # The core burns alongside the boosters, so a booster that burns for longer than the core's own
             # propellant lasts is not a flyable configuration. The burn time at which the two exactly meet
@@ -148,14 +181,21 @@ def phase_sequence(m_start_kg: float, mdot_core_kgs: float, isp_core_eff_s: floa
                      "note": "fewer boosters leave more of the lift-off thrust to the core, so the core "
                              "throttles up and gets through its propellant faster"},
                 ])
-        mdot_tot = mdot_core_kgs + g.n * g.mdot_each_kgs
-        isp = mass_averaged_isp([(mdot_core_kgs, isp_core_eff_s), (g.n * g.mdot_each_kgs, g.isp_eff_s)])
-        m_end = m - (core_used + g.n * g.m_prop_mission_each_kg)
-        if m_end <= 0:
-            raise BoosterError("non-physical mass during parallel burn")
-        phases.append(Phase(f"Parallel burn: core + {g.n} x {g.label}", g.burn_time_s, mdot_tot, isp,
-                            mdot_tot * G0 * isp, m, m_end, G0 * isp * math.log(m / m_end),
-                            "Eq. 5:66 mass-averaged Isp"))
+        m_end = m
+        for d, f in wins:
+            mdot_c = f * mdot_core_kgs
+            mdot_tot = mdot_c + g.n * g.mdot_each_kgs
+            isp = mass_averaged_isp([(mdot_c, isp_core_eff_s), (g.n * g.mdot_each_kgs, g.isp_eff_s)])
+            m_a = m_end
+            # the boosters burn their whole load over their burn time, shared out by time between the two windows
+            m_end = m_a - (mdot_c * d + g.n * g.m_prop_mission_each_kg * d / g.burn_time_s)
+            if m_end <= 0:
+                raise BoosterError("non-physical mass during parallel burn")
+            name = f"Parallel burn: core + {g.n} x {g.label}" + (f" (core at {100 * f:.0f} %)" if f < 1.0 else "")
+            phases.append(Phase(name, d, mdot_tot, isp, mdot_tot * G0 * isp, m_a, m_end,
+                                G0 * isp * math.log(m_a / m_end),
+                                "Eq. 5:66 mass-averaged Isp" + ("; core throttled" if f < 1.0 else ""), core_fraction=f))
+        t_now += g.burn_time_s
         prop_left -= core_used
         m = m_end - g.n * g.m_inert_each_kg
         if m <= 0:
@@ -176,7 +216,7 @@ def total_dv(phases: list) -> float:
 
 
 def _core_flow_for_share(dv_target_mps, u_above_kg, dry_core_kg, f_unburned, mdot_now, isp_core_eff_s, groups,
-                         boost_mass, t_b):
+                         boost_mass, t_b, core_throttle=None):
     """The largest core mass flow at which a core that just outlasts its boosters still fits a delta-v of
     `dv_target_mps`, or None when even a vanishing core flow does not (the boosters alone exceed it).
 
@@ -184,9 +224,9 @@ def _core_flow_for_share(dv_target_mps, u_above_kg, dry_core_kg, f_unburned, mdo
     larger share makes a larger core with more thrust, and the minimum propellant chases it (measured 2026-12-12 on a
     Falcon Heavy-like vehicle: 56, 66, 71, 77, 81 % in five clicks). Less core flow lowers the minimum directly."""
     def dv_at(mdot):
-        mp = mdot * t_b * (1.0 + 1e-6)
+        mp = core_propellant_alongside(mdot, groups, core_throttle) * (1.0 + 1e-6)
         m0 = u_above_kg + dry_core_kg + mp * (1.0 + f_unburned) + boost_mass
-        return total_dv(phase_sequence(m0, mdot, isp_core_eff_s, mp, groups))
+        return total_dv(phase_sequence(m0, mdot, isp_core_eff_s, mp, groups, core_throttle))
     lo, hi = mdot_now * 1e-4, mdot_now
     try:
         if dv_at(lo) >= dv_target_mps:
@@ -207,7 +247,8 @@ def _core_flow_for_share(dv_target_mps, u_above_kg, dry_core_kg, f_unburned, mdo
 
 def solve_core_propellant(dv_target_mps: float, u_above_kg: float, dry_core_kg: float, f_unburned: float,
                           mdot_core_kgs: float, isp_core_eff_s: float, groups: list,
-                          m_startup_kg: float = 0.0, tol: float = 1e-10, max_iter: int = 200) -> tuple:
+                          m_startup_kg: float = 0.0, tol: float = 1e-10, max_iter: int = 200,
+                          core_throttle=None) -> tuple:
     """Find the core mission propellant that makes the whole parallel+series sequence deliver dv_target.
 
     Mass at lift-off: M0 = u_above + dry_core + m_p(1+f_unburned) + m_startup + sum(group loaded masses).
@@ -218,14 +259,15 @@ def solve_core_propellant(dv_target_mps: float, u_above_kg: float, dry_core_kg: 
 
     def dv_of(mp):
         m_burn_start = u_above_kg + dry_core_kg + mp * (1.0 + f_unburned) + boost_mass
-        return total_dv(phase_sequence(m_burn_start, mdot_core_kgs, isp_core_eff_s, mp, groups)), m_burn_start
+        return (total_dv(phase_sequence(m_burn_start, mdot_core_kgs, isp_core_eff_s, mp, groups, core_throttle)),
+                m_burn_start)
 
     # The core burns alongside every booster group, so it needs at least mdot x (their burn times) of propellant, and
     # with that much the stage already delivers some delta-v. A target below it has no solution: the bisection used
     # to settle on the boundary and report "the core runs out of propellant 0 kg before the boosters burn out", with
     # fixes to the boosters - the wrong levers (reported 2026-12-12, probing PSLV-, GSLV- and Falcon Heavy-like
     # vehicles). The way out is a larger delta-v share for this stage, or less core thrust, so say that.
-    m_min = mdot_core_kgs * sum(g.burn_time_s for g in groups)
+    m_min = core_propellant_alongside(mdot_core_kgs, groups, core_throttle)
     if m_min > 0:
         try:
             dv_min, _ = dv_of(m_min * (1.0 + 1e-6))
@@ -234,7 +276,7 @@ def solve_core_propellant(dv_target_mps: float, u_above_kg: float, dry_core_kg: 
         if dv_min is not None and dv_target_mps < dv_min:
             t_b = sum(g.burn_time_s for g in groups)
             mdot_max = _core_flow_for_share(dv_target_mps, u_above_kg, dry_core_kg, f_unburned, mdot_core_kgs,
-                                            isp_core_eff_s, groups, boost_mass, t_b)
+                                            isp_core_eff_s, groups, boost_mass, t_b, core_throttle)
             # The booster levers the old refusal offered stay, in its order: they were measured to settle (10 % on the
             # burn time; shrink first when the boosters outweigh the core). The caller adds the stage's own levers.
             g0_ = groups[0]
@@ -254,7 +296,8 @@ def solve_core_propellant(dv_target_mps: float, u_above_kg: float, dry_core_kg: 
                           "note": "a shorter burn is less core propellant used alongside the boosters. 10 % at a time "
                                   "because the limit moves with the vehicle, and a thinner margin oscillates"})
             raise BoosterError(
-                f"the boosters give this stage more than its delta-v share. The core burns {mdot_core_kgs:,.0f} kg/s "
+                f"the boosters give this stage more than its delta-v share. The core burns "
+                f"{m_min / t_b if t_b > 0 else mdot_core_kgs:,.0f} kg/s{' on average' if core_throttle and core_throttle[0] < 1 else ''} "
                 f"alongside them for {t_b:.0f} s, so it needs at least {m_min:,.0f} kg of propellant, and with that "
                 f"much the stage already delivers {dv_min:,.0f} m/s against the {dv_target_mps:,.0f} m/s it is "
                 "allocated. A core that outlasts its boosters cannot deliver less: give the stage a larger share of "
@@ -283,4 +326,4 @@ def solve_core_propellant(dv_target_mps: float, u_above_kg: float, dry_core_kg: 
             break
     mp = 0.5 * (lo + hi)
     _, m_burn_start = dv_of(mp)
-    return mp, phase_sequence(m_burn_start, mdot_core_kgs, isp_core_eff_s, mp, groups)
+    return mp, phase_sequence(m_burn_start, mdot_core_kgs, isp_core_eff_s, mp, groups, core_throttle)

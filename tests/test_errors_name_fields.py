@@ -57,7 +57,8 @@ def test_every_warning_after_sizing_names_its_field(name):
     ({"mission.orbit.type": "GEO_DIRECT"}, "mission.orbit.apogee_altitude_km", 35786.0),
     ({"mission.orbit.type": "GEO_DIRECT", "mission.orbit.apogee_altitude_km": 400.0}, "mission.orbit.apogee_altitude_km", 35786.0),
     ({"mission.orbit.type": "CUSTOM", "mission.orbit.apogee_altitude_km": 300.0}, "mission.orbit.apogee_altitude_km", None),
-    ({"mission.orbit.inclination_deg": 10.0}, "mission.orbit.inclination_deg", 39.3),
+    # Electron's case is an SSO since 2026-12-17, whose inclination is worked out; a LEO keeps the typed one
+    ({"mission.orbit.type": "LEO", "mission.orbit.inclination_deg": 10.0}, "mission.orbit.inclination_deg", 39.3),
 ])
 def test_an_impossible_orbit_names_the_field_and_offers_the_fix(ov, field, fix):
     """A geostationary orbit at a 400 km apogee came back as a sentence with no field."""

@@ -80,9 +80,9 @@ def test_the_trajectory_is_flown_only_when_asked_for():
 
 
 def test_unsaved_changes_can_be_compared():
-    r = C.compare([{"key": "now", "path": _v("electron"), "overrides": {"mission.payload_mass_kg": 250.0}},
+    r = C.compare([{"key": "now", "path": _v("electron"), "overrides": {"mission.payload_mass_kg": 150.0}},
                    {"key": "file", "path": _v("electron")}], ["mission.payload", "mass.glom"], ASSUMP)
-    assert _val(r, "mission.payload", "now") == 250.0 and _val(r, "mission.payload", "file") == 300.0
+    assert _val(r, "mission.payload", "now") == 150.0 and _val(r, "mission.payload", "file") == 200.0
     assert _val(r, "mass.glom", "now") < _val(r, "mass.glom", "file")
 
 
@@ -167,3 +167,19 @@ def test_the_stages_are_one_tab_whose_cells_are_full_fields():
     assert '[el("div", {class: "ctl"}, fieldControl(it)), ...fieldNotes(it)]' in page
     assert 'needsValue(it) ? "needs" : "", isLocked(it.path) ? "locked" : ""' in page
     assert "S.reveal = path;" in page, "Go to brings a folded stage field into the table"
+
+
+def test_the_preview_does_not_warn_about_a_split_search_it_switched_off_itself():
+    """The preview sizes the split as entered, so it switches the split search off for its one sizing. It left the T/W
+    search on, and validation then warned that the T/W search runs inside a split search "which is off" - on Electron
+    with both ticked. The owner saw the warning, pressed its fix, and the field was marked changed (2026-12-17)."""
+    on = {"vehicle.optimise_dv_split": True, "vehicle.optimise_thrust_to_weight": True}
+    pv = webgui.preview_geometry(_v("electron"), on)
+    assert pv["ok"], pv
+    assert not [i for i in pv["issues"] if "split search, which is off" in i["message"]], pv["issues"]
+    # the warning itself still stands where it is true: a design that really has the split search off
+    from launch_vehicle.config_io import load_design
+    from launch_vehicle.convergence import size_vehicle
+    spec = load_design(_v("electron"), os.path.join(ROOT, "config", "engineering_assumptions.yaml"),
+                       {"vehicle.optimise_dv_split": False, "vehicle.optimise_thrust_to_weight": True})
+    assert any("split search, which is off" in i.message for i in size_vehicle(spec, keep_history=False).issues)

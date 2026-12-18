@@ -175,8 +175,9 @@ def test_picking_a_launch_site_works_on_every_shipped_design():
     assert not bad, "designs that refuse a picked launch site: " + "; ".join(f"{p} ({w})" for p, w in bad)
 
 
-def test_every_design_exposes_a_longitude_field_for_the_map():
-    """Drop zones need a meridian. Without the field there was no way to supply one by hand."""
+def test_every_design_exposes_a_longitude_field():
+    """The launch-site library writes a longitude and the MATLAB export carries it, so every design has the field to
+    receive it, even though the sizing never reads it and the page does not show it."""
     missing = []
     for p in sorted(["config/default_design.yaml"] + glob.glob("examples/*.yaml")
                     + glob.glob("validation/*.yaml")):

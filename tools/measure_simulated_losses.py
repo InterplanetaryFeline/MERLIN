@@ -36,7 +36,7 @@ def reason(ex) -> str:
         return "losses run away"
     if "not buildable" in s:
         return "tank not buildable"
-    if "runs out of propellant" in s:
+    if "runs out of propellant" in s or "boosters give this stage more than its delta-v share" in s:
         return "core too small for its strap-ons"
     return s[:60]
 

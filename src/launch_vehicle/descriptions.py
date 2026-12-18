@@ -220,6 +220,9 @@ _BOOSTER = {
     "mixture_ratio_OF": "Oxidiser/fuel mass ratio of a liquid booster.",
     "propellant_mass_each_kg": "Propellant burned by one booster during the mission.",
     "burn_time_s": "Time one booster burns.",
+    "core_throttle_fraction": "Thrust of the core while the strap-ons burn, as a fraction of its full thrust, from the "
+                              "time below until the last strap-on burns out. 1 = full thrust throughout.",
+    "core_throttle_after_s": "Time after lift-off at which the core throttles down while the strap-ons burn.",
     "isp_vac_s": "Vacuum specific impulse of one booster.",
     "isp_sl_s": "Sea-level specific impulse of one booster, lower than the vacuum value because of the outside air "
                 "pressure on the nozzle.",

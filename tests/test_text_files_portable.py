@@ -1,6 +1,6 @@
 """Files must come out the same on every platform.
 
-Text mode with no arguments means CRLF and the ANSI code page on Windows. That once made the KML writer declare
+Text mode with no arguments means CRLF and the ANSI code page on Windows. That once made a file writer declare
 UTF-8 in its header while writing cp1252, and it stayed invisible while the suite only ran on Linux.
 
 No fixtures here: tools/run_tests.py calls every test with no arguments, and both runners must stay green.
@@ -13,7 +13,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from launch_vehicle import cad_export, hazard, vehicle_import
+from launch_vehicle import cad_export, vehicle_import
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -60,21 +60,6 @@ def test_an_exported_mesh_has_unix_line_endings_and_survives_a_non_ascii_name():
             body = fh.read()
     assert b"\r\n" not in body
     assert "stopień" in body.decode("utf-8")
-
-
-def test_kml_really_is_the_utf8_its_header_declares():
-    text = '<?xml version="1.0" encoding="UTF-8"?>\n<kml>zrzut łącznika</kml>\n'
-    original = hazard.to_kml
-    hazard.to_kml = lambda a: text
-    try:
-        with tempfile.TemporaryDirectory() as tmp:
-            path = os.path.join(tmp, "z.kml")
-            hazard.write_kml({}, path)
-            with open(path, "rb") as fh:
-                body = fh.read()
-    finally:
-        hazard.to_kml = original
-    assert body == text.encode("utf-8")
 
 
 def test_a_csv_that_is_not_utf8_is_refused_rather_than_garbled():

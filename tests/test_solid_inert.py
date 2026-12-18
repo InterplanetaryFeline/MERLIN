@@ -243,8 +243,10 @@ def test_the_relation_applies_to_solid_strap_ons_as_well_as_serial_stages():
 
 
 def test_the_relations_help_most_solid_vehicles_and_the_exception_is_named():
-    """Six of seven improve. Atlas V 551 does not, and that is recorded rather than averaged away."""
-    cases = {"vega": 137000, "pegasus_xl": 23130, "epsilon": 95400, "h2a_202": 285000}
+    """Five of seven improve. Atlas V 551 does not, and that is recorded rather than averaged away. Nor, since its payload
+    was corrected to JAXA's 10,000 kg (2026-12-16), does H-IIA 202: the two relations land within 2 t of each other on
+    285 t (273.8 against 275.6 t), and the book's is the closer. Pinned below so that a change is seen."""
+    cases = {"vega": 137000, "pegasus_xl": 23130, "epsilon": 95400}
     for key, ref in cases.items():
         path = os.path.join(ROOT, "validation", key + ".yaml")
         spec0 = load_design(path, ASSUMP_)
@@ -264,6 +266,15 @@ def test_the_relations_help_most_solid_vehicles_and_the_exception_is_named():
         assert abs(rel.glom_kg - ref) < abs(book.glom_kg - ref), (
             f"{key}: the published relation should be closer than the book's "
             f"({rel.glom_kg:,.0f} vs {book.glom_kg:,.0f} against {ref:,.0f})")
+
+
+def test_h2a_is_the_second_named_exception():
+    path = os.path.join(ROOT, "validation", "h2a_202.yaml")
+    rel = size_vehicle(load_design(path, ASSUMP_, {"boosters.inert_mass_method": "zandbergen_composite_C1",
+                                                   "boosters.inert_mass_margin_fraction": 0.0}))
+    book = size_vehicle(load_design(path, ASSUMP_, {"boosters.inert_mass_method": "book_composite"}))
+    assert abs(rel.glom_kg - book.glom_kg) < 0.01 * 285000.0, (rel.glom_kg, book.glom_kg)
+    assert abs(book.glom_kg - 285000.0) < abs(rel.glom_kg - 285000.0)
 
 
 # ------------------------------------------------------------------ why the composite default is Kibbey

@@ -33,10 +33,9 @@ not the unmodified MIT License.
 THIS IS A PRELIMINARY DESIGN TOOL, NOT A DESIGN AUTHORITY.
 
 Its outputs are conceptual-design estimates carrying measured errors that are
-published rather than hidden: see docs/ACCURACY.md. In particular, the jettison drop
-zones (docs/DROP_ZONES.md) are NOT a range-safety product and must not be used to
-clear any area. Nothing in this tool is qualified for flight, for range safety, or
-for any decision affecting human safety or property.
+published rather than hidden: see docs/ACCURACY.md.
+MERLIN is NOT a range-safety product. Nothing in this tool is qualified for flight,
+for range safety, or for any decision affecting human safety or property.
 
 --------------------------------------------------------------------------------
 THIRD-PARTY COMPONENTS

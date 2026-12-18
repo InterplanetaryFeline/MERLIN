@@ -244,12 +244,20 @@ def _share_fixes(spec, st, dv, dv_min, mdot_now=None, mdot_max=None, isp_ref=Non
     return shrink + own + burn + rest
 
 
+def core_throttle(spec):
+    """(fraction, after_s) of the core throttle-down while strap-ons burn (boosters.core_throttle_*), or None."""
+    b = getattr(spec, "boosters", None)
+    f = float(getattr(b, "core_throttle_fraction", 1.0) or 1.0) if b is not None else 1.0
+    return (f, float(getattr(b, "core_throttle_after_s", 0.0) or 0.0)) if f < 1.0 else None
+
+
 def _stage_pass(spec, st, dv, U, dry_prev, wiring_kg, avionics_kg, next_stage, next_env,
                 groups=None, boost_mass=0.0, boost_thrust_ref=0.0, isp_sl_derived=None):
     p = st.prop_system
     isp_eff = prop.effective_isp(p.isp_vac_s, p.isp_sl_s, p.isp_mode, p.isp_weight_sl, p.isp_user_s)
     mu = staging.mass_ratio_from_dv(dv, isp_eff)
     f_un = st.residual_fraction + st.loading_margin_fraction
+    core_thr = core_throttle(spec) if groups else None
     # A first stage with no sea-level Isp still lifts off at sea level: its thrust there follows from the vacuum
     # thrust and the nozzle exit area (book Eq. 6:52), carried from one pass of the sizing loop to the next. Taking
     # the vacuum thrust instead reported a lift-off T/W the vehicle did not have.
@@ -276,7 +284,7 @@ def _stage_pass(spec, st, dv, U, dry_prev, wiring_kg, avionics_kg, next_stage, n
         m_bs, m_bo = M0 - startup, U + dry + res_p + mar_p
         if groups:
             try:
-                phases = bst.phase_sequence(m_bs, mdot, isp_eff, mp, groups)
+                phases = bst.phase_sequence(m_bs, mdot, isp_eff, mp, groups, core_thr)
             except bst.BoosterError as ex:
                 raise SizingError(f"stage {st.index} is frozen, and with its fixed propellant and thrust the core does "
                                   f"not outlast its boosters: {ex}", field=f"stages[{st.index - 1}].frozen.enabled",
@@ -304,7 +312,8 @@ def _stage_pass(spec, st, dv, U, dry_prev, wiring_kg, avionics_kg, next_stage, n
                     pre_i = U + dry + mp * (1.0 + f_un)
                     mdot_i, _, _, _ = _thrust_block(st, pre_i, isp_ref, boost_mass, boost_thrust_ref, mp)
                     try:
-                        mp_new, phases = bst.solve_core_propellant(dv, U, dry, f_un, mdot_i, isp_eff, groups)
+                        mp_new, phases = bst.solve_core_propellant(dv, U, dry, f_un, mdot_i, isp_eff, groups,
+                                                                   core_throttle=core_thr)
                     except bst.BoosterError as ex:
                         opts, why = getattr(ex, "options", None), ""
                         if getattr(ex, "dv_min_mps", None):

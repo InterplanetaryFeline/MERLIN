@@ -322,6 +322,20 @@ def design_inputs(design_path, assump_path, describe: bool = False):
         at = max((i for i, it in enumerate(items) if it["path"] in ("vehicle.optimise_objective", "vehicle.optimise_dv_split")),
                  default=max((i for i, it in enumerate(items) if it["path"].startswith("vehicle.")), default=-1))
         items.insert(at + 1, row) if at >= 0 else items.append(row)
+    # The core throttle-down alongside strap-ons is newer than the design files: rows for it under the booster burn time,
+    # on a vehicle with boosters on a liquid core (added 2026-12-16)
+    b = getattr(spec, "boosters", None)
+    if b is not None and getattr(b, "n_total", 0) and not spec.stages[b.attach_stage - 1].is_solid \
+            and "boosters.burn_time_s" in declared:
+        at = next(i for i, it in enumerate(items) if it["path"] == "boosters.burn_time_s")
+        for key, val, units in reversed((("core_throttle_fraction", 1.0, "-"), ("core_throttle_after_s", 0.0, "s"))):
+            path = f"boosters.{key}"
+            if path in declared:
+                continue
+            meta = _creatable_meta(["boosters", key])
+            items.insert(at + 1, {"path": path, "value": val, "units": units, "description": meta["d"],
+                                  "source": "Not stated in the design file: full thrust throughout is the default",
+                                  "provenance": "assumed", "group": _group_of(path), "type": "number", "required": False})
     # Stage 1 on a multiple of stage 2's engines is newer than the design files: a row for it on a liquid stage 1 with a
     # liquid stage 2, under the stage's engine count, which it then sets
     path = "stages[0].engine.use_upper_stage_engine"
@@ -754,7 +768,10 @@ def preview_geometry(design_path, overrides, assump_path=None) -> dict:
     A design that cannot be sized yet comes back as ok=False with the reason, for the panel to say so."""
     try:
         spec = load_design(design_path, assump_path or DEFAULT_ASSUMPTIONS, overrides or None)
+        # held as entered here, but the design's own choice stands: switching the T/W search off with the split
+        # search keeps validation from warning that the T/W search "is off" because of what the preview did
         spec.optimise_dv = False
+        spec.optimise_tw = False
         res = size_vehicle(spec, keep_history=False)
     except Exception as ex:                                  # noqa: BLE001 - the panel reports it, never raises
         return {"ok": False, "error": str(ex), "field": getattr(ex, "field", None) or _infer_field(None, str(ex)),
@@ -1807,93 +1824,6 @@ class Handler(BaseHTTPRequestHandler):
                 with open(pdf, "rb") as fh:
                     return self._send(200, fh.read(), "application/pdf",
                                       {"Content-Disposition": 'attachment; filename="design_report.pdf"'})
-            if u.path == "/api/hazard":
-                # Where the jettisoned hardware lands. The design has to be sized and flown first, because the
-                # separation states come out of the trajectory - there is no shortcut from the YAML to a map.
-                from . import hazard as _hz, debris as _dbr, trajectory as _tj
-                with _LOCK:
-                    p, _ov, res, extras = _baseline(b)
-                    spec = res.spec
-                    lat = spec.mission["site_latitude_deg"]
-                    lon = spec.mission.get("site_longitude_deg")
-                    if b.get("longitude_deg") is not None:
-                        lon = float(b["longitude_deg"])
-                    opts = _hz.azimuth_options(spec.mission["inclination_deg"], lat)
-                    if not opts:
-                        return self._send(200, {
-                            "error": (f"inclination {spec.mission['inclination_deg']:.2f} deg is not reachable "
-                                      f"from latitude {lat:.2f} deg by a direct ascent, so there is no launch "
-                                      f"azimuth and no ground track to draw"),
-                            "azimuth_options": []})
-                    az = float(b["azimuth_deg"]) if b.get("azimuth_deg") is not None else opts[0]["azimuth_deg"]
-                    disp = _dbr.Dispersion(
-                        sep_speed_frac=float(b.get("sep_speed_frac", _dbr.Dispersion.sep_speed_frac)),
-                        sep_gamma_deg=float(b.get("sep_gamma_deg", _dbr.Dispersion.sep_gamma_deg)),
-                        cross_half_width_m=(None if b.get("cross_half_width_m") in (None, "")
-                                            else float(b["cross_half_width_m"])))
-                    from . import aerodynamics as _aero
-                    # the ascent the Trajectory tab shows, when it was flown with this result
-                    traj = extras.get("trajectory") or _tj.fly_design(res, drag=_aero.model_from_config(
-                        spec.mission.get("aerodynamics"), root=os.path.dirname(p)), **_tj.flight_options(spec))
-                    if not traj.converged:
-                        # An ascent that did not close has no trustworthy separation states, and inventing drop
-                        # zones from it would be the worst kind of plausible output.
-                        return self._send(200, {
-                            "error": "the ascent trajectory did not converge, so the separation states it would "
-                                     "give are not trustworthy and no impact points are reported",
-                            "trajectory_status": traj.status, "azimuth_options": opts})
-                    a = _hz.areas(res, traj, lat, lon, az, dispersion=disp)
-                payload = _hz.to_payload(a)
-                payload["azimuth_options"] = opts
-                payload["trajectory"] = {"downrange_m": traj.downrange_m, "burnout_h_m": traj.burnout_h_m,
-                                         "burnout_v_mps": traj.burnout_v_mps}
-                return self._send(200, payload)
-            if u.path == "/api/hazard_export":
-                from . import hazard as _hz, debris as _dbr, trajectory as _tj
-                fmt = (b.get("format") or "kml").lower()
-                if fmt not in ("kml", "geojson"):
-                    return self._send(400, {"error": "format must be kml or geojson"})
-                with _LOCK:
-                    p, _ov, res, extras = _baseline(b)
-                    spec = res.spec
-                    lat = spec.mission["site_latitude_deg"]
-                    lon = spec.mission.get("site_longitude_deg")
-                    if b.get("longitude_deg") is not None:
-                        lon = float(b["longitude_deg"])
-                    if lon is None:
-                        return self._send(400, {"error": "no launch-site longitude, so there is nothing to "
-                                                         "place on a map: pick a site from the library or type "
-                                                         "a longitude"})
-                    opts = _hz.azimuth_options(spec.mission["inclination_deg"], lat)
-                    az = float(b["azimuth_deg"]) if b.get("azimuth_deg") is not None else (
-                        opts[0]["azimuth_deg"] if opts else 90.0)
-                    disp = _dbr.Dispersion(
-                        sep_speed_frac=float(b.get("sep_speed_frac", _dbr.Dispersion.sep_speed_frac)),
-                        sep_gamma_deg=float(b.get("sep_gamma_deg", _dbr.Dispersion.sep_gamma_deg)),
-                        cross_half_width_m=(None if b.get("cross_half_width_m") in (None, "")
-                                            else float(b["cross_half_width_m"])))
-                    from . import aerodynamics as _aero
-                    # the ascent the Trajectory tab shows, when it was flown with this result
-                    traj = extras.get("trajectory") or _tj.fly_design(res, drag=_aero.model_from_config(
-                        spec.mission.get("aerodynamics"), root=os.path.dirname(p)), **_tj.flight_options(spec))
-                    if not traj.converged:
-                        return self._send(400, {"error": "the ascent did not converge, so there are no drop "
-                                                         "zones to export", "trajectory_status": traj.status})
-                    a = _hz.areas(res, traj, lat, lon, az, dispersion=disp)
-                stem = _re.sub(r"[^A-Za-z0-9_.-]+", "_", (res.spec.name or "design")).strip("_") or "design"
-                os.makedirs(self.workdir, exist_ok=True)
-                name = f"{stem}_hazard_areas.{'kml' if fmt == 'kml' else 'geojson'}"
-                out = os.path.join(self.workdir, name)
-                if fmt == "kml":
-                    _hz.write_kml(a, out)
-                else:
-                    _hz.write_geojson(a, out)
-                # The file is left in the work directory as well as returned, so a GUI session and a
-                # command-line run leave the same artefacts behind in the same place.
-                with open(out, "rb") as fh:
-                    mime = ("application/vnd.google-earth.kml+xml" if fmt == "kml" else "application/geo+json")
-                    return self._send(200, fh.read(), mime,
-                                      {"Content-Disposition": f'attachment; filename="{name}"'})
             if u.path == "/api/optimize":
                 p = _safe_design_path(b.get("path") or "config/default_design.yaml")
                 with _LOCK:

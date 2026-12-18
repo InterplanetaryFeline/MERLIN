@@ -29,7 +29,6 @@ register (`outputs/engineering_method_register.xlsx`, also a sheet in every work
    * [7.5 The ascent trajectory](#75-the-ascent-trajectory)
    * [7.6 Compare designs in the GUI](#76-compare-designs-in-the-gui)
    * [7.7 Sensitivity](#77-sensitivity)
-   * [7.8 Drop zones (hidden)](#78-drop-zones-hidden)
    * [7.9 Ground and flight loads](#79-ground-and-flight-loads)
    * [7.10 Aerodynamic build-up and centre of pressure](#710-aerodynamic-build-up-and-centre-of-pressure)
    * [7.11 Optimising the pitch programme](#711-optimising-the-pitch-programme)
@@ -209,7 +208,7 @@ Overrides on the command line and in code use dotted paths into the *unwrapped* 
 | `orbit.type` | `LEO`, `SSO`, `GTO`, `GEO_VIA_GTO`, `GEO_DIRECT`, `CUSTOM`. |
 | `orbit.perigee_altitude_km`, `apogee_altitude_km`, `eccentricity` | Injection orbit. LEO/SSO are circular. |
 | `orbit.inclination_deg` | Target inclination; computed from J2 for `SSO`. Must be ≥ the launch-site latitude (no dog-legs). |
-| `launch_site.site` | A site from `config/launch_sites.yaml` (30 sites, by name, listed in the GUI under their continent; one is a suborbital-only range and one a proposed site whose coordinate is a stand-in, and both say so when picked). Fills `latitude_deg` (and the longitude, which only the hidden drop-zone study reads) when you leave it `null`; if you state a latitude as well, **yours wins** and the disagreement is reported. `null` = Custom, use your own latitude. The library holds no pad altitudes rather than guessing them. |
+| `launch_site.site` | A site from `config/launch_sites.yaml` (30 sites, by name, listed in the GUI under their continent; one is a suborbital-only range and one a proposed site whose coordinate is a stand-in, and both say so when picked). Fills `latitude_deg` (and the longitude, which the sizing does not use and the GUI does not show) when you leave it `null`; if you state a latitude as well, **yours wins** and the disagreement is reported. `null` = Custom, use your own latitude. The library holds no pad altitudes rather than guessing them. |
 | `launch_site.latitude_deg`, `altitude_m`, `azimuth_deg` | Site; azimuth `null` ⇒ `sin β = cos i / cos lat`. Latitude is what the model uses: it sets the Earth-rotation credit and the floor on reachable inclination. |
 | `launch_site.include_earth_rotation` | "Include Earth's rotation" in the GUI: subtract the site's rotation speed, as a vector, from the delta-v the vehicle must supply (book Example 3.9). |
 | `losses.model` | `book_penalty` (Eqs. 3:36–3:38 regression, recommended for ground launch) or `user`. |
@@ -329,6 +328,7 @@ the liquid paths are measured against real vehicles.
 | `base_z_offset_m`, `radial_gap_m` | Where the booster sits relative to the core. |
 | `exit_diameter_m`, `nozzle_length_m` | Nozzle envelope (for the drawing and the length). |
 | `attach_hardware_mass_each_kg` | Attach/separation hardware carried on the booster. |
+| `core_throttle_fraction`, `core_throttle_after_s` | *Core thrust while the boosters burn* and *Core throttles down at*, under the booster burn time in the GUI. A liquid core can run at a fraction of its full thrust from a time after lift-off until the last booster burns out, so that it outlasts strap-ons of its own size (Delta IV Heavy's core throttles down partway through the strap-on burn). The vehicle always lifts off at full thrust, so the time must be above 0 s. The throttled engine keeps its full-thrust Isp. Leave the fraction at 1 for full thrust throughout. |
 
 With boosters attached, `thrust_to_weight_ignition` on the core engine means the **total** lift-off T/W
 (core + ground-lit boosters), which is how published figures are quoted; the core thrust is the remainder.
@@ -591,8 +591,10 @@ after Size can differ from the preview's, and the fields then show the count Siz
 engines were chosen and what the neighbouring counts give. A count whose engines do not fit the stage in one ring is
 passed over while another fits. When none fits, the error says the count came from this option.
 
-Each candidate count is a full sizing, so a run takes three to five times as long. On Electron and Falcon 9, with the
-split as entered, it picks nine stage 1 engines, as flown; nothing was tuned for that. The method is SUPPLEMENTARY: the book sizes each stage's thrust on its own (`engine_match.py`).
+Each candidate count is a full sizing, so a run takes three to five times as long. Both Electron and Falcon 9 fly nine
+stage 1 engines. With the split as entered it picks 10 on Electron and 11 on Falcon 9 (measured 2026-12-18). It picked
+nine on both until v1.7.1 carried stage 2's Isp down to stage 1's nozzle, which lowered Electron's, and Falcon 9's split
+was then derived from its published masses. Nothing was tuned for either result. The method is SUPPLEMENTARY: the book sizes each stage's thrust on its own (`engine_match.py`).
 
 **Pressure-fed upper stages** (*Propellant feed: pressure-fed*, method M113). Without pumps, the tanks push the
 propellant into the chamber, so they must hold more than the chamber pressure. The book says such tanks need thicker
@@ -1021,8 +1023,7 @@ the path itself, which is what you need when you want to set it from the command
 **Results.** Tabs for the summary, the Δv budget, the stages, the masses and ledger, the drawings, the geometry,
 trade & compare, sensitivity and the checks — plus one tab per analysis that ran, each with its chart and its headline
 numbers, and the full report. Any table with three or more rows sorts by a click on a heading: numbers largest first,
-words A to Z. Three tabs exist but are hidden at present: Architecture & families (§7.17c), Model checks and Drop zones
-(§7.8). The summary carries the KPI cards, **what governs this design** when the driver analyses have run, and
+words A to Z. Two tabs exist but are hidden at present: Architecture & families (§7.17c) and Model checks. The summary carries the KPI cards, **what governs this design** when the driver analyses have run, and
 the warnings. From there you can download the report, the workbook, and the CAD export as DXF, STL, OBJ or 3MF — plus STEP and BREP when a geometry kernel is installed (§11.4.1); the buttons for those are shown greyed with the reason when it is not.
 
 **Set as baseline** freezes a result; later runs then show the percentage change against it, which is what you
@@ -1277,16 +1278,6 @@ always run in the CLI (on by default, `--no-sensitivity` to skip) and appeared i
 v0.23.1 they had no way in from the browser.
 
 Still command-line only: `import-vehicles`, which turns a CSV or JSON vehicle sheet into design files.
-
-### 7.8 Drop zones (hidden)
-
-> **Hidden at present.** The Drop zones tab is not offered in the GUI. Its map has no coastline, so it cannot say whether
-> an area is over land, and an area drawn on a map looks more certain than it is.
-
-The calculation is still in the program, as `hazard.areas()` in Python, with KML and GeoJSON export. It flies each spent
-stage, fairing and strap-on from where it separates to the ground and gives an impact point with a spread. **It is not a
-range-safety product and must not be used to clear an area.** [`DROP_ZONES.md`](DROP_ZONES.md) has the method and the
-error budget. The launch-site longitude is read by this study and by nothing else, so its field is hidden too.
 
 ### 7.9 Ground and flight loads
 
@@ -1938,7 +1929,7 @@ report says how many leaves came from the source and how many did not, and `--re
 `config/default_design.yaml` brings its kilogram constants with it: 100 kg of other equipment, 60 kg of
 separation hardware and 25 kg per engine of feed system, per stage. On a Falcon 9 that is noise. On an
 Electron it roughly **doubles** the inert mass, and the imported vehicle came out 2.0× the hand-written case
-until those columns were filled in, after which it came out 1.17×. The importer warns whenever the payload
+until those columns were filled in, after which it came out 1.21× (measured 2026-12-18; Falcon 9 1.07×). The importer warns whenever the payload
 masses differ by more than 3× and names every carried-over leaf. The fixes are to fill the
 `stage{n}_other_equipment_mass_kg`, `_separation_hardware_mass_kg`, `_feed_system_mass_per_engine_kg`,
 `_structure_mass_factor` and `_engine_mass_per_engine_kg` columns, or to pass `--base` pointing at a design of a
@@ -2245,7 +2236,7 @@ res = size_vehicle(spec)
 print(res.glom_kg, res.status, [s.structural_factor_s for s in res.stages])
 ```
 
-Modules in `src/launch_vehicle/`: `aerodynamics` · `architecture` · `ascent` · `ascent_opt` · `atmosphere` · `boosters` · `cad_export` · `cad_kernel` · `charts` · `config_io` · `control` · `convergence` · `cost` · `debris` · `delta_v` · `desktop` · `drag_buildup` · `engine_db` · `engine_geometry` · `families` · `geodesy` · `geometry` · `gui_meta` · `hazard` · `inertia` · `launch_sites` · `loads` · `main` · `mass_budget` · `mass_properties` · `method_register` · `models` · `optimization` · `orbit` · `paths` · `payload_env` · `performance` · `propellant_db` · `propulsion` · `reliability` · `report` · `reporting` · `schematic_2d` · `sensitivity` · `solid_inert` · `solid_motor` · `stage_count` · `stage_type` · `staging` · `strap_ons` · `structure` · `studies` · `tank_sizing` · `trajectory` · `uncertainty` · `units` · `user_library` · `validation` · `vehicle_import` · `webgui` · `wind`.
+Modules in `src/launch_vehicle/`: `aerodynamics` · `architecture` · `ascent` · `ascent_opt` · `atmosphere` · `boosters` · `cad_export` · `cad_kernel` · `charts` · `config_io` · `control` · `convergence` · `cost` · `delta_v` · `desktop` · `drag_buildup` · `engine_db` · `engine_geometry` · `families` · `geometry` · `gui_meta` · `inertia` · `launch_sites` · `loads` · `main` · `mass_budget` · `mass_properties` · `method_register` · `models` · `optimization` · `orbit` · `paths` · `payload_env` · `performance` · `propellant_db` · `propulsion` · `reliability` · `report` · `reporting` · `schematic_2d` · `sensitivity` · `solid_inert` · `solid_motor` · `stage_count` · `stage_type` · `staging` · `strap_ons` · `structure` · `studies` · `tank_sizing` · `trajectory` · `uncertainty` · `units` · `user_library` · `validation` · `vehicle_import` · `webgui` · `wind`.
 
 **What it does not do:**
 

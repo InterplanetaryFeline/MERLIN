@@ -57,7 +57,7 @@ def test_the_example_sheet_reads_into_records():
     assert set(recs) == {"imported_electron", "imported_falcon9"}
     e = recs["imported_electron"]
     assert e.n_stages == 2 and e.name == "IMP-Electron"
-    assert e.fields["payload_mass_kg"].value == 300.0
+    assert e.fields["payload_mass_kg"].value == 200.0
     assert e.fields["perigee_altitude_km"].value == 500.0
     assert e.stages[0]["n_engines"].value == 9 and isinstance(e.stages[0]["n_engines"].value, int)
     assert e.stages[0]["fuel"].value == "RP-1"
@@ -180,7 +180,7 @@ def test_every_imported_leaf_is_tagged_reference_with_its_source():
     rec = records()["imported_electron"]
     rep = vi.write_design(rec, TMP / "out")
     doc = yaml.load(open(rep.path), Loader=_Loader)
-    assert doc["mission"]["payload_mass_kg"]["v"] == 300.0
+    assert doc["mission"]["payload_mass_kg"]["v"] == 200.0
     assert doc["mission"]["payload_mass_kg"]["t"] == "reference"
     assert doc["mission"]["payload_mass_kg"]["s"] == rec.source
     tw = doc["stages"][0]["engine"]["thrust_to_weight_ignition"]
@@ -397,8 +397,8 @@ def test_the_example_sheet_imports_sizes_and_lands_near_the_hand_written_case():
     An import carries what a public source publishes and nothing else, so it cannot reproduce a
     hand-built validation case exactly - the hand case also sets envelope lengths, wall thicknesses,
     tank pressures and engine envelopes that no source gives. What it must do is converge, stay in
-    the same size class, and leave the remaining gap visible in the report. Measured here: Falcon 9
-    imports 8% heavier than the hand-written case and Electron 17% heavier, the Electron gap being
+    the same size class, and leave the remaining gap visible in the report. Measured here (2026-12-18): Falcon 9
+    imports 7% heavier than the hand-written case and Electron 21% heavier, the Electron gap being
     the larger because more of a small vehicle's inert mass comes from assumptions.
     """
     reps = vi.import_sheet(SHEET, TMP / "e2e")
@@ -410,8 +410,8 @@ def test_the_example_sheet_imports_sizes_and_lands_near_the_hand_written_case():
         reference = size_vehicle(load_design(os.path.join(ROOT, "validation", f"{hand}.yaml"), assump))
         assert imported.converged, f"{rep.key} did not converge"
         ratios[hand] = imported.glom_kg / reference.glom_kg
-    assert ratios["falcon9"] == pytest.approx(1.08, abs=0.04)
-    assert ratios["electron"] == pytest.approx(1.17, abs=0.06)
+    assert ratios["falcon9"] == pytest.approx(1.07, abs=0.04)
+    assert ratios["electron"] == pytest.approx(1.21, abs=0.06)
 
 
 def test_the_template_sheet_lists_every_column_the_reader_knows():

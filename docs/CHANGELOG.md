@@ -3,6 +3,62 @@
 Newest first. Entries are kept as written at each release, so what they say about the tool's limits and numbers
 was true of that version. [`ACCURACY.md`](ACCURACY.md) has the current measurements.
 
+**Not yet released: launchers sized closer to the real ones**
+
+*The core can throttle down while the strap-ons burn.* Two new booster settings, *Core thrust while the boosters burn*
+and *Core throttles down at*, run a liquid core at a fraction of its full thrust from a time after lift-off until the
+last strap-on burns out, as Delta IV Heavy's does to outlast strap-ons of its own size. The parallel burn is split at
+that time (book Sec. 5.11, Eq. 5:66; the throttle itself is SUPPLEMENTARY), and the flight flies the core at that
+thrust. Before, a design had to give the core a burn-averaged thrust.
+
+*Validation inputs corrected against their sources.* The delta-v split of nine check cases is now derived from their
+published stage and strap-on masses, where it was an assumed starting split: the app sizes that split whenever it
+refuses the optimiser's, and the assumed ones gave Atlas V's Centaur 82 t of propellant against 20.8 t, too much to fly.
+Atlas V now sizes within 7 % with either loss model and reaches orbit; Soyuz-2.1b goes from +16 % to -4 % on its own
+split; Scout G-1 from +41 % to -9 %. Ariane 5 and Delta II keep assumed splits, each with the reason in the case
+file. Delta IV Heavy is now flown to the 200 km, 28.7 deg orbit its 28,370 kg is published for (ULA), not an
+assumed 400 km; H-IIA 202 carries JAXA's 10,000 kg to 300 km instead of a secondary 11,000 kg. Falcon 9's delta-v check
+uses the sourced 92,670 kg stage 2 load (wevolver) instead of an unsourced 107.5 t estimate. `outputs/validation/app_vs_published.md` has the comparison.
+
+*Zhuque-2's engine data is sourced.* Its three Isp values, mixture ratio and chamber pressure were assumptions
+("TQ-12 Isp not found"); Wikipedia's TQ-12 page now publishes them: 284.5 s at sea level, 337 s for the vacuum engine,
+O/F 2.92, 10.1 MPa. Stage 1's vacuum Isp, 322.1 s, is derived from the same page's sea-level and vacuum thrust of the
+sea-level engine. The assumed Isp were 15-18 s too high, which is why the case came out 32 % light; with flight losses
+it now sizes at 188.5 t against 219 t (−14 %) and reaches orbit; with the book's losses at 175.7 t (−20 %).
+The 80 kN TQ-11 vernier on stage 2 is still not modelled.
+
+*Electron carries its user's guide's payload.* 200 kg to a 500 km sun-synchronous orbit, from Rocket Lab's payload
+user's guide, replaces 300 kg "to LEO" paired with a 500 km altitude from another site and an assumed 45 deg.
+
+*Delta IV Heavy flies ULA's own figures.* From the Delta IV user's guide (June 2013): the RS-68A's 3,137 kN at sea
+level and 411.9 s in vacuum (362 s at sea level from ULA's Delta IV page), its 21.5:1 nozzle, the core stepped down to
+54.5 % at 46 s (the guide's 43-49 s ramp) while the strap-ons burn, and strap-on cutoff at 242 s. They replace a
+burn-averaged 2,424 kN core. With them the published masses still fall about 250 m/s short of orbit, and the reason is
+measured, not tuned: the guide's thrust and timeline need about 212 t of propellant per core, against the published
+200,400 kg. With 212 t the same flight reaches orbit and cuts the core off at 327 s and 5.92 km/s, against the guide's
+328 s and 5.84-6.11 km/s, but lifts off at 780 t against the published 733 t. The published figures disagree with each
+other; the case keeps 200,400 kg and says so. A second steering arc was tried first and measured: no steering, with one
+arc or two, gives the published-mass vehicle more than the equivalent of 7.53 of the 7.79 km/s it needs, so it was not
+built.
+
+*The documents carry the current numbers.* `ACCURACY.md`, `ASCENT.md`, `DRAG.md`, `ROADMAP.md`, the README and the user
+manual were re-measured on 2026-12-18 against this version, and `COST_VALIDATION.md` and `DRAG_VALIDATION_DATA.md`
+regenerated. `ACCURACY.md` §3, which still described the solid vehicles with figures from before v0.26, is rewritten; the
+analyses it keeps from earlier versions now say which version they were measured on. The user manual's claim that the
+shared-engine option picks nine first-stage engines on Electron and Falcon 9 was out of date: it picks 10 and 11.
+
+*Removed: drop zones.* The jettison drop-zone study, hidden since v1.5, is gone at the owner's request: its three modules
+(`debris`, `geodesy`, `hazard`), the `/api/hazard` and `/api/hazard_export` routes, the hidden tab, its KML and GeoJSON
+exports and its four register entries (M96-M99, so the register holds 110 methods). The launch-site longitude stays in
+the design files for the launch-site library and the MATLAB export; the sizing never used it.
+
+*Fixed: the ascent could not find the gravity turn of a slow lift-off.* At lift-off T/W near 1.1, the pitch kicks that
+leave the atmosphere sit in a window narrower than the search grid's spacing: a smaller kick tips the climb over
+backwards, a larger one noses it into the ground. The search refined the grid only next to a kick that worked, so it
+never looked between those two failures and reported "no ascent". It now refines between a backward and a forward
+failure too. Delta IV Heavy on its published masses now gets through the atmosphere, and its single steering arc
+brings the DCSS to about 7.5 of the 7.8 km/s it needs.
+
 **What changed in v1.7.1 - dark mode, and stage 1 on stage 2's engines takes their propellants and Isp**
 
 In short:

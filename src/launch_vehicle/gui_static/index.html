@@ -445,7 +445,6 @@ const S = {items: [], meta: {}, overrides: {}, res: null, baseline: null, tab: "
               split the optimiser chose, for instance. Saved alongside the overrides so the file records
               what actually decided the number instead of crediting the user with a search's answer. */
            overrideSources: {},
-           hz: null, hzAz: null, hzSpeed: null, hzGamma: null, hzWidth: null,
            study: null, meta_trades: [], sens: null, ksp: null};
 
 /* ------------------------------------------------------------------- CAD downloads */
@@ -1902,7 +1901,12 @@ function optionChanges(o) {
 function applyOption(o) {
   const pairs = optionChanges(o);
   if (!pairs) return false;
-  for (const [p, v] of pairs) { S.overrides[p] = v; delete S.overrideSources[p]; }
+  for (const [p, v] of pairs) {
+    /* a fix that sets a field to what the file already holds changes nothing, so it is not marked as changed */
+    const it = (S.items || []).find(x => x.path === p);
+    if (it && JSON.stringify(v) === JSON.stringify(it.value)) delete S.overrides[p]; else S.overrides[p] = v;
+    delete S.overrideSources[p];
+  }
   renderInputs(); countOverrides(); gotoField(pairs[0][0]);
   return true;
 }
@@ -2166,8 +2170,7 @@ async function loadDesign(path) {
     const d = await api("/api/design?path=" + encodeURIComponent(path));
     S.path = path; S.items = d.items; S.meta = d.meta || {}; S.overrides = {}; S.tankPrev = {}; S.pvBaseWarn = null;
     S.overrideSources = {};
-    // the drop zones belong to the design that was flown, so they do not survive opening another one
-    S.hz = null; S.hzAz = null; S.sens = null; S.study = null;
+    S.sens = null; S.study = null;
     S.openSections = d.open_sections || [];
     S.newDesign = d.new_design || {};
     S.stageCount = d.stage_count || null;
@@ -2375,15 +2378,14 @@ const STUDY_TABS = {
 /* Tabs that exist but are not offered. Their code and their server routes are kept, so putting one back is
    deleting its name from this list. "model" is validation evidence for the methods rather than anything about
    the design that is open; "architecture" lists every launcher family on disk whatever design is open, which
-   reads as if an Ariane 6 family could be sized from a two-stage example. "dropzones" draws areas on a map without
-   a coastline, so it cannot say whether one is over land, and looks more certain than it is. Hidden at the owner's
-   request. */
-const HIDDEN_TABS = ["architecture", "model", "dropzones"];
-/* An input nothing on show reads: the longitude places drop zones on the map and does nothing else. */
-const HIDDEN_INPUTS = HIDDEN_TABS.includes("dropzones") ? ["mission.launch_site.longitude_deg"] : [];
+   reads as if an Ariane 6 family could be sized from a two-stage example. Hidden at the owner's request. */
+const HIDDEN_TABS = ["architecture", "model"];
+/* An input nothing on show reads: the sizing never uses the longitude. It is kept in the file for the launch-site
+   library and the MATLAB export. */
+const HIDDEN_INPUTS = ["mission.launch_site.longitude_deg"];
 function TABS() {
   let base = [["summary", "Summary"], ["budget", "Δv budget"], ["stages", "Stages"], ["mass", "Masses"],
-                ["drawings", "Drawings"], ["geometry", "Geometry"], ["dropzones", "Drop zones"],
+                ["drawings", "Drawings"], ["geometry", "Geometry"],
                 ["studies", "Compare designs"], ["sensitivity", "Sensitivity"],
                 ["architecture", "Architecture & families"],
                 ["checks", "Checks"], ["model", "Model checks"]];
@@ -3153,191 +3155,6 @@ function kpis(list) {
   return d;
 }
 
-/* ------------------------------------------------------------------ drop zones
-   Where the jettisoned hardware lands. The numbers come from the server, which sizes and flies the design
-   before it answers, so this tab is the one place in the GUI that needs a converged trajectory.
-
-   THE MAP IS DRAWN HERE, FROM NOTHING. No tile layer, no mapping library, no CDN: this GUI is meant to work
-   with no network at all, and a drop-zone tab that goes blank on an air-gapped machine would be worse than a
-   plain one. What that costs is the coastline - the grid below shows the geometry correctly but gives nothing
-   to judge it against, and "is this box over land?" is exactly the question a drop zone is asked. That
-   question is answered by the KML export, which opens over imagery in Google Earth. */
-
-async function fetchHazard() {
-  const body = {path: S.path, overrides: S.overrides, token: S.res ? S.res.token : null};
-  if (S.hzAz !== null && S.hzAz !== undefined) body.azimuth_deg = S.hzAz;
-  if (S.hzSpeed !== null) body.sep_speed_frac = S.hzSpeed;
-  if (S.hzGamma !== null) body.sep_gamma_deg = S.hzGamma;
-  if (S.hzWidth !== null && S.hzWidth !== "") body.cross_half_width_m = S.hzWidth;
-  busy(true, "flying the design and falling the hardware …");
-  try {
-    const r = await fetch("/api/hazard", {method: "POST", headers: {"Content-Type": "application/json"},
-                                          body: JSON.stringify(body)});
-    S.hz = await r.json();
-  } catch (e) { S.hz = {error: String(e.message || e)}; }
-  finally { busy(false); }
-  render();
-}
-
-const lonLabel = g => `${Math.abs(g).toFixed(0)}°${g < 0 ? "W" : "E"}`;
-const latLabel = g => `${Math.abs(g).toFixed(0)}°${g < 0 ? "S" : "N"}`;
-
-function hzDraw(host, hz) {
-  /* An equirectangular plot of the same geometry the exports carry: pad, track, boxes, nominal impacts. */
-  host.textContent = "";
-  const feats = (hz.features || []).filter(f => f.ring);
-  if (!feats.length || !hz.site || hz.site.longitude_deg === null) {
-    host.append(el("p", {class: "small", style: "padding:8px", text:
-      "Nothing to draw: no item comes down with a known longitude."}));
-    return;
-  }
-  const all = [[hz.site.latitude_deg, hz.site.longitude_deg]];
-  for (const f of feats) f.ring.forEach(p => all.push(p));
-  if (hz.ground_track) hz.ground_track.forEach(p => all.push(p));
-  const lats = all.map(p => p[0]), lons = all.map(p => p[1]);
-  const pad = 2.0;
-  let la0 = Math.min(...lats) - pad, la1 = Math.max(...lats) + pad;
-  let lo0 = Math.min(...lons) - pad, lo1 = Math.max(...lons) + pad;
-  // keep degrees of latitude and longitude at the same scale, so the boxes are not stretched out of shape
-  const W = 760, H = 380;
-  const spanLo = Math.max(lo1 - lo0, (la1 - la0) * (W / H)), spanLa = spanLo * (H / W);
-  const cLo = 0.5 * (lo0 + lo1), cLa = 0.5 * (la0 + la1);
-  lo0 = cLo - spanLo / 2; lo1 = cLo + spanLo / 2;
-  la0 = cLa - spanLa / 2; la1 = cLa + spanLa / 2;
-  const X = lo => ((lo - lo0) / (lo1 - lo0)) * W, Y = la => H - ((la - la0) / (la1 - la0)) * H;
-  const step = spanLo > 40 ? 10 : spanLo > 16 ? 5 : 2;
-
-  const parts = [`<rect width="${W}" height="${H}" fill="#eef2f6"/>`];
-  for (let g = Math.ceil(lo0 / step) * step; g <= lo1; g += step)
-    parts.push(`<line x1="${X(g).toFixed(1)}" y1="0" x2="${X(g).toFixed(1)}" y2="${H}" stroke="#cbd5e1"/>`
-      + `<text x="${(X(g) + 3).toFixed(1)}" y="${H - 5}" font-size="10" fill="#64748b">${lonLabel(g)}</text>`);
-  for (let g = Math.ceil(la0 / step) * step; g <= la1; g += step)
-    parts.push(`<line x1="0" y1="${Y(g).toFixed(1)}" x2="${W}" y2="${Y(g).toFixed(1)}" stroke="#cbd5e1"/>`
-      + `<text x="4" y="${(Y(g) - 4).toFixed(1)}" font-size="10" fill="#64748b">${latLabel(g)}</text>`);
-  if (hz.ground_track)
-    parts.push(`<polyline points="${hz.ground_track.map(p => X(p[1]).toFixed(1) + "," + Y(p[0]).toFixed(1)).join(" ")}" `
-      + `fill="none" stroke="#0b7285" stroke-width="2" stroke-dasharray="5 4"/>`);
-  feats.forEach((f, i) => {
-    parts.push(`<polygon points="${f.ring.map(p => X(p[1]).toFixed(1) + "," + Y(p[0]).toFixed(1)).join(" ")}" `
-      + `fill="#c92a2a" fill-opacity="0.16" stroke="#c92a2a" stroke-width="1"/>`);
-    if (f.point) {
-      parts.push(`<circle cx="${X(f.point[1]).toFixed(1)}" cy="${Y(f.point[0]).toFixed(1)}" r="4" fill="#c92a2a"/>`);
-      // items separating seconds apart land within a few km of each other, so the labels are staggered
-      // rather than left to overprint
-      const dy = i % 2 ? 15 : -8;
-      parts.push(`<text x="${(X(f.point[1]) + 8).toFixed(1)}" y="${(Y(f.point[0]) + dy).toFixed(1)}" `
-        + `font-size="11" fill="#7f1d1d">${f.name.replace(" jettison", "")}</text>`);
-    }
-  });
-  const sx = X(hz.site.longitude_deg), sy = Y(hz.site.latitude_deg);
-  parts.push(`<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="5" fill="#0b7285"/>`);
-  parts.push(`<text x="${(sx + 8).toFixed(1)}" y="${(sy + 4).toFixed(1)}" font-size="11" fill="#0b4a5c">`
-    + `${(hz.site.name || "launch site")}</text>`);
-  host.append(el("div", {html:
-    `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${parts.join("")}</svg>`}));
-}
-
-async function hzExport(fmt) {
-  const body = {path: S.path, overrides: S.overrides, token: S.res ? S.res.token : null, format: fmt};
-  if (S.hzAz !== null && S.hzAz !== undefined) body.azimuth_deg = S.hzAz;
-  if (S.hzSpeed !== null) body.sep_speed_frac = S.hzSpeed;
-  if (S.hzGamma !== null) body.sep_gamma_deg = S.hzGamma;
-  if (S.hzWidth !== null && S.hzWidth !== "") body.cross_half_width_m = S.hzWidth;
-  busy(true, "writing " + fmt.toUpperCase() + " …");
-  try {
-    const r = await fetch("/api/hazard_export", {method: "POST", headers: {"Content-Type": "application/json"},
-                                                 body: JSON.stringify(body)});
-    if (!r.ok) { const j = await r.json().catch(() => ({})); throw Error(j.error || ("HTTP " + r.status)); }
-    const blob = await r.blob();
-    const cd = r.headers.get("content-disposition") || "";
-    const m = /filename="([^"]+)"/.exec(cd);
-    const a = el("a", {href: URL.createObjectURL(blob), download: m ? m[1] : ("hazard_areas." + fmt)});
-    document.body.append(a); a.click(); a.remove();
-  } catch (e) { showError(e); }
-  finally { busy(false); }
-}
-
-function renderDropzones(v) {
-  v.append(el("h2", {class: "sect", text: "Jettison drop zones"}));
-  v.append(el("p", {class: "note", style: NOTE, text:
-    "A conceptual-design estimate, not a range-safety product. There is no breakup model, no wind, no Coriolis "
-    + "force in the descent, and no probability-of-casualty analysis. The along-track extent is computed from "
-    + "declared separation-state uncertainties; the width of each box is an assumption, because a pitch-plane "
-    + "trajectory has no cross-range state at all. Do not use these areas to clear anything."}));
-
-  const bar = el("div", {class: "toolbar"});
-  const hz = S.hz;
-  const opts = (hz && hz.azimuth_options) || [];
-  if (opts.length > 1) {
-    const sel = el("select", {onchange: e => { S.hzAz = Number(e.target.value); fetchHazard(); }});
-    for (const o of opts)
-      sel.append(el("option", {value: o.azimuth_deg, text: o.label,
-                               selected: (S.hzAz !== null && Math.abs(S.hzAz - o.azimuth_deg) < 0.05) ? "" : null}));
-    bar.append(el("label", {class: "small", text: "Azimuth "}), sel);
-  } else if (opts.length === 1) {
-    bar.append(el("span", {class: "small", text: opts[0].label}));
-  }
-  const num = (lab, val, step, title) => {
-    const i = el("input", {type: "number", step: step, min: "0", style: "width:78px", title: title,
-                           value: val === null || val === undefined ? "" : val});
-    bar.append(el("label", {class: "small", title: title}, [document.createTextNode(lab + " "), i]));
-    return i;
-  };
-  const iSpeed = num("sep speed ±%", S.hzSpeed === null ? 3 : 100 * S.hzSpeed, "0.5",
-                     "Assumed separation-speed uncertainty. This is what sets the length of the boxes.");
-  const iGamma = num("γ ±deg", S.hzGamma === null ? 1 : S.hzGamma, "0.25",
-                     "Assumed flight-path-angle uncertainty at separation.");
-  const iWidth = num("half-width km", S.hzWidth === null ? "" : S.hzWidth / 1e3, "5",
-                     "Corridor half-width. Leave blank to use the Coriolis cross-range estimate as the floor.");
-  bar.append(el("button", {class: "primary", text: hz ? "Recompute" : "Compute", onclick: () => {
-    const pct = parseFloat(iSpeed.value), g = parseFloat(iGamma.value), w = parseFloat(iWidth.value);
-    S.hzSpeed = Number.isFinite(pct) && pct > 0 ? pct / 100 : null;
-    S.hzGamma = Number.isFinite(g) && g >= 0 ? g : null;
-    S.hzWidth = Number.isFinite(w) && w > 0 ? w * 1e3 : null;
-    fetchHazard();
-  }}));
-  bar.append(el("span", {class: "grow"}));
-  if (hz && (hz.features || []).some(f => f.ring)) {
-    bar.append(el("button", {text: "KML", title: "Google Earth", onclick: () => hzExport("kml")}));
-    bar.append(el("button", {text: "GeoJSON", title: "QGIS, web maps", onclick: () => hzExport("geojson")}));
-  }
-  v.append(bar);
-
-  if (!hz) {
-    v.append(el("p", {class: "small", text:
-      "Press Compute. The design is sized and flown first, because the impact points come from the state each "
-      + "item separates at - there is no path from the input file to a map that skips the trajectory."}));
-    return;
-  }
-  if (hz.error) {
-    v.append(el("p", {class: "note", style: NOTE, text: hz.error}));
-    if (hz.trajectory_status) v.append(el("p", {class: "small", text: "Trajectory: " + hz.trajectory_status}));
-    return;
-  }
-
-  const mapHost = el("div", {id: "hzmap", style: "border:1px solid var(--line);border-radius:4px;overflow:hidden"});
-  v.append(mapHost);
-  hzDraw(mapHost, hz);
-  v.append(el("p", {class: "small", text:
-    "Latitude/longitude grid, drawn here with no basemap so the tool keeps working offline. There is no "
-    + "coastline to check the boxes against, so for \"is this over land or water?\" export the KML and open "
-    + "it in Google Earth."}));
-
-  v.append(table(["Item", "Fate", "Downrange [km]", "Window [km]", "Latitude", "Longitude",
-                  "Fall [s]", "Impact speed [m/s]", "What sets the window"],
-    (hz.rows || []).map(r => [r.item, r.fate.replace("_", " "),
-      r.downrange_km === null ? "–" : fmt(r.downrange_km, 0),
-      r.window_km === null ? "–" : fmt(r.window_km, 0),
-      r.lat === null ? "–" : r.lat.toFixed(3), r.lon === null ? "–" : r.lon.toFixed(3),
-      r.fall_time_s === null ? "–" : fmt(r.fall_time_s, 0),
-      r.impact_v_mps === null ? "–" : fmt(r.impact_v_mps, 0), r.note]), [2, 3, 4, 5, 6, 7]));
-
-  for (const o of (hz.orbital || []))
-    v.append(el("p", {class: "small", text: "↑ " + o.note}));
-  for (const n of (hz.notes || []))
-    v.append(el("p", {class: "note", style: NOTE, text: n}));
-}
-
 /* ------------------------------------------------------------------ trade studies and comparison
    Both size whole vehicles server-side, many of them, so neither depends on a run already being in the page.
    The table comes back exactly as studies.to_rows builds it for the CLI and the report, so the browser never
@@ -3886,9 +3703,8 @@ function renderArchitecture(v) {
 
 function render() {
   const v = $("#view"); v.textContent = "";
-  // Drop zones, trade studies, comparison and sensitivity come before the "nothing sized yet" guard on
-  // purpose: the server sizes whole vehicles itself to answer them, so none needs a run in the page first.
-  if (S.tab === "dropzones") return renderDropzones(v);
+  // Trade studies, comparison and sensitivity come before the "nothing sized yet" guard on purpose: the server
+  // sizes whole vehicles itself to answer them, so none needs a run in the page first.
   if (S.tab === "studies") return renderStudies(v);
   if (S.tab === "sensitivity") return renderSensitivity(v);
   if (S.tab === "architecture") return renderArchitecture(v);

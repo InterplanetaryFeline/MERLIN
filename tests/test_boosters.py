@@ -254,14 +254,14 @@ def test_a_liquid_booster_refuses_the_solid_casing_relation():
 
 
 def test_the_core_must_outlast_liquid_boosters_too():
-    """The core runs at ONE constant mass flow, so an un-throttled core needs more propellant.
+    """An un-throttled core needs more propellant.
 
-    This is the Delta IV Heavy throttle, arrived at from the other end: give the core the same flow as
-    the boosters and the sizing loop has to buy it a bigger tank than a Common Booster Core has.
+    This is the Delta IV Heavy throttle, arrived at from the other end: run the core at full thrust alongside
+    the strap-ons and the sizing loop has to buy it a bigger tank than a Common Booster Core has. Since
+    2026-12-17 the case throttles its core (boosters.core_throttle_*); before, it ran a burn-averaged flow.
     """
-    full = 200400.0 / 246.0 * 9.80665 * 412.0        # one RS-68 at the boosters' own mass flow
     throttled = d4h().stages[0].m_prop_loaded_kg
-    unthrottled = d4h({"stages.0.engine.thrust_vac_per_engine_N": full}).stages[0].m_prop_loaded_kg
+    unthrottled = d4h({"boosters.core_throttle_fraction": 1.0}).stages[0].m_prop_loaded_kg
     assert unthrottled > throttled * 1.1, (
         f"an un-throttled core should need materially more propellant: {unthrottled:,.0f} vs "
         f"{throttled:,.0f} kg")

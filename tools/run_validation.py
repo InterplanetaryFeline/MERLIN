@@ -56,7 +56,7 @@ REF = {
                   prop={1: (9250, "r/rocketlab wiki: wet 10,200 - dry 950 (LOW confidence)"), 2: (2050, "r/rocketlab wiki: wet 2,300 - dry 250 (LOW confidence)")},
                   dry={1: (950, "r/rocketlab wiki (LOW confidence)"), 2: (250, "r/rocketlab wiki (LOW confidence)")}),
  "falcon9": dict(title="SpaceX Falcon 9 Block 5 (expendable, LOX/RP-1)", glom=(549054, "NASA blog / wevolver 549,054 kg"), length=(70.0, "NASA blog 70 m"),
-                 prop={1: (395700, "wevolver (FAA quotes 411,000)"), 2: (92670, "wevolver (older figure; 107,500 est. elsewhere)")},
+                 prop={1: (395700, "wevolver (FAA quotes 411,000)"), 2: (92670, "wevolver (the only figure with a source found, 2026-12-16; an unsourced 107,500 kg estimate was used by CAP below until then)")},
                  dry={1: (25600, "wevolver (includes recovery hardware)"), 2: (3900, "wevolver")}),
  "titan2": dict(title="Titan II GLV (N2O4/Aerozine-50)", glom=(154000, "Wikipedia 154,000 kg (150,530-155,000 range)"), length=(33.2, "bricksin.space/orbitcodex GLV 33.2 m"),
                 prop={1: (117800, "Book Table 5.1 p.276"), 2: (28900, "Book Table 5.2 p.277")}, dry={1: (6700, "Book Table 5.1 (inert)"), 2: (2400, "Book Table 5.2 (inert)")}),
@@ -199,14 +199,14 @@ CAP = {
                            (3925, 416, 283.8), (770, 126, 281.7)], payload=580, extra=274.0,
                    source="Astronautix Minotaur stage table for M55A1/SR19; Wikipedia Pegasus XL table for "
                           "Orion 50XL and Orion 38; stage 1 Isp weighted 1/3 SL per book Eq. 4:18"),
- "falcon9": dict(stages=[(395700, 25600, (285 + 2 * 313) / 3), (107500, 3900, 348)], payload=22800,
-                 source="wevolver masses; S2 propellant 107.5 t est.; Isp orbitcodex"),
+ "falcon9": dict(stages=[(395700, 25600, (285 + 2 * 313) / 3), (92670, 3900, 348)], payload=22800,
+                 source="wevolver masses (S2 propellant 92,670 kg, the only sourced figure; was an unsourced 107.5 t estimate until 2026-12-16); Isp orbitcodex"),
  "titan2": dict(stages=[(117800, 6700, (258 + 2 * 296) / 3), (28900, 2400, 316)], payload=3574,
                 source="Book Tables 5.1/5.2; Isp Wikipedia LR-87/LR91"),
  "saturn5": dict(stages=[(2145700, 133270, (263 + 2 * 304) / 3), (456100, 32500, 427), (106300, 11660, 427)],
                  payload=48600, source="Book Tables 5.1/5.2; payload Wikipedia TLI"),
- "electron": dict(stages=[(9250, 950, 311), (2050, 250, 343)], payload=300,
-                  source="r/rocketlab wiki masses (LOW confidence); Isp rocketlabusa.com"),
+ "electron": dict(stages=[(9250, 950, 311), (2050, 250, 343)], payload=200,
+                  source="r/rocketlab wiki masses (LOW confidence); Isp rocketlabusa.com; payload 200 kg to 500 km SSO from the Electron payload user's guide (was 300 kg 'to LEO' until 2026-12-17)"),
  # Scout's is the sharpest version of this check in the set, because every mass is the manufacturer's. The
  # 65 kg heatshield is left out of `extra`: it is jettisoned during stage 3, so carrying it to orbit would
  # overstate what stage 4 has to push by 15 % while changing stage 1 by 0.3 %.

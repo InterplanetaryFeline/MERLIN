@@ -45,7 +45,8 @@ def test_the_cases_whose_critical_inputs_are_assumed_are_exactly_the_known_ones(
     change should be deliberate, which is why the list is pinned rather than counted.
     """
     weak = {n for n, (_c, w) in audited().items() if w}
-    expected = {"zhuque2", "scout_g1", "delta2_7920", "ariane5_eca", "atlas5_551",
+    # zhuque2 left on 2026-12-17: Wikipedia's TQ-12 page now publishes the Isp it had assumed
+    expected = {"scout_g1", "delta2_7920", "ariane5_eca", "atlas5_551",
                 "delta4_heavy", "firefly_alpha", "h2a_202", "soyuz2_1b",
                 # cz12 joined in v0.27 and belongs here: the CZ-12 flies the UPRATED YF-100K, whose Isp is
                 # not published, so the base YF-100's 300/335 s is used and tagged assumed. Its thrust is
@@ -65,21 +66,21 @@ def test_the_cases_whose_critical_inputs_are_assumed_are_exactly_the_known_ones(
         f"the error does not measure the model.")
 
 
-def test_zhuque2_is_the_case_whose_isp_is_assumed_from_nothing():
+def test_zhuque2_isp_is_sourced_and_scout_carries_its_sources():
     """The distinction that matters, and why Scout is not in the same position.
 
     Most of the reference-weak cases above assume ONE value, usually a sea-level Isp inferred from a
     published vacuum figure. Scout's three carry real sources - an SAE paper on the Algol III, and a
-    documented derivation for the Castor. Zhuque-2's three say "not found", and its engine is a named
-    placeholder. That is the case whose error cannot be attributed.
+    documented derivation for the Castor. Zhuque-2's three said "not found" until 2026-12-17, when Wikipedia's
+    TQ-12 page was found to publish them (284.5 s sea level, 337 s vacuum); they are tagged reference now.
     """
     counts, weak = rq.audit(os.path.join(CASES, "zhuque2.yaml"))
-    isp = {p.split(".")[-1]: (v, src) for p, v, src in weak}
-    assert set(isp) >= {"isp_sl_s", "isp_vac_s"}, f"expected the Isp values to be the weak ones, got {isp}"
-    for leaf, (_v, src) in isp.items():
-        assert "not found" in src.lower() or "assumed" in src.lower(), (
-            f"zhuque2 {leaf} is tagged assumed but its source text no longer says so: {src!r}. If a real "
-            f"figure was found, retag it `reference` and this test should be updated to match.")
+    assert not weak, f"zhuque2's critical inputs should all be sourced now, got {weak}"
+    import yaml
+    eng = [st["engine"] for st in yaml.safe_load(open(os.path.join(CASES, "zhuque2.yaml"), encoding="utf-8"))["stages"]]
+    assert (eng[0]["isp_sl_s"]["v"], eng[1]["isp_vac_s"]["v"]) == (284.5, 337.0)
+    assert all("TQ-12" in e[k]["s"] and e[k]["t"] == "reference"
+               for e, k in ((eng[0], "isp_sl_s"), (eng[0], "isp_vac_s"), (eng[1], "isp_vac_s")))
 
     scout_counts, scout_weak = rq.audit(os.path.join(CASES, "scout_g1.yaml"))
     assert scout_weak, "scout_g1 is expected to carry assumed-tagged Isp values"
@@ -92,20 +93,19 @@ def test_zhuque2_is_the_case_whose_isp_is_assumed_from_nothing():
 def test_an_assumed_isp_moves_glom_enough_to_matter():
     """The reason an assumed Isp disqualifies a case, measured rather than asserted.
 
-    Zhuque-2 ships with 300/330 s on stage 1 and 355 s on stage 2, all assumed. Merlin 1D - a real
-    gas-generator engine of the same class - is 285/313 and 348 s. Swapping to Merlin-class values moves
-    Zhuque-2's lift-off mass by over 15 %, which is half its reported error. The values are NOT adopted;
-    this only pins that the sensitivity is large enough to make the error uninterpretable.
+    Zhuque-2 shipped with 300/330 s on stage 1 and 355 s on stage 2, all assumed, and came out 32 % light. The
+    published TQ-12 values (284.5 / 322.1 / 337 s, sourced 2026-12-17) are 8-18 s lower. Putting the old
+    guesses back moves its lift-off mass by more than 15 %: the old error measured the guess, not the model.
     """
     from launch_vehicle.config_io import load_design
     from launch_vehicle.convergence import size_vehicle
     path = os.path.join(CASES, "zhuque2.yaml")
     shipped = size_vehicle(load_design(path, ASSUMP)).glom_kg
-    lower = size_vehicle(load_design(path, ASSUMP, {
-        "stages.0.engine.isp_sl_s": 285.0,
-        "stages.0.engine.isp_vac_s": 315.0,
-        "stages.1.engine.isp_vac_s": 340.0})).glom_kg
-    change = (lower - shipped) / shipped
+    guessed = size_vehicle(load_design(path, ASSUMP, {
+        "stages.0.engine.isp_sl_s": 300.0,
+        "stages.0.engine.isp_vac_s": 330.0,
+        "stages.1.engine.isp_vac_s": 355.0})).glom_kg
+    change = (shipped - guessed) / guessed
     assert change > 0.15, (
-        f"a 15 s Isp change should move GLOM by more than 15 %, got {100*change:.1f}% "
-        f"({shipped:,.0f} -> {lower:,.0f} kg)")
+        f"the guessed Isp should have moved GLOM by more than 15 %, got {100*change:.1f}% "
+        f"({guessed:,.0f} -> {shipped:,.0f} kg)")

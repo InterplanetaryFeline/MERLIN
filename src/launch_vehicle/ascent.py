@@ -659,11 +659,14 @@ class Flight:
     def kicks(self):
         """Kicks whose gravity turn reaches the hand-over, spread over its flight path angle rather than over the kick:
         a slow lift-off makes the turn depend on the kick exponentially, and a fast one hardly at all."""
-        legs = {}
+        legs, fell = {}, {}
 
         def leg(y):
             s, why = self.atmosphere_leg(math.exp(y))
             legs[y] = math.degrees(s.g) if why == "handover" else None
+            # which way a failed turn went: over backwards (too small a kick: the climb tips past the vertical and
+            # falls back) reads as 90 deg, over forwards (too large: it noses into the ground) as 0 deg
+            fell[y] = None if why == "handover" else (90.0 if math.degrees(s.g) > 90.0 else 0.0)
 
         lo, hi = math.log(1e-4), math.log(40.0)
         n = 13
@@ -675,8 +678,13 @@ class Flight:
             for a, b in zip(ys, ys[1:]):
                 ga, gb = legs[a], legs[b]
                 if ga is None and gb is None:
-                    continue
-                gap = abs((90.0 if ga is None else ga) - (0.0 if gb is None else gb))
+                    # two failures: the kicks that work lie between them only when one fell back and the other
+                    # nosed over. On a slow lift-off (T/W near 1.1) that window is a fraction of the grid's spacing
+                    if fell[a] == fell[b]:
+                        continue
+                    gap = 90.0
+                else:
+                    gap = abs((fell[a] if ga is None else ga) - (fell[b] if gb is None else gb))
                 if b - a > 0.01:
                     gaps.append((gap, a, b))
             if not gaps or max(gaps)[0] < 7.0:

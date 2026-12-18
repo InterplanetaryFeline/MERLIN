@@ -158,6 +158,10 @@ class BoosterSpec:
     attach_hw_mass_each_kg: float = 0.0
     casing_volume_factor: float = 1.12
     wall_t_assumed_m: float = 0.0
+    #: the core's thrust while these strap-ons burn, as a fraction of full, from `core_throttle_after_s` after lift-off
+    #: until the last group burns out (1 = full thrust throughout). Added 2026-12-16 for Delta IV Heavy-like vehicles
+    core_throttle_fraction: float = 1.0
+    core_throttle_after_s: float = 0.0
 
 
 @dataclass

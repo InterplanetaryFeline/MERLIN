@@ -12,7 +12,7 @@ Reference throughout: Edberg & Costa, *Design of Rockets and Space Launch Vehicl
 
 ---
 
-## 1. Where the tool stands (v1.4.0)
+## 1. Where the tool stands (v1.7.1, with the changes not yet released)
 
 It sizes an expendable multistage vehicle from a mission statement and closes the mass budget, then analyses
 that vehicle: a 3-DoF ascent trajectory and its optimisation, ground and flight loads with a user's own
@@ -21,8 +21,8 @@ environments, development, production and per-flight cost, performance envelopes
 staging, trade studies, multi-design comparison, and from the command line launcher families and pinned-architecture
 trades. Drag comes from the vehicle's own geometry. The ascent is flown to orbit with linear tangent steering, cutoff, a coast and a
 restart, the tab says whether the orbit is reached, and the sizing can use the losses of that flight. Propellants,
-combinations and tank materials can be the user's own. A drop-zone study exists and its tab is hidden. It exports a report, an Excel
-workbook, DXF/STL/OBJ/3MF, and STEP through an optional geometry kernel. **108 engineering methods** are
+combinations and tank materials can be the user's own. It exports a report, an Excel
+workbook, DXF/STL/OBJ/3MF, STEP through an optional geometry kernel, a MATLAB struct and a KSP craft file. **110 engineering methods** are
 registered with their book page, assumptions, limits and verification basis; **24 real
 vehicles** are in a validation set with the errors published rather than tuned away, and `docs/ACCURACY.md`
 attributes each error to its cause. The GUI is the primary interface, and a Windows app packages it.

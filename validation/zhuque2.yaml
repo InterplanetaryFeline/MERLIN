@@ -80,8 +80,8 @@ mission:
     longitude_deg:
       v: null
       u: deg
-      d: Launch site longitude, east positive; used only to place impact points on a map. null = unknown, which gives drop-zone distances but no coordinates
-      s: Not stated; type one to place drop zones on a map
+      d: Launch site longitude, east positive. The sizing does not use it; it is carried for the launch-site library and the MATLAB export. null = unknown
+      s: Not stated
       t: user
     altitude_m:
       v: 0.0
@@ -470,11 +470,11 @@ stages:
     s: User
     t: user
   mixture_ratio_OF:
-    v: 3.3
+    v: 2.92
     u: '-'
     d: O/F = m_ox / m_fuel (book's f = m_fuel/m_ox = 1/OF)
-    s: Assumed typical methalox O/F (not in sources)
-    t: assumed
+    s: 'Wikipedia ''TQ-12'' and ''TQ-11'' infoboxes (read 2026-12-17): mixture ratio 2.92. Was an assumed 3.3'
+    t: reference
   residual_fraction:
     v: 0.02
     u: '-'
@@ -497,7 +497,7 @@ stages:
     v: 3.35
     u: m
     d: Stage external diameter
-    s: 'Wikipedia: 4 x TQ-12, 660 kN SL each (liftoff ~2,628-2,680 kN). Isp NOT found in sources: 300 SL / 330 vac assumed'
+    s: 'Wikipedia ''Zhuque-2'': 4 x TQ-12. Wikipedia ''TQ-12'' infobox (read 2026-12-17): 658 kN sea level, 745 kN vacuum for the sea-level nozzle, Isp 284.5 s sea level'
     t: reference
   structure_mode:
     v: bottom_up
@@ -730,7 +730,7 @@ stages:
       v: 4
       u: '-'
       d: Number of engines (6 gives one-engine-out T/W margin, book p.504)
-      s: 'Wikipedia: 4 x TQ-12, 660 kN SL each (liftoff ~2,628-2,680 kN). Isp NOT found in sources: 300 SL / 330 vac assumed'
+      s: 'Wikipedia ''Zhuque-2'': 4 x TQ-12. Wikipedia ''TQ-12'' infobox (read 2026-12-17): 658 kN sea level, 745 kN vacuum for the sea-level nozzle, Isp 284.5 s sea level'
       t: reference
     thrust_to_weight_ignition:
       v: 1.224
@@ -745,17 +745,18 @@ stages:
       s: 'rubber-engine mode: thrust follows T/W'
       t: user
     isp_vac_s:
-      v: 330.0
+      v: 322.1
       u: s
       d: Vacuum specific impulse
-      s: ASSUMED (TQ-12 Isp not found)
-      t: assumed
+      s: 'DERIVED from Wikipedia ''TQ-12'' infobox (read 2026-12-17): the sea-level engine''s vacuum Isp at the same flow is 284.5 s x 745 kN / 658 kN = 322.1 s (the infobox''s 337 s vacuum Isp belongs with the vacuum nozzle).
+        Was an assumed 330 s'
+      t: reference
     isp_sl_s:
-      v: 300.0
+      v: 284.5
       u: s
       d: Sea-level specific impulse
-      s: ASSUMED (TQ-12 Isp not found)
-      t: assumed
+      s: 'Wikipedia ''TQ-12'' infobox (read 2026-12-17): specific impulse, sea level, 284.5 s. Was an assumed 300 s'
+      t: reference
     isp_effective_mode:
       v: weighted
       u: '-'
@@ -778,14 +779,14 @@ stages:
       v: 20.0
       u: '-'
       d: Nozzle area expansion ratio
-      s: Assumed
+      s: Assumed (the TQ-12 infobox's nozzle ratio of 45 does not say which nozzle it is for)
       t: assumed
     chamber_pressure_Pa:
-      v: 8000000.0
+      v: 10100000.0
       u: Pa
       d: Chamber pressure (gimbal MER input)
-      s: Assumed
-      t: assumed
+      s: 'Wikipedia ''TQ-12'' infobox (read 2026-12-17): chamber pressure 10.1 MPa'
+      t: reference
     length_m:
       v: 3.0
       u: m
@@ -865,11 +866,11 @@ stages:
     s: User
     t: user
   mixture_ratio_OF:
-    v: 3.3
+    v: 2.92
     u: '-'
     d: O/F = m_ox / m_fuel
-    s: Assumed typical methalox O/F (not in sources)
-    t: assumed
+    s: 'Wikipedia ''TQ-12'' and ''TQ-11'' infoboxes (read 2026-12-17): mixture ratio 2.92. Was an assumed 3.3'
+    t: reference
   residual_fraction:
     v: 0.02
     u: '-'
@@ -892,7 +893,8 @@ stages:
     v: 3.35
     u: m
     d: Stage external diameter
-    s: 'everydayastronaut: TQ-12 Vac 784 kN, outlet diameter 1.5 m. Isp NOT found: 355 s assumed'
+    s: 'Wikipedia ''TQ-12'' infobox (read 2026-12-17): 785 kN for the vacuum nozzle, Isp 337 s vacuum; everydayastronaut: outlet diameter 1.5 m. The 80 kN TQ-11 vernier (Wikipedia ''TQ-11'', also 337 s) is NOT modelled: it
+      would add about 10 % to the stage''s thrust'
     t: reference
   structure_mode:
     v: bottom_up
@@ -1125,7 +1127,8 @@ stages:
       v: 1
       u: '-'
       d: Number of engines
-      s: 'everydayastronaut: TQ-12 Vac 784 kN, outlet diameter 1.5 m. Isp NOT found: 355 s assumed'
+      s: 'Wikipedia ''TQ-12'' infobox (read 2026-12-17): 785 kN for the vacuum nozzle, Isp 337 s vacuum; everydayastronaut: outlet diameter 1.5 m. The 80 kN TQ-11 vernier (Wikipedia ''TQ-11'', also 337 s) is NOT modelled:
+        it would add about 10 % to the stage''s thrust'
       t: reference
     thrust_to_weight_ignition:
       v: 1.8
@@ -1140,16 +1143,17 @@ stages:
       s: 'rubber-engine mode: thrust follows T/W'
       t: user
     isp_vac_s:
-      v: 355.0
+      v: 337.0
       u: s
       d: Vacuum Isp
-      s: ASSUMED (TQ-12 Vac Isp not found)
-      t: assumed
+      s: 'Wikipedia ''TQ-12'' infobox (read 2026-12-17): specific impulse, vacuum, 337 s (the TQ-11 vernier''s is the same). Was an assumed 355 s'
+      t: reference
     isp_sl_s:
       v: null
       u: s
       d: Sea-level Isp (not applicable)
-      s: 'everydayastronaut: TQ-12 Vac 784 kN, outlet diameter 1.5 m. Isp NOT found: 355 s assumed'
+      s: 'Wikipedia ''TQ-12'' infobox (read 2026-12-17): 785 kN for the vacuum nozzle, Isp 337 s vacuum; everydayastronaut: outlet diameter 1.5 m. The 80 kN TQ-11 vernier (Wikipedia ''TQ-11'', also 337 s) is NOT modelled:
+        it would add about 10 % to the stage''s thrust'
       t: assumed
     isp_effective_mode:
       v: vacuum
@@ -1176,11 +1180,11 @@ stages:
       s: Assumed
       t: assumed
     chamber_pressure_Pa:
-      v: 8000000.0
+      v: 10100000.0
       u: Pa
       d: Chamber pressure
-      s: Assumed
-      t: assumed
+      s: 'Wikipedia ''TQ-12'' infobox (read 2026-12-17): chamber pressure 10.1 MPa'
+      t: reference
     length_m:
       v: 3.2
       u: m

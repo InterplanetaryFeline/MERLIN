@@ -138,7 +138,9 @@ class PinnedVehicle(pf.FrozenVehicle):
         if mdot <= 0:
             raise ArchitectureError(f"stage {j + 1} has no mass flow recorded; cannot re-solve the parallel burn")
         m_prop_mission = self.m_loaded_kg[j] - self.m_startup_kg[j] - self.m_unusable_kg[j]
-        return bst.phase_sequence(m_start, mdot, self.isp_s[j], m_prop_mission, self.booster_groups())
+        from .convergence import core_throttle
+        return bst.phase_sequence(m_start, mdot, self.isp_s[j], m_prop_mission, self.booster_groups(),
+                                  core_throttle(self.spec) if self.spec is not None else None)
 
     def stage_delta_v(self, payload_kg: float) -> list:
         """Per-stage delta-v, with the attach stage's value taken from the phase model when boosters are fitted."""

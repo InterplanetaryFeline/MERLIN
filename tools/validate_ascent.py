@@ -40,9 +40,11 @@ NOTES = {
     "m_v": "the published stage masses are the motors alone: 5.6 t of the lift-off mass is in none of them",
     "scout_g1": "the published masses and Isp give 8,879 m/s ideal, 1,293 m/s more than the orbital speed, for a 555 km "
                 "polar orbit with no help from the Earth's rotation",
-    "delta4_heavy": "the real core throttles to about 55 % while the strap-ons burn; the engine data here cannot say so, "
-                    "so the core is flown at full thrust",
-    "h2a_202": "the second stage's empty mass is assumed in the reference table",
+    "delta4_heavy": "flown with the RS-68A and throttle timeline of ULA's Delta IV user's guide (2013). Those need "
+                    "about 212 t of propellant per core; with the published 200,400 kg it is about 250 m/s short, and with "
+                    "212 t it reaches orbit with the guide's core cutoff (327 s, 5.92 km/s) but lifts off at 780 t, not 733 t",
+    "h2a_202": "the second stage's empty mass is assumed in the reference table; with JAXA's 10 t payload (was 11 t) "
+               "it has about 430 m/s in hand",
     "ariane5_eca": "real GTO ascents go straight in, with one burn of an engine that cannot restart",
     "saturn5": "flown to the orbit of the design file; the S-IVB does both burns",
     "soyuz2_1b": "the core is lit on the ground and burns through, as in the design file",
@@ -61,9 +63,9 @@ def reference_tables():
     return out["REF"], out["CAP"]
 
 
-def published_vehicle(key, ref, extra_kg):
+def published_vehicle(key, ref, extra_kg, overrides=None):
     """The AscentVehicle of the published masses, and the sized result whose mission, shape and drag it borrows."""
-    spec = load_design(os.path.join(ROOT, "validation", key + ".yaml"), ASSUMP)
+    spec = load_design(os.path.join(ROOT, "validation", key + ".yaml"), ASSUMP, overrides or None)
     res = size_vehicle(spec, keep_history=False)
     sized = tj.ascent_vehicle_from_result(res)
     N = len(spec.stages)
@@ -115,12 +117,17 @@ def published_vehicle(key, ref, extra_kg):
         if n_on:
             b_mdot = n_on * boost[1] / bb.burn_time_s
             isp_v, isp_s = spec.boosters.isp_vac_s, spec.boosters.isp_sl_s
-            dur = bb.burn_time_s
-            left[k] -= mdot * dur
-            burns.append(replace(b, duration_s=dur, startup_kg=0.0, mdot_kgs=mdot + b_mdot,
-                                 thrust_vac_N=t_vac + b_mdot * G0 * isp_v,
+            # a core throttled alongside its strap-ons (boosters.core_throttle_*) splits the parallel burn in two; each
+            # part keeps the sized window, and the core runs at its fraction in the throttled one
+            thr = re.search(r"\(core at (\d+) %\)", b.name)
+            fc = int(thr.group(1)) / 100.0 if thr else 1.0
+            dur = b.duration_s if (thr or len([x for x in sized.burns if x.name.startswith(f"stage {k} Parallel")]) > 1) \
+                else bb.burn_time_s
+            left[k] -= fc * mdot * dur
+            burns.append(replace(b, duration_s=dur, startup_kg=0.0, mdot_kgs=fc * mdot + b_mdot,
+                                 thrust_vac_N=fc * t_vac + b_mdot * G0 * isp_v,
                                  exit_area_m2=ae + (b_mdot * G0 * (isp_v - isp_s) / P0_PA if isp_s else 0.0),
-                                 jettison_kg=n_on * boost[2]))
+                                 jettison_kg=n_on * boost[2] if b.jettison_kg > 0 else 0.0))
         else:
             burns.append(replace(b, duration_s=left[k] / mdot, startup_kg=0.0, mdot_kgs=mdot, thrust_vac_N=t_vac,
                                  exit_area_m2=ae, jettison_kg=stage_m[k][1]))

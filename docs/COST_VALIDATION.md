@@ -89,32 +89,32 @@ Koelle Tables 5-VI and 5-VII (pp.210 and 212) are mostly **prices** asked around
 |---|---|---|---|---|---|
 | Saturn V | 4,280 | 3,748 | 0.88 | 2,850 / 2,826 | not LEO |
 | Ariane 5 ECA | 650-700 | 1,223 | 1.81 | 777 / 855 | not LEO |
-| Atlas V 551 | 530-610 | 1,010 | 1.77 | 540 / 539 | 665 |
-| Delta IV-H | 600-800 | 2,884 | 4.12 | 733 / 736 | 855 |
+| Atlas V 551 | 530-610 | 1,024 | 1.80 | 540 / 629 | 665 |
+| Delta IV-H | 600-800 | 2,899 | 4.14 | 733 / 715 | 855 |
 | Delta II 7925 (a third stage more) | 350-400 | 557 | 1.49 | 232 / 297 | 298 |
-| Falcon 9 (as planned in 2007) | 140-160 | 769 | 5.13 | 300 / 636 | 748 |
-| H-IIA 202 | 380-410 | 685 | 1.73 | 285 / 302 | 478 |
+| Falcon 9 (as planned in 2007) | 140-160 | 769 | 5.13 | 300 / 646 | 748 |
+| H-IIA 202 | 380-410 | 669 | 1.69 | 285 / 290 | 451 |
 | M-5 | 280-300 | 140 | 0.48 | 140 / 144 | 158 |
 | Pegasus XL | 80-100 | 61.5 | 0.68 | 23 / 20 | 67.4 |
-| Scout | 77 | 95.9 | 1.25 | 22 / 31 | 36.5 |
-| Titan II | 250-270 | 448 | 1.72 | 155 / 179 | not LEO |
+| Scout | 77 | 87.4 | 1.13 | 22 / 20 | 36.5 |
+| Titan II | 250-270 | 444 | 1.71 | 155 / 178 | not LEO |
 | Vega (planned price) | 100 | 232 | 2.32 | 130 / 188 | 137 |
-| Soyuz-2 from Kourou | 160 | 1,999 | 12.50 | 305 / 361 | 387 |
+| Soyuz-2 from Kourou | 160 | 1,927 | 12.04 | 305 / 301 | 387 |
 
-Median ratio **1.73**, from 0.48 to 12.50. 1 of 13 within 20 %, 8 of 13 within a factor of two.
+Median ratio **1.71**, from 0.48 to 12.04. 2 of 13 within 20 %, 8 of 13 within a factor of two.
 
-* small, mostly solid vehicles (4): median 0.96, from 0.48 to 2.32
-* liquid vehicles (9): median 1.77, from 0.88 to 12.50
-* the trend alone, for the 10 that fly to LEO: median 1.19, from 0.47 to 4.99
+* small, mostly solid vehicles (4): median 0.91, from 0.48 to 2.32
+* liquid vehicles (9): median 1.80, from 0.88 to 12.04
+* the trend alone, for the 10 that fly to LEO: median 1.15, from 0.47 to 4.99
 
 Sensitivity to the two assumed inputs (median ratio over the same vehicles):
 
 | Launches a year | Flights | Median ratio |
 |---|---|---|
 | 2 | 20 | 2.70 |
-| 6 | 60 | 1.73 |
-| 12 | 120 | 1.37 |
-| 12 | 300 | 1.20 |
+| 6 | 60 | 1.71 |
+| 12 | 120 | 1.35 |
+| 12 | 300 | 1.19 |
 
 ## What this means
 

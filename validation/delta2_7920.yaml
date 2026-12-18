@@ -80,8 +80,8 @@ mission:
     longitude_deg:
       v: null
       u: deg
-      d: Launch site longitude, east positive; used only to place impact points on a map. null = unknown, which gives drop-zone distances but no coordinates
-      s: Not stated; type one to place drop zones on a map
+      d: Launch site longitude, east positive. The sizing does not use it; it is carried for the launch-site library and the MATLAB export. null = unknown
+      s: Not stated
       t: user
     altitude_m:
       v: 0.0
@@ -401,7 +401,9 @@ vehicle:
     - 0.3
     u: '-'
     d: What share of the total delta-v each stage provides. This is the staging decision - it sets how big each stage is. Entered as a percentage per stage in the GUI, and normalised to 100 % if it does not add up
-    s: Assumed starting split (the core plus strap-ons do most of the work; the runner re-optimises)
+    s: Assumed starting split. The published stage and strap-on masses give 0.778 / 0.222 (8,423 m/s ideal, derived as for Atlas V, 2026-12-16), but at that share the book loss regression asks stage 1 for 400 m/s more than
+      the published masses deliver, the nine fixed GEM-40s leave all of it to the core, and the core grows to 384 t and lifts off at T/W 0.94 (it cannot leave the pad; the architecture tests need a vehicle that does). Kept
+      assumed rather than sized unflyable
     t: assumed
   dv_fixed_mps:
     v: null

@@ -576,7 +576,9 @@ def ascent_vehicle_from_result(res, drag: aero.DragModel | None = None, atmosphe
                 on = re.match(r"Parallel burn: core \+ (\d+) x", p.name)
                 n_on = int(on.group(1)) if on else 0
                 bb = res.boosters
-                t_vac = s.thrust_vac_N + (n_on * bb.thrust_vac_each_N if n_on else 0.0)
+                # a core throttled alongside its strap-ons (boosters.core_throttle_*) gives that fraction of its thrust; the
+                # nozzle is the same, so its back pressure is not scaled
+                t_vac = getattr(p, "core_fraction", 1.0) * s.thrust_vac_N + (n_on * bb.thrust_vac_each_N if n_on else 0.0)
                 a_all = ae
                 if n_on and bb.thrust_sl_each_N and bb.thrust_vac_each_N > bb.thrust_sl_each_N:
                     a_all += n_on * (bb.thrust_vac_each_N - bb.thrust_sl_each_N) / P0_PA

@@ -139,7 +139,9 @@ CREATABLE_LEAVES = {("engine", "use_upper_stage_engine"): dict(u="-", d="Stage 1
                     ("vehicle", "tw_bind_dynamic_pressure"): dict(u="-", d="Hold the maximum dynamic pressure (Limits to respect) in the thrust-to-weight search. Needs the simulated losses, which fly each candidate"),
                     ("vehicle", "tw_bind_q_alpha"): dict(u="-", d="Hold the maximum q-alpha in the design's winds (Limits to respect) in the thrust-to-weight search. Needs the simulated losses, which fly each candidate"),
                     ("vehicle", "tw_bind_structure"): dict(u="-", d="Let each candidate's structure follow the loads it flies: every shell's mass is scaled by its required thickness (book Chapter 10, from the flown loads) relative to the design as entered, so more thrust costs structure as well as engines. The design as entered keeps its mass relations exactly. Needs the simulated losses"),
-                    ("vehicle", "tw_upper_range"): dict(u="-", d="Range the search may choose each upper stage's ignition thrust-to-weight from, [lowest, highest]")}
+                    ("vehicle", "tw_upper_range"): dict(u="-", d="Range the search may choose each upper stage's ignition thrust-to-weight from, [lowest, highest]"),
+                    ("boosters", "core_throttle_fraction"): dict(u="-", d="Thrust of the core stage while the strap-ons burn, as a fraction of its full thrust, from the time below until the last strap-on burns out (1 = full thrust throughout). A core with strap-ons of its own size throttles down so that it outlasts them: Delta IV Heavy's core runs at about 58 % from some 50 s after lift-off. The throttled engine keeps its full-thrust Isp. A liquid core only"),
+                    ("boosters", "core_throttle_after_s"): dict(u="s", d="Time after lift-off at which the core throttles down to the fraction above. The vehicle always lifts off at full thrust, so this must be more than 0 s")}
 
 
 #: a frozen stage's block (stages[N].frozen), written by the GUI's Freeze button from the stage as last sized
@@ -310,7 +312,9 @@ def _build_boosters(bd: dict) -> BoosterSpec:
         nose_length_over_D=bd.get("nose_length_over_D", 1.5), base_z_offset_m=bd.get("base_z_offset_m", 0.0),
         radial_gap_m=bd.get("radial_gap_m", 0.2), exit_diameter_m=_need(bd, "exit_diameter_m", c),
         nozzle_length_m=_need(bd, "nozzle_length_m", c), attach_hw_mass_each_kg=bd.get("attach_hardware_mass_each_kg", 0.0),
-        casing_volume_factor=bd.get("casing_volume_factor", 1.12), wall_t_assumed_m=bd.get("wall_thickness_assumed_m", 0.0))
+        casing_volume_factor=bd.get("casing_volume_factor", 1.12), wall_t_assumed_m=bd.get("wall_thickness_assumed_m", 0.0),
+        core_throttle_fraction=float(bd.get("core_throttle_fraction", 1.0) if bd.get("core_throttle_fraction") is not None else 1.0),
+        core_throttle_after_s=float(bd.get("core_throttle_after_s", 0.0) or 0.0))
 
 
 def build_spec(design: dict, assump: dict, reg: list | None = None, name: str = "design") -> VehicleSpec:

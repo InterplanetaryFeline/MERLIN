@@ -18,7 +18,7 @@ mission:
   launch_site:
     site: {v: null, u: "-", d: "Launch site from config/launch_sites.yaml; fills latitude and longitude. null = Custom, type the coordinates below", s: "User choice; the coordinates it fills are registered against the library's own source", t: user}
     latitude_deg: {v: 34.7, u: deg, d: "Vandenberg-like latitude", s: "User", t: user}
-    longitude_deg: {v: null, u: deg, d: "Launch site longitude, east positive; used only to place impact points on a map. null = unknown, which gives drop-zone distances but no coordinates", s: "Not stated; type one to place drop zones on a map", t: user}
+    longitude_deg: {v: null, u: deg, d: "Launch site longitude, east positive. The sizing does not use it; it is carried for the launch-site library and the MATLAB export. null = unknown", s: "Not stated", t: user}
     altitude_m: {v: 0.0, u: m, d: "Sea level", s: "User", t: user}
     azimuth_deg: {v: null, u: deg, d: "Computed from inclination", s: "Computed", t: assumed}
     include_earth_rotation: {v: true, u: "-", d: "Vector Earth-rotation term (negative for retrograde SSO)", s: "Book Example 3.9 method", t: reference}

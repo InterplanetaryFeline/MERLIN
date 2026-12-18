@@ -868,6 +868,22 @@ def _check_boosters(spec, E, W) -> None:
     if b.diameter_m <= 0:
         E("BOOSTDIA", "booster diameter must be positive", field="boosters.diameter_m",
           options=[_go("Pick a real booster (fills its diameter)", "boosters.from_database")])
+    f_thr = float(getattr(b, "core_throttle_fraction", 1.0) or 1.0)
+    if f_thr < 1.0:
+        core = spec.stages[b.attach_stage - 1]
+        if core.is_solid:
+            E("BOOSTTHROTTLE", "a solid core cannot throttle alongside its strap-ons", field="boosters.core_throttle_fraction",
+              options=[_set("Full thrust throughout", "boosters.core_throttle_fraction", 1.0)])
+        elif f_thr <= 0.0:
+            E("BOOSTTHROTTLE", "the core's throttle while the strap-ons burn must be above 0", field="boosters.core_throttle_fraction",
+              options=[_set("Full thrust throughout", "boosters.core_throttle_fraction", 1.0)])
+        elif float(getattr(b, "core_throttle_after_s", 0.0) or 0.0) <= 0.0:
+            E("BOOSTTHROTTLE", "the core throttles down at 0 s, but a vehicle lifts off at full thrust: give a time after "
+                               "lift-off", field="boosters.core_throttle_after_s",
+              options=[_set("Throttle down 10 s after lift-off", "boosters.core_throttle_after_s", 10.0)])
+        elif float(b.core_throttle_after_s) >= b.burn_time_s * (1 if b.n_ground_lit >= b.n_total else 2):
+            W("BOOSTTHROTTLE", f"the core throttles down at {b.core_throttle_after_s:.0f} s, after the strap-ons have burned "
+                               "out, so it never runs throttled", field="boosters.core_throttle_after_s")
     if spec.stages[0].is_solid and spec.stages[0].motor.thrust_mode == "burn_time":
         W("BOOSTCORE", "core stage uses a fixed burn time: check that it still outlasts the strap-ons",
           field="stages[0].motor.burn_time_s")

@@ -67,11 +67,12 @@ cases = {}
 
 # ------------------------------------------------------------------ Electron (LOX/RP-1, carbon-composite structure)
 r = copy.deepcopy(BASE)
-S(r, "mission.payload_mass_kg", 300.0, "rocketlabusa.com/electron: payload to LEO 300 kg (500 km per orbitalradar.com Electron page)")
+S(r, "mission.payload_mass_kg", 200.0, "Rocket Lab Electron payload user's guide (supplied by the owner 2026-12-17): 'designed to place payloads of up to 200 kg into a circular SSO at 500 km altitude'; its performance-curve chart agrees (about 198 kg at 500 km on the SSO line). Was 300 kg 'to LEO' from rocketlabusa.com with the 500 km from a secondary site (orbitalradar.com) and an assumed 45 deg, a payload from one source paired with an orbit from another")
 S(r, "mission.payload_envelope_diameter_m", 1.0, "Assumed: Electron payload diameter ~1.08 m (eoportal) inside a 1.2 m fairing", "assumed")
 S(r, "mission.payload_envelope_length_m", 1.0, "Assumed envelope length", "assumed")
-S(r, "mission.orbit.perigee_altitude_km", 500.0, "orbitalradar.com: 'Payload to LEO (500 km) ~300 kg'")
-S(r, "mission.orbit.inclination_deg", 45.0, "Assumed (inclination of the 300 kg figure not stated)", "assumed")
+S(r, "mission.orbit.perigee_altitude_km", 500.0, "Electron payload user's guide: 200 kg to a 500 km circular SSO")
+S(r, "mission.orbit.type", "SSO", "Electron payload user's guide: the 200 kg figure is to a sun-synchronous orbit")
+S(r, "mission.orbit.inclination_deg", 97.4, "Not used: orbit type SSO works out the inclination from J2 (about 97.4 deg at 500 km)", "reference")
 S(r, "mission.launch_site.latitude_deg", 39.26, "Rocket Lab LC-1, Mahia (39.26 deg S; sign irrelevant to speed)")
 S(r, "fairing.diameter_m", 1.2, "rocketlabusa.com/electron: diameter 1.2 m")
 S(r, "fairing.nose_length_over_D", 0.8, "Assumed so total fairing ~2.5 m (eoportal: fairing length 2.5 m)", "assumed")
@@ -95,7 +96,7 @@ stage_common(st[1], "Electron stage 2", 1.2, 1, F_vac=25800.0, isp_vac=343.0, mo
              src="rocketlabusa.com/electron: single vacuum Rutherford, 25.8 kN, Isp 343 s")
 S(st[1]["engine"], "thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 S(st[0]["engine"], "thrust_to_weight_ignition", None, "fixed thrust mode", "user")
-S(r, "vehicle.dv_fractions", [0.42, 0.58], "Assumed starting split; the runner also reports a GLOM-minimising split", "assumed")
+S(r, "vehicle.dv_fractions", [0.429, 0.571], "DERIVED from the published stage masses (2026-12-16, re-derived 2026-12-17 for the 200 kg payload; was 0.428 / 0.572 with 300 kg): ideal delta-v per stage over their sum, 9,098 m/s in total (about 3,900 / 5,200), stage 1 Isp weighted 1/3 sea level (book Eq. 4:18), from the stage masses and payload of CAP in tools/run_validation.py. Was an assumed starting split, 0.42 / 0.58, which the app sizes whenever it refuses the optimum", "reference")
 S(r, "vehicle.payload_adapter_method", "auto", "Book 1st-ed. errata p.443: use m_PAF = 0.15 m_PL for smaller payloads (the Table 8.8 MER's +50 kg constant does not scale down)", "reference")
 S(r, "constraints.min_tw_liftoff", 1.2, "Assumed", "assumed"); S(r, "constraints.max_vehicle_length_m", 30.0, "User", "user")
 cases["electron"] = (r, dict(name="VAL-Electron", description="Rocket Lab Electron (LOX/RP-1, carbon composite), 300 kg to 500 km LEO"))
@@ -109,7 +110,7 @@ S(r, "mission.orbit.perigee_altitude_km", 200.0, "Assumed typical reference orbi
 S(r, "mission.orbit.inclination_deg", 28.5, "Assumed (Cape Canaveral)", "assumed")
 S(r, "fairing.diameter_m", 3.7, "Model limitation: v1 requires fairing D = upper-stage D (real: 5.2 m, 13 m long per nextspaceflight)", "assumed")
 S(r, "fairing.nose_length_over_D", 1.2, "Assumed", "assumed")
-S(r, "vehicle.dv_fractions", [0.40, 0.60], "Assumed starting split", "assumed")
+S(r, "vehicle.dv_fractions", [0.434, 0.566], "DERIVED from the published stage masses (2026-12-16): ideal delta-v per stage over their sum, 9,031 m/s in total (3,920 / 5,111), stage 1 Isp weighted 1/3 sea level (book Eq. 4:18), from the stage masses and payload of CAP in tools/run_validation.py (stage 2 propellant 92,670 kg, wevolver). Was an assumed starting split, 0.40 / 0.60, which the app sizes whenever it refuses the optimum", "reference")
 st = r["stages"]
 for i in (0, 1):
     S(st[i], "mixture_ratio_OF", 2.4, "Assumed LOX/RP-1 O/F (not in sources)", "assumed")
@@ -138,7 +139,7 @@ S(r, "mission.orbit.apogee_altitude_km", 272.0, "thisdayinaviation: Gemini VIII 
 S(r, "mission.orbit.inclination_deg", 28.9, "Assumed (Gemini VIII ~28.9 deg)", "assumed")
 S(r, "fairing.diameter_m", 3.05, "Titan II diameter 3.05 m (Wikipedia)")
 S(r, "fairing.nose_length_over_D", 0.5, "Assumed (Gemini was not under a conventional fairing)", "assumed")
-S(r, "vehicle.dv_fractions", [0.38, 0.62], "Assumed starting split", "assumed")
+S(r, "vehicle.dv_fractions", [0.406, 0.594], "DERIVED from the published stage masses (2026-12-16): ideal delta-v per stage over their sum, 9,201 m/s in total (3,734 / 5,467), stage 1 Isp weighted 1/3 sea level (book Eq. 4:18), from the stage masses and payload of CAP in tools/run_validation.py. Was an assumed starting split, 0.38 / 0.62, which the app sizes whenever it refuses the optimum", "reference")
 S(r, "constraints.min_tw_liftoff", 1.1, "Assumed", "assumed")
 st = r["stages"]
 for i in (0, 1):
@@ -196,6 +197,7 @@ S(st[0]["structure_mass_factor"] if False else st[0], "other_equipment_mass_kg",
 cases["saturn5"] = (r, dict(name="VAL-SaturnV-TLI", description="Saturn V (LOX/RP-1, LOX/LH2, LOX/LH2), 48.6 t to translunar injection"))
 
 # ------------------------------------------------------------------ Zhuque-2 (LOX/methane)
+TQ = "Wikipedia 'TQ-12' infobox (read 2026-12-17)"
 r = copy.deepcopy(BASE)
 S(r, "mission.payload_mass_kg", 4000.0, "Wikipedia/orbitcodex: Zhuque-2 4,000 kg to LEO (6,000 kg quoted for 200 km in some sources/E variant)")
 S(r, "mission.payload_envelope_diameter_m", 3.0, "Assumed", "assumed"); S(r, "mission.payload_envelope_length_m", 3.5, "Assumed (fairing 5.0 m per nextspaceflight)", "assumed")
@@ -208,15 +210,17 @@ S(r, "vehicle.dv_fractions", [0.38, 0.62], "Assumed starting split", "assumed")
 st = r["stages"]
 for i in (0, 1):
     S(st[i], "fuel", "LCH4", "Liquid methane (Wikipedia Zhuque-2)", "reference")
-    S(st[i], "mixture_ratio_OF", 3.3, "Assumed typical methalox O/F (not in sources)", "assumed")
+    S(st[i], "mixture_ratio_OF", 2.92, "Wikipedia 'TQ-12' and 'TQ-11' infoboxes (read 2026-12-17): mixture ratio 2.92. Was an assumed 3.3", "reference")
     S(st[i], "tank.mass_method_fuel", "akin_volume", "Book Table 8.7 (no methane row in Table 8.6)", "reference")
     S(st[i], "tank.insulated_fuel", True, "Book Fig. 8.19 methane insulation", "reference")
-stage_common(st[0], "Zhuque-2 stage 1", 3.35, 4, F_vac=726000.0, isp_vac=330.0, isp_sl=300.0, eps=(20.0, "Assumed", "assumed"), pc=(8.0e6, "Assumed", "assumed"), L=3.0, de=0.95, emb=0.5,
-             src="Wikipedia: 4 x TQ-12, 660 kN SL each (liftoff ~2,628-2,680 kN). Isp NOT found in sources: 300 SL / 330 vac assumed", t="reference")
-S(st[0]["engine"], "isp_vac_s", 330.0, "ASSUMED (TQ-12 Isp not found)", "assumed"); S(st[0]["engine"], "isp_sl_s", 300.0, "ASSUMED (TQ-12 Isp not found)", "assumed")
-stage_common(st[1], "Zhuque-2 stage 2", 3.35, 1, F_vac=784000.0, isp_vac=355.0, mode="vacuum", eps=(80.0, "Assumed", "assumed"), pc=(8.0e6, "Assumed", "assumed"), L=3.2, de=1.5, emb=0.5,
-             src="everydayastronaut: TQ-12 Vac 784 kN, outlet diameter 1.5 m. Isp NOT found: 355 s assumed")
-S(st[1]["engine"], "isp_vac_s", 355.0, "ASSUMED (TQ-12 Vac Isp not found)", "assumed")
+stage_common(st[0], "Zhuque-2 stage 1", 3.35, 4, F_vac=745000.0, isp_vac=322.1, isp_sl=284.5, eps=(20.0, "Assumed (the TQ-12 infobox's nozzle ratio of 45 does not say which nozzle it is for)", "assumed"), pc=(10.1e6, TQ + ": chamber pressure 10.1 MPa", "reference"), L=3.0, de=0.95, emb=0.5,
+             src="Wikipedia 'Zhuque-2': 4 x TQ-12. " + TQ + ": 658 kN sea level, 745 kN vacuum for the sea-level nozzle, Isp 284.5 s sea level", t="reference")
+S(st[0]["engine"], "isp_sl_s", 284.5, TQ + ": specific impulse, sea level, 284.5 s. Was an assumed 300 s", "reference")
+S(st[0]["engine"], "isp_vac_s", 322.1, "DERIVED from " + TQ + ": the sea-level engine's vacuum Isp at the same flow is 284.5 s x 745 kN / 658 kN = 322.1 s (the infobox's 337 s vacuum Isp belongs with the vacuum nozzle). Was an assumed 330 s", "reference")
+stage_common(st[1], "Zhuque-2 stage 2", 3.35, 1, F_vac=785000.0, isp_vac=337.0, mode="vacuum", eps=(80.0, "Assumed", "assumed"), pc=(10.1e6, TQ + ": chamber pressure 10.1 MPa", "reference"), L=3.2, de=1.5, emb=0.5,
+             src=TQ + ": 785 kN for the vacuum nozzle, Isp 337 s vacuum; everydayastronaut: outlet diameter 1.5 m. "
+                 "The 80 kN TQ-11 vernier (Wikipedia 'TQ-11', also 337 s) is NOT modelled: it would add about 10 % to the stage's thrust")
+S(st[1]["engine"], "isp_vac_s", 337.0, TQ + ": specific impulse, vacuum, 337 s (the TQ-11 vernier's is the same). Was an assumed 355 s", "reference")
 S(st[1]["engine"], "thrust_to_weight_ignition", None, "fixed thrust mode", "user"); S(st[0]["engine"], "thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 cases["zhuque2"] = (r, dict(name="VAL-Zhuque2", description="LandSpace Zhuque-2 (LOX/LCH4), 4 t to 200 km LEO"))
 
@@ -594,8 +598,7 @@ S(r, "fairing.diameter_m", 1.07, SC + ": heatshield 1.07 m diameter, 1.56 m high
 S(r, "fairing.nose_length_over_D", 1.2, "Assumed", "assumed")
 S(r, "fairing.material", "metal", "Assumed; the Scout heatshield is a fibreglass/metal shell", "assumed")
 S(r, "fairing.jettison_at_stage_start", 3, "Assumed", "assumed")
-S(r, "vehicle.dv_fractions", [0.33, 0.28, 0.25, 0.14],
-  "Assumed starting split, scaled from the published stage propellant loads (the runner re-optimises)", "assumed")
+S(r, "vehicle.dv_fractions", [0.238, 0.224, 0.317, 0.221], "DERIVED from the published stage masses (2026-12-16): ideal delta-v per stage over their sum, 9,087 m/s in total (2,166 / 2,035 / 2,878 / 2,008), stage 1 Isp weighted 1/3 sea level (book Eq. 4:18), from the stage masses and payload of CAP in tools/run_validation.py. Was an assumed starting split, 0.33 / 0.28 / 0.25 / 0.14, which made the as-published run +41 %, which the app sizes whenever it refuses the optimum", "reference")
 S(r, "constraints.max_vehicle_length_m", 60.0, "User (lenient; compared against the published 22.90 m). It has to be this loose because the tool runs long on solids - see docs/ACCURACY.md section 4.6", "user")
 S(r, "constraints.min_tw_liftoff", 1.2, "Assumed", "assumed")
 S(r, "constraints.max_accel_g", 15.0, "Assumed (a small solid stack pulls high burnout g)", "assumed")
@@ -836,7 +839,7 @@ S(r, "mission.orbit.inclination_deg", 28.7, D2 + ": 28.7 deg")
 S(r, "mission.launch_site.latitude_deg", 28.5, "Cape Canaveral SLC-17")
 S(r, "fairing.diameter_m", 2.9, D2 + ": 9.5 ft (2.9 m) fairing")
 S(r, "fairing.nose_length_over_D", 1.2, "Assumed", "assumed")
-S(r, "vehicle.dv_fractions", [0.70, 0.30], "Assumed starting split (the core plus strap-ons do most of the work; the runner re-optimises)", "assumed")
+S(r, "vehicle.dv_fractions", [0.70, 0.30], "Assumed starting split. The published stage and strap-on masses give 0.778 / 0.222 (8,423 m/s ideal, derived as for Atlas V, 2026-12-16), but at that share the book loss regression asks stage 1 for 400 m/s more than the published masses deliver, the nine fixed GEM-40s leave all of it to the core, and the core grows to 384 t and lifts off at T/W 0.94 (it cannot leave the pad; the architecture tests need a vehicle that does). Kept assumed rather than sized unflyable", "assumed")
 r["mission"]["losses"]["ascent_time_override_s"] = L(700.0, "s", "Ascent time used by the loss regression",
     "ASSUMED: first stage about 265 s plus a Delta-K burn of about 430 s; the low-thrust second stage of an "
     "over-sized vehicle would otherwise drive the regression", "assumed")
@@ -884,7 +887,7 @@ S(r, "mission.launch_site.latitude_deg", 28.5, "Cape Canaveral SLC-41")
 S(r, "fairing.diameter_m", 5.4, AV + ": 5.4 m fairing on the 5xx series")
 S(r, "fairing.nose_length_over_D", 1.0, "Assumed", "assumed")
 S(r, "fairing.material", "composite", AV + ": 5 m composite fairing", "reference")
-S(r, "vehicle.dv_fractions", [0.58, 0.42], "Assumed starting split (the runner re-optimises)", "assumed")
+S(r, "vehicle.dv_fractions", [0.703, 0.297], "DERIVED from the published stage and strap-on masses (2026-12-16): ideal delta-v of each burn of the vehicle tools/validate_ascent.py builds from them (core and strap-ons together while both burn, book Eq. 5:66 mass-averaged Isp, stage 1 weighted 1/3 sea level), summed per stage, 9,099 m/s in total. Was an assumed starting split, 0.58 / 0.42, which gave the Centaur 82 t of propellant against 20.8 t, too heavy to fly at T/W 0.17", "reference")
 r["mission"]["losses"]["ascent_time_override_s"] = L(950.0, "s", "Ascent time used by the loss regression",
     "ASSUMED: CCB about 253 s plus a direct-ascent Centaur burn of about 700 s; the sized burn time of an "
     "over-sized stage must not drive the regression", "assumed")
@@ -931,7 +934,7 @@ S(r, "mission.launch_site.latitude_deg", 5.24, "Kourou (CSG) 5.24 deg N")
 S(r, "fairing.diameter_m", 5.4, A5 + ": 5.4 m core and fairing")
 S(r, "fairing.nose_length_over_D", 1.0, "Assumed", "assumed")
 S(r, "fairing.material", "composite", "Assumed", "assumed")
-S(r, "vehicle.dv_fractions", [0.62, 0.38], "Assumed starting split (the runner re-optimises)", "assumed")
+S(r, "vehicle.dv_fractions", [0.62, 0.38], "Assumed starting split. The published masses give 0.750 / 0.250 (10,853 m/s ideal, derived as for Atlas V), but at that split the ESC-A propellant (about 9.7 m^3) does not fill this model's 5.4 m tank, whose domes alone hold 12.1 m^3: the real stage nests a 2.5 m LOX tank in a flat 5.4 m LH2 tank (AIAA vehicle guide), which one tank diameter per stage cannot represent. Kept assumed rather than sized unbuildable", "assumed")
 r["mission"]["losses"]["ascent_time_override_s"] = L(1485.0, "s", "Ascent time used by the loss regression",
     "EPC 540 s + ESC-A 945 s (Wikipedia Ariane 5 ECA burn times)", "reference")
 S(r, "constraints.max_vehicle_length_m", 120.0, "User (lenient; published 46-52 m)", "user")
@@ -971,49 +974,64 @@ boosted["ariane5_eca"] = (r, dict(name="VAL-Ariane5-ECA", description="Ariane 5 
 # ------------------------------------------------------- Delta IV Heavy (3 x Common Booster Core)
 # The first vehicle here with LIQUID strap-ons, and the first whose strap-ons are the SAME article as
 # the core. Two things about it do not fit the tool's model and are declared rather than hidden:
-#   1. The real core THROTTLES (RS-68 down to roughly half thrust after lift-off, back up after booster
-#      separation) so that it outlasts the boosters. boosters.phase_sequence runs the core at ONE constant
-#      mass flow, so the core engine here is given the BURN-AVERAGE flow implied by the published 334 s
-#      core burn of 200,400 kg - 600 kg/s against the boosters' 815 kg/s, i.e. 74 %. Lift-off thrust is
-#      therefore understated by about a sixth, which is why min_tw_liftoff is relaxed below.
+#   1. The real core THROTTLES so that it outlasts the strap-ons. Since 2026-12-17 the case flies the
+#      ULA Delta IV user's guide (June 2013): RS-68A thrust and Isp, the core stepped down to the 54.5 % of
+#      the guide's flight timelines, strap-on cutoff at 242 s. The guide's core goes back UP to 108.5 % after
+#      the strap-ons separate and its strap-ons throttle down for their last 7 s; neither is modelled (the core
+#      runs at 100 % after them, the strap-ons at a constant flow).
+#      Measured with these inputs: the guide's thrust and timeline need about 212 t of propellant per core,
+#      and the published 200,400 kg (Wikipedia, kept at the owner's decision 2026-12-17) leaves the published
+#      masses about 250 m/s short of orbit; with 212 t they reach it, cutting the core off at 327 s and
+#      5.92 km/s against the guide's 328 s and 5.84-6.11 km/s, but lift off at 780 t against the published 733 t.
+#      The published figures do not agree with each other; which one is out of date is not settled.
 #   2. The core's propellant is SOLVED by the sizing loop while each booster's is an INPUT. On a real
 #      three-identical-core vehicle they are the same article, so the two only agree if the mission makes
 #      them agree; the gap between them is reported rather than forced.
 D4 = "Wikipedia 'Delta IV Heavy'"
+UG = "ULA 'Delta IV Launch Services User's Guide' (June 2013, supplied by the owner 2026-12-17)"
 r = copy.deepcopy(BASE)
-S(r, "mission.payload_mass_kg", 28370.0, D4 + ": 28,370 kg to LEO")
+S(r, "mission.payload_mass_kg", 28370.0, "ULA Delta IV page: 28,370 kg to LEO-Reference. " + UG + ", Fig. 2-9: 28,790 kg USEFUL LOAD (payload plus the payload attach fitting, which the tool adds itself) to 200 x 200 km at 28.7 deg, RS-68A performance")
 S(r, "mission.payload_envelope_diameter_m", 4.5, "Assumed inside the 5 m fairing", "assumed")
 S(r, "mission.payload_envelope_length_m", 12.0, "Assumed", "assumed")
 S(r, "mission.orbit.type", "LEO", "Payload figure is the LEO one", "reference")
-S(r, "mission.orbit.perigee_altitude_km", 400.0, "ASSUMED reference LEO", "assumed")
-S(r, "mission.orbit.inclination_deg", 28.5, "ASSUMED due-east from the Cape", "assumed")
+S(r, "mission.orbit.perigee_altitude_km", 200.0, UG + ", Fig. 2-9: LEO (Reference) is 200 x 200 km at 28.7 deg. Was an assumed 400 km until 2026-12-16")
+S(r, "mission.orbit.inclination_deg", 28.7, UG + ", Fig. 2-9: 28.7 deg (was an assumed 28.5)")
 S(r, "mission.launch_site.latitude_deg", 28.5, "Cape Canaveral SLC-37B")
 S(r, "fairing.diameter_m", 5.1, D4 + ": 5 m class fairing on the 5.1 m core")
 S(r, "fairing.material", "composite", "Assumed (the 5 m composite fairing)", "assumed")
-S(r, "vehicle.dv_fractions", [0.70, 0.30], "Assumed starting split (the runner re-optimises)", "assumed")
+S(r, "vehicle.dv_fractions", [0.734, 0.266], "DERIVED from the published stage and strap-on masses: ideal delta-v of each burn of the vehicle tools/validate_ascent.py builds from them (core and strap-ons together while both burn, book Eq. 5:66 mass-averaged Isp, stage 1 weighted 1/3 sea level), summed per stage, 9,522 m/s in total, with the user's guide RS-68A and throttle (re-derived 2026-12-17; 0.732 / 0.268 at 9,464 m/s with the old burn-averaged core). Was an assumed starting split, 0.70 / 0.30, until 2026-12-16, which is what the app sizes whenever it refuses the optimum", "reference")
 r["mission"]["losses"]["ascent_time_override_s"] = L(850.0, "s", "Ascent time used by the loss regression",
     "ASSUMED: CBC 334 s plus a first DCSS burn to the parking orbit. The RL10B-2 is low-thrust enough that "
     "the book's loss regression diverges without this, and the tool says so rather than extrapolating", "assumed")
 S(r, "constraints.max_vehicle_length_m", 75.0, "User (lenient; published 70.7 m)", "user")
-S(r, "constraints.min_tw_liftoff", 1.05, "Lowered: the core is modelled at its BURN-AVERAGE throttled flow, "
-  "so modelled lift-off thrust is ~16 % below the real vehicle's full-thrust lift-off", "assumed")
+S(r, "constraints.min_tw_liftoff", 1.15, "The tool's default. Was lowered to 1.05 while the core was modelled at its burn-average "
+  "flow; since 2026-12-17 it lifts off at full thrust and throttles down after", "assumed")
 S(r, "constraints.max_accel_g", 6.0, "Assumed", "assumed")
 st = r["stages"]
 for i in (0, 1):
     for role, p_ in (("fuel", "LH2"), ("oxidizer", "LOX")):
         S(st[i], role, p_, D4 + ": both stages are LH2/LOX", "reference")
-    S(st[i], "mixture_ratio_OF", 6.0 if i == 0 else 5.5, "ASSUMED LH2/LOX O/F", "assumed")
+    S(st[i], "mixture_ratio_OF", 6.0 if i == 0 else 5.5,
+      "Owner-supplied slide 'RS-68 Operating Characteristics': engine mixture ratio 6.0, for the RS-68 (the RS-68A's is not in the user's guide)" if i == 0 else "ASSUMED LH2/LOX O/F",
+      "reference" if i == 0 else "assumed")
     S(st[i], "tank.order_bottom_to_top", ["oxidizer", "fuel"], "Assumed LOX aft", "assumed")
     S(st[i], "tank.mass_method_fuel", "akin_propellant_mass", "Book Table 8.6 LH2", "reference")
     S(st[i], "tank.insulated_fuel", True, "Book Table 8.6 LH2 insulation", "reference")
     S(st[i], "tank.arrangement", "separate", "CBC and DCSS have separate tanks (public record)", "assumed")
     S(st[i], "tank.dome_aspect_ratio", 1.41421356, "Book p.476", "reference")
-stage_common(st[0], "Common Booster Core (core, throttled)", 5.1, 1, F_vac=2424000.0, isp_vac=412.0, isp_sl=360.0,
-             eps=(21.5, "Assumed (RS-68)", "assumed"), pc=(9.7e6, "Assumed (RS-68)", "assumed"),
+# RS-68A: the guide's 3,137 kN at sea level, 411.9 s in vacuum; ULA's Delta IV page, 362 s at sea level. The vacuum
+# thrust at the same flow is 3,137 x 411.9 / 362 = 3,569 kN (883.7 kg/s).
+RS68A_SL, RS68A_ISP_VAC, RS68A_ISP_SL = 3137000.0, 411.9, 362.0
+RS68A_VAC = RS68A_SL * RS68A_ISP_VAC / RS68A_ISP_SL
+RS68A = (UG + ", para 1.2.1: RS-68A 3,137 kN (705,250 lbf) sea-level thrust, vacuum Isp 411.9 s, expansion ratio 21.5, "
+         "throttles down to 55 %; ULA Delta IV page: sea-level Isp 362 s. Vacuum thrust DERIVED at the same flow: "
+         "3,137 kN x 411.9 / 362 = 3,569 kN")
+stage_common(st[0], "Common Booster Core (core, throttled)", 5.1, 1, F_vac=round(RS68A_VAC), isp_vac=RS68A_ISP_VAC, isp_sl=RS68A_ISP_SL,
+             eps=(21.5, UG + ", para 1.2.1: RS-68A expansion ratio 21.5", "reference"),
+             pc=(10.9e6, "Wikipedia 'RS-68' infobox: RS-68A chamber pressure 10.9 MPa", "reference"),
              L=5.2, de=2.4, emb=0.35,
-             src=D4 + ": RS-68 Isp 360 s SL / 412 s vac; CBC propellant 200,400 kg, empty 26,760 kg, core burn "
-                 "334 s. Thrust here is the BURN-AVERAGE 200,400/334 = 600 kg/s x g0 x 412 s = 2,424 kN, NOT the "
-                 "published 3,140 kN peak: the tool runs the core at one constant mass flow")
+             src=RS68A + ". " + D4 + ": CBC propellant 200,400 kg, empty 26,760 kg. Was the RS-68 of an owner-supplied slide "
+                 "(3,341 kN, 409 s) for a few hours on 2026-12-17, and the burn-average 2,424 kN at 412 / 360 s before that")
 S(st[0], "engine.thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 S(st[0], "other_equipment_mass_kg", 2500.0, "Assumed (booster attach structure carried on the core)", "assumed")
 # The real DCSS is bottle-shaped: a 5 m hydrogen tank above a smaller-diameter oxygen tank. The tool
@@ -1026,14 +1044,24 @@ st[1]["tank"]["diameter_m"] = L(3.6, "m", "Tank diameter inside the 5.1 m stage"
 stage_common(st[1], "DCSS 5 m (RL10B-2)", 5.1, 1, F_vac=110000.0, isp_vac=465.5, mode="vacuum",
              eps=(280.0, "Assumed (RL10B-2 extendible nozzle)", "assumed"), pc=(4.4e6, "Assumed", "assumed"),
              L=4.2, de=2.15, emb=0.3,
-             src=D4 + ": RL10B-2 110 kN, Isp 465.5 s; DCSS propellant 27,220 kg, empty 3,490 kg")
+             src=UG + ", para 1.2.2: RL10B-2 110 kN (24,750 lb), 465 s; 5 m stage propellant 27,200 kg, burn over 1,125 s. "
+                 "ULA Delta IV page: 465.5 s. " + D4 + ": DCSS propellant 27,220 kg, empty 3,490 kg")
 S(st[1], "engine.thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 r["boosters"] = boosters_block("Common Booster Core (strap-on)", 2, 2, "liquid",
-                               fuel="LH2", ox="LOX", of=6.0, isp_vac=412.0, isp_sl=360.0,
-                               m_prop=200400.0, tb=246.0, inert_method="user_mass", inert_kg=26760.0,
+                               fuel="LH2", ox="LOX", of=6.0, isp_vac=RS68A_ISP_VAC, isp_sl=RS68A_ISP_SL,
+                               m_prop=200400.0, tb=242.0, inert_method="user_mass", inert_kg=26760.0,
                                D=5.1, de=2.4, ln=3.0, gap=0.15, nose=0.4, attach=0.0,
-                               src=D4 + ": CBC propellant 200,400 kg, empty 26,760 kg, booster burn 246 s, "
-                                   "diameter 5.1 m; RS-68 Isp 360 s SL / 412 s vac")
+                               src=D4 + ": CBC propellant 200,400 kg, empty 26,760 kg, diameter 5.1 m. " + UG
+                                   + ", Figs. 2-4 and 2-6: strap-on cutoff at 242 s. " + RS68A
+                                   + ". The tool takes a liquid strap-on's flow from its load and burn time: "
+                                     "200,400 kg in 242 s is 828 kg/s, 94 % of the guide's 883.7 kg/s - the "
+                                     "published load is short of the guide's thrust and timeline (see the case header)")
+r["boosters"]["core_throttle_fraction"] = L(0.545, "-", "Core thrust while the boosters burn (fraction of full)",
+    UG + ", Figs. 2-4 and 2-6 (sequence of events): 'Core throttle at 54.5 %'. Para 1.2.1 says it can go to 55 %",
+    "reference")
+r["boosters"]["core_throttle_after_s"] = L(46.0, "s", "Core throttles down at (time after lift-off)",
+    UG + ", Fig. 2-6 (Heavy, LEO): throttle-down starts at 43 s and reaches 54.5 % at 49 s (47 and 53 s on the GTO "
+    "flight of Fig. 2-4). The tool steps the throttle; 46 s is the middle of the LEO ramp", "reference")
 boosted["delta4_heavy"] = (r, dict(name="VAL-DeltaIVHeavy",
                                    description="Delta IV Heavy (3 x Common Booster Core + DCSS), 28.4 t to LEO - "
                                                "the liquid-strap-on case"))
@@ -1045,16 +1073,16 @@ boosted["delta4_heavy"] = (r, dict(name="VAL-DeltaIVHeavy",
 # the comparison between book and relation unusually direct here.
 H2 = "spaceflight101.com 'H-IIA 202 Launch Vehicle' (read 2026-10-17)"
 r = copy.deepcopy(BASE)
-S(r, "mission.payload_mass_kg", 11000.0, H2 + ": 11,000 kg to LEO")
+S(r, "mission.payload_mass_kg", 10000.0, "JAXA H-IIA brochure (Oct 2015) and AIAA vehicle guide (read 2026-12-16): H2A202 10,000 kg to LEO, 300 km at 30.4 deg, with the full-length first-stage nozzle. Was 11,000 kg from " + H2 + ", which states no orbit")
 S(r, "mission.payload_envelope_diameter_m", 3.7, "Assumed inside the 4 m fairing", "assumed")
 S(r, "mission.payload_envelope_length_m", 8.0, "Assumed", "assumed")
 S(r, "mission.orbit.type", "LEO", "The 11 t figure is the LEO one", "reference")
-S(r, "mission.orbit.perigee_altitude_km", 300.0, "ASSUMED reference LEO", "assumed")
-S(r, "mission.orbit.inclination_deg", 30.4, "Tanegashima, due east", "assumed")
+S(r, "mission.orbit.perigee_altitude_km", 300.0, "JAXA H-IIA brochure (Oct 2015) / AIAA vehicle guide: LEO 300 km, the orbit of the 10 t figure")
+S(r, "mission.orbit.inclination_deg", 30.4, "JAXA H-IIA brochure (Oct 2015) / AIAA vehicle guide: 30.4 deg")
 S(r, "mission.launch_site.latitude_deg", 30.4, "Tanegashima Space Center 30.4 deg N")
 S(r, "fairing.diameter_m", 4.0, H2 + ": 4 m core and fairing")
 S(r, "fairing.material", "composite", "Assumed", "assumed")
-S(r, "vehicle.dv_fractions", [0.66, 0.34], "Assumed starting split (the runner re-optimises)", "assumed")
+S(r, "vehicle.dv_fractions", [0.669, 0.331], "DERIVED from the published stage and strap-on masses (2026-12-16): ideal delta-v of each burn of the vehicle tools/validate_ascent.py builds from them (core and strap-ons together while both burn, book Eq. 5:66 mass-averaged Isp, stage 1 weighted 1/3 sea level), summed per stage, 9,297 m/s in total. Was an assumed starting split, 0.66 / 0.34, which is what the app sizes whenever it refuses the optimum", "reference")
 r["mission"]["losses"]["ascent_time_override_s"] = L(920.0, "s", "Ascent time used by the loss regression",
     "ASSUMED: first stage 390 s plus a first LE-5B burn to the parking orbit, well short of its 530 s "
     "nominal. The LE-5B is low-thrust enough that the loss regression diverges without this", "assumed")
@@ -1097,7 +1125,7 @@ r["boosters"] = boosters_block("SRB-A", 2, 2, "solid", propellant="HTPB_AP_AL20"
                                    "(2026) lists the same motor at 65.04 t propellant and 10.5 t inert, the "
                                    "difference being attach hardware")
 boosted["h2a_202"] = (r, dict(name="VAL-H-IIA-202",
-                              description="H-IIA 202 (2 x SRB-A + LE-7A core + LE-5B), 11 t to LEO"))
+                              description="H-IIA 202 (2 x SRB-A + LE-7A core + LE-5B), 10 t to 300 km LEO"))
 
 # ------------------------------------------- Soyuz-2.1b (4 TAPERED liquid strap-ons, the hard geometry case)
 # Added for R23 because it is the case this tool's booster model cannot represent: the four strap-ons are
@@ -1114,7 +1142,7 @@ S(r, "mission.orbit.inclination_deg", 51.6, "ASSUMED standard Baikonur inclinati
 S(r, "mission.launch_site.latitude_deg", 45.6, "Baikonur 45.6 deg N")
 S(r, "fairing.diameter_m", 4.1, "ASSUMED: the ST-type fairing is 4.1 m", "assumed")
 S(r, "fairing.material", "composite", "Assumed", "assumed")
-S(r, "vehicle.dv_fractions", [0.72, 0.28], "Assumed starting split (the runner re-optimises)", "assumed")
+S(r, "vehicle.dv_fractions", [0.570, 0.430], "DERIVED from the published stage and strap-on masses (2026-12-16): ideal delta-v of each burn of the vehicle tools/validate_ascent.py builds from them (core and strap-ons together while both burn, book Eq. 5:66 mass-averaged Isp, stage 1 weighted 1/3 sea level), summed per stage, 9,266 m/s in total. Was an assumed starting split, 0.72 / 0.28, which put too little on Blok I and made the as-published run +16 %", "reference")
 r["mission"]["losses"]["ascent_time_override_s"] = L(560.0, "s", "Ascent time used by the loss regression",
     "Core 280 s plus the 230 s RD-0124 burn, plus staging delays (" + SZ + ")", "reference")
 S(r, "constraints.max_vehicle_length_m", 55.0, "User (lenient; published 46.1 m)", "user")
@@ -1217,9 +1245,7 @@ S(r, "fairing.diameter_m", 1.27, "ASSUMED: the Minotaur I 50-inch fairing. Not c
 S(r, "fairing.nose_length_over_D", 1.2, "Assumed", "assumed")
 S(r, "fairing.material", "metal", "Assumed", "assumed")
 S(r, "fairing.jettison_at_stage_start", 3, "Assumed", "assumed")
-S(r, "vehicle.dv_fractions", [0.24, 0.21, 0.34, 0.21],
-  "Assumed starting split, scaled from the published stage propellant loads (the runner re-optimises)",
-  "assumed")
+S(r, "vehicle.dv_fractions", [0.252, 0.216, 0.342, 0.190], "DERIVED from the published stage masses (2026-12-16): ideal delta-v per stage over their sum, 8,424 m/s in total (2,124 / 1,821 / 2,878 / 1,602), stage 1 Isp weighted 1/3 sea level (book Eq. 4:18), from the stage masses and payload of CAP in tools/run_validation.py. Was an assumed starting split, 0.24 / 0.21 / 0.34 / 0.21, which the app sizes whenever it refuses the optimum", "reference")
 S(r, "constraints.max_vehicle_length_m", 60.0,
   "User (lenient; compared against the published 19.21 m). Loose because the tool runs long on solids - "
   "see docs/ACCURACY.md section 4.6", "user")

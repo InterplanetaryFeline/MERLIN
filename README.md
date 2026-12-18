@@ -78,7 +78,7 @@ python -m launch_vehicle.main family --help
   profile; shell stress and buckling; aerodynamics and stability; solid internal ballistics; payload environments;
   development, production and per-flight cost in work-years and dollars; reliability; Monte-Carlo uncertainty.
 * **Outputs:** a self-contained design report, an Excel workbook with live cross-check formulas, dimensioned
-  drawings, DXF, STL, OBJ and 3MF exports, KML and GeoJSON drop zones, STEP through an optional geometry kernel,
+  drawings, DXF, STL, OBJ and 3MF exports, STEP through an optional geometry kernel,
   and the whole vehicle as one MATLAB struct in a `.mat` file ([docs/MATLAB_EXPORT.md](docs/MATLAB_EXPORT.md)).
 * **Vehicle poster:** an A4 engineering summary sheet of the sized vehicle, exported as a vector PDF. It has a
   to-scale elevation, the propulsion table, the capability and ascent plots, and the mass at lift-off, all drawn
@@ -127,7 +127,7 @@ Twenty-four real vehicles, sized from payload and orbit alone, against their pub
 | With serial solid stages | 7 | 11.5 % |
 
 No input was tuned to match a vehicle. With the split optimised on the book's loss regression, 11 of
-these 24 vehicles do not reach orbit when flown; over the 13 that do, the medians are 14.2 % (all-liquid) and 12.5 % (solid
+these 24 vehicles do not reach orbit when flown; over the 13 that do, the medians are 14.2 % (all-liquid) and 12.4 % (solid
 stages).
 [`docs/ACCURACY.md`](docs/ACCURACY.md) gives every vehicle, whether it flies, and attributes each error to its cause.
 
@@ -151,7 +151,6 @@ stages).
 | [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | what changed in each version |
 | [`outputs/engineering_method_register.xlsx`](outputs/engineering_method_register.xlsx) | every method with its source, assumptions, limits and verification |
 | [`docs/VALIDATION_REPORT.md`](docs/VALIDATION_REPORT.md), [`docs/TECHNICAL_REPORT.md`](docs/TECHNICAL_REPORT.md) | earlier reports, kept for the record |
-| [`docs/DROP_ZONES.md`](docs/DROP_ZONES.md) | jettison drop zones, whose tab is hidden at present |
 
 ## Conventions
 
