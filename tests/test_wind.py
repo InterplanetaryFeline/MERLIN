@@ -1,10 +1,10 @@
 """Winds-aloft profiles read from file, and the load cases built from them.
 
-The book's flight-load recipe says to use the launch site's own winds-aloft profile (Sec. 9.1.6.3 step 4,
+Edberg & Costa's flight-load recipe says to use the launch site's own winds-aloft profile (Sec. 9.1.6.3 step 4,
 p.573) and then prints one site's, the AMR 95 % envelope of Fig. 9.35. These tests cover the three things that
 decide whether reading a site profile helps or quietly produces a wrong design load:
 
-  * the built-in book curve still reproduces the book's own numbers, including its step at 20 km;
+  * the built-in Edberg & Costa curve still reproduces Edberg & Costa's own numbers, including its step at 20 km;
   * a STEADY profile and a GUST ENVELOPE are not interchangeable - a steady profile without a declared gust
     increment is refused rather than used as if it were already a worst case;
   * an ensemble of profiles picks the governing LOAD, not the biggest wind, and records which profile won.
@@ -38,7 +38,7 @@ def write(name, text):
     return str(p)
 
 
-# ------------------------------------------------------------------ the book's own curve
+# ------------------------------------------------------------------ Edberg & Costa's own curve
 def test_the_book_fit_reproduces_its_printed_breakpoints():
     """Fig. 9.35's SI fit: a ramp to 76.2 m/s at 9.6 km, flat to 14 km, down to 22.5, then a step to 24.384."""
     assert W.book_amr_95_mps(0.0) == pytest.approx(9.144)
@@ -49,7 +49,7 @@ def test_the_book_fit_reproduces_its_printed_breakpoints():
 
 
 def test_the_step_at_20_km_is_the_books_and_is_preserved_by_the_wrapper():
-    """The fit jumps UP at 20 km. That is the book's discontinuity, not a transcription slip, and sampling the
+    """The fit jumps UP at 20 km. That is Edberg & Costa's discontinuity, not a transcription slip, and sampling the
     curve into a table must not smooth it away."""
     p = W.book_profile()
     assert p.gust_at(19999.0) < p.gust_at(20001.0)
@@ -112,7 +112,7 @@ def test_malformed_files_are_refused_with_a_message_naming_the_problem():
 
 
 def test_a_missing_file_says_so_rather_than_silently_using_the_book():
-    """Falling back to the book here would be the worst outcome: a design that believes it flew its own site."""
+    """Falling back to Edberg & Costa here would be the worst outcome: a design that believes it flew its own site."""
     with pytest.raises(W.WindError, match="not found"):
         W.load({"profile": "no_such_wind_file.csv"})
 
@@ -121,8 +121,8 @@ def test_a_missing_file_says_so_rather_than_silently_using_the_book():
 def test_a_steady_profile_without_a_gust_increment_is_refused():
     """This is the whole safety argument for the feature. A sounding is a mean wind; the gust rides on top.
 
-    Taking a steady profile as if it were the book's envelope would drop the gust entirely and under-predict
-    the governing flight load. The book gives no gust increment for an arbitrary site, so the module refuses
+    Taking a steady profile as if it were Edberg & Costa's envelope would drop the gust entirely and under-predict
+    the governing flight load. Edberg & Costa give no gust increment for an arbitrary site, so the module refuses
     rather than inventing one.
     """
     p = write("k.csv", "altitude_m,speed_mps\n0,5\n10000,40\n")
@@ -160,7 +160,7 @@ def test_the_shipped_examples_read_and_are_labelled_for_what_they_are():
 
 
 def test_the_written_template_round_trips_through_the_reader():
-    """write_template_csv exists so a user starts from the book's curve; it must read back as itself."""
+    """write_template_csv exists so a user starts from Edberg & Costa's curve; it must read back as itself."""
     p = W.write_template_csv(TMP / "t.csv")
     back = W.read_csv(p)
     book = W.book_profile()

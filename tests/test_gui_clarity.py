@@ -1,7 +1,7 @@
 """The page says what each field is, offers a closed choice as a dropdown, and lays out and draws what it shows.
 
 Each test is one thing the owner found unclear: "Used as" typed as free text, the Earth constants called just
-"book", descriptions that repeated the label, a narrow tank hiding the stage's own diameter in the drawing, a tab of
+"Edberg & Costa", descriptions that repeated the label, a narrow tank hiding the stage's own diameter in the drawing, a tab of
 small panels stacked down one side, and stage drawings several screens tall.
 """
 import glob
@@ -194,3 +194,16 @@ def test_lock_all_diameters_sits_beside_stage_diameter():
     assert 'if (k === "diameter_m") lbl.append(lockPanel());' in page
     assert "host.append(lockPanel());" not in page, "no longer under the preview"
     assert "on the Stages tab beside Stage diameter" in page
+
+
+def test_reset_and_revert_take_the_notes_with_the_values():
+    """Reset put an engine's values back and left "The database entry 'RS-68A' does not give this" under them (reported
+    2026-12-19). Both ways back go through one function each, which clears the notes, the locks and the sources too."""
+    import re
+    with open(os.path.join(ROOT, "src", "launch_vehicle", "gui_static", "index.html"), encoding="utf-8") as fh:
+        page = fh.read()
+    assert re.search(r'\$\("#reset"\)\.onclick = \(\) => \{ resetInputs\(\);', page)
+    body = page[page.index("function resetInputs()"):page.index("function restoreShare()")]
+    for state in ("S.overrides = {}", "S.overrideSources = {}", "S.pickNotes = {}", "S.diaLock = {on: false", "S.share = {saved: {}}", "delete S.rowNotes[p]"):
+        assert state in body, state
+    assert page.count("onclick: () => { revertField(") == 2 and "onclick: () => { delete S.overrides[" not in page

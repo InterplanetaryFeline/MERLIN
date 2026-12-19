@@ -5,7 +5,7 @@ comparison with real vehicles; `USER_MANUAL.md` section 7.5 is how to use it.
 
 ## 1. What it replaced, and why
 
-Until v1.3 an ascent was one continuous burn from lift-off to the target altitude: the book's gravity turn, one pitch kick found
+Until v1.3 an ascent was one continuous burn from lift-off to the target altitude: Edberg & Costa's gravity turn, one pitch kick found
 by shooting for the altitude, and a flight path angle commanded linearly to zero above the air. The Earth did not turn, the
 engine never stopped, and nothing coasted. Flown on the 24 validation vehicles it put 2 in their orbit. Most of what it called a
 vehicle's shortfall was the way the vehicle was flown: the shipped default at its optimised split fell 318 m/s short of 400 km
@@ -15,15 +15,15 @@ climbing straight there, and has 193 m/s to spare inserted at 185 km and raised.
 
 | Phase | What happens | Source |
 |---|---|---|
-| Vertical rise | 10 s (an input), and until 30 m/s | book p.369; the 30 m/s is ASSUMED |
-| Pitch kick | a step in flight path angle, searched (below) | book Sec. 6.4.7 |
-| Gravity turn | thrust along the velocity, so no angle of attack in the air | book Sec. 6.4.7, Eq. 6:58 |
+| Vertical rise | 10 s (an input), and until 30 m/s | Edberg & Costa p.369; the 30 m/s is ASSUMED |
+| Pitch kick | a step in flight path angle, searched (below) | Edberg & Costa Sec. 6.4.7 |
+| Gravity turn | thrust along the velocity, so no angle of attack in the air | Edberg & Costa Sec. 6.4.7, Eq. 6:58 |
 | Hand-over | at 60 km, or when the dynamic pressure falls to 1 kPa | ASSUMED |
-| Linear tangent steering | tan θ changes linearly with time, through every remaining burn | book Eq. 6:59, p.371 |
+| Linear tangent steering | tan θ changes linearly with time, through every remaining burn | Edberg & Costa Eq. 6:59, p.371 |
 | Cutoff | when the orbital energy equals the target orbit's, for a last stage that can stop | - |
-| Coast, second burn | above 200 km, and for high apogees | book pp.372-373, Fig. 6.20 |
+| Coast, second burn | above 200 km, and for high apogees | Edberg & Costa pp.372-373, Fig. 6.20 |
 
-The equations are the book's Table 6.1 in a frame turning with the part of the Earth's rotation that lies in the orbit plane,
+The equations are Edberg & Costa's Table 6.1 in a frame turning with the part of the Earth's rotation that lies in the orbit plane,
 ω = ω_E cos i, which adds a centrifugal and a Coriolis term (SUPPLEMENTARY). The launch site's speed across the plane is removed
 by a constant yaw whose sine is that speed over the vacuum ideal speed.
 
@@ -79,9 +79,9 @@ hand. Six of the fifteen flights that reach orbit are within 150 m/s of zero, wh
   short. With 212 t it reaches orbit and cuts the core off at the guide's 327 s and 5.92 km/s, but lifts off at 780 t against
   the published 733 t. The published figures disagree with each other.
 
-The Pegasus of the book's Fig. 6.41 is followed to about 10 s and 25 km through two burnouts without its wing, with 68.6 kPa of
+The Pegasus of Edberg & Costa's Fig. 6.41 is followed to about 10 s and 25 km through two burnouts without its wing, with 68.6 kPa of
 dynamic pressure against 66.9. Saturn V's S-IC burns out at 162 s and 64 km, and the S-II flies at up to 17 deg of angle of attack
-against the book's 10-14.
+against Edberg & Costa's 10-14.
 
 ## 5. Feeding the losses back into the sizing
 

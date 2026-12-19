@@ -27,12 +27,12 @@ from .descriptions import describe
 def _casing_choices():
     """Solid casing/inert methods, drawn from solid_inert so the GUI and the validator cannot drift.
 
-    The book's four come first because they are the defaults; the published stage-level regressions follow,
+    Edberg & Costa's four come first because they are the defaults; the published stage-level regressions follow,
     each labelled with the mass it predicts so nobody picks one expecting a casing mass (R18).
     """
     from . import solid_inert
-    out = [("book_steel", "Book relation, steel case (motor only)"),
-           ("book_composite", "Book relation, composite case (motor only)"),
+    out = [("book_steel", "Edberg & Costa relation, steel case (motor only)"),
+           ("book_composite", "Edberg & Costa relation, composite case (motor only)"),
            ("mass_fraction", "Fraction of propellant (motor only)"),
            ("user_mass", "Mass I give (motor only)")]
     for key, rel in solid_inert.RELATIONS.items():
@@ -46,8 +46,8 @@ STATIC_CHOICES: dict = {
     "mission.orbit.type": [("LEO", "Low Earth orbit"), ("SSO", "Sun-synchronous"),
                            ("GTO", "Geostationary transfer"), ("GEO_VIA_GTO", "Geostationary, via GTO"),
                            ("GEO_DIRECT", "Geostationary, direct"), ("CUSTOM", "Custom (use the fields below)")],
-    "mission.losses.model": [("book_penalty", "Book regression (Eq. 3:36-3:38)"),
-                             ("book_k1k2", "Book k1/k2 form"), ("book_simple", "Book simple form"),
+    "mission.losses.model": [("book_penalty", "Edberg & Costa regression (Eq. 3:36-3:38)"),
+                             ("book_k1k2", "Edberg & Costa k1/k2 form"), ("book_simple", "Edberg & Costa simple form"),
                              ("simulated", "From this vehicle's own simulated flight (slower)"),
                              ("user", "My own loss estimates")],
     "vehicle.dv_allocation_mode": [("fractions", "Split by fraction of total"),
@@ -61,8 +61,8 @@ STATIC_CHOICES: dict = {
     "fairing.material": [("metal", "Metal"), ("composite", "Composite")],
     # what a library propellant is used as: two answers, so a dropdown rather than a free word to mistype
     "propellants.*.role": [("fuel", "Fuel"), ("oxidizer", "Oxidiser")],
-    # units.EARTH_MODELS; the book's values are its Eq. 3:1 (p.156): g0 R^2 with R = 6,378 km
-    "earth_model": [("book", "Book (Edberg & Costa): R = 6,378 km, mu = g0 R^2 = 398,924 km^3/s^2"),
+    # units.EARTH_MODELS; Edberg & Costa's values are its Eq. 3:1 (p.156): g0 R^2 with R = 6,378 km
+    "earth_model": [("book", "Edberg & Costa: R = 6,378 km, mu = g0 R^2 = 398,924 km^3/s^2"),
                     ("wgs84", "WGS-84: R = 6,378.137 km, mu = 398,600.4 km^3/s^2")],
     "stages.*.stage_type": [("liquid", "Liquid"), ("solid", "Solid motor")],
     "stages.*.structure_mode": [("bottom_up", "Build up from components"),
@@ -73,11 +73,11 @@ STATIC_CHOICES: dict = {
     "stages.*.motor.isp_effective_mode": [("vacuum", "Vacuum Isp"),
                                           ("weighted", "Weighted sea-level/vacuum (Eq. 4:18)"),
                                           ("user", "My own effective Isp")],
-    "stages.*.engine.geometry_method": [("user", "Dimensions I give"), ("book_mer", "From the book relations")],
+    "stages.*.engine.geometry_method": [("user", "Dimensions I give"), ("book_mer", "From the Edberg & Costa relations")],
     "stages.*.motor.nozzle_geometry_method": [("user", "Dimensions I give"),
-                                              ("book_mer", "From the book relations")],
-    "stages.*.engine.mass_method": [("mer", "Book mass relationship"),
-                                    ("mer_calibrated", "Book relationship x the measured correction"),
+                                              ("book_mer", "From the Edberg & Costa relations")],
+    "stages.*.engine.mass_method": [("mer", "Edberg & Costa mass relationship"),
+                                    ("mer_calibrated", "Edberg & Costa relationship x the measured correction"),
                                     ("user", "Mass I give")],
     "stages.*.engine.gimbal_method": [("mer", "Mass relationship"), ("user", "Mass I give"),
                                       ("none", "No separate gimbal mass")],
@@ -98,13 +98,13 @@ STATIC_CHOICES: dict = {
     "mission.wind.kind": [("gust_envelope", "Gust envelope (already contains the gust)"),
                           ("steady", "Steady wind (needs a gust increment)")],
     # the two trajectory-model choices, whose options the design file's own description lists
-    "mission.atmosphere_model": [("book_exponential", "Book exponential (Eqs. 6:50/6:53)"),
+    "mission.atmosphere_model": [("book_exponential", "Edberg & Costa exponential (Eqs. 6:50/6:53)"),
                                  ("us76", "US 1976 standard atmosphere")],
     "mission.ascent_profile": [("auto", "Automatic (straight in up to 200 km, otherwise raise the orbit)"),
                                ("direct", "Straight in, one burn"),
                                ("parking", "Low first, then a second burn")],
     "mission.aerodynamics.drag_model": [("geometry", "From this vehicle's geometry (varies with Mach)"),
-                                        ("book_titan2", "Book Titan II curve (varies with Mach, Fig. 6.13)"),
+                                        ("book_titan2", "Edberg & Costa Titan II curve (varies with Mach, Fig. 6.13)"),
                                         ("table", "Your own table of Cd against Mach"),
                                         ("constant", "One fixed Cd at every Mach (hand checks only)")],
     "mission.aerodynamics.nose_shape": [("cone", "Cone"), ("ogive", "Tangent ogive")],
@@ -165,7 +165,7 @@ def library_choices(assump: dict | None = None, engine_db_path: str | None = Non
             out["stages.*.propellant_combination"] = [(x, f"{x} (my library)" if x in mine_c else x) for x in combos]
         # Which tank sits at the bottom. There are exactly two answers, so it is a choice, not a field to
         # type a list into. It keeps its meaning under a common bulkhead: the order still decides which
-        # tank is aft, and the book's own S-II example (p.633) shows that moving the heavier tank forward
+        # tank is aft, and Edberg & Costa's own S-II example (p.633) shows that moving the heavier tank forward
         # doubled the pre-launch wind running load, from 140.4 to 290.5 kN/m.
         out["stages.*.tank.order_bottom_to_top"] = [
             ("fuel,oxidizer", "Fuel at the bottom, oxidiser above"),
@@ -207,7 +207,7 @@ def library_choices(assump: dict | None = None, engine_db_path: str | None = Non
             out["boosters.from_database"] = [(x, x) for x in solid]
         cycles = sorted(engine_db.cycles(engine_db_path))
         if cycles:
-            out["stages.*.engine.cycle"] = [(c, c.replace("_", " ")) for c in cycles]
+            out["stages.*.engine.cycle"] = [(c, c.replace("_", " ")) for c in cycles if c != "solid"]
     except Exception:                      # a broken database costs the dropdown, not the page
         pass
     for key in ("stages.*.tank.mass_method_fuel", "stages.*.tank.mass_method_oxidizer"):
@@ -507,6 +507,7 @@ LEAF_LABELS: dict = {
     "construction": "Tank construction", "feed_system": "Propellant feed",
     "copv_kg_per_m3": "Pressurant bottle mass, per cubic metre held", "copv_fixed_kg": "Pressurant bottle, fixed mass", "engine_share_gamma": "Shared engine: ratio of specific heats of the exhaust",
     "cea_isp_efficiency": "Estimated Isp: share of the ideal an engine delivers",
+    "cea_chamber_efficiency": "Estimated Isp: share of the ideal a thrust chamber delivers (power cycle stated)",
     "pressurant_bottle_pressure_Pa": "Pressurant bottle pressure", "pressurant_R_J_kgK": "Pressurant gas constant",
     "pressurant_gamma": "Pressurant ratio of specific heats", "pressurant_temperature_K": "Pressurant temperature",
     "geometry_method": "Engine dimensions from", "cstar_mps": "Characteristic velocity c* (delivered)",

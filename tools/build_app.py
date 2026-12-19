@@ -119,6 +119,30 @@ def make_zip(app_dir: str, out: str) -> str:
     return out
 
 
+def in_use(app) -> bool:
+    """Whether the built app is running: PyInstaller empties the folder before it finds out (2026-12-19)."""
+    exe = os.path.join(app, "MERLIN.exe")
+    if not os.path.exists(exe):
+        return False
+    try:
+        with open(exe, "r+b"):
+            return False
+    except OSError:
+        return True
+
+
+def set_aside(app, work) -> str | None:
+    """Designs saved in the built app live in its own folder, which the build replaces: move them out first."""
+    src, dst = os.path.join(app, "designs"), os.path.join(work, "designs_of_the_previous_build")
+    if os.path.isdir(dst):                                  # a build that failed left them here: they come first
+        return dst
+    if not os.path.isdir(src) or not any(f != "README.txt" for _, _, fs in os.walk(src) for f in fs):
+        return None
+    os.makedirs(work, exist_ok=True)
+    shutil.copytree(src, dst)
+    return dst
+
+
 def main(argv=None) -> int:
     global DIST, APP
     import argparse
@@ -134,6 +158,11 @@ def main(argv=None) -> int:
         except ImportError:
             print(f"missing {mod}: pip install pyinstaller pywebview cea")
             return 1
+
+    if in_use(APP):
+        print(f"MERLIN is running from {APP}. Close it and build again; nothing has been changed.")
+        return 1
+    mine = set_aside(APP, os.path.join(ROOT, "build"))
 
     # the rocket in the wizard's hat (tools/make_icon.py draws it): the exe's icon, which Windows also puts on the
     # window's title bar and the taskbar
@@ -194,6 +223,10 @@ def main(argv=None) -> int:
     if a.zip:
         out = make_zip(APP, os.path.join(DIST, f"MERLIN-{version()}-windows.zip"))
         print(f"packed {out}  ({os.path.getsize(out) / 1e6:.0f} MB)")
+    if mine:                                                # after the zip, which is the release: no designs of yours in it
+        shutil.copytree(mine, os.path.join(APP, "designs"), dirs_exist_ok=True)
+        shutil.rmtree(mine)
+        print("kept the designs saved in the previous build")
     return 0
 
 

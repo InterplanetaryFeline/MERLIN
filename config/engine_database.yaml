@@ -10,7 +10,7 @@
 # so a database row is a default, never an override.
 #
 # PROVENANCE, read this before trusting a number.
-#   * Each row names its own source. Most rows are now the BOOK's own engine tables - Table 4.14 (p.245) for the
+#   * Each row names its own source. Most rows are now Edberg & Costa's own engine tables - Table 4.14 (p.245) for the
 #     eighteen-engine performance summary, Table 4.11 (p.241) for the F-1, Table 4.12 (p.242) for the J-2 and
 #     Table 4.13 (p.243) for the RS-68 - and are marked `confidence: published` accordingly. The rest are public
 #     manufacturer or encyclopaedia figures, or peer-reviewed papers for the peroxide engines, and are NOT
@@ -32,7 +32,7 @@ meta:
   version: 1
   retrieved: 2026-10-12
   note: >-
-    Book engine tables (4.11-4.14) where the book has the engine, otherwise public manufacturer, encyclopaedia or
+    Edberg & Costa engine tables (4.11-4.14) where Edberg & Costa have the engine, otherwise public manufacturer, encyclopaedia or
     published-paper figures. Every row cites its own source. Where a source gives a range or several revisions,
     the row states which one was taken.
 
@@ -42,40 +42,40 @@ cycles:
   pressure_fed:
     chamber_pressure_bar: [5, 35]
     isp_note: "Lowest performance; tank pressure sets chamber pressure, so tanks are heavy"
-    source: "Standard propulsion-system classification (book Sec. 4.7, pp.242-256). Upper bound raised from 30 to
+    source: "Standard propulsion-system classification (Edberg & Costa Sec. 4.7, pp.242-256). Upper bound raised from 30 to
       35 bar by the flown Gamma-2 in this database, which runs at 31 bar"
   electric_pump:
     chamber_pressure_bar: [10, 60]
     isp_note: "Pump power from batteries; battery mass grows with burn time"
-    source: "Rutherford is the flown example; book does not cover this cycle"
+    source: "Rutherford is the flown example; Edberg & Costa do not cover this cycle"
   gas_generator:
     chamber_pressure_bar: [30, 130]
     isp_note: "Open cycle: a few per cent of flow bypasses the chamber, costing some Isp"
-    source: "Book Sec. 4.7 (pp.242-256). The lower bound is set by HM7B in this database, a flown gas-generator
+    source: "Edberg & Costa Sec. 4.7 (pp.242-256). The lower bound is set by HM7B in this database, a flown gas-generator
       engine at 37 bar; a band that flags its own data is miscalibrated, so 30 bar is used rather than 40"
   staged_combustion:
     chamber_pressure_bar: [100, 300]
     isp_note: "Closed cycle: highest chamber pressure and Isp, highest complexity"
-    source: "Book Sec. 4.7 (pp.242-256). Lower bound set from this database rather than assumed: the book's own
+    source: "Edberg & Costa Sec. 4.7 (pp.242-256). Lower bound set from this database rather than assumed: Edberg & Costa's own
       Table 4.14 lists the staged-combustion RD-253 at 147 bar and RD-0210 at 147 bar, and the peroxide RD161P
       runs at 118 bar, so a 150 bar floor would flag four real engines. A band that flags its own data is
       miscalibrated"
   expander:
     chamber_pressure_bar: [20, 70]
     isp_note: "Closed cycle limited by heat available from the nozzle; suits small hydrogen upper stages"
-    source: "Book Sec. 4.7 (pp.242-256)"
+    source: "Edberg & Costa Sec. 4.7 (pp.242-256)"
   expander_bleed:
     chamber_pressure_bar: [20, 110]
     isp_note: "OPEN variant of the expander: the hydrogen heated in the chamber wall drives the turbine and is
       then dumped overboard rather than returned to the chamber, which costs a little Isp but lifts the
       chamber-pressure ceiling the closed expander runs into"
-    source: "Not a cycle the book covers - Sec. 4.7 names the closed expander only. The band is set from flown
+    source: "Not a cycle Edberg & Costa cover - Sec. 4.7 names the closed expander only. The band is set from flown
       Japanese examples rather than assumed: the LE-5B in this database runs at 35.8 bar and the LE-9 at about
       100 bar, so the band brackets its own data in the same way the electric_pump band does"
   solid:
     chamber_pressure_bar: [30, 110]
     isp_note: "Solid motor; chamber pressure follows the grain and the burn-rate law r = a Pc^n"
-    source: "Book Sec. 4.4 (pp.229-235)"
+    source: "Edberg & Costa Sec. 4.4 (pp.229-235)"
 
 engines:
 - name: Merlin 1D
@@ -238,7 +238,7 @@ engines:
   length_m: 2.46
   exit_diameter_m: 1.22
   confidence: published
-  source: Book Table 4.14, p.245
+  source: Edberg & Costa Table 4.14, p.245
 - name: MA-5A Booster
   kind: liquid
   cycle: gas_generator
@@ -255,7 +255,7 @@ engines:
   length_m: 2.57
   exit_diameter_m: 1.22
   confidence: published
-  source: Book Table 4.14, p.245
+  source: Edberg & Costa Table 4.14, p.245
 - name: RS-27A
   kind: liquid
   cycle: gas_generator
@@ -272,7 +272,7 @@ engines:
   length_m: 3.78
   exit_diameter_m: 1.44
   confidence: published
-  source: Book Table 4.14, p.245
+  source: Edberg & Costa Table 4.14, p.245
   throttle_min: 1.0
   throttle_source: 'Wikipedia ''RS-27'' (read 2026-11-30): ''The RS-27A main engine is neither restartable nor throttleable'''
 - name: RD-170
@@ -291,7 +291,7 @@ engines:
   length_m: 4.01
   exit_diameter_m: 1.45
   confidence: published
-  source: Book Table 4.14, p.245. The table's vacuum thrust column prints 1,909 kN against a sea-level 7,255 kN, which is impossible (vacuum thrust always exceeds sea-level thrust); the vacuum figure is
+  source: Edberg & Costa Table 4.14, p.245. The table's vacuum thrust column prints 1,909 kN against a sea-level 7,255 kN, which is impossible (vacuum thrust always exceeds sea-level thrust); the vacuum figure is
     therefore left EMPTY here rather than carried over as printed
   throttle_min: 0.4
   throttle_source: 'Wikipedia ''RD-170'' (read 2026-11-30): infobox throttle range 40-100% (no statement in the text)'
@@ -311,7 +311,7 @@ engines:
   length_m: null
   exit_diameter_m: null
   confidence: published
-  source: Book Table 4.14, p.245
+  source: Edberg & Costa Table 4.14, p.245
 - name: Merlin 1C
   kind: liquid
   cycle: gas_generator
@@ -328,7 +328,7 @@ engines:
   length_m: null
   exit_diameter_m: null
   confidence: published
-  source: Book Table 4.14, p.245
+  source: Edberg & Costa Table 4.14, p.245
 - name: LR87-AJ-11
   kind: liquid
   cycle: gas_generator
@@ -345,7 +345,7 @@ engines:
   length_m: 3.84
   exit_diameter_m: 1.5
   confidence: published
-  source: Book Table 4.14, p.245
+  source: Edberg & Costa Table 4.14, p.245
   throttle_min: 1.0
   throttle_source: 'Wikipedia ''Aerojet LR87'' (read 2026-11-30): ''a fixed-thrust engine, which could not be throttled or restarted in flight'' (stated for the family)'
 - name: LR91-AJ-11
@@ -364,7 +364,7 @@ engines:
   length_m: 2.79
   exit_diameter_m: 1.63
   confidence: published
-  source: Book Table 4.14, p.245
+  source: Edberg & Costa Table 4.14, p.245
 - name: RD-253
   kind: liquid
   cycle: staged_combustion
@@ -381,7 +381,7 @@ engines:
   length_m: 2.72
   exit_diameter_m: 1.43
   confidence: published
-  source: Book Table 4.14, p.245
+  source: Edberg & Costa Table 4.14, p.245
   # dry mass 1,080 kg from Wikipedia 'RD-253' (read 2026-10-17), which also gives 1,630 kN vac /
   # 1,470 kN SL, Isp 316/285 s, Pc 14.7 MPa, area ratio 26.2, O/F 2.67, 3.0 m long and 1.5 m across
 - name: RD-0210
@@ -400,7 +400,7 @@ engines:
   length_m: 2.3
   exit_diameter_m: 1.46
   confidence: published
-  source: Book Table 4.14, p.245
+  source: Edberg & Costa Table 4.14, p.245
 - name: HM-60
   kind: liquid
   cycle: gas_generator
@@ -417,7 +417,7 @@ engines:
   length_m: 2.87
   exit_diameter_m: 1.75
   confidence: published
-  source: Book Table 4.14, p.245 (HM-60 is the Vulcain)
+  source: Edberg & Costa Table 4.14, p.245 (HM-60 is the Vulcain)
 - name: RL10A-4-1
   kind: liquid
   cycle: expander
@@ -434,7 +434,7 @@ engines:
   length_m: 1.78
   exit_diameter_m: 1.17
   confidence: published
-  source: Book Table 4.14, p.245
+  source: Edberg & Costa Table 4.14, p.245
 - name: RS-68
   kind: liquid
   cycle: gas_generator
@@ -451,7 +451,7 @@ engines:
   length_m: null
   exit_diameter_m: null
   confidence: published
-  source: Book Table 4.14 p.245 (thrust, Isp, Pc, f, area ratio) and Table 4.13 p.243 (dry mass 6,604 kg, T/W 45.3)
+  source: Edberg & Costa Table 4.14 p.245 (thrust, Isp, Pc, f, area ratio) and Table 4.13 p.243 (dry mass 6,604 kg, T/W 45.3)
   throttle_min: 0.58
   throttle_source: 'Wikipedia ''RS-68'' (read 2026-11-30): ''capable of throttling between 58% and 102% thrust'''
 - name: RS-68A
@@ -470,7 +470,7 @@ engines:
   length_m: null
   exit_diameter_m: null
   confidence: published
-  source: Book Table 4.13, p.243
+  source: Edberg & Costa Table 4.13, p.243
   throttle_min: null
   throttle_source: 'Wikipedia ''RS-68'' (read 2026-11-30) gives a throttle range for the RS-68 only; none is recorded for the RS-68A'
 - name: SSME 109%
@@ -489,10 +489,10 @@ engines:
   length_m: 4.27
   exit_diameter_m: 2.44
   confidence: published
-  source: 'Book Table 4.14, p.245 for thrust, Isp, Pc and area ratio; dry mass 7,774 lb = 3,526 kg from the
+  source: 'Edberg & Costa Table 4.14, p.245 for thrust, Isp, Pc and area ratio; dry mass 7,774 lb = 3,526 kg from the
     L3Harris/Aerojet Rocketdyne RS-25 spec sheet (2024). NOTE A DISAGREEMENT: that sheet gives the expansion
-    ratio as 69:1 and the chamber pressure as 2,994 psia (20.6 MPa), against the book''s 77.5 and 22.48 MPa.
-    The book''s figures are kept here so the row stays a book row, but the engine-mass MER is sensitive to
+    ratio as 69:1 and the chamber pressure as 2,994 psia (20.6 MPa), against Edberg & Costa''s 77.5 and 22.48 MPa.
+    Edberg & Costa''s figures are kept here so the row stays an Edberg & Costa row, but the engine-mass MER is sensitive to
     the area ratio through sqrt(eps), so a check against this engine inherits the disagreement'
   throttle_min: 0.615
   throttle_source: 'DERIVED: Wikipedia ''RS-25'' (read 2026-11-30): ''throttling between 67% and 109% of its rated power level''; this row''s thrust is at 109 %, so the minimum is 67/109 = 0.615 of it'
@@ -512,7 +512,7 @@ engines:
   length_m: null
   exit_diameter_m: null
   confidence: published
-  source: 'Book Table 4.11, p.241 (SA504 and subsequent): sea-level thrust 6.77 MN, Isp 263 s, dry mass 8,391 kg, area ratio 16, f = 2.27 +/- 2 %, T/W 75.4'
+  source: 'Edberg & Costa Table 4.11, p.241 (SA504 and subsequent): sea-level thrust 6.77 MN, Isp 263 s, dry mass 8,391 kg, area ratio 16, f = 2.27 +/- 2 %, T/W 75.4'
 - name: J-2
   kind: liquid
   cycle: gas_generator
@@ -529,7 +529,7 @@ engines:
   length_m: null
   exit_diameter_m: null
   confidence: published
-  source: 'Book Table 4.12, p.242 (SA504 and subsequent): altitude thrust 1,023 kN, Isp 421 s, dry mass 1,584 kg, area ratio 27.5, f = 5.50 +/- 2 %'
+  source: 'Edberg & Costa Table 4.12, p.242 (SA504 and subsequent): altitude thrust 1,023 kN, Isp 421 s, dry mass 1,584 kg, area ratio 27.5, f = 5.50 +/- 2 %'
   throttle_min: null
   throttle_source: 'Wikipedia ''Rocketdyne J-2'' (read 2026-11-30): thrust moves between 1,000 and 780 kN with the propellant-utilisation valve (a mixture-ratio shift, not a throttle), so no minimum throttle is recorded'
 - name: Gamma-2
@@ -626,7 +626,7 @@ engines:
   confidence: approximate
   source: 'spaceflight101.com launch-vehicle pages (read 2026-10-17) H-IIA second stage: LE-5B 137 kN, Isp 447 s, Pc 3.58 MPa, O/F ~4.55 from the propellant split
     (14,100 kg LOX / 3,100 kg LH2). Area ratio 110 and dry mass 285 kg are JAXA figures; the expander-bleed
-    cycle has no entry in the book''s cycle table'
+    cycle has no entry in Edberg & Costa''s cycle table'
   throttle_min: null
   throttle_source: 'Wikipedia ''LE-5'' (read 2026-11-30) says ''The engine can be throttled to 5% idle mode'' - a low-pressure idle mode, not a thrust range for powered flight, and its infobox row is garbled - so no minimum throttle is recorded'
 - name: RD-107A
@@ -747,7 +747,7 @@ motors:
   burn_time_s: 107.0
   diameter_m: 3.0
   confidence: approximate
-  source: Wikipedia 'Vega (rocket)' infobox and stage table; casing_k derived as inert/propellant, so it includes the nozzle and TVC as the book's MER does
+  source: Wikipedia 'Vega (rocket)' infobox and stage table; casing_k derived as inert/propellant, so it includes the nozzle and TVC as Edberg & Costa's MER does
 - name: Zefiro 23
   vehicle: Vega stage 2
   propellant_mass_kg: 24000.0
@@ -797,9 +797,9 @@ motors:
 # STAR-family upper-stage and apogee-kick motors.
 #
 # These are here so a small launch vehicle's upper stage can be a REAL motor instead of a rubber one. Each
-# row's casing_k is that motor's own published inert/propellant ratio, so naming the motor replaces the
-# book's generic k = 0.1154 with the mass the hardware actually has - which in this size class the book
-# over-predicts by 26-51 % (see solid_inert.MOTOR_DATASET and docs/VALIDATION_REPORT.md section 3.2).
+# row's casing_k is that motor's own published inert/propellant ratio, so naming the motor replaces
+# Edberg & Costa's generic k = 0.1154 with the mass the hardware actually has - which in this size class Edberg & Costa
+# over-predict by 26-51 % (see solid_inert.MOTOR_DATASET and docs/VALIDATION_REPORT.md section 3.2).
 #
 # WHAT THESE ARE. Upper-stage and apogee-kick motors: titanium or filament-wound cases, most with no TVC,
 # no thrust termination and no flight structure beyond the attachment ring. They are the lightest class of

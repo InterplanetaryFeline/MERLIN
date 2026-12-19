@@ -1,6 +1,6 @@
 """Stage 1 flies a multiple of stage 2's engines (`stages[0].engine.use_upper_stage_engine`). SUPPLEMENTARY.
 
-The book sizes each stage's thrust on its own, from a thrust-to-weight. Real launchers often share one engine between
+Edberg & Costa size each stage's thrust on its own, from a thrust-to-weight. Real launchers often share one engine between
 the stages instead - nine Merlins below one Merlin Vacuum, nine Rutherfords below one vacuum Rutherford - because one
 engine in production is cheaper than two. What is shared is the engine's CORE: the propellants, the mixture ratio, the
 chamber and the turbomachinery, so the mass flow per engine. The nozzle is not shared: the upper stage's is expanded
@@ -12,7 +12,7 @@ So with the box ticked:
   core burns one pair (asked for 2026-12-14; this used to refuse different propellants instead of setting them);
 * stage 1's Isp is stage 2's carried to stage 1's own nozzle: the same chamber (c*, chamber pressure) behind a
   different expansion ratio changes only the thrust coefficient, so Isp_vac1 = Isp_vac2 x Cf_vac(eps1) / Cf_vac(eps2),
-  from the thrust equation and the exhaust velocity (book Eqs. 4:8, 4:9, 4:11, pp.216-219) with the isentropic
+  from the thrust equation and the exhaust velocity (Edberg & Costa Eqs. 4:8, 4:9, 4:11, pp.216-219) with the isentropic
   area-Mach relation for the exit pressure (SUPPLEMENTARY; gamma assumed, mer.engine_share_gamma); its sea-level Isp
   is that less the back pressure on its exit, P0 Ae / (mdot g0) with Ae / mdot = eps c* / Pc from the engine itself
   (c* from stage 2's Isp and thrust coefficient), the tool's own thrust model (Eq. 4:8);
@@ -65,8 +65,8 @@ def _check(spec):
 
 def cf_vac(eps: float, gamma: float) -> float:
     """Vacuum thrust coefficient of an ideal nozzle of expansion ratio `eps` (Ae/At): the momentum term of the exhaust
-    velocity (book Eq. 4:9, p.218) plus the exit-pressure term (Eq. 4:11, p.219), per unit chamber pressure and throat
-    area. The exit pressure comes from the isentropic area-Mach relation, which the book does not give (SUPPLEMENTARY)."""
+    velocity (Edberg & Costa Eq. 4:9, p.218) plus the exit-pressure term (Eq. 4:11, p.219), per unit chamber pressure and throat
+    area. The exit pressure comes from the isentropic area-Mach relation, which Edberg & Costa do not give (SUPPLEMENTARY)."""
     g = float(gamma)
     def area_ratio(m):
         return (1.0 / m) * ((2.0 / (g + 1.0)) * (1.0 + 0.5 * (g - 1.0) * m * m)) ** ((g + 1.0) / (2.0 * (g - 1.0)))
@@ -179,8 +179,8 @@ def size(spec, keep_history: bool = True):
         p.n_engines, p.thrust_vac_per_engine_N, p.tw_ignition = k * n2, f1_vac, None
         try:
             if seed_loss is not None:
-                # simulated losses: start from the loss the sizing at the target settled on, which is close; from the
-                # book's first guess a fixed-thrust stage 1 ran out of flights before its loss settled
+                # simulated losses: start from the loss the sizing at the target settled on, which is close; from
+                # Edberg & Costa's first guess a fixed-thrust stage 1 ran out of flights before its loss settled
                 from . import simulated_loss
                 mem = simulated_loss.Memory()
                 mem.loss = seed_loss

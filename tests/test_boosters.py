@@ -1,10 +1,10 @@
-"""Strap-on boosters and the parallel ("zeroth-stage") burn: book Sec. 5.11 (printed pp. 305-308).
+"""Strap-on boosters and the parallel ("zeroth-stage") burn: Edberg & Costa Sec. 5.11 (printed pp. 305-308).
 
 Eq. 5:65  T_tot = v_e0 mdot_0 + v_e1 mdot_1 = v_e0ave (mdot_0 + mdot_1)
 Eq. 5:66  v_e0ave = (v_e0 mdot_0 + v_e1 mdot_1)/(mdot_0 + mdot_1)
 Fig. 5.21 phases: (1) core + strap-ons, (2) core alone, (3) upper stage.
 
-The end-to-end check is the book's OWN Space Shuttle exercise (pp. 323-325), whose arithmetic is
+The end-to-end check is Edberg & Costa's OWN Space Shuttle exercise (pp. 323-325), whose arithmetic is
 transcribed independently in this file and compared with the module's phase sequence.
 """
 import math
@@ -95,9 +95,9 @@ def test_impossible_requirement_is_reported_not_silently_truncated():
         bst.solve_core_propellant(20000.0, 30000.0, 9000.0, 0.025, 1000.0, 300.0, [g])
 
 
-# ---------------------------------------------------------------- book exercise, pp. 323-325
+# ---------------------------------------------------------------- Edberg & Costa exercise, pp. 323-325
 def test_space_shuttle_parallel_burn_reproduces_the_books_exercise():
-    """Book Chapter 5 exercise 1 (pp. 323-325) with the data printed there.
+    """Edberg & Costa Chapter 5 exercise 1 (pp. 323-325) with the data printed there.
 
     SRB (each): gross 589,670 kg, empty 86,183 kg, Isp 237 SL / 269 vac, burn 124 s, quantity 2.
     ET: gross 750,975 kg, empty 29,930 kg. Orbiter + 3 SSME + OMS dry 77,658 kg, Isp 363 SL / 455 vac,
@@ -113,7 +113,7 @@ def test_space_shuttle_parallel_burn_reproduces_the_books_exercise():
     mdot_et = (m_et_gross - m_et_empty) / t_ssme
 
     def dv_total(m_pl):
-        # --- transcription of the book's own recipe (independent of the module) ---
+        # --- transcription of Edberg & Costa's own recipe (independent of the module) ---
         m10 = 2 * m_srb_gross + m_orb + m_et_gross + m_oms + m_pl
         m1f = 2 * m_srb_empty + m_orb + m_et_empty + (m_et_gross - m_et_empty - mdot_et * t_srb) + m_oms + m_pl
         isp1 = (2 * mdot_srb * isp_srb + mdot_et * isp_ssme) / (2 * mdot_srb + mdot_et)   # Eq. 5:66
@@ -123,7 +123,7 @@ def test_space_shuttle_parallel_burn_reproduces_the_books_exercise():
         dv2 = G0 * 455.0 * math.log(m20 / m2f)
         return dv1 + dv2, dv1, isp1, m10, m1f
 
-    # solve for the payload that reaches the book's 9,086 m/s
+    # solve for the payload that reaches Edberg & Costa's 9,086 m/s
     lo, hi = 0.0, 80000.0
     for _ in range(200):
         mid = 0.5 * (lo + hi)

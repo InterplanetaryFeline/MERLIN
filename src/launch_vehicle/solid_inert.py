@@ -1,13 +1,13 @@
 """Published inert-mass relations for solid rocket stages, and the data behind them (R18).
 
 WHY THIS EXISTS
-The book sizes a solid motor casing with Eq. 8:18, m_case = k m_prop, and offers two values of k: 0.135 for a
-steel casing (Table 8.6, p.494) and 0.1154 for graphite-epoxy (p.490). Both are MOTOR-level fractions - the
-book is explicit that the casing MER already contains the insulation, the nozzle, the thrust structure and the
+Edberg & Costa size a solid motor casing with Eq. 8:18, m_case = k m_prop, and offers two values of k: 0.135 for a
+steel casing (Table 8.6, p.494) and 0.1154 for graphite-epoxy (p.490). Both are MOTOR-level fractions -
+Edberg & Costa are explicit that the casing MER already contains the insulation, the nozzle, the thrust structure and the
 TVC - and the tool adds skirts, interstage, avionics and wiring on top of them to reach a stage.
 
 Checked against real vehicles, that produces the tool's single worst error. Vega sizes 122% heavy. The reason
-is visible once the numbers are put side by side: the book's "composite" MOTOR fraction, 0.1154, is as large
+is visible once the numbers are put side by side: Edberg & Costa's "composite" MOTOR fraction, 0.1154, is as large
 as the measured STAGE fraction of real composite-cased solid stages, 0.111. Everything the tool then adds -
 skirts, avionics, margin - is on top of a casing that has already consumed the whole mass budget, and because
 the sizing loop is a fixed point, a 39% heavy casing does not make the vehicle 39% heavy; it makes it 122%
@@ -24,19 +24,19 @@ Two independent published sources, neither of them this tool's own invention:
     ambiguous constant in S2 was resolved (tonnes, not kilograms - see STEEL_S2).
   * Kibbey (NASA MSFC / Jacobs, "Small Launch Vehicle Sizing Analysis with Solid Rocket Examples",
     NTRS 20190027424), a SIZE-DEPENDENT form f_i = f_i,min + C (m_p/m_p,ref)^(-2/3) with three technology
-    levels. This is the only relation here that bends as motors get small, which is the regime the book's
+    levels. This is the only relation here that bends as motors get small, which is the regime Edberg & Costa's
     constant k cannot represent at all.
 
 MASS DEFINITION IS THE WHOLE PROBLEM
 Every relation here predicts a STAGE inert mass: casing plus skirts plus interstage plus avionics plus
-everything else that flies and is not propellant. The book's k predicts a MOTOR mass. Mixing them silently
+everything else that flies and is not propellant. Edberg & Costa's k predicts a MOTOR mass. Mixing them silently
 would double-count the skirts, which is why each relation carries `predicts` and why mass_budget suppresses
 the component build-up when a stage-level relation is selected. Zandbergen flags some of his own rows as
 possibly motor-only (Pegasus stage 1, the Athena interstage treatment); those flags are carried through to
 DATASET rather than cleaned away, because they are part of the scatter.
 
 WHAT THIS DOES NOT DO
-It does not replace the book's methods, which stay available and stay the default. A published regression over
+It does not replace Edberg & Costa's methods, which stay available and stay the default. A published regression over
 34 stages is evidence, not truth: the composite fit's own mean absolute percentage error is 20%, and the
 report says so wherever a relation is used.
 """
@@ -64,7 +64,7 @@ class Stage:
 
     @property
     def f_inert(self) -> float:
-        """Inert / propellant - the same ratio the book calls k, at STAGE level."""
+        """Inert / propellant - the same ratio Edberg & Costa call k, at STAGE level."""
         return self.m_inert_kg / self.m_prop_kg
 
     @property
@@ -146,7 +146,7 @@ M_P_REF_KG = 10000.0 * 0.45359237           # Kibbey's reference propellant mass
 # MOTOR-level data: the STAR family
 #
 # Everything above is STAGE-level - a motor plus its skirts, interstage, avionics and separation hardware.
-# The book's own k_SRM (Eq. 8:18) is not: it is a MOTOR coefficient, covering the case, the insulation, the
+# Edberg & Costa's own k_SRM (Eq. 8:18) is not: it is a MOTOR coefficient, covering the case, the insulation, the
 # nozzle, the thrust structure and the TVC and nothing else. Testing a motor coefficient against stage-level
 # figures is what makes the solid comparisons in this tool so hard to read, because the gap between the two
 # is real hardware that varies from vehicle to vehicle.
@@ -154,10 +154,10 @@ M_P_REF_KG = 10000.0 * 0.45359237           # Kibbey's reference propellant mass
 # These 49 motors close that hole. A STAR motor's loaded and burnout masses are published together, so the
 # difference is unambiguously motor inert, with no stage equipment in it. They span 25 kg to 4,265 kg of
 # propellant, which is exactly the range a small launch vehicle's upper stages live in - and exactly where
-# the book's constant k is least defensible.
+# Edberg & Costa's constant k is least defensible.
 #
 # WHAT THEY SHOW, and it is the reason this block exists: the motor inert FRACTION is not constant. It falls
-# from about 0.18 on a 30 kg motor to about 0.076 above a tonne, flattening towards a floor. The book's
+# from about 0.18 on a 30 kg motor to about 0.076 above a tonne, flattening towards a floor. Edberg & Costa's
 # single k = 0.1154 therefore crosses the real curve near 150-200 kg of propellant and is wrong in opposite
 # directions on either side - about 36 % LOW below 100 kg, and 26 %, 44 % and 51 % HIGH in the 100-500,
 # 500-1,500 and over-1,500 kg bands.
@@ -217,7 +217,7 @@ class Motor:
 
     @property
     def f_inert(self) -> float:
-        """Motor inert / propellant - the quantity the book calls k_SRM."""
+        """Motor inert / propellant - the quantity Edberg & Costa call k_SRM."""
         return self.m_inert_kg / self.m_prop_kg
 
 
@@ -340,7 +340,7 @@ RELATIONS = {
         "Technology parameters from Table 3: f_i,min = 0.060, C = 0.0018, lambda_max = 0.943",
         _fn=_kibbey(0.060, 0.0018)),
     # The only MOTOR-level relation here, and the only one fitted inside this tool rather than quoted from a
-    # paper. It replaces the book's constant k for an upper-stage-class motor, where that constant is 26-51%
+    # paper. It replaces Edberg & Costa's constant k for an upper-stage-class motor, where that constant is 26-51%
     # high. Because it predicts a motor and not a stage, the bottom-up build-up still adds the skirts, the
     # interstage, the avionics and the wiring on top - exactly as it does for book_steel and book_composite.
     "star_motor": Relation(

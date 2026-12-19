@@ -125,7 +125,7 @@ def test_no_neighbouring_kick_leaves_more_speed():
 
 
 def test_linear_tangent_steering_is_eq_6_59():
-    """Book Eq. 6:59, p.371: the tangent of the pitch angle is linear in time, and zero at the end when it ends level."""
+    """Edberg & Costa Eq. 6:59, p.371: the tangent of the pitch angle is linear in time, and zero at the end when it ends level."""
     steer = ascent.Flight.linear_tangent(0.6, 0.0, 100.0, 400.0)
     for k in (0.0, 0.25, 0.5, 1.0):
         assert math.tan(steer(100.0 + 400.0 * k, 0.0)) == pytest.approx(0.6 * (1.0 - k), abs=1e-12)
@@ -135,7 +135,7 @@ def test_a_direct_ascent_to_a_high_orbit_costs_more_than_raising_it():
     r, t = flown("default")
     direct = tj.fly_design(r, profile="direct")
     assert direct.profile == "direct"
-    assert direct.margin_mps < t.margin_mps - 50.0, "this is why the book flies high orbits in two burns (pp.372-373)"
+    assert direct.margin_mps < t.margin_mps - 50.0, "this is why Edberg & Costa fly high orbits in two burns (pp.372-373)"
 
 
 def test_a_low_orbit_is_flown_straight_in():

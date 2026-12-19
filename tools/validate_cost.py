@@ -170,7 +170,7 @@ def main() -> int:
           "say which point is whose.", "",
           "## C. Work-years per flight", "",
           "Koelle Tables 5-VI and 5-VII (pp.210 and 212) are mostly **prices** asked around 2006, not costs.", "",
-          "| Vehicle | Koelle | MERLIN | MERLIN / middle | Launch mass, his / ours [t] | Trend of real vehicles (book Table 17.5) |", "|---|---|---|---|---|---|"]
+          "| Vehicle | Koelle | MERLIN | MERLIN / middle | Launch mass, his / ours [t] | Trend of real vehicles (Edberg & Costa Table 17.5) |", "|---|---|---|---|---|---|"]
     rows = per_flight_rows()
     for what, lo, hi, o, tr, g0, g1 in rows:
         rng = f"{lo:,}" if lo == hi else f"{lo:,}-{hi:,}"

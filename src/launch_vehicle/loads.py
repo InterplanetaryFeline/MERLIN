@@ -1,38 +1,38 @@
-"""Ground and flight loads: axial force, shear and bending moment along the vehicle (book Chapter 9).
+"""Ground and flight loads: axial force, shear and bending moment along the vehicle (Edberg & Costa Chapter 9).
 
-Two design conditions are built, as the book directs (p.557): "we will consider the loads incurred during two
+Two design conditions are built, as Edberg & Costa direct (p.557): "we will consider the loads incurred during two
 different vehicle conditions: on the ground, and in-flight during max-q."
 
   GROUND WIND    the vehicle clamped to the pad, tanks full and UNPRESSURISED, exposed to the launch site's
                  ground wind profile. Axial load is the running weight above each station at 1 g0; lateral load
-                 is the wind drag on each segment's projected side area (book Sec. 9.1.5.1-9.1.5.3).
+                 is the wind drag on each segment's projected side area (Edberg & Costa Sec. 9.1.5.1-9.1.5.3).
 
   FLIGHT         the vehicle at max-q (and, separately, at max-q alpha) flying at the angle of attack induced by
                  a horizontal gust, trimmed with engine gimbal side force, with d'Alembert inertia relief on
-                 every mass (book Sec. 9.1.6, worked for the Saturn V in Sec. 9.2, recipe on pp.573-574).
+                 every mass (Edberg & Costa Sec. 9.1.6, worked for the Saturn V in Sec. 9.2, recipe on pp.573-574).
 
 Sign conventions
   z           metres UPWARD from the first-stage nozzle exit plane - the same axis as geometry.py and the mass
-              ledger. "Station" is the book's coordinate: distance from the nose, = total_length - z.
+              ledger. "Station" is Edberg & Costa's coordinate: distance from the nose, = total_length - z.
   axial       positive in COMPRESSION (the running total of apparent weights above the station).
   lateral     positive in the direction the wind pushes; aerodynamic normal forces are positive, inertia relief
-              forces are negative (book Fig. 9.66: right-facing aero loads, left-facing inertial loads).
+              forces are negative (Edberg & Costa Fig. 9.66: right-facing aero loads, left-facing inertial loads).
   moment      positive when the lateral loads above the station bend the vehicle in the wind direction.
 
 Marching rule. Both the shear and the moment at a station are the sums over every load applied ABOVE it
-(book Eqs. 9:13-9:19 are the incremental form of exactly these sums; they are evaluated here directly, which
+(Edberg & Costa Eqs. 9:13-9:19 are the incremental form of exactly these sums; they are evaluated here directly, which
 avoids accumulating round-off down a long vehicle and gives the same numbers). A load applied exactly at a
 station is carried by the structure below it, so each station reports the value just above and just below the
 cut; the peak is taken from the "below" column.
 
-Area centroids. The book's Table 9.3 (p.555) gives the projected side areas and their centroids. Its skirt
+Area centroids. Edberg & Costa's Table 9.3 (p.555) gives the projected side areas and their centroids. Its skirt
 centroid entry, h = l(d1/d3 + 2)/(3(d1/d3 + 1)) "above bottom" with d1 the forward and d3 the aft diameter, is
-not the centroid of that trapezoid: it does not reduce to the book's own cone entry (h = l/3) as d1 -> 0, where
+not the centroid of that trapezoid: it does not reduce to Edberg & Costa's own cone entry (h = l/3) as d1 -> 0, where
 it gives 2l/3, and it places the centroid on the narrow side of mid-span instead of the wide side. The correct
-result, derived in panel_centroid_above_base() below and consistent with the book's cone entry and with the
+result, derived in panel_centroid_above_base() below and consistent with Edberg & Costa's cone entry and with the
 thin-frustum shell centroid already used by mass_properties._frustum_zc, is l(2 d_fwd + d_aft)/(3(d_fwd + d_aft)).
-This module uses the correct expression; docs/VALIDATION_REPORT.md records the difference it makes against the
-book's own Saturn V tables (about 1% on the peak ground-wind moment).
+This module uses the correct expression; docs/VALIDATION_REPORT.md records the difference it makes against
+Edberg & Costa's own Saturn V tables (about 1% on the peak ground-wind moment).
 """
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ from .aerodynamics import (FLIGHT_SEGMENT_CD, SLENDER_BODY_CNA_PER_RAD, Panel, c
 
 G0 = 9.80665
 
-# --- ground wind model (book Sec. 9.1.5.1) -----------------------------------------------------------------
+# --- ground wind model (Edberg & Costa Sec. 9.1.5.1) -----------------------------------------------------------------
 GROUND_WIND_REF_MPS = 9.5          # Eq. 9:20, v_ss = (9.5 m/s) h^0.2, Eastern Test Range
 GROUND_WIND_EXPONENT = 0.2
 GROUND_GUST_FACTOR = 2.85          # Eq. 9:22, vortex shedding + gust combined into an effective speed
@@ -56,19 +56,19 @@ GROUND_WIND_CD = 0.77              # recommended transverse drag coefficient (p.
 
 # =========================================================================== wind profiles
 def ground_wind_steady_mps(h_m: float) -> float:
-    """Steady-state ground wind at height h above the pad surface (book Eq. 9:20, Eastern Test Range)."""
+    """Steady-state ground wind at height h above the pad surface (Edberg & Costa Eq. 9:20, Eastern Test Range)."""
     if h_m <= 0.0:
         return 0.0
     return GROUND_WIND_REF_MPS * h_m ** GROUND_WIND_EXPONENT
 
 
 def ground_wind_effective_mps(h_m: float) -> float:
-    """Effective wind speed including vortex shedding and gusts (book Eq. 9:22): v_R = 2.85 v_ss."""
+    """Effective wind speed including vortex shedding and gusts (Edberg & Costa Eq. 9:22): v_R = 2.85 v_ss."""
     return GROUND_GUST_FACTOR * ground_wind_steady_mps(h_m)
 
 
 def ground_wind_q_Pa(h_m: float) -> float:
-    """Ground wind dynamic pressure (book Eq. 9:23) at the recommended density of 1.2807 kg/m3."""
+    """Ground wind dynamic pressure (Edberg & Costa Eq. 9:23) at the recommended density of 1.2807 kg/m3."""
     v = ground_wind_effective_mps(h_m)
     return 0.5 * GROUND_WIND_DENSITY * v * v
 
@@ -76,9 +76,9 @@ def ground_wind_q_Pa(h_m: float) -> float:
 def winds_aloft_mps(h_m: float, profile=None) -> float:
     """Horizontal gust speed vs altitude.
 
-    With no profile this is the book's SI curve fit to the Atlantic Missile Range 95 % wind envelope of
+    With no profile this is Edberg & Costa's SI curve fit to the Atlantic Missile Range 95 % wind envelope of
     Fig. 9.35 (p.572) - h above ground, the fit written in km there. A profile from the site's own data
-    (see wind.py) replaces it; `gust_at` is the quantity the book's step 4 asks for, which for a steady
+    (see wind.py) replaces it; `gust_at` is the quantity Edberg & Costa's step 4 asks for, which for a steady
     profile is the data plus its declared gust increment.
     """
     if profile is not None:
@@ -88,7 +88,7 @@ def winds_aloft_mps(h_m: float, profile=None) -> float:
 
 
 def gust_alpha_rad(v_mps: float, h_m: float, profile=None) -> float:
-    """Instantaneous angle of attack induced by the horizontal gust (book recipe step 4, p.573):
+    """Instantaneous angle of attack induced by the horizontal gust (Edberg & Costa recipe step 4, p.573):
     alpha = atan(v_wind / v)."""
     if v_mps <= 1e-6:
         return 0.0
@@ -169,7 +169,7 @@ class LoadCase:
 # =========================================================================== mass bookkeeping
 def _axial_application_z(z_cm: float, panels: list) -> float:
     """Where an item's apparent weight enters the shell: "the lower junction of the weight's support structure
-    (i.e., lower tank bulkhead) and the outer shell of the vehicle" (book recipe step 10, p.574). That is the
+    (i.e., lower tank bulkhead) and the outer shell of the vehicle" (Edberg & Costa recipe step 10, p.574). That is the
     aft end of the panel the item sits in - a tank's propellant at the tank's aft bulkhead, a stage's engines
     and thrust structure at the stage's aft ring, the payload at the bottom of the payload attach fitting."""
     inside = [p for p in panels if p.z_aft - 1e-9 <= z_cm <= p.z_fwd + 1e-9]
@@ -218,13 +218,13 @@ def _station_list(panels: list, loads: list, extra: list | None = None) -> list:
 # =========================================================================== case 1: ground wind
 def ground_wind_case(res, pad_height_m: float = 0.0, cd: float = GROUND_WIND_CD,
                      items: list | None = None, n_x: float = 1.0, name: str | None = None) -> LoadCase:
-    """Pre-launch ground wind loads: tanks full, unpressurised, clamped to the pad (book Sec. 9.1.5).
+    """Pre-launch ground wind loads: tanks full, unpressurised, clamped to the pad (Edberg & Costa Sec. 9.1.5).
 
     pad_height_m raises the first-stage nozzle exit plane above the ground, because the wind profile of
     Eq. 9:20 is a function of height above the ground and a vehicle stands on a launch mount.
 
     n_x is 1.0 on the pad, where the only axial load is weight. Passing the lift-off thrust-to-weight ratio
-    instead gives the lift-off condition: the same wind, with the vehicle accelerating (book Table 9.1 lists
+    instead gives the lift-off condition: the same wind, with the vehicle accelerating (Edberg & Costa Table 9.1 lists
     lift-off as a load case of its own, though Sec. 9.1.5 works only the clamped one).
     """
     from .mass_properties import _present
@@ -266,7 +266,7 @@ def ground_wind_case(res, pad_height_m: float = 0.0, cd: float = GROUND_WIND_CD,
                         axial_residual_N=base.axial_below_N - mass * G0 * n_x,
                         shear_residual_N=base.shear_below_N - total_drag)
     case.notes = [
-        "Tanks are full and unpressurised, which the book names as the critical ground condition (p.561): "
+        "Tanks are full and unpressurised, which Edberg & Costa name as the critical ground condition (p.561): "
         "without internal pressure the allowable shell stresses are lower.",
         "Shear and moment are largest at the hold-down plane, where the vehicle is restrained (p.606).",
         f"Wind: Eq. 9:20 steady profile v = 9.5 h^0.2, Eq. 9:22 effective speed 2.85 v_ss, Eq. 9:23 dynamic "
@@ -280,7 +280,7 @@ def ground_wind_case(res, pad_height_m: float = 0.0, cd: float = GROUND_WIND_CD,
 
 # =========================================================================== case 2: flight at max-q
 def axial_load_factor(traj, k: int) -> float:
-    """n_x = (T - D)/(m g0) at history index k (book Sec. 9.2.2)."""
+    """n_x = (T - D)/(m g0) at history index k (Edberg & Costa Sec. 9.2.2)."""
     if not traj.thrust_N or traj.m_kg[k] <= 0:
         return 0.0
     return (traj.thrust_N[k] - traj.drag_N[k]) / (traj.m_kg[k] * G0)
@@ -332,10 +332,10 @@ def _items_at(res, traj, idx: int) -> tuple:
 
 def flight_case(res, traj, criterion: str = "max_q", cna_overrides: dict | None = None,
                 alpha_deg: float | None = None, name: str | None = None, profile=None) -> LoadCase:
-    """Flight loads at max-q or max-q alpha (book Sec. 9.1.6, recipe pp.573-574, Saturn V example Sec. 9.2).
+    """Flight loads at max-q or max-q alpha (Edberg & Costa Sec. 9.1.6, recipe pp.573-574, Saturn V example Sec. 9.2).
 
     alpha_deg overrides the gust-induced angle of attack. Otherwise it comes from the wind profile at the
-    altitude of the condition - the site's own profile when the design names one (wind.py), and the book's
+    altitude of the condition - the site's own profile when the design names one (wind.py), and Edberg & Costa's
     Atlantic Missile Range 95 % envelope (Fig. 9.35) when it does not.
     """
     geom = res.geometry
@@ -359,12 +359,12 @@ def flight_case(res, traj, criterion: str = "max_q", cna_overrides: dict | None 
         dA = p.cross_area_change_m2
         cna, src = cna_per_rad(p, mach, cna_overrides)
         lift = cna * alpha * q * dA                      # signed: a reverse taper pushes the other way (p.579)
-        drag = FLIGHT_SEGMENT_CD * q * abs(dA)           # per-panel axial estimate, book recipe step 5
+        drag = FLIGHT_SEGMENT_CD * q * abs(dA)           # per-panel axial estimate, Edberg & Costa recipe step 5
         raw.append([p, cna, src, lift, drag])
 
     # The vehicle's total axial force is the drag the trajectory actually flew with, from the Mach-dependent
     # drag model and the reference area - not the sum of the per-panel Cd = 0.7 estimates, which take no account
-    # of pressure recovery between panels and carry no skin friction on the cylinders. The book's own Saturn V
+    # of pressure recovery between panels and carry no skin friction on the cylinders. Edberg & Costa's own Saturn V
     # example shows how far apart the two can be: Table 9.11 sums its panel axial loads to 2,843.7 kN while
     # Sec. 9.2.2 computes n_x from a measured whole-vehicle axial force of 1,134 kN, a factor of 2.5, and the
     # table's running total then fails to close on the thrust by 3.8%. The panel estimates are therefore used
@@ -382,12 +382,12 @@ def flight_case(res, traj, criterion: str = "max_q", cna_overrides: dict | None 
     axial_air_total = 0.0
     for p, cna, src, lift, drag in raw:
         drag *= scale
-        shear = lift * ca + drag * sa                    # book Table 9.8
+        shear = lift * ca + drag * sa                    # Edberg & Costa Table 9.8
         axial = drag * ca - lift * sa
         axial_air_total += axial
         aero.append((p, cna, src, lift, drag, shear, axial))
 
-    # --- axial load factor from thrust minus total axial air load (book Sec. 9.2.2)
+    # --- axial load factor from thrust minus total axial air load (Edberg & Costa Sec. 9.2.2)
     n_x = (thrust - axial_air_total) / (mass * G0) if mass > 0 else 0.0
 
     # --- step 6: gimbal side force that trims the vehicle, and the lateral load factor
@@ -431,16 +431,16 @@ def flight_case(res, traj, criterion: str = "max_q", cna_overrides: dict | None 
                         lateral_force_N=f_lat)
     case.notes = [
         f"Angle of attack {math.degrees(alpha):.2f} deg from a {winds_aloft_mps(h):.1f} m/s horizontal gust at "
-        f"{h/1000:.1f} km, taken from the book's curve fit to the Atlantic Missile Range 95% wind envelope "
+        f"{h/1000:.1f} km, taken from Edberg & Costa's curve fit to the Atlantic Missile Range 95% wind envelope "
         f"(Fig. 9.35, p.572), against a flight speed of {v:.0f} m/s.",
-        f"Axial load factor n_x = (T - D)/(m g0) = {n_x:.3f} (book Sec. 9.2.2); lateral load factor "
+        f"Axial load factor n_x = (T - D)/(m g0) = {n_x:.3f} (Edberg & Costa Sec. 9.2.2); lateral load factor "
         f"n_z = {n_z:.4f} from the aerodynamic side loads plus {f_gimbal/1e3:,.0f} kN of gimbal side force.",
         mass_note,
         "Inertia relief: every mass carries a lateral load of -n_z m g0 at its own CM (d'Alembert, Sec. 9.2.6), "
         "which is why the shear changes sign along the vehicle.",
-        "Axial load here excludes the relief from tank pressurisation, which the book defers to Chapter 10 "
+        "Axial load here excludes the relief from tank pressurisation, which Edberg & Costa defer to Chapter 10 "
         "(p.604); it is therefore an upper bound on shell compression.",
-        f"Axial air load distributed over the tapering panels in proportion to the book's Cd = "
+        f"Axial air load distributed over the tapering panels in proportion to Edberg & Costa's Cd = "
         f"{FLIGHT_SEGMENT_CD} per-panel estimate, scaled by {scale:.3f} so the total is the "
         f"{drag_flown/1e3:,.0f} kN of drag the trajectory flew with; the axial curve therefore closes on the "
         f"thrust at the gimbal plane.",
@@ -472,16 +472,16 @@ def standard_cases(res, traj=None, pad_height_m: float = 0.0, cna_overrides: dic
                    wind_profiles=None) -> dict:
     """Every load case the vehicle can be put through with what is known about it.
 
-    On the ground: the clamped case the book works (Sec. 9.1.5), and lift-off, which is the same wind with the
+    On the ground: the clamped case Edberg & Costa work (Sec. 9.1.5), and lift-off, which is the same wind with the
     vehicle accelerating at its lift-off thrust-to-weight ratio. In flight: max-q, max-q alpha, and the instant
     of greatest axial acceleration.
 
-    Both of the first two flight cases are built because the book says plainly that which governs cannot be
+    Both of the first two flight cases are built because Edberg & Costa say plainly that which governs cannot be
     known in advance: "Until a trajectory analysis is done with the appropriate values inserted, it is not
     possible to say whether max-q or max-q alpha is more strenuous" (p.572). The third is added because neither
     of them is where a launch vehicle is most heavily compressed: axial acceleration peaks at the end of a burn,
-    when the stage is nearly empty, and on a typical first stage that is three times the max-q value. The book
-    lists it among its load cases (Sec. 9.1) but works only the two aerodynamic ones.
+    when the stage is nearly empty, and on a typical first stage that is three times the max-q value. Edberg & Costa
+    list it among its load cases (Sec. 9.1) but works only the two aerodynamic ones.
 
     `wind_profiles` is an ENSEMBLE, not a profile. Each flight case is built once per profile and the one that
     bends the vehicle hardest is kept, because the worst wind and the worst load are at different altitudes for

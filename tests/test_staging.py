@@ -20,7 +20,7 @@ def test_allocate_fixed_remainder_and_mismatch():
 
 
 def test_two_vs_three_stage_gross_mass_trend():
-    # Basis: staging theory (Book Ch.5): with the same total dv, more stages reduce the gross mass (up to diminishing returns).
+    # Basis: staging theory (Edberg & Costa Ch.5): with the same total dv, more stages reduce the gross mass (up to diminishing returns).
     from helpers import custom_spec
     from launch_vehicle.convergence import size_vehicle
     two = default_result()

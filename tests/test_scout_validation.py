@@ -193,9 +193,9 @@ def test_out_of_sample_is_kept_out_of_the_fitting_set():
 def test_the_books_casing_mer_lands_below_the_published_stage_inert():
     """A sanity check with a real edge to it.
 
-    The book's k_SRM is a MOTOR-level number, so against a STAGE-level published inert - which also carries
+    Edberg & Costa's k_SRM is a MOTOR-level number, so against a STAGE-level published inert - which also carries
     skirts, interstage, avionics and separation hardware - it must come out lower. If it ever came out
-    higher, either the book coefficient is being applied at the wrong level or the published figure is not
+    higher, either the Edberg & Costa coefficient is being applied at the wrong level or the published figure is not
     stage-level, and both would invalidate every solid comparison in the validation report.
     """
     for stage_no in (1, 2, 3, 4):
@@ -203,7 +203,7 @@ def test_the_books_casing_mer_lands_below_the_published_stage_inert():
         method = "book_steel" if stage_no <= 2 else "book_composite"
         mass, _k, _src = casing_mass(prop, method)
         assert mass < inert, (
-            f"stage {stage_no}: the book's motor-level casing MER gives {mass:,.0f} kg against a "
+            f"stage {stage_no}: Edberg & Costa's motor-level casing MER gives {mass:,.0f} kg against a "
             f"stage-level published inert of {inert:,.0f} kg")
         assert mass > 0.3 * inert, (
             f"stage {stage_no}: casing {mass:,.0f} kg is under a third of the {inert:,.0f} kg stage inert, "

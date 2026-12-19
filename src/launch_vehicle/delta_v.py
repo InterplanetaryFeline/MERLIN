@@ -2,8 +2,8 @@
 
 Sign convention: every line item is a *requirement on the launch vehicle* in m/s; positive adds to the
 requirement, negative reduces it (only the Earth-rotation contribution can be negative). The total is the
-simple sum. Structure follows book Eq. 3:17 (dv_ideal = dv_orbit + steering + drag + gravity (+ reserves)),
-p. 163, and the book's Example 3.9 treatment of Earth rotation (p. 185).
+simple sum. Structure follows Edberg & Costa Eq. 3:17 (dv_ideal = dv_orbit + steering + drag + gravity (+ reserves)),
+p. 163, and Edberg & Costa's Example 3.9 treatment of Earth rotation (p. 185).
 
 Margin is applied exactly once, as a fraction of (ideal + rotation + maneuvers + losses + allowances).
 Loss terms are USER-DEFINED engineering estimates (this tool has no trajectory simulation).
@@ -39,8 +39,8 @@ class DeltaVBudget:
         return sum(l.value_mps for l in self.lines if l.in_total and l.category in cats)
 
 
-# ---- Book regression for total ascent velocity losses ------------------------------------------------------------
-# Book Eq. 3:36-3:38 (pp.181-182): dv_penalty = K3 + K4 T_mix, from a survey of >1,000 data points on 17 modern launch vehicles
+# ---- Edberg & Costa regression for total ascent velocity losses ------------------------------------------------------------
+# Edberg & Costa Eq. 3:36-3:38 (pp.181-182): dv_penalty = K3 + K4 T_mix, from a survey of >1,000 data points on 17 modern launch vehicles
 # (RMS error ~260 m/s, <3 % of total dv for circular LEO). It lumps gravity + drag + steering + propulsion losses.
 # Total design speed (Eq. 3:35): dv_total = dv_circ + dv_penalty + dv_rot.
 def book_penalty_mps(h_p_km: float, t_ascent_s: float, t_3stage_s: float) -> dict:
@@ -51,7 +51,7 @@ def book_penalty_mps(h_p_km: float, t_ascent_s: float, t_3stage_s: float) -> dic
 
 
 def simple_total_mps(v_circ_mps: float, h_m: float, t_ascent_s: float, earth_radius_m: float) -> dict:
-    """Book Eq. 3:32 (p.180): the single-expression estimate of the TOTAL required speed.
+    """Edberg & Costa Eq. 3:32 (p.180): the single-expression estimate of the TOTAL required speed.
 
         dv_total = sqrt(v_circ^2 + 2 g0 h (R/(R+h))^2) + 0.0015 Ta^2 + 0.0882 Ta + 1,036 m/s
 
@@ -66,7 +66,7 @@ def simple_total_mps(v_circ_mps: float, h_m: float, t_ascent_s: float, earth_rad
 
 
 def k1k2_penalty_mps(h_p_km: float, t_ascent_s: float) -> dict:
-    """Book Eqs. 3:33-3:34 (p.180): dv_penalty = K1 + K2 Ta, the intermediate-fidelity loss estimate.
+    """Edberg & Costa Eqs. 3:33-3:34 (p.180): dv_penalty = K1 + K2 Ta, the intermediate-fidelity loss estimate.
 
     K1 = 662.1 + 1.602 Hp + 0.001224 Hp^2 ;  K2 = 1.7871 - 0.0009687 Hp  (Hp = parking-orbit altitude, km)
     Same structure as Eq. 3:35 but with the plain ascent time instead of the mixed three-step time.
@@ -148,9 +148,9 @@ def build_budget(earth: EarthModel, m: dict, ascent: dict | None = None) -> Delt
                        earth_model=earth.name, orbit_type=otype))
 
     b.lines.append(BudgetLine("Ideal injection speed (inertial, at perigee)", v_inj, "ideal",
-                              "Eq. 3:1 / 3:4 (book pp.156-157)"))
+                              "Eq. 3:1 / 3:4 (Edberg & Costa pp.156-157)"))
     b.lines.append(BudgetLine("Earth-rotation contribution (vector, launch site)", v_need - v_inj, "rotation",
-                              "Book Example 3.9 (p.185) method; negative = benefit"
+                              "Edberg & Costa Example 3.9 (p.185) method; negative = benefit"
                               if m["include_earth_rotation"] else "Rotation excluded by user"))
 
     if otype == "GEO_DIRECT":
@@ -164,10 +164,10 @@ def build_budget(earth: EarthModel, m: dict, ascent: dict | None = None) -> Delt
 
     al = m.get("air_launch")
     if al:
-        # SUPPLEMENTARY (not a book method): an air-launched vehicle is released with speed and altitude already
+        # SUPPLEMENTARY (not an Edberg & Costa method): an air-launched vehicle is released with speed and altitude already
         # gained by the carrier aircraft. Only the horizontal component of the release speed is credited; the
         # altitude gain is NOT credited as delta-v (it reduces gravity/drag losses, which the user must reflect
-        # in the loss estimates). The book's loss regression was fitted to ground launches, so 'user' losses are
+        # in the loss estimates). Edberg & Costa's loss regression was fitted to ground launches, so 'user' losses are
         # required with this option (enforced in validation.py).
         v_rel = al["release_speed_mps"] * math.cos(math.radians(al.get("flight_path_angle_deg", 0.0)))
         b.lines.append(BudgetLine("Air-launch release speed credit (horizontal component)", -v_rel, "rotation",
@@ -184,18 +184,18 @@ def build_budget(earth: EarthModel, m: dict, ascent: dict | None = None) -> Delt
         sm = simple_total_mps(orb.circular_speed(el.r_p_m, earth.mu_m3s2), perigee, ascent["t_ascent_s"], earth.radius_m)
         b.info["loss_model"] = dict(sm, T_ascent_s=ascent["t_ascent_s"])
         # replace the ideal line with the equation's own energy-form speed so the budget is not double counted
-        b.lines[0] = BudgetLine("Energy-form burnout speed sqrt(v_circ^2 + 2 g0 h (R/(R+h))^2) (Book Eq. 3:32)",
-                                sm["energy_speed"], "ideal", "Book Eq. 3:32, p.180 (includes the climb to altitude)")
-        b.lines.append(BudgetLine("Ascent losses 0.0015 Ta^2 + 0.0882 Ta + 1,036 (Book Eq. 3:32)", sm["loss"], "loss",
-                                  f"Book Eq. 3:32, p.180, with Ta = {ascent['t_ascent_s']:.0f} s "
+        b.lines[0] = BudgetLine("Energy-form burnout speed sqrt(v_circ^2 + 2 g0 h (R/(R+h))^2) (Edberg & Costa Eq. 3:32)",
+                                sm["energy_speed"], "ideal", "Edberg & Costa Eq. 3:32, p.180 (includes the climb to altitude)")
+        b.lines.append(BudgetLine("Ascent losses 0.0015 Ta^2 + 0.0882 Ta + 1,036 (Edberg & Costa Eq. 3:32)", sm["loss"], "loss",
+                                  f"Edberg & Costa Eq. 3:32, p.180, with Ta = {ascent['t_ascent_s']:.0f} s "
                                   "(1st-ed. errata p.159 removed spurious 's' and 's^2' from the coefficients)"))
         b.lines.append(BudgetLine("Other allowances (reserves, extra)", m["other_allowance_mps"] or 0.0, "allowance", "User-defined"))
     elif model == "book_k1k2":
         hp_km = m["perigee_altitude_m"] / 1e3
         kk = k1k2_penalty_mps(hp_km, ascent["t_ascent_s"])
         b.info["loss_model"] = dict(kk, T_ascent_s=ascent["t_ascent_s"])
-        b.lines.append(BudgetLine("Ascent losses: K1 + K2 Ta (Book Eq. 3:33-3:34)", kk["penalty"], "loss",
-                                  f"Book Eqs. 3:33-3:34, p.180: K1={kk['K1']:.1f}, K2={kk['K2']:.4f}, "
+        b.lines.append(BudgetLine("Ascent losses: K1 + K2 Ta (Edberg & Costa Eq. 3:33-3:34)", kk["penalty"], "loss",
+                                  f"Edberg & Costa Eqs. 3:33-3:34, p.180: K1={kk['K1']:.1f}, K2={kk['K2']:.4f}, "
                                   f"Ta={ascent['t_ascent_s']:.0f} s"))
         b.lines.append(BudgetLine("Other allowances (reserves, extra)", m["other_allowance_mps"] or 0.0, "allowance", "User-defined"))
     elif model == "book_penalty":
@@ -216,9 +216,9 @@ def build_budget(earth: EarthModel, m: dict, ascent: dict | None = None) -> Delt
         b.info["loss_model"] = dict(bp, T_ascent_s=ascent["t_ascent_s"], T_3stage_s=t3s, accel0_mps2=a0,
                                     isp_mean_s=ascent["isp_s"], dv_parking_mps=v_need)
         if otype not in ("LEO", "SSO"):
-            b.notes.append("Book regression Eq. 3:37 was fitted to LEO launches; for other injection orbits it is an extrapolation (RMS error ~260 m/s for LEO)")
-        b.lines.append(BudgetLine("Ascent losses: gravity + drag + steering + propulsion (lumped, Book Eq. 3:37-3:38)", bp["penalty"], "loss",
-                                  f"Book regression pp.181-182: K3={bp['K3']:.1f}, K4={bp['K4']:.4f}, T_mix={bp['T_mix']:.1f} s "
+            b.notes.append("Edberg & Costa regression Eq. 3:37 was fitted to LEO launches; for other injection orbits it is an extrapolation (RMS error ~260 m/s for LEO)")
+        b.lines.append(BudgetLine("Ascent losses: gravity + drag + steering + propulsion (lumped, Edberg & Costa Eq. 3:37-3:38)", bp["penalty"], "loss",
+                                  f"Edberg & Costa regression pp.181-182: K3={bp['K3']:.1f}, K4={bp['K4']:.4f}, T_mix={bp['T_mix']:.1f} s "
                                   f"(T_ascent={ascent['t_ascent_s']:.1f} s, T_3s={t3s:.1f} s)"))
         tot = sum(TABLE_3_2_SHARES.values())
         for nm, v in TABLE_3_2_SHARES.items():

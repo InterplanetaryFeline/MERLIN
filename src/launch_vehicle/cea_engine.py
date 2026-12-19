@@ -70,6 +70,7 @@ class CeaError(ValueError):
 def _load():
     try:
         import cea
+        cea.set_log_level(cea.LOG_NONE)                      # a point that does not solve is reported here, not on the console
         return cea, None
     except Exception as ex:                                  # noqa: BLE001 - absent, or built for another Python
         return None, f"{type(ex).__name__}: {ex}"
@@ -150,12 +151,33 @@ def ideal(oxidizer: str, fuel: str, of_ratio: float, chamber_pressure_Pa: float,
             raise CeaError(f"CEA could not solve {oxidizer}/{fuel} at O/F {of_ratio:g}: {ex}", "of_ratio") from ex
         out = {"isp_vac_s": float(sol.Isp_vacuum[-1]) / G0, "cstar_mps": float(sol.c_star[-1]),
                "Tc_K": float(sol.T[0]), "gamma": float(sol.gamma_s[0]), "mw_kg_kmol": float(sol.MW[0]),
+               "cp_frozen": float(sol.cp_fr[0]) * 1e3,
                "exit_pressure_Pa": float(sol.P[-1]) * 1e5}
         good = bool(sol.converged) and all(math.isfinite(v) for v in out.values()) and out["isp_vac_s"] > 0 \
             and abs(float(sol.ae_at[-1]) / float(expansion_ratio) - 1.0) < 0.01
     if not good:
         raise CeaError(f"CEA did not converge for {oxidizer}/{fuel} at O/F {of_ratio:g}", "of_ratio")
     return out
+
+
+@functools.lru_cache(maxsize=1024)
+def expansion_ratio_for(oxidizer: str, fuel: str, of_ratio: float, chamber_pressure_Pa: float, exit_pressure_Pa: float) -> float:
+    """The area ratio that expands to this exit pressure (shifting equilibrium)."""
+    _check(of_ratio=of_ratio, chamber_pressure_Pa=chamber_pressure_Pa)
+    with _LOCK:
+        cea, reac, fw, ow, T, solver = _mixture(oxidizer, fuel)
+        w = reac.of_ratio_to_weights(ow, fw, float(of_ratio))
+        hc = reac.calc_property(cea.ENTHALPY, w, T) / cea.R
+        sol = cea.RocketSolution(solver)
+        try:
+            solver.solve(sol, w, float(chamber_pressure_Pa) / 1e5, [float(chamber_pressure_Pa) / float(exit_pressure_Pa)],
+                         hc=hc, iac=True)
+        except Exception as ex:                              # noqa: BLE001
+            raise CeaError(f"CEA could not solve {oxidizer}/{fuel} at this exit pressure: {ex}", "chamber_pressure_Pa") from ex
+        eps = float(sol.ae_at[-1])
+    if not (sol.converged and LIMITS["expansion_ratio"][0] <= eps <= LIMITS["expansion_ratio"][1]):
+        raise CeaError("No nozzle in range gives this exit pressure", "expansion_ratio")
+    return round(eps, 4)
 
 
 def sea_level_isp(isp_vac_s, cstar_mps, chamber_pressure_Pa, expansion_ratio):
@@ -175,10 +197,13 @@ def estimate(oxidizer, fuel, of_ratio, chamber_pressure_Pa, expansion_ratio, eff
 
 
 def of_sweep(oxidizer, fuel, chamber_pressure_Pa, expansion_ratio, efficiency=DEFAULT_EFFICIENCY, around=None,
-             n: int = 41) -> dict:
+             n: int = 41, isp=None) -> dict:
     """Estimated vacuum Isp against mixture ratio, from well fuel-rich to just past stoichiometric (widened to take in
-    `around`, the stage's own ratio), and the ratio where it peaks."""
+    `around`, the stage's own ratio), and the ratio where it peaks. `isp(of)` replaces the plain estimate (engine_cycle)."""
     _check(efficiency=efficiency)
+    if isp is None:
+        def isp(of):
+            return efficiency * ideal(oxidizer, fuel, of, chamber_pressure_Pa, expansion_ratio)["isp_vac_s"]
     st = stoichiometric_of(oxidizer, fuel)
     lo, hi = 0.35 * st, 1.15 * st
     if around:
@@ -187,7 +212,7 @@ def of_sweep(oxidizer, fuel, chamber_pressure_Pa, expansion_ratio, efficiency=DE
     for i in range(n):
         of = lo + (hi - lo) * i / (n - 1)
         try:
-            pts.append((of, efficiency * ideal(oxidizer, fuel, round(of, 4), chamber_pressure_Pa, expansion_ratio)["isp_vac_s"]))
+            pts.append((of, isp(round(of, 4))))
         except CeaError:
             continue                                         # a point that does not solve leaves a gap, not a guess
     if len(pts) < 3:
@@ -199,7 +224,7 @@ def of_sweep(oxidizer, fuel, chamber_pressure_Pa, expansion_ratio, efficiency=DE
         for i in range(1, 20):
             of = round(a + (b - a) * i / 20, 3)
             try:
-                v = efficiency * ideal(oxidizer, fuel, of, chamber_pressure_Pa, expansion_ratio)["isp_vac_s"]
+                v = isp(of)
             except CeaError:
                 continue
             if v > top:
@@ -212,7 +237,7 @@ def efficiency_of(mer: dict | None) -> float:
     return float((mer or {}).get("cea_isp_efficiency") or DEFAULT_EFFICIENCY)
 
 
-def above_ideal(stage, mer=None):
+def above_ideal(stage, mer=None, propellants=None):
     """None, or what validation should say: this stage's vacuum Isp is above the ideal (shifting-equilibrium) figure
     for its propellants, mixture ratio, chamber pressure and expansion ratio. Never raises: a stage CEA cannot answer
     for, or a machine without it, is simply not checked."""
@@ -223,7 +248,13 @@ def above_ideal(stage, mer=None):
         a = ideal(stage.oxidizer, stage.fuel, float(stage.of_ratio), float(e.chamber_pressure_Pa), float(e.expansion_ratio))
         if e.isp_vac_s <= a["isp_vac_s"] * 1.001:
             return None
-        return estimate(stage.oxidizer, stage.fuel, float(stage.of_ratio), float(e.chamber_pressure_Pa),
-                        float(e.expansion_ratio), efficiency_of(mer))
+        k = (stage.oxidizer, stage.fuel, float(stage.of_ratio), float(e.chamber_pressure_Pa), float(e.expansion_ratio))
+        try:                                                 # the fix offered is what the dialog would give
+            from . import engine_cycle
+            rho = tuple(getattr((propellants or {}).get(n), "density_kg_m3", None) for n in k[:2])
+            r = engine_cycle.estimate(*k, cycle=getattr(e, "cycle", None), mer=mer, densities=rho)
+        except CeaError:
+            r = estimate(*k, efficiency_of(mer))
+        return dict(r, ideal=a)
     except (CeaError, TypeError, ValueError):
         return None

@@ -1,5 +1,5 @@
 # wind profile for launch_vehicle. altitude_m is height above the ground;
-"# speed_mps is a gust_envelope. Source: Book Fig. 9.35 (p.572): SI fit to the Atlantic Missile Range 95 % wind profile envelope. An ENVELOPE, so it is used directly as the gust speed."
+"# speed_mps is a gust_envelope. Source: Edberg & Costa Fig. 9.35 (p.572): SI fit to the Atlantic Missile Range 95 % wind profile envelope. An ENVELOPE, so it is used directly as the gust speed."
 altitude_m,speed_mps
 0.0,9.144
 9599.0,75.654

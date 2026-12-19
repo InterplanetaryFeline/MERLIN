@@ -26,8 +26,8 @@ solid spanning 770 kg to 20,785 kg of propellant per motor, predicted to a **mas
 `book_steel` on its two 1960s Minuteman stages and `kibbey_medium` on its two composite Orion motors, which
 is its real construction rather than a fitted choice.
 
-The solid gap is closed. It was median 33.4 % until the composite-cased solid stages were moved off the
-book's flat casing constant (Eq. 8:18, k = 0.1154, which carries no scale term at all) and onto Kibbey's
+The solid gap is closed. It was median 33.4 % until the composite-cased solid stages were moved off
+Edberg & Costa's flat casing constant (Eq. 8:18, k = 0.1154, which carries no scale term at all) and onto Kibbey's
 size-dependent NASA relation. Measured on the 16 published solid stages at their published propellant loads,
 that one change took the mean absolute stage-inert error from 51 % to 23 % and the median bias from +52 % to
 −8 %. Holding everything else constant, across all eighteen vehicles it took the mean absolute GLOM error
@@ -36,7 +36,7 @@ kilogram. That comparison deliberately holds the delta-v split fixed, so the cas
 variable; the optimised-split figures in §2 average 11.4 % over the same 18 vehicles. See §6.
 
 **The material matters more than the fitting form, so steel cases were deliberately left alone.** Kibbey on
-a segmented-steel case is catastrophic — Ariane 5's EAP −45 %, Scout's Algol −49 % — where the book's steel
+a segmented-steel case is catastrophic — Ariane 5's EAP −45 %, Scout's Algol −49 % — where Edberg & Costa's steel
 constant lands within −2 % and +5 %. Scout G-1 therefore keeps `book_steel` on stages 1–2 and uses Kibbey on
 3–4, which is its real construction, not a per-vehicle fit.
 
@@ -52,7 +52,7 @@ under-predicts, a better GLOM-minimising optimiser makes the error against the p
 Saturn V goes −8.4 % → −13.2 %. That is the optimiser working as specified.
 
 **Eleven of these 24 vehicles do not reach orbit when they are flown** (measured 2026-12-18; the *reaches orbit* column of §2,
-from `trajectory.orbit_check` on each sized vehicle). The split is optimised on the book's loss regression, which sees only the
+from `trajectory.orbit_check` on each sized vehicle). The split is optimised on Edberg & Costa's loss regression, which sees only the
 ascent time, the lift-off acceleration and the mean Isp, so it cannot tell a split that closes the delta-v budget from one
 that flies. Four of the six smallest errors in §2 are such vehicles: Delta II (−0.4 %), Vega (+0.5 %), Delta IV Heavy
 (−2.4 %) and Ariane 5 ECA (+2.9 %). Vega, Vega C, Epsilon, SLS, Atlas V 551 and Soyuz-2.1b fly at their own split and not at
@@ -70,7 +70,7 @@ does more: it flies the optimum and, when that does not reach orbit and the desi
 own split. This is what *Size vehicle* gives on the same 24 case files (measured 2026-12-17 and, for the 19 with a liquid
 core stage, again on 2026-12-19 with the same result), with the case's own losses and with the simulated ones:
 
-| Vehicle | Published [t] | Book losses [t] | Simulated losses [t] |
+| Vehicle | Published [t] | Edberg & Costa losses [t] | Simulated losses [t] |
 |---|---|---|---|
 | Ariane 5 ECA (2 x EAP + EPC + ESC-A) | 780.0 | 802.8 (+2.9 %), no orbit | does not size |
 | Ariane 62 (2 x P120C + Vulcain 2.1 + Vinci) | 530.0 | 404.9 (-23.6 %) | does not size |
@@ -99,7 +99,7 @@ core stage, again on 2026-12-19 with the same result), with the case's own losse
 
 | | Vehicles that size | Reach orbit | Median \|error\| | Mean \|error\| | Within 10 % | Within 20 % |
 |---|---|---|---|---|---|---|
-| Book losses, all | 24 | 19 | 12.3 % | 13.0 % | 9 | 21 |
+| Edberg & Costa losses, all | 24 | 19 | 12.3 % | 13.0 % | 9 | 21 |
 | — liquid core stages | 17 | 12 | 10.2 % | 10.3 % | 8 | 16 |
 | — solid core stages | 7 | 7 | 17.6 % | 19.6 % | 1 | 5 |
 | Simulated losses, all | 19 | 19 | 13.9 % | 12.9 % | 7 | 15 |
@@ -156,7 +156,7 @@ vehicles do not reach orbit when flown (§1), so their small GLOM error is not t
 published propellant load, is.
 **The solid sensitivities fell**, from 1.16–1.87 to 0.53–1.28 (measured 2026-12-18), because a lighter,
 better-estimated stage sits further from the edge of its own capability. M-V keeps the highest leverage at 1.28 and is
-also the one case still on the book relation (see §6).
+also the one case still on the Edberg & Costa relation (see §6).
 
 Blank cells mean the published data needed for that measurement does not exist for that vehicle — per-stage
 inert masses for the mass bias, per-stage masses and Isp for the dv gap. Nothing has been estimated to fill
@@ -165,7 +165,7 @@ a blank.
 **The sensitivity column is the one most worth staring at.** Liquid vehicles sit at 0.11–0.79: a 10 % inert
 error moves GLOM by 1–8 %. Solid vehicles sit at **0.53–1.28**: the same 10 % error moves GLOM by 5–13 %. A solid
 stage carries a bigger inert fraction and a worse mass ratio, so the fixed point amplifies rather than damps. Under
-the book's casing constant (v0.25) the solids sat at 1.16–1.87, and the solid mass model was both worse and more
+Edberg & Costa's casing constant (v0.25) the solids sat at 1.16–1.87, and the solid mass model was both worse and more
 leveraged; Kibbey's relation (§6) narrowed both.
 
 ---
@@ -175,17 +175,17 @@ leveraged; Kibbey's relation (§6) narrowed both.
 Measured 2026-12-18 with the delta-v split optimised (§2). These seven are the interesting cases, and no two fail the
 same way.
 
-**M-V, +0.6 % — the one the book gets right, for the wrong reason.** Its dv gap is **−1,088 m/s**: the real
+**M-V, +0.6 % — the one Edberg & Costa get right, for the wrong reason.** Its dv gap is **−1,088 m/s**: the real
 vehicle carries over a kilometre per second more capability than the tool asks of the mission. An earlier
 revision of this document explained that away as the quoted payload and the published stage masses "not being
 from the same flight"; that is not supported — `mission.payload_mass_kg` is sourced "Wikipedia 'M-V':
 1,800 kg to a 250 km low Earth orbit", which is the mission modelled. The gap is unexplained, and assuming
 otherwise is what nearly produced a bogus loss correction (§6b). That surplus almost
 exactly cancels a **+34.2 %** mass bias. Two large errors in opposite directions. M-V is also the only solid
-vehicle here whose first stage is **heavier** than the book's constant — inert/propellant 0.153 against
-k = 0.1154 — which is a useful corrective to the idea that the book is uniformly conservative about solids.
+vehicle here whose first stage is **heavier** than Edberg & Costa's constant — inert/propellant 0.153 against
+k = 0.1154 — which is a useful corrective to the idea that Edberg & Costa are uniformly conservative about solids.
 It is not conservative; it is uncalibrated, and which way it errs depends on the vehicle. It is the one solid case
-still on the book relation (§6).
+still on the Edberg & Costa relation (§6).
 
 **Vega, +0.5 % and Vega C, +4.6 % — the clean cases.** Mass biases of **−0.1 %** and **−1.9 %**, measured at the
 published propellant loads: Kibbey's relation gets these large filament-wound motors right, and nothing else is going
@@ -201,7 +201,7 @@ replaces the 40 m/s drag figure with the **322 m/s measured on the first flight*
 bias is §4.3: its stages are small, and their equipment does not scale.
 
 **Scout G-1, −11.5 %.** The largest dv gap among the solids (**+616 m/s**, against a loss regression whose own stated
-RMS error is 260 m/s) and the largest light mass bias (**−33.4 %**), with a sensitivity of 0.94. Under the book's
+RMS error is 260 m/s) and the largest light mass bias (**−33.4 %**), with a sensitivity of 0.94. Under Edberg & Costa's
 constant Scout was the worst case in the set, at +62 % (v0.25); Kibbey's relation and an equipment build-up that
 under-charges its small stages (§4.3) took it to the light side.
 
@@ -220,7 +220,7 @@ Ordered by how much damage each does.
 **Measured against 55 STAR-family motors** whose loaded and burnout masses are published together, so the
 difference is motor inert with no stage equipment in it (`solid_inert.MOTOR_DATASET`):
 
-| propellant | motors | measured inert/propellant | book k = 0.1154 |
+| propellant | motors | measured inert/propellant | Edberg & Costa k = 0.1154 |
 |---|---|---|---|
 | under 100 kg | 8 | 0.184 | **−36 %** |
 | 100 – 500 kg | 20 | 0.092 | **+26 %** |
@@ -238,7 +238,7 @@ three-stage solid carrying 150 kg to 500 km polar.
 
 ### 4.2 The ascent-loss regression was not fitted to small multi-stage solids
 
-Book Eq. 3:37–3:38, stated RMS error ~260 m/s. Measured dv gaps (§2): Scout **+616**, Pegasus **+485**,
+Edberg & Costa Eq. 3:37–3:38, stated RMS error ~260 m/s. Measured dv gaps (§2): Scout **+616**, Pegasus **+485**,
 Vega **+403**, Minotaur I **+319**, Electron **+223**. All are small vehicles; the large ones sit between +67 (Falcon 9)
 and −628 m/s (Saturn V), i.e. the regression is about right or generous to them.
 
@@ -269,7 +269,7 @@ Three separate instances found:
 * **Vega C** — stage inert masses differ by **20–54 %** between Wikipedia (11,200 / 3,230 / 929 kg) and
   Zandbergen (13,393 / 4,238 / 1,433 kg) *for the same three motors*. Almost certainly motor-level against
   stage-level, and neither source says which. The case cites the figures it uses.
-* **Motor versus stage generally** — the book's k is a motor coefficient; most published "inert masses" are
+* **Motor versus stage generally** — Edberg & Costa's k is a motor coefficient; most published "inert masses" are
   stage-level. Comparing them directly is what made solid results unreadable before `MOTOR_DATASET` existed.
 
 When a published figure and a predicted one disagree by more than about 30 %, **check what each contains
@@ -330,7 +330,7 @@ Three practical consequences:
 
 ## 6. What to do about it
 
-**Done, as of v0.26: composite solid stages default to `kibbey_medium`.** The book's Eq. 8:18 constant
+**Done, as of v0.26: composite solid stages default to `kibbey_medium`.** Edberg & Costa's Eq. 8:18 constant
 (k = 0.1154 for graphite-epoxy) has no scale term, so it predicts the same inert fraction for a 141-tonne
 P120C and a 215 kg Altair. Real motors do not behave that way. Measured against the 16 published solid stages
 at their published propellant loads:
@@ -376,14 +376,14 @@ Then, in order of how much they buy you:
 
 This section records an attempt that failed, because the failure is the useful part.
 
-The `dv gap` column of §2 is the book loss regression's error, almost directly. If a real vehicle flies its
+The `dv gap` column of §2 is the Edberg & Costa loss regression's error, almost directly. If a real vehicle flies its
 mission on its published masses and Isp, the Δv those masses deliver *is* the true requirement, so
 
     gap = (orbit Δv + modelled loss − rotation) − (orbit Δv + true loss − rotation) = modelled − true loss
 
 Seven check cases can supply it: the ones with published stage masses that also use `losses.model:
 book_penalty`. Saturn V and Pegasus XL are excluded because they use `user` losses and so cannot calibrate
-the book model at all.
+the Edberg & Costa model at all.
 
 *Measured at v0.26 and kept as the record of that analysis.* Gaps below are on the **as-written** splits of that
 time, which is how the fits were scored. Since 2026-12-16 nine as-written splits are derived from published masses

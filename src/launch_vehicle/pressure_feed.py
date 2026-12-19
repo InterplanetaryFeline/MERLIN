@@ -1,6 +1,6 @@
 """Pressure-fed liquid stages (`engine.feed_system: pressure_fed`): the helium, its bottle, and the tank walls.
 
-The book (Sec. 4.7.5, pp.254-256) describes the cycle: no pumps, the tanks push the propellant into the chamber, so they
+Edberg & Costa (Sec. 4.7.5, pp.254-256) describes the cycle: no pumps, the tanks push the propellant into the chamber, so they
 hold more than the chamber pressure and need "more wall thickness and more massive tanks" (p.236); the pressurant,
 usually helium, is stored in a bottle, often a composite-overwrapped pressure vessel (COPV), at about 350 bar (p.254).
 It is used on upper stages: Delta's AJ10 and TR-201, the Falcon 1 upper stage's Kestrel (p.256).
@@ -9,8 +9,8 @@ What this module computes, and from where:
 
 * The tank walls: the existing pressure-vessel tank method (membrane stress at the tank's own pressure), which a
   pressure-fed stage is required to use - the Table 8.6/8.7 relations are fits to pump-fed tanks at a few bar.
-* The bottle: book Table 8.7 (p.494), m = 115.3 kg/m^3 x the contained volume + 3 kg (COPV).
-* The helium: not a book relation - the book sets the problem as Chapter 4 exercise 3 (p.268), with helium's R = 2,077
+* The bottle: Edberg & Costa Table 8.7 (p.494), m = 115.3 kg/m^3 x the contained volume + 3 kg (COPV).
+* The helium: not an Edberg & Costa relation - Edberg & Costa set the problem as Chapter 4 exercise 3 (p.268), with helium's R = 2,077
   J/kg-K and gamma = 1.66, which are used here. Derived from the ideal-gas law and the first law, as follows. The
   bottle starts at p0, T0 and expands isentropically while it feeds; it stops being able to feed when it has fallen to
   the tank pressure p_t, at T_f = T0 (p_t/p0)^((gamma-1)/gamma). The helium that left it fills the tanks' whole volume
@@ -21,7 +21,7 @@ What this module computes, and from where:
   T_g = T0 is an ASSUMPTION (the gas takes the temperature of tanks of storable propellant); a cold, cryogenic tank holds
   more helium per cubic metre, so this is light for one. Both T0 and the bottle pressure are inputs in the mer block.
 
-The engine itself: there is no book relation for a pressure-fed engine's mass. The pump-fed relation (Table 8.9) is kept,
+The engine itself: there is no Edberg & Costa relation for a pressure-fed engine's mass. The pump-fed relation (Table 8.9) is kept,
 and the check says so.
 """
 from __future__ import annotations

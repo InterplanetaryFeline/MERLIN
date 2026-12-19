@@ -79,8 +79,8 @@ def write_register(path_xlsx=None, wb=None, path_csv=None):
     wb = wb or Workbook()
     ws = wb.active if own else wb.create_sheet("Engineering_References")
     ws.title = "Engineering_References"
-    _title(ws, "Engineering method register", "Book = Edberg & Costa, Design of Rockets and Space Launch Vehicles, 2nd ed. (AIAA 2022). "
-           "Page numbers are PRINTED page numbers verified in the supplied PDF. 'SUPPLEMENTARY' rows are not claimed to be in the book.")
+    _title(ws, "Engineering method register", "Edberg & Costa = D. Edberg and W. Costa, Design of Rockets and Space Launch Vehicles, 2nd ed. (AIAA 2022). "
+           "Page numbers are PRINTED page numbers verified in the supplied PDF. 'SUPPLEMENTARY' rows are not claimed to be in Edberg & Costa.")
     _hdr(ws, 4, FIELDS)
     for i, row in enumerate(REGISTER):
         for j, v in enumerate(row):
@@ -149,8 +149,8 @@ def write_workbook(res, path, figures: dict | None = None, sens_rows=None, comp_
              "MODEL LIMITATIONS: preliminary fidelity; no trajectory simulation, loads, stability, thermal or structural qualification. Expendable vehicles with serial liquid and/or "
              "solid stages and one set of strap-on boosters; no crossfeed, no recovery hardware, no throttling profile.",
              "THE TOOL DOES NOT PROVE THAT A GIVEN ORBIT IS ACHIEVABLE; a closed mass budget means only that the stated assumptions are self-consistent.",
-             "CONVENTIONS: SI units; z measured upward from the stage-1 nozzle exit plane; O/F = m_ox/m_fuel; structural factor s = m_inert/(m_inert + m_prop) (Book Eq. 5:5a).",
-             "Book = Edberg & Costa, Design of Rockets and Space Launch Vehicles, 2nd ed.; page numbers are printed page numbers verified in the supplied PDF."]
+             "CONVENTIONS: SI units; z measured upward from the stage-1 nozzle exit plane; O/F = m_ox/m_fuel; structural factor s = m_inert/(m_inert + m_prop) (Edberg & Costa Eq. 5:5a).",
+             "Edberg & Costa = D. Edberg and W. Costa, Design of Rockets and Space Launch Vehicles, 2nd ed.; page numbers are printed page numbers verified in the supplied PDF."]
     for i, t in enumerate(lines):
         c = ws.cell(row=4 + i, column=1, value=t)
         c.font = Font(name=FONT, size=10)
@@ -218,7 +218,7 @@ def write_workbook(res, path, figures: dict | None = None, sens_rows=None, comp_
             ("Mission propellant consumed [kg]", "m_p", "#,##0.0", None), ("Start-up propellant [kg]", "m_st", "#,##0.0", None),
             ("Loaded propellant [kg]", "m_load", "#,##0.0", None), ("Ignition mass [kg]", "m_ign", "#,##0.0", None),
             ("Mass at start of dv burn [kg]", "m_bs", "#,##0.0", None), ("Burnout mass before separation [kg]", "m_bo", "#,##0.0", None),
-            ("Structural factor s (Book Eq.5:5a)", "s_fac", "0.0000", None), ("Mass ratio (Python)", "mu_py", "0.0000", None),
+            ("Structural factor s (Edberg & Costa Eq.5:5a)", "s_fac", "0.0000", None), ("Mass ratio (Python)", "mu_py", "0.0000", None),
             ("Mass ratio (Excel = start / burnout)", None, "0.0000", "={m_bs}/{m_bo}"),
             ("dv recomputed in Excel [m/s] (single-Isp rocket equation)", None, "#,##0.00",
              '=IF({par}=1,"see Parallel_Burn",{isp}*9.80665*LN({m_bs}/{m_bo}))'),
@@ -286,7 +286,7 @@ def write_workbook(res, path, figures: dict | None = None, sens_rows=None, comp_
             ("Off-axis ring add-on, roll [kg m2]", "er", "#,##0.0", None), ("Off-axis ring add-on, pitch [kg m2]", "ep", "#,##0.0", None), ("Present at liftoff (1/0)", "lift", "0", None)]
     f2, l2, _ = write_table(ws, r0, cols, rows)
     ws.auto_filter.ref = f"A{r0}:M{l2}"
-    # live Excel cross-check of the liftoff centre of mass and pitch/roll inertia (parallel-axis theorem, Book Eq. 8:37)
+    # live Excel cross-check of the liftoff centre of mass and pitch/roll inertia (parallel-axis theorem, Edberg & Costa Eq. 8:37)
     ws.cell(row=l2 + 1, column=3, value="Liftoff mass (Excel) [kg]").font = Font(name=FONT, bold=True)
     ws.cell(row=l2 + 1, column=4, value=f"=SUMPRODUCT(M{f2}:M{l2},D{f2}:D{l2})").number_format = "#,##0.0"
     ws.cell(row=l2 + 2, column=3, value="Liftoff CM z (Excel) [m]").font = Font(name=FONT, bold=True)
@@ -417,7 +417,7 @@ def write_workbook(res, path, figures: dict | None = None, sens_rows=None, comp_
             for e in res.mass_properties["events"]]
     cols = [("Flight event", "e", None, None), ("Vehicle mass [kg]", "m", "#,##0.0", None), ("CM z [m]", "z", "0.000", None), ("CM z / overall length", "f", "0.0000", None), ("Ledger items", "n", "0", None),
             ("J_roll [kg m2]", "jr", "#,##0", None), ("J_pitch = J_yaw about CM [kg m2] (full: liquid self-inertia included)", "jp", "#,##0", None),
-            ("J_pitch, book-style (propellant as point masses) [kg m2]", "jb", "#,##0", None), ("J_roll / J_pitch", "rt", "0.0000", None)]
+            ("J_pitch, Edberg & Costa style (propellant as point masses) [kg m2]", "jb", "#,##0", None), ("J_roll / J_pitch", "rt", "0.0000", None)]
     f, l, _ = write_table(ws, 4, cols, rows)
     r = l + 2
     ws.cell(row=r, column=1, value="Stage hardware + full propellant, taken alone").font = Font(name=FONT, bold=True)
@@ -529,7 +529,7 @@ def write_workbook(res, path, figures: dict | None = None, sens_rows=None, comp_
         b, bs = res.boosters, spec.boosters
         ws = wb.create_sheet("Parallel_Burn")
         _title(ws, "Strap-on boosters and the parallel ('zeroth-stage') burn",
-               "Book Sec. 5.11: total thrust Eq. 5:65, mass-averaged exhaust speed Eq. 5:66, phase structure Fig. 5.21. "
+               "Edberg & Costa Sec. 5.11: total thrust Eq. 5:65, mass-averaged exhaust speed Eq. 5:66, phase structure Fig. 5.21. "
                "Grey cells recompute the phase delta-v in Excel from the masses and the mass-averaged Isp.")
         info = [("Booster name", b.name), ("Type", b.kind), ("Number of boosters", b.n_total), ("Ground-lit at lift-off", b.n_ground_lit),
                 ("Air-lit (ignite at ground-lit burnout)", b.n_total - b.n_ground_lit), ("Attached to stage", b.attach_stage),
@@ -578,8 +578,8 @@ def write_workbook(res, path, figures: dict | None = None, sens_rows=None, comp_
     # ---------------- Loads (only when the load cases were computed)
     if loads:
         ws = wb.create_sheet("Loads")
-        _title(ws, "Ground and flight loads (book Chapter 9)",
-               "z = upward from the stage-1 nozzle exit plane, the axis the drawings and the loads diagram use; station = the book's own coordinate, distance from the nose. Axial positive in compression. "
+        _title(ws, "Ground and flight loads (Edberg & Costa Chapter 9)",
+               "z = upward from the stage-1 nozzle exit plane, the axis the drawings and the loads diagram use; station = Edberg & Costa's own coordinate, distance from the nose. Axial positive in compression. "
                "Values are those just below the station cut, so a load applied at a station is included.")
         r = 4
         for key, case in loads.items():
@@ -610,7 +610,7 @@ def write_workbook(res, path, figures: dict | None = None, sens_rows=None, comp_
     # ---------------- Ascent_Optimum (only when the pitch programme was optimised)
     if ascent_opt and ascent_opt.get("ok"):
         ws = wb.create_sheet("Ascent_Optimum")
-        _title(ws, "Ascent pitch-programme optimisation (book Sec. 6.7)",
+        _title(ws, "Ascent pitch-programme optimisation (Edberg & Costa Sec. 6.7)",
                "Objective: the speed in hand at the end of the flight. The steering is solved and the pitch kick searched "
                "inside every evaluation, with the vehicle's limits enforced.")
         cols = [("Hand-over altitude [km]", "h", "0.0", None), ("largest alpha [deg]", "a", "0.00", None),
@@ -629,7 +629,7 @@ def write_workbook(res, path, figures: dict | None = None, sens_rows=None, comp_
         ws.cell(row=4, column=1, value="Baseline and optimum").font = Font(name=FONT, bold=True)
         _f, last, _ = write_table(ws, 5, cols, [row(ascent_opt["baseline"]), row(ascent_opt["best"])])
         r = last + 2
-        ws.cell(row=r, column=1, value="Trade sweep: the book's Fig. 6.26, as numbers").font = Font(name=FONT, bold=True)
+        ws.cell(row=r, column=1, value="Trade sweep: Edberg & Costa's Fig. 6.26, as numbers").font = Font(name=FONT, bold=True)
         _f, last, _ = write_table(ws, r + 1, cols, [row(c) for c in ascent_opt.get("sweep", [])])
         r = last + 2
         lim = ascent_opt.get("limits") or {}
@@ -652,7 +652,7 @@ def write_workbook(res, path, figures: dict | None = None, sens_rows=None, comp_
     if structure and structure.get("shells"):
         ws = wb.create_sheet("Structure")
         mat = structure["material"]
-        _title(ws, "Shell stress, buckling and required thickness (book Chapter 10)",
+        _title(ws, "Shell stress, buckling and required thickness (Edberg & Costa Chapter 10)",
                f"{mat.name}: E = {mat.E_Pa/1e9:,.0f} GPa, sigma_allow = {mat.sigma_allow_Pa/1e6:,.0f} MPa, "
                f"rho = {mat.rho_kg_m3:,.0f} kg/m3, minimum gauge {mat.t_min_m*1e3:.2f} mm, FS = "
                f"{structure['factor_of_safety']:.2f}. Required thickness = max(axial, hoop, buckling, min gauge) "

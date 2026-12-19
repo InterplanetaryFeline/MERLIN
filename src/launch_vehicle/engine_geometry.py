@@ -1,6 +1,6 @@
 """Rubber-engine / nozzle dimensioning from thrust, chamber pressure and expansion ratio.
 
-Verified book equations (Section 8.7.7, printed pp. 507-511; PDF page = printed + 35):
+Verified Edberg & Costa equations (Section 8.7.7, printed pp. 507-511; PDF page = printed + 35):
   Eq. 8:28  A_t   = c_del T_vac / (P_c g0 Isp_vac)
   Eq. 8:29  T_vac = T_SL / (1 - P1 c_del eps / (P_c g0 Isp_vac))
   Eq. 8:30  L_nozzle = (D_exit - D_throat) * percent_length / (2 tan 15 deg)      (percent_length = 0.80)
@@ -9,14 +9,14 @@ Verified book equations (Section 8.7.7, printed pp. 507-511; PDF page = printed 
   Eq. 8:33  L_conv = (D_cc - D_throat) / (2 tan alpha_conv)                        (alpha_conv = 30 deg)
   D_exit = sqrt(eps) D_throat ;  overall engine length = L_cc + L_conv + L_nozzle
 
-Verified against the book's worked Example 3 (p. 509-510, step-1 engine: T_SL = 698.2 kN, eps = 20,
+Verified against Edberg & Costa's worked Example 3 (p. 509-510, step-1 engine: T_SL = 698.2 kN, eps = 20,
 Pc = 20.68 MPa, c_del = 1789 m/s, Isp_vac = 336 s) which prints
   A_t = 0.0183 m^2, D_throat = 0.153 m, D_exit = 0.68 m, L_nozzle = 0.79 m, L_cc = 0.251 m,
   D_cc = 0.278 m, L_conv = 0.109 m, overall 1.15 m.
 NOTE (documented discrepancy): the same example's step-2 column prints L_nozzle = 1.87 m, but Eq. 8:30 with
 its own printed throat/exit diameters (0.123 m / 1.23 m) gives 1.65 m. This module follows the equation.
 
-These are preliminary dimensions for layout and drawing only (the book: "replace as soon as a suitable
+These are preliminary dimensions for layout and drawing only (Edberg & Costa: "replace as soon as a suitable
 existing engine is found").
 """
 from __future__ import annotations
@@ -42,7 +42,7 @@ class EngineDimensions:
     convergent_length_m: float
     overall_length_m: float
     thrust_vac_N: float
-    source: str = "Book Eqs. 8:28-8:33 (pp.507-511)"
+    source: str = "Edberg & Costa Eqs. 8:28-8:33 (pp.507-511)"
 
 
 def vacuum_thrust_from_sea_level(T_sl_N: float, p_ambient_Pa: float, c_del_mps: float, eps: float,
@@ -81,11 +81,11 @@ def engine_dimensions(T_vac_N: float, pc_Pa: float, eps: float, isp_vac_s: float
 
 def nozzle_only_dimensions(T_vac_N: float, pc_Pa: float, eps: float, isp_vac_s: float, c_del_mps: float,
                            percent_length: float = 0.80) -> EngineDimensions:
-    """Solid motors: the book (p.490) only needs the PROTRUDING diverging nozzle length, because the
+    """Solid motors: Edberg & Costa (p.490) only needs the PROTRUDING diverging nozzle length, because the
     combustion chamber is the motor casing itself. Chamber/convergent lengths are reported as zero."""
     At = throat_area(T_vac_N, c_del_mps, pc_Pa, isp_vac_s)
     Dt = math.sqrt(4.0 * At / math.pi)
     De = math.sqrt(eps) * Dt
     Ln = (De - Dt) * percent_length / (2.0 * TAN15)
     return EngineDimensions(At, Dt, De, Ln, 0.0, 0.0, 0.0, Ln, T_vac_N,
-                            "Book Eqs. 8:28/8:30 (nozzle only; chamber = motor casing, p.490)")
+                            "Edberg & Costa Eqs. 8:28/8:30 (nozzle only; chamber = motor casing, p.490)")

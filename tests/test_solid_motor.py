@@ -1,4 +1,4 @@
-"""Solid rocket motor sizing: book Eqs. 8:17-8:24 (Sec. 8.5, printed pp. 486-490)."""
+"""Solid rocket motor sizing: Edberg & Costa Eqs. 8:17-8:24 (Sec. 8.5, printed pp. 486-490)."""
 import math
 import numpy as np
 import pytest
@@ -19,10 +19,10 @@ def solid_result():
 
 
 def book_solid_result():
-    """The same example forced onto the book's motor-level casing MER (Eq. 8:18).
+    """The same example forced onto Edberg & Costa's motor-level casing MER (Eq. 8:18).
 
     Several tests below are specifically ABOUT that motor-level path: the K_SRM coefficient, the component
-    build-up, the skirts of book p.490, and the structural factor that follows from them. The example now
+    build-up, the skirts of Edberg & Costa p.490, and the structural factor that follows from them. The example now
     ships with kibbey_medium, which predicts a whole STAGE and therefore suppresses that build-up on
     purpose - so relying on the file's own method would have those tests asserting about a path the design
     no longer takes, and they failed with "Motor casing" simply absent. Forcing the method keeps each test
@@ -38,7 +38,7 @@ def book_solid_result():
 def test_casing_mer_coefficients_and_structural_factors_match_the_book():
     """Eq. 8:18 k = 0.135 (steel) / 0.1154 (Gr-E) and Eq. 8:19 s = k/(1+k) = 0.1189 / 0.1035 (p.490)."""
     assert sm.K_SRM["steel"] == 0.135
-    assert sm.K_SRM["composite"] == pytest.approx(0.855 * 0.135, abs=1e-4)   # 8.7.3.1: Gr/E = 0.855 x steel (book prints 0.1154)
+    assert sm.K_SRM["composite"] == pytest.approx(0.855 * 0.135, abs=1e-4)   # 8.7.3.1: Gr/E = 0.855 x steel (Edberg & Costa print 0.1154)
     assert sm.S_SRM["steel"] == pytest.approx(0.1189, abs=0.0001)
     assert sm.S_SRM["composite"] == pytest.approx(0.1035, abs=0.0001)
 
@@ -121,22 +121,22 @@ def test_hemispherical_domes_are_the_book_recommendation_but_ar_is_configurable(
 
 # ---------------------------------------------------------------- stage level
 def test_solid_stage_has_no_engine_thrust_structure_or_feed_system(capsys=None):
-    """Book p.490: the casing MER already includes the nozzle, thrust structure, gimbals and insulation."""
+    """Edberg & Costa p.490: the casing MER already includes the nozzle, thrust structure, gimbals and insulation."""
     r = book_solid_result()
     for s in r.stages:
         assert s.is_solid
         names = set(s.components)
         assert not {"Engines", "Engine gimbals", "Thrust structure", "Feed system", "Pressurant system"} & names
         assert any(n.startswith("Motor casing") for n in names)
-        assert "Aft skirt" in names and "Forward skirt" in names      # book p.490 item 7
+        assert "Aft skirt" in names and "Forward skirt" in names      # Edberg & Costa p.490 item 7
 
 
 def test_solid_stage_mass_closure_and_structural_factor_near_the_book_value():
     r = book_solid_result()
     for s in r.stages:
         assert s.m_prop_loaded_kg == pytest.approx(s.m_prop_mission_kg + s.m_startup_kg + s.m_residual_kg + s.m_margin_prop_kg, rel=1e-12)
-        assert s.m_startup_kg == 0.0                                   # book p.489: instantaneous ignition
-        assert s.m_residual_kg == 0.0                                  # book p.489: complete combustion
+        assert s.m_startup_kg == 0.0                                   # Edberg & Costa p.489: instantaneous ignition
+        assert s.m_residual_kg == 0.0                                  # Edberg & Costa p.489: complete combustion
         casing = [v for k, v in s.components.items() if k.startswith("Motor casing")][0]
         assert casing == pytest.approx(sm.K_SRM["composite"] * s.m_prop_loaded_kg, rel=1e-9)
     # a bare Gr/E motor would have s = 0.1035; skirts, avionics and margin push the stage above that

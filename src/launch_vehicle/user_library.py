@@ -133,8 +133,8 @@ SCHEMA = {
                "what sizes the stage"),
         dict(key="cstar_ref_mps", label="Characteristic velocity c* (optional)", units="m/s", shown="m/s",
              factor=1.0, required=False, range=(500.0, 3500.0),
-             d="Theoretical characteristic velocity. Offered as the value to use when an engine is sized from the "
-               "book relations and has no c* of its own"),
+             d="Theoretical characteristic velocity. Offered as the value to use when an engine is sized from "
+               "the Edberg & Costa relations and has no c* of its own"),
         dict(key="Tc_ref_K", label="Chamber temperature (optional)", units="K", shown="K", factor=1.0,
              required=False, range=(500.0, 5000.0), d="Theoretical chamber temperature, for reference"),
         dict(key="mw_ref_kg_kmol", label="Exhaust molecular mass (optional)", units="kg/kmol", shown="kg/kmol",

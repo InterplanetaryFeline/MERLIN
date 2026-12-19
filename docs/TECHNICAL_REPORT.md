@@ -9,11 +9,11 @@
 Expendable vehicles built from serial **liquid** and **solid** stages plus, optionally, one set of **strap-on
 boosters** burning in parallel with stage 1. Pipeline:
 
-validate inputs → delta-v budget (ideal injection speed, vector Earth-rotation term, ascent losses from the
-book's regression or user values, optional air-launch credit, allowances, one margin) → stage delta-v
+validate inputs → delta-v budget (ideal injection speed, vector Earth-rotation term, ascent losses from
+Edberg & Costa's regression or user values, optional air-launch credit, allowances, one margin) → stage delta-v
 allocation → coupled fixed-point sizing from the top stage down:
 
-* rocket equation → mission propellant; with strap-ons, the **phase sequence of book Fig. 5.21** is solved
+* rocket equation → mission propellant; with strap-ons, the **phase sequence of Edberg & Costa Fig. 5.21** is solved
   instead (parallel burn with the mass-averaged Isp of Eq. 5:66, jettison, then the core alone) and the core
   propellant is found by bisection so the phases deliver exactly the allocated delta-v;
 * thrust and mass flow from a lift-off T/W, a fixed thrust, or (solids) a given burn time; start-up propellant;
@@ -21,7 +21,7 @@ allocation → coupled fixed-point sizing from the top stage down:
   at fixed external diameter (tanks may be narrower than the stage) → MER masses;
   **solid**: grain volume → casing volume = 1.12 × grain (Eq. 8:24) → hemispherical-dome casing → centre-
   perforated grain → casing mass from Eq. 8:18;
-* engine/nozzle envelope from the book's dimensioning relations (Eqs. 8:28–8:33) or user dimensions;
+* engine/nozzle envelope from Edberg & Costa's dimensioning relations (Eqs. 8:28–8:33) or user dimensions;
 * stage layout (skirts, intertank, interstage, forward adapter cone) → component masses → new dry mass;
 * burn times and lift-off acceleration feed back into the loss regression (under-relaxed, see §5).
 
@@ -31,9 +31,9 @@ the delta-v requirement to fall below 1e-9. Convergence is never declared at the
 ## 2. Default demonstration case (software demonstration, not a vehicle claim)
 
 10 t to 400 km / 28.5° from latitude 28.5°. Requirement **9,408 m/s** (ideal 7,672 − rotation 408 +
-book-regression losses 2,144; margin 0). Result: **GLOM 410,003 kg**; stage 1 322,638 kg propellant, 14,156 kg
+Edberg & Costa regression losses 2,144; margin 0). Result: **GLOM 410,003 kg**; stage 1 322,638 kg propellant, 14,156 kg
 dry (s = 0.0656), 158 s burn, T/W₀ 1.30, 33.9 m; stage 2 59,037 kg propellant, 2,661 kg dry (s = 0.0666),
-385 s burn; overall 54.9 m (L/D 13.7); lift-off CM z = 22.8 m; J_pitch 6.27e7 kg·m² (book-style 5.65e7),
+385 s burn; overall 54.9 m (L/D 13.7); lift-off CM z = 22.8 m; J_pitch 6.27e7 kg·m² (Edberg & Costa style 5.65e7),
 J_roll 7.4e5 kg·m². Variants: 3-stage 355,389 kg; optimised split (0.351/0.649) 397,246 kg (−3.1 %).
 Sensitivities: ±5 % Isp → −16 %/+22 % GLOM; ±300 m/s delta-v → −12 %/+13.5 %; loading margin 3 % → +27 %.
 
@@ -53,7 +53,7 @@ every "should be zero" cell: rocket-equation and mass-closure columns, tank/casi
 parallel-burn phase delta-v, the delta-v budget total, the GLOM closure, and the `SUMPRODUCT` recomputation of
 the lift-off centre of mass and pitch inertia. All workbooks pass (11–15 cross-check cells each).
 
-Independent bases used by the tests: hand calculations; **book Example 1** (two-step sizing, pp. 480–484 —
+Independent bases used by the tests: hand calculations; **Edberg & Costa Example 1** (two-step sizing, pp. 480–484 —
 stage-2 propellant 51.4 t, GLOM 328.6 t within 0.2 %, tank barrel lengths); the MER worked examples (engine
 710/574 kg, thrust structure 1,068 kg, PAF 805 kg, pp. 504–505); **Examples 5–7** for inertia (pp. 527–531);
 **Example 3** for engine dimensions (pp. 509–511); **Eq. 5:66 and the Space Shuttle exercise** (pp. 323–325)
@@ -61,13 +61,13 @@ for the parallel burn, transcribed independently in the test and compared with t
 integration of tank and grain profiles against the closed-form volumes; conservation of mass across burns,
 separations and booster jettison; delta-v summation; convergence/limit/infeasibility detection.
 
-Two printed intermediate values in the book are **not reproducible from its own equations**, and the tests pin
+Two printed intermediate values in Edberg & Costa are **not reproducible from their own equations**, and the tests pin
 the equation-consistent values instead of hiding the discrepancy:
-* p. 509, Example 3: the printed vacuum thrust 705.2 kN does not satisfy the book's own identity
+* p. 509, Example 3: the printed vacuum thrust 705.2 kN does not satisfy Edberg & Costa's own identity
   T_SL = T_vac − P₁A_e for the stated 698.2 kN sea-level thrust; Eq. 8:29 gives 737.4 kN, which does.
-* p. 511, Example 3 step-2 column: the printed nozzle length 1.87 m does not follow from Eq. 8:30 with the
-  book's own printed throat and exit diameters, which give 1.65 m.
-(Given the book's own T_vac, every other printed dimension of Example 3 is reproduced exactly.)
+* p. 511, Example 3 step-2 column: the printed nozzle length 1.87 m does not follow from Eq. 8:30 with
+  Edberg & Costa's own printed throat and exit diameters, which give 1.65 m.
+(Given Edberg & Costa's own T_vac, every other printed dimension of Example 3 is reproduced exactly.)
 
 Defects found and fixed by the tests during this version: the mass-ledger event at strap-on burnout initially
 ignored the core propellant burned during the parallel phase (now matched to the phase model to 1e-9); the
@@ -111,7 +111,7 @@ in this section. The short version, over eighteen real vehicles:
 
 The delta-v side is good to a few per cent, checked against published stage masses. The gap between the two
 populations is not one mistake: the solid inert-mass model is worse *and* it matters more, because
-`dGLOM/dInert` is 0.11–0.79 for liquid vehicles and 1.16–1.87 for solids. The book's SRM casing MER
+`dGLOM/dInert` is 0.11–0.79 for liquid vehicles and 1.16–1.87 for solids. Edberg & Costa's SRM casing MER
 (k = 0.135 steel, 0.1154 composite) is the single largest contributor, and it is a motor-level constant being
 asked to predict stage-level hardware; `solid_inert.py` offers size-dependent alternatives measured against 55
 STAR motors. `docs/VALIDATION_REPORT.md` carries the per-vehicle runs.

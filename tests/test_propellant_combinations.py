@@ -1,14 +1,14 @@
 """Propellant combinations: mixture ratio, bulk density and reference thermochemistry.
 
-The library is mostly the book's Table 4.10 (p.240) transcribed, so the tests that matter are the ones that
+The library is mostly Edberg & Costa's Table 4.10 (p.240) transcribed, so the tests that matter are the ones that
 check the transcription against something independent rather than against itself. Two do that:
 
   * every Table 4.10 row's printed specific gravity is recomputed from the component densities in
     `propellants` and the row's own mixture ratio. Six of the seven agree inside 2 %, and the two that do not
     are explained rather than tuned away;
   * that same identity, run with the Aerozine-50 density Table 4.6 PRINTS (1,450 kg/m^3) instead of the
-    corrected 903, gives 1.45 against Table 4.10's printed 1.21 - which is independent confirmation, from the
-    book's own two tables, that the Table 4.6 figure is a misprint duplicating the N2O4 row above it.
+    corrected 903, gives 1.45 against Table 4.10's printed 1.21 - which is independent confirmation, from
+    Edberg & Costa's own two tables, that the Table 4.6 figure is a misprint duplicating the N2O4 row above it.
 
 The rest check the rule the module exists to enforce: a named combination fills what the stage left out, never
 overrides what it states, and says so when the two disagree.
@@ -61,7 +61,7 @@ def test_every_combination_carries_a_source():
 
 
 def test_the_book_rows_are_transcribed_from_table_4_10():
-    """Spot-check the four corners of the book's table rather than every cell."""
+    """Spot-check the four corners of Edberg & Costa's table rather than every cell."""
     c = combos()
     assert c["LOX/RP-1"].of_ratio_optimum == pytest.approx(2.56)      # shifting equilibrium, lower row
     assert c["LOX/RP-1"].of_ratio_optimum_frozen == pytest.approx(2.24)
@@ -74,7 +74,7 @@ def test_the_book_rows_are_transcribed_from_table_4_10():
 
 
 def test_shifting_equilibrium_always_beats_frozen():
-    """The book prints frozen above and shifting below; shifting must be the higher Isp, every row."""
+    """Edberg & Costa print frozen above and shifting below; shifting must be the higher Isp, every row."""
     checked = 0
     for name, c in combos().items():
         if c.isp_ref_s is None or c.isp_ref_frozen_s is None:
@@ -101,7 +101,7 @@ def test_flight_ratios_differ_from_the_optimum_where_the_book_says_they_do():
     """Hydrogen engines run far richer than peak Isp, and the library must not flatten that away."""
     c = combos()["LOX/LH2"]
     assert c.of_ratio_optimum == pytest.approx(4.02)
-    assert c.of_ratio_flight == pytest.approx(5.50)             # J-2, book Table 4.12 p.242
+    assert c.of_ratio_flight == pytest.approx(5.50)             # J-2, Edberg & Costa Table 4.12 p.242
     assert c.of_ratio == c.of_ratio_flight, "a stage must get the flown ratio, not the ideal one"
     assert c.of_ratio_flight / c.of_ratio_optimum > 1.3, "the gap is large and is the point of carrying both"
 
@@ -111,7 +111,7 @@ def test_computed_bulk_density_reproduces_the_books_printed_specific_gravity():
     """rho_bulk = (1+r)/(r/rho_ox + 1/rho_fuel), against the S.G. column of Table 4.10.
 
     Evaluated at each row's OWN optimum ratio, which is the ratio that row describes. Six of the seven agree
-    inside 2 %. The exception is LOX/Ethanol at -4.6 %, and it is explained rather than fitted: the book's row
+    inside 2 %. The exception is LOX/Ethanol at -4.6 %, and it is explained rather than fitted: Edberg & Costa's row
     is 75 % ethanol / 25 % water, roughly 7 % denser than the pure ethanol the propellant library carries.
     """
     props = densities()
@@ -125,13 +125,13 @@ def test_computed_bulk_density_reproduces_the_books_printed_specific_gravity():
             assert 0.03 < err < 0.06, "the 75 %-ethanol gap should be about 4.6 %"
             continue
         if name == "HTP-98/RP-1":
-            # not a book row: the source computes its 1.295 with RP-1 at 773 kg/m^3, not this tool's 820
+            # not an Edberg & Costa row: the source computes its 1.295 with RP-1 at 773 kg/m^3, not this tool's 820
             assert err < 0.03
             continue
-        assert err < 0.02, f"{name}: computed S.G. {rho / 1000:.3f} vs book {c.bulk_sg_book}"
+        assert err < 0.02, f"{name}: computed S.G. {rho / 1000:.3f} vs Edberg & Costa {c.bulk_sg_book}"
         worst = max(worst, err)
         checked += 1
-    assert checked >= 6, "at least six book rows should be checkable"
+    assert checked >= 6, "at least six Edberg & Costa rows should be checkable"
     assert worst < 0.02
 
 
@@ -139,8 +139,8 @@ def test_the_same_identity_exposes_the_aerozine_50_misprint():
     """Table 4.6 prints 1,450 kg/m^3 for Aerozine 50 - the same number as the N2O4 row directly above it.
 
     Table 4.10 prints a mixture specific gravity of 1.21 for N2O4/Aerozine-50 at O/F 2.00. With a fuel density
-    of 903 kg/m^3 the identity gives 1.21; with the 1,450 Table 4.6 prints it gives 1.45, 20 % away from the
-    book's own figure. The book contradicts itself, and the corrected density is the one that closes.
+    of 903 kg/m^3 the identity gives 1.21; with the 1,450 Table 4.6 prints it gives 1.45, 20 % away from
+    Edberg & Costa's own figure. Edberg & Costa contradict themselves, and the corrected density is the one that closes.
     """
     c = combos()["N2O4/A-50"]
     good = pdb.bulk_density_kg_m3(c, densities(), c.of_ratio_optimum) / 1000.0
@@ -195,12 +195,12 @@ def test_missing_data_returns_none_rather_than_a_guess():
     assert pdb.density_impulse_s_kg_m3(combos()["LOX/LCH4"], densities()) is not None
 
 
-# ---------------------------------------------------------------- the HTP rows the book does not have
+# ---------------------------------------------------------------- the HTP rows Edberg & Costa do not have
 def test_the_peroxide_rows_are_present_and_sourced_outside_the_book():
     c = combos()
     for name in ("HTP-90/RP-1", "HTP-98/RP-1"):
         assert name in c
-        assert "Book" not in c[name].source, f"{name} is not in the book and must not claim to be"
+        assert "Edberg" not in c[name].source, f"{name} is not in Edberg & Costa and must not claim to be"
     assert c["HTP-90/RP-1"].of_ratio_flight == pytest.approx(6.5)     # AR2-3, NASA MSFC
     assert c["HTP-98/RP-1"].of_ratio_optimum == pytest.approx(7.38)   # Krishnan et al.
     assert c["HTP-98/RP-1"].of_ratio_flight == pytest.approx(7.5)
@@ -342,4 +342,4 @@ def test_naming_an_engine_also_supplies_its_propellants_and_mixture_ratio():
     spec = custom_spec(modify)
     st = spec.stages[0]
     assert (st.fuel, st.oxidizer) == ("RP-1", "LOX")
-    assert st.of_ratio == pytest.approx(2.72)                  # RD-180's own ratio, book Table 4.14
+    assert st.of_ratio == pytest.approx(2.72)                  # RD-180's own ratio, Edberg & Costa Table 4.14

@@ -27,9 +27,9 @@ class TankMaterial:
     corrosion_allowance_m: float
     t_min_m: float
     # Chapter 10 stress analysis only; defaulted so a design file written before v0.8 still loads
-    E_Pa: float = 69.0e9              # book Example 2, p.637 (aluminium)
-    poisson: float = 0.31             # book Sec. 10.3.1.1, p.638
-    t_min_structural_m: float = 0.0005  # book Table 10.2, p.634
+    E_Pa: float = 69.0e9              # Edberg & Costa Example 2, p.637 (aluminium)
+    poisson: float = 0.31             # Edberg & Costa Sec. 10.3.1.1, p.638
+    t_min_structural_m: float = 0.0005  # Edberg & Costa Table 10.2, p.634
 
 
 @dataclass
@@ -88,13 +88,13 @@ class SolidPropellantSpec:
     isp_note: str = ""
     source: str = ""
     # internal ballistics only; defaulted so a propellant library written before v0.8 still loads
-    c_star_mps: float = 0.0           # book Table 4.7
+    c_star_mps: float = 0.0           # Edberg & Costa Table 4.7
     burn_rate_exponent: float = 0.0   # de Saint Robert's n; 0 means "not given, do not run the solution"
 
 
 @dataclass
 class MotorSpec:
-    """Solid rocket motor (SRM). The casing mass includes insulation, nozzle, thrust structure and TVC (book p.490)."""
+    """Solid rocket motor (SRM). The casing mass includes insulation, nozzle, thrust structure and TVC (Edberg & Costa p.490)."""
     name: str
     n_motors: int                              # must be 1 for a serial solid stage
     thrust_mode: str                           # tw_ignition | fixed_thrust | burn_time
@@ -117,7 +117,7 @@ class MotorSpec:
     casing_mass_fraction: Optional[float]
     casing_mass_kg: Optional[float]
     casing_volume_factor: float                # Eq. 8:24 (1.12)
-    dome_AR: float                             # 1.0 = hemispherical (book recommendation for SRMs)
+    dome_AR: float                             # 1.0 = hemispherical (Edberg & Costa recommendation for SRMs)
     wall_t_assumed_m: float
     tvc_mass_kg: float = 0.0                   # only if the user wants it separate from the casing MER
     igniter_mass_kg: float = 0.0
@@ -170,13 +170,13 @@ class StageSpec:
     name: str
     fuel: str
     oxidizer: str
-    of_ratio: float                            # O/F = m_ox / m_fuel (book's f = 1/OF)
+    of_ratio: float                            # O/F = m_ox / m_fuel (Edberg & Costa's f = 1/OF)
     residual_fraction: float
     loading_margin_fraction: float
     startup_time_s: float
     diameter_m: float
     structure_mode: str                        # bottom_up | aggregate_s
-    structural_factor_s: Optional[float]       # book s = ms/(ms+mp), used by aggregate_s
+    structural_factor_s: Optional[float]       # Edberg & Costa s = ms/(ms+mp), used by aggregate_s
     tank: TankSpec
     engine: EngineSpec
     aft_skirt_over_D: float
@@ -190,7 +190,7 @@ class StageSpec:
     separation_hw_kg: float
     other_mass_kg: float
     inert_margin_fraction: float
-    structure_mass_factor: float = 1.0       # multiplies tank + unpressurised structure MERs (book p.498: ~0.8 for composites)
+    structure_mass_factor: float = 1.0       # multiplies tank + unpressurised structure MERs (Edberg & Costa p.498: ~0.8 for composites)
     max_length_m: Optional[float] = None
     avionics_kg_override: Optional[float] = None
     stage_type: str = "liquid"               # liquid | solid
@@ -285,12 +285,12 @@ class StageResult:
     m_margin_prop_kg: float
     m_prop_loaded_kg: float
     m_dry_kg: float
-    m_inert_burnout_kg: float           # dry + residual + loading margin (book 'structure' mass convention)
+    m_inert_burnout_kg: float           # dry + residual + loading margin (Edberg & Costa 'structure' mass convention)
     m_ignition_kg: float                # stack mass at ignition incl. startup propellant
     m_burn_start_kg: float              # mass at start of delta-v burn (startup consumed)
     m_burnout_kg: float                 # mass at end of burn, before separation
     m_after_sep_kg: float
-    structural_factor_s: float          # book convention, from final masses
+    structural_factor_s: float          # Edberg & Costa convention, from final masses
     dv_check_mps: float                 # recomputed from m_burn_start / m_burnout
     thrust_ref_N: float
     thrust_ref_condition: str
@@ -311,7 +311,7 @@ class StageResult:
     stage_type: str = "liquid"
     phases: list = field(default_factory=list)       # parallel-burn phases (boosters attached), else empty
     motor_info: dict = field(default_factory=dict)   # solid stages: web, bore, implied burn rate, casing k
-    nozzle_dims: object = None                       # EngineDimensions when computed from the book MERs
+    nozzle_dims: object = None                       # EngineDimensions when computed from the Edberg & Costa MERs
     envelope: object = None                          # PropEnvelope actually used for layout and drawing
 
     @property

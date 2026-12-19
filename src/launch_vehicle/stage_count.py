@@ -17,7 +17,7 @@ it:
 WHERE A NEW STAGE COMES FROM is the same answer as in `stage_type`: grafted from a shipped design, not from a
 template written here. The donor block is real, already loads, already sizes, and carries its own units,
 descriptions, sources and provenance tags, so an added stage is annotated exactly as if the user had started
-from that example - and there is no second set of numbers in this module to drift out of step with the book.
+from that example - and there is no second set of numbers in this module to drift out of step with Edberg & Costa.
 The donor is chosen to match the type of the stage the new one sits on top of, because a vehicle whose upper
 stage is solid is more likely to want another solid than a sudden liquid.
 

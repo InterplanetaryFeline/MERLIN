@@ -286,7 +286,7 @@ def design_inputs(design_path, assump_path, describe: bool = False):
     # a combination on one (stage_type.LIQUID_KEYS), so a solid stage is not offered the field at all.
     solid = {f"stages[{s.index - 1}].propellant_combination" for s in spec.stages if s.stage_type == "solid"}
     items = [it for it in items if it["path"] not in solid]
-    # The characteristic velocity is read only when the engine is sized from the book relations, and no
+    # The characteristic velocity is read only when the engine is sized from the Edberg & Costa relations, and no
     # shipped design states it. Without a row for it, choosing that method produced an error naming an input
     # the page had no field for.
     declared = {it["path"] for it in items}
@@ -357,14 +357,15 @@ def design_inputs(design_path, assump_path, describe: bool = False):
         ix = s.index - 1
         for key, val, after in (("tank.construction", _construction(s), ("tank.diameter_m", "tank.arrangement")),
                                 ("engine.feed_system", getattr(s.engine, "feed_system", "pump") or "pump",
-                                 ("engine.use_upper_stage_engine", "engine.n_engines"))):
+                                 ("engine.use_upper_stage_engine", "engine.n_engines")),
+                                ("engine.cycle", None, ("engine.feed_system",))):
             path = f"stages[{ix}].{key}"
             if path in declared:
                 continue
             meta = _creatable_meta(key.split("."))
             row = {"path": path, "value": val, "units": "-", "description": meta["d"],
-                   "source": "Not stated in the design file: what this stage is sized as", "provenance": "user",
-                   "group": _group_of(path), "type": "text", "required": False}
+                   "source": "Not stated in the design file" + ("" if val is None else ": what this stage is sized as"),
+                   "provenance": "user", "group": _group_of(path), "type": "null" if val is None else "text", "required": False}
             at = next((i for a in after for i, it in enumerate(items) if it["path"] == f"stages[{ix}].{a}"), None)
             items.insert(at + 1, row) if at is not None else items.append(row)
     for s in spec.stages:
@@ -374,7 +375,7 @@ def design_inputs(design_path, assump_path, describe: bool = False):
             continue
         row = {"path": path, "value": getattr(s.engine, "cstar_mps", None), "units": "m/s",
                "description": "Delivered characteristic velocity c*. Read only when the engine dimensions come "
-                              "from the book relations (Table 8.12), which size the throat from it",
+                              "from the Edberg & Costa relations (Table 8.12), which size the throat from it",
                "source": "Not stated in the design file", "provenance": "user", "group": _group_of(path),
                "type": "null", "required": False}
         at = next(i for i, it in enumerate(items) if it["path"] == f"stages[{ix}].engine.geometry_method")
@@ -953,7 +954,7 @@ def apply_overrides(raw: dict, overrides: dict | None, what: str = "save", sourc
 
     Annotated, not unwrapped, so every value keeps its units, description, source and provenance. An
     overridden leaf is re-tagged `t: user` and its source records that a person set it in the GUI - the
-    alternative, inheriting the old source, would attribute a hand-entered number to the book.
+    alternative, inheriting the old source, would attribute a hand-entered number to Edberg & Costa.
     """
     from . import user_library as _ul
     for dotted, value in (overrides or {}).items():
@@ -1114,7 +1115,7 @@ def save_design(base_path, overrides, name, description="", filename=None, targe
     The overrides are applied to the ANNOTATED document, not the unwrapped one, so the saved file keeps every
     value's units, description, source and provenance. An overridden leaf is re-tagged `t: user` and its source
     records that a person set it in the GUI - the alternative, inheriting the old source, would attribute a
-    hand-entered number to the book.
+    hand-entered number to Edberg & Costa.
 
     Three ways in, and they are the three things the buttons mean:
 
@@ -1644,19 +1645,16 @@ class Handler(BaseHTTPRequestHandler):
                 st = _cea.status()
                 if not st["available"]:
                     return self._send(400, {"error": st["reason"], "not_installed": True})
+                from . import engine_cycle as _cyc
+                from .config_io import assumptions_doc
                 try:
-                    k = [b.get("oxidizer"), b.get("fuel"), b.get("of_ratio"), b.get("chamber_pressure_Pa"),
-                         b.get("expansion_ratio")]
-                    eta = b.get("efficiency")
-                    if eta in (None, ""):
-                        from .config_io import assumptions_doc
-                        leaf = (assumptions_doc(DEFAULT_ASSUMPTIONS).get("mer") or {}).get("cea_isp_efficiency") or {}
-                        eta = leaf.get("v") or _cea.DEFAULT_EFFICIENCY
-                    _cea.check_propellants(k[0], k[1])
-                    _cea._check(of_ratio=k[2], chamber_pressure_Pa=k[3], expansion_ratio=k[4], efficiency=eta)
-                    k[2:], eta = [float(x) for x in k[2:]], float(eta)
-                    out = _cea.estimate(*k, eta)
-                    out["sweep"] = _cea.of_sweep(k[0], k[1], k[3], k[4], eta, around=k[2])
+                    doc = assumptions_doc(DEFAULT_ASSUMPTIONS)
+                    leaf = lambda d, k: ((d or {}).get(k) or {}).get("v")                # noqa: E731
+                    lib, k = doc.get("propellants") or {}, [b.get("oxidizer"), b.get("fuel")]
+                    out = _cyc.estimate(*k, b.get("of_ratio"), b.get("chamber_pressure_Pa"), b.get("expansion_ratio"),
+                                        cycle=b.get("cycle"), efficiency=b.get("efficiency"), body=b,
+                                        mer={x: leaf(doc.get("mer"), x) for x in ("cea_isp_efficiency", "cea_chamber_efficiency")},
+                                        densities=tuple(leaf(lib.get(x), "density_kg_m3") for x in k))
                     out["version"] = st["version"]
                 except _cea.CeaError as ex:
                     return self._send(400, {"error": str(ex), "field": ex.field})

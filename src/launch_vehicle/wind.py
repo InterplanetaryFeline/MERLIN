@@ -1,20 +1,20 @@
 """Winds-aloft profiles: the launch site's own wind, read from a file instead of assumed.
 
-The book's flight-load recipe (Sec. 9.1.6.3 step 4, p.573) says to "use the launch site's winds-aloft profile
+Edberg & Costa's flight-load recipe (Sec. 9.1.6.3 step 4, p.573) says to "use the launch site's winds-aloft profile
 to determine wind gust speed", and then prints one site's profile - the Atlantic Missile Range 95 % envelope of
 Fig. 9.35. Hard-coding that fit means every vehicle is designed for Cape Canaveral, whatever pad it flies from.
-This module lets a design name its own profile, from a CSV or an Excel sheet, while keeping the book's curve as
+This module lets a design name its own profile, from a CSV or an Excel sheet, while keeping Edberg & Costa's curve as
 the default and as the yardstick everything else is drawn against.
 
 Steady wind and gust speed are NOT the same input
 -------------------------------------------------
 This is the distinction that decides whether the feature helps or quietly halves your design load.
 
-* The book's AMR curve is an **envelope**: a 95-percentile worst case that already contains the gust, and step 4
+* Edberg & Costa's AMR curve is an **envelope**: a 95-percentile worst case that already contains the gust, and step 4
   feeds it straight in as v_w. A profile of `kind: gust_envelope` is used exactly that way.
 * A balloon sounding, or a range reference atmosphere's mean profile, is a **steady** wind. The gust rides on
   top of it. A profile of `kind: steady` therefore requires an explicit `gust_increment_mps`, and the module
-  REFUSES to run without one rather than picking a number - the book gives no increment for an arbitrary site,
+  REFUSES to run without one rather than picking a number - Edberg & Costa give no increment for an arbitrary site,
   and inventing one here would be indistinguishable from the answer being right.
 
 An ensemble, not a profile
@@ -36,15 +36,15 @@ class WindError(ValueError):
     pass
 
 
-# the book's own fit, kept as a built-in so the default behaviour is unchanged and comparable
+# Edberg & Costa's own fit, kept as a built-in so the default behaviour is unchanged and comparable
 BOOK_AMR_95 = "book_amr_95"
 KINDS = ("gust_envelope", "steady")
 
 
 def book_amr_95_mps(h_m: float) -> float:
-    """Book Fig. 9.35 (p.572): SI curve fit to the Atlantic Missile Range 95 % wind profile envelope.
+    """Edberg & Costa Fig. 9.35 (p.572): SI curve fit to the Atlantic Missile Range 95 % wind profile envelope.
 
-    h is height above the ground; the book writes the fit in km. Note the step at 20 km is the book's own:
+    h is height above the ground; Edberg & Costa write the fit in km. Note the step at 20 km is Edberg & Costa's own:
     the fit falls to 24.384 m/s there rather than continuing the 14-20 km ramp down to 22.5 m/s.
     """
     hk = max(h_m, 0.0) / 1000.0
@@ -88,8 +88,8 @@ class WindProfile:
             raise WindError(f"wind profile '{self.name}': negative wind speed")
         if self.kind == "steady" and self.gust_increment_mps <= 0.0:
             raise WindError(
-                f"wind profile '{self.name}' is declared as a STEADY wind, so the book's recipe needs a gust "
-                f"speed on top of it, and the book gives no gust increment for an arbitrary site. State "
+                f"wind profile '{self.name}' is declared as a STEADY wind, so Edberg & Costa's recipe needs a gust "
+                f"speed on top of it, and Edberg & Costa give no gust increment for an arbitrary site. State "
                 f"wind.gust_increment_mps in the design, or declare the profile as 'gust_envelope' if the data "
                 f"already is a worst-case envelope.")
 
@@ -109,7 +109,7 @@ class WindProfile:
         return s[-1]
 
     def gust_at(self, h_m: float) -> float:
-        """The speed the book's step 4 wants: the envelope itself, or steady plus the stated increment."""
+        """The speed Edberg & Costa's step 4 wants: the envelope itself, or steady plus the stated increment."""
         return self.steady_at(h_m) + (self.gust_increment_mps if self.kind == "steady" else 0.0)
 
     @property
@@ -129,17 +129,17 @@ class WindProfile:
 
 
 class _BookProfile(WindProfile):
-    """The book's fit, wrapped so it presents the same interface as a file-read profile.
+    """Edberg & Costa's fit, wrapped so it presents the same interface as a file-read profile.
 
     Sampled rather than reimplemented: the curve is a piecewise fit with a deliberate step at 20 km, and
-    sampling it at the breakpoints keeps the step exactly where the book puts it.
+    sampling it at the breakpoints keeps the step exactly where Edberg & Costa put it.
     """
 
     def __init__(self):
         a = [0.0, 9599.0, 9600.0, 13999.0, 14000.0, 19999.0, 20000.0, 30000.0]
         super().__init__(name=BOOK_AMR_95, altitudes_m=a, speeds_mps=[book_amr_95_mps(h) for h in a],
                          kind="gust_envelope",
-                         source="Book Fig. 9.35 (p.572): SI fit to the Atlantic Missile Range 95 % wind "
+                         source="Edberg & Costa Fig. 9.35 (p.572): SI fit to the Atlantic Missile Range 95 % wind "
                                 "profile envelope. An ENVELOPE, so it is used directly as the gust speed.")
 
     def steady_at(self, h_m: float) -> float:
@@ -281,10 +281,10 @@ def read_any(path, **kw) -> WindProfile:
 
 
 def shipped_profiles() -> list:
-    """The profiles a user can pick without a file of their own: the book's envelope and the shipped examples, each
+    """The profiles a user can pick without a file of their own: Edberg & Costa's envelope and the shipped examples, each
     as (value to put in the design, label, kind). The examples are named from the project folder."""
     from .paths import ROOT as _root
-    out = [(BOOK_AMR_95, "Book: Atlantic Missile Range 95 % envelope (Fig. 9.35)", "gust_envelope")]
+    out = [(BOOK_AMR_95, "Edberg & Costa: Atlantic Missile Range 95 % envelope (Fig. 9.35)", "gust_envelope")]
     for f in sorted(glob.glob(os.path.join(_root, "examples", "wind_profiles", "*.csv"))):
         rel = os.path.relpath(f, _root).replace(os.sep, "/")
         try:
@@ -342,7 +342,7 @@ def summarise(profiles: list) -> str:
 
 
 def write_template_csv(path, profile: WindProfile | None = None) -> str:
-    """Write a profile out in the format `read_csv` accepts, so the book's curve can be used as a starting point."""
+    """Write a profile out in the format `read_csv` accepts, so Edberg & Costa's curve can be used as a starting point."""
     import csv
     p = profile or book_profile()
     with open(path, "w", newline="", encoding="utf-8") as fh:

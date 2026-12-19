@@ -1,6 +1,6 @@
-"""R4: the analytical (Lagrange) staging optimum, book Sec. 5.8 (method register M58, M59).
+"""R4: the analytical (Lagrange) staging optimum, Edberg & Costa Sec. 5.8 (method register M58, M59).
 
-The strongest available verification is the book's own Fig. 5.11 bar graph, which this module reproduces to the
+The strongest available verification is Edberg & Costa's own Fig. 5.11 bar graph, which this module reproduces to the
 two decimals the figure prints. Beyond that the tests pin the three properties the closed form must have: it
 satisfies the delta-v it was given, it collapses to the restricted-staging result when every step is identical,
 and it really is an optimum (neighbouring splits carry less payload).
@@ -13,7 +13,7 @@ from launch_vehicle.units import G0
 from launch_vehicle.validation import InputError
 
 
-# ------------------------------------------------------------------ book Eq. 5:40 / Fig. 5.11
+# ------------------------------------------------------------------ Edberg & Costa Eq. 5:40 / Fig. 5.11
 def test_restricted_staging_reproduces_book_figure_5_11():
     """Fig. 5.11 (p.290) prints v_f/v_e for pi = 0.05, sigma = 0.10 and N = 1..9, plus the N -> infinity limit."""
     printed = [1.93, 2.40, 2.52, 2.57, 2.60, 2.62, 2.63, 2.64, 2.65]
@@ -45,11 +45,11 @@ def test_analytical_optimum_delivers_the_delta_v_it_was_asked_for():
     assert out["dv_total_mps"] == pytest.approx(9000.0, rel=1e-8)
     assert sum(out["fractions"]) == pytest.approx(1.0, rel=1e-12)
     for mu, s in zip(out["mass_ratios"], sig):
-        assert 1.0 < mu < 1.0 / s                      # feasible by construction (book p.288)
+        assert 1.0 < mu < 1.0 / s                      # feasible by construction (Edberg & Costa p.288)
 
 
 def test_the_printed_and_implemented_multiplier_are_the_same_quantity():
-    """The book writes mu = (1 + L c)/(L c sigma) with L negative; this module solves with lam = -L."""
+    """Edberg & Costa write mu = (1 + L c)/(L c sigma) with L negative; this module solves with lam = -L."""
     c, sig = [G0 * 300.0, G0 * 330.0], [0.08, 0.10]
     out = opt.analytical_optimum(c, sig, 9200.0)
     lam, L = out["lagrange_lambda"], out["lagrange_L"]
@@ -59,7 +59,7 @@ def test_the_printed_and_implemented_multiplier_are_the_same_quantity():
 
 
 def test_equal_isp_and_equal_sigma_give_an_even_split():
-    """Book p.289: with identical steps, minimum mass means each step provides 1/N of the speed."""
+    """Edberg & Costa p.289: with identical steps, minimum mass means each step provides 1/N of the speed."""
     for n in (2, 3, 4):
         c = [G0 * 320.0] * n
         sig = [0.08] * n
@@ -91,7 +91,7 @@ def test_the_optimum_really_maximises_the_payload_fraction():
             mu = math.exp(dvi / ci)
             if mu * si >= 1.0:
                 return 0.0
-            out *= (1.0 - mu * si) / (mu * (1.0 - si))     # payload ratio of one step (book Eq. 5:12 form)
+            out *= (1.0 - mu * si) / (mu * (1.0 - si))     # payload ratio of one step (Edberg & Costa Eq. 5:12 form)
         return out
 
     at_best = payload_ratio(best)

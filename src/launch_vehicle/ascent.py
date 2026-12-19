@@ -1,13 +1,13 @@
 """Ascent to orbit: gravity turn, linear tangent steering, engine cutoff, coast and restart.
 
-What it adds to `trajectory.integrate`, which flies the book's pure gravity turn to the end of the last burn
+What it adds to `trajectory.integrate`, which flies Edberg & Costa's pure gravity turn to the end of the last burn
 -------------------------------------------------------------------------------------------------------------
-* LINEAR TANGENT STEERING above the atmosphere (book Eq. 6:59, p.371, after Perkins): the tangent of the thrust's
-  pitch angle changes linearly with time. The book states it is optimal for orbital insertion. Eq. 6:59 is the case
+* LINEAR TANGENT STEERING above the atmosphere (Edberg & Costa Eq. 6:59, p.371, after Perkins): the tangent of the thrust's
+  pitch angle changes linearly with time. Edberg & Costa state it is optimal for orbital insertion. Eq. 6:59 is the case
   that ends level; here both ends are free, so the two constants can be solved for the two things an insertion needs:
   the altitude and a level arrival.
 * ENGINE CUTOFF when the orbit is reached, for a last stage that can stop, so what is left in the tanks is a result.
-* THE WAY TO ORBIT the book recommends (Sec. 6.5, pp.372-373, Fig. 6.20): straight in up to about 200 km; above that,
+* THE WAY TO ORBIT Edberg & Costa recommend (Sec. 6.5, pp.372-373, Fig. 6.20): straight in up to about 200 km; above that,
   insertion low with enough speed to coast up, and a second burn at the top.
 * A ROTATING EARTH, flown in the plane of the orbit: the frame turns with the in-plane part of the Earth's rotation,
   omega cos(i), so the Coriolis and centrifugal terms are in the equations and the site's speed is not added
@@ -17,12 +17,12 @@ What it adds to `trajectory.integrate`, which flies the book's pure gravity turn
 * A coast to the top before a SOLID last stage, which cannot restart.
 * AIR LAUNCH from the carrier's speed, altitude and flight path angle.
 
-Equations (polar, in the turning frame; book Table 6.1 with the two rotation terms added)
+Equations (polar, in the turning frame; Edberg & Costa Table 6.1 with the two rotation terms added)
     dv/dt     = (T cos(alpha) cos(yaw) - D)/m - (g - w^2 r) sin(gamma)
     v dgam/dt = T sin(alpha) cos(yaw)/m - (g - w^2 r - v^2/r) cos(gamma) + 2 w v
     dh/dt     = v sin(gamma),   dx/dt = v cos(gamma) R/r,   w = omega cos(i)
 
-The book's Table 6.1 has w = 0. The rotation terms are standard mechanics and SUPPLEMENTARY.
+Edberg & Costa's Table 6.1 has w = 0. The rotation terms are standard mechanics and SUPPLEMENTARY.
 
 What is free and how it is chosen
 ---------------------------------
@@ -41,7 +41,7 @@ G0 = 9.80665
 #: to this, whichever is first. ASSUMED, the same values the gravity-turn model uses.
 HANDOVER_H_M = 60e3
 HANDOVER_Q_PA = 1000.0
-#: book p.373: "lower orbits (200 km) burn directly to injection"
+#: Edberg & Costa p.373: "lower orbits (200 km) burn directly to injection"
 DIRECT_LIMIT_M = 200e3
 #: above this apogee the second burn is made from a circular parking orbit at the perigee instead of at the apogee
 HIGH_APOGEE_M = 2000e3
@@ -841,7 +841,7 @@ class Flight:
 
 # --------------------------------------------------------------------------------------------- choosing the plan
 def make_plan(mu, radius, perigee_m, apogee_m, profile="auto", parking_m=PARKING_M, stoppable=True) -> Plan:
-    """Pick how the vehicle goes to orbit: see the module notes and book pp.372-373."""
+    """Pick how the vehicle goes to orbit: see the module notes and Edberg & Costa pp.372-373."""
     rp, ra = radius + perigee_m, radius + apogee_m
     a = 0.5 * (rp + ra)
     if not stoppable:

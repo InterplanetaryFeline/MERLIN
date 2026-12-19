@@ -11,12 +11,12 @@ If you read one section, read §4.
 
 ## 1. Why
 
-Until v1.1 every design was flown on one curve: the Titan II drag coefficient the book prints in Fig. 6.13
+Until v1.1 every design was flown on one curve: the Titan II drag coefficient Edberg & Costa print in Fig. 6.13
 (p.361). It is exact as printed, and it is one vehicle's. A 1.2 m smallsat launcher, a hammerhead heavy-lifter and
 a core with four strap-ons all got it.
 
-The book has no method for doing better. Sec. 6.4.1 (p.358) lists wind-tunnel testing, a literature search, "or
-... a drag prediction program such as Missile DATCOM". So what follows is **not a book method**, and the method
+Edberg & Costa have no method for doing better. Sec. 6.4.1 (p.358) lists wind-tunnel testing, a literature search, "or
+... a drag prediction program such as Missile DATCOM". So what follows is **not an Edberg & Costa method**, and the method
 register marks it SUPPLEMENTARY (M104). It is the standard preliminary-design component build-up.
 
 ## 2. The build-up
@@ -55,7 +55,7 @@ an assumption and an input.
 
 * **Protuberances and fins:** raceways, feed lines, attach fairings, antennas, engine fairings.
 * **Interference** between a core and its strap-ons. The strap-ons are added as isolated bodies.
-* **Plume effects** beyond filling the nozzle exit area. The book's Fig. 6.11 shows two on the Saturn C-1: extra
+* **Plume effects** beyond filling the nozzle exit area. Edberg & Costa's Fig. 6.11 shows two on the Saturn C-1: extra
   base drag at low speed and much lower drag at high Mach with the engines running. Neither is modelled.
 * **Non-circular sections**, such as clustered tanks, and **angle of attack**.
 
@@ -65,15 +65,15 @@ an assumption and an input.
 
 | Vehicle | Published data | Build-up | Reading |
 |---|---|---|---|
-| **Saturn V** at max-q, Mach 1.71 | Cd 0.405: a measured axial force of 260 klbf at 750 psf (SA-503, book p.588), on the 79.49 m² core | **0.379, −6 %** | Low, as it should be: the fins and engine fairings are left out, and the book says they make the frontal area 1.55 times the core's. Geometry from the book's Table 9.5 |
-| **Vanguard**, Mach 0.7–5 | wind-tunnel curve, book Fig. 6.10 | **mean absolute error 18 %**, +17 % signed | Within 11 % from Mach 1.2 to 2 and at Mach 5. **34–44 % high from Mach 0.8 to 1.0**: the build-up starts its transonic rise too early. Peak 0.547 at Mach 1.08 against 0.450 at Mach 1.20 |
-| **Titan II**, Mach 0.3–5 | analytic curve, book Fig. 6.13 | **35 % high** on average, 89 % high at Mach 5 | Within 8 % up to Mach 0.6 and within 15 % from Mach 0.9 to 1.07. Does not agree above. See below |
+| **Saturn V** at max-q, Mach 1.71 | Cd 0.405: a measured axial force of 260 klbf at 750 psf (SA-503, Edberg & Costa p.588), on the 79.49 m² core | **0.379, −6 %** | Low, as it should be: the fins and engine fairings are left out, and Edberg & Costa say they make the frontal area 1.55 times the core's. Geometry from Edberg & Costa's Table 9.5 |
+| **Vanguard**, Mach 0.7–5 | wind-tunnel curve, Edberg & Costa Fig. 6.10 | **mean absolute error 18 %**, +17 % signed | Within 11 % from Mach 1.2 to 2 and at Mach 5. **34–44 % high from Mach 0.8 to 1.0**: the build-up starts its transonic rise too early. Peak 0.547 at Mach 1.08 against 0.450 at Mach 1.20 |
+| **Titan II**, Mach 0.3–5 | analytic curve, Edberg & Costa Fig. 6.13 | **35 % high** on average, 89 % high at Mach 5 | Within 8 % up to Mach 0.6 and within 15 % from Mach 0.9 to 1.07. Does not agree above. See below |
 
 **The Titan II curve is not reproduced, and the reason is probably the curve.** It falls to 0.19 at Mach 5 and
 tends to 0.09. The missile's Mark 6 re-entry vehicle is a 12.5° cone with a 0.59 m nose radius on a 2.3 m base; in
 this build-up its pressure drag alone, with the adapter behind it, is 0.28 at Mach 5 on the 3.05 m reference
 area, before any friction or base drag. A curve that sits below that is not of that configuration, or is not on
-that reference area. The book gives neither for Fig. 6.13. This is an argument and not a measurement: the
+that reference area. Edberg & Costa give neither for Fig. 6.13. This is an argument and not a measurement: the
 build-up's blunt-tip treatment is itself the crudest part of it.
 
 **Two results depend on a dimension that could not be sourced**, and the table above is not better than that:
@@ -86,14 +86,14 @@ build-up's blunt-tip treatment is itself the crudest part of it.
 In both cases a flare carries nearly half the reference area, so its angle decides the answer. The same is true of
 your design: see §5.
 
-Two more curves in the book were **not** used. The V-2 (Fig. 6.9) has fins, which this build-up does not model.
+Two more curves in Edberg & Costa were **not** used. The V-2 (Fig. 6.9) has fins, which this build-up does not model.
 The Saturn C-1 (Fig. 6.11) has a blunt nose, clustered tanks and eight engines, and its outside dimensions were
 not found in a source that could be read.
 
 ### 4.2 The trajectory: Apollo 11's first stage
 
 The S-IC burn of AS-506 was flown from published numbers only: the ignition mass and the lift-off mass method of
-book p.585–587, the F-1's sea-level thrust and specific impulse from Table 4.11 (p.241), the vacuum specific
+Edberg & Costa p.585–587, the F-1's sea-level thrust and specific impulse from Table 4.11 (p.241), the vacuum specific
 impulse of Example 3.8 (p.176), and the pitch start and engine cutoff times of NASA's Apollo 11 timeline
 (SP-2000-4029). The pitch kick was chosen so the vehicle is at the published 13,568 m at 83 s. **That altitude is
 the only flight result used as an input.**
@@ -107,21 +107,21 @@ the only flight result used as an input.**
 | Drag loss, lift-off to cutoff | 40–46 m/s (whole ascent) | 34 m/s | 33 m/s | 0 |
 
 Two checks on the engine model were not used as inputs and came out right: the nozzle exit area implied by the two
-specific impulses is five 3.64 m exits, and the thrust at the max-q altitude is 38.34 MN against the 38.55 MN the
-book reads from NASA's reconstructed thrust curve (−0.6 %).
+specific impulses is five 3.64 m exits, and the thrust at the max-q altitude is 38.34 MN against the 38.55 MN
+Edberg & Costa read from NASA's reconstructed thrust curve (−0.6 %).
 
 What this does and does not show:
 
 * **The integrator, atmosphere and propulsion model are right to a few per cent** on a real ascent, up to max-q.
 * **It cannot tell the two drag models apart.** They differ by 4 m/s at 83 s, and the inputs are uncertain by far
   more. On a vehicle this size and shape the Titan II curve and the build-up happen to agree at max-q (0.38 each).
-* **The model runs a little fast** (Mach 1 2.3 s early), and the lift-off mass is why. The book's method takes
+* **The model runs a little fast** (Mach 1 2.3 s early), and the lift-off mass is why. Edberg & Costa's method takes
   6.4 s of full flow off the ignition mass, which is too much because the engines do not start at full flow.
   With nothing taken off, Mach 1 comes at 69.4 s and the vehicle cannot reach 13,568 m by 83 s even climbing
   vertically. The flight sits between the two, nearer the first.
 * **The time of max-q is not reproduced** (76 s against 83 s). One pitch kick fixes one point of the trajectory;
   the real pitch programme is not a single-kick gravity turn. Nothing after 83 s is compared for the same reason.
-* The book's Example 3.7 quotes a "liftoff thrust" of 7.891 × 10⁶ lbf. It is 3.7 % above five times the engine
+* Edberg & Costa's Example 3.7 quotes a "liftoff thrust" of 7.891 × 10⁶ lbf. It is 3.7 % above five times the engine
   table's value and needs a nozzle 23 % smaller than the real one to meet the published thrust at max-q. Flown,
   it puts Mach 1 at 59.8 s and the speed at 83 s at 607 m/s. It was not used.
 
@@ -129,9 +129,9 @@ What this does and does not show:
 
 | | Published | Sized design, geometry drag | Sized design, Titan II curve |
 |---|---|---|---|
-| Saturn V | **40 m/s** (book Table 3.4, p.180); 46 m/s (p.174) | 35 m/s | 28 m/s |
+| Saturn V | **40 m/s** (Edberg & Costa Table 3.4, p.180); 46 m/s (p.174) | 35 m/s | 28 m/s |
 
-Both are low; the build-up is nearer. The book's Table 3.4 also gives Atlas I 110, Delta 7925 136, Space Shuttle
+Both are low; the build-up is nearer. Edberg & Costa's Table 3.4 also gives Atlas I 110, Delta 7925 136, Space Shuttle
 107 and Titan IV/Centaur 156 m/s. The tool has no design for three of them. A Delta II 7920 flown on its published masses
 (`docs/ASCENT_VALIDATION.md`) loses 110 m/s, against 136 for the 7925.
 
@@ -151,14 +151,14 @@ were not collected. For the vehicles this tool is mainly for, the build-up is ch
 
 * **Large vehicles barely notice.** The drag model moves the speed in hand by 14–31 m/s.
 * **Small vehicles notice a great deal, and the nose is why.** Drag loss scales with frontal area over mass, which
-  is the book's own point on p.174. On the 16-tonne Electron design the build-up more than doubles the drag loss
+  is Edberg & Costa's own point on p.174. On the 16-tonne Electron design the build-up more than doubles the drag loss
   and takes 165 m/s off the speed in hand.
 * **Most of that is the assumed nose.** The Electron design carries a nose 0.8 diameters long, marked `assumed`.
   At 2.0 diameters, nearer a real fairing, the drag loss falls from 189 to 87 m/s. `fairing.nose_length_over_D` is
   an `assumed` input in nearly every shipped design, and until v1.1 it only affected the drawing and the fairing
   mass. **It now decides the drag of a small vehicle. Set it from your fairing.**
 
-The sizing loop is unaffected, unless the simulated loss method is chosen: it takes its ascent losses from the book's regression.
+The sizing loop is unaffected, unless the simulated loss method is chosen: it takes its ascent losses from Edberg & Costa's regression.
 The trajectory, the loads at max-q, the stability and control assessment, the payload environment and the
 pitch-programme optimisation all fly on the new drag and all move with it.
 

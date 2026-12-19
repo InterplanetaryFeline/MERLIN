@@ -27,7 +27,7 @@ split into the input panel as a changed value with its revert arrow, like any ot
 
 It was off by default until v1.1 and is on now because the published accuracy figures are for the optimised split.
 **The lightest vehicle is not necessarily one that flies well.** The search minimises mass with the loss method the design
-uses. The book's regressions hardly depend on the split, so they favour a small first stage, and the simulated ascent of the
+uses. Edberg & Costa's regressions hardly depend on the split, so they favour a small first stage, and the simulated ascent of the
 result has less speed in hand: 193 m/s on the shipped default at 35/65, against 445 m/s at 44/56. With the *simulated* loss
 method (USER_MANUAL 7.5) the losses follow the split, and the search gives 45/55 instead.
 
@@ -94,7 +94,7 @@ well within 1 %.
 - **Only the delta-v allocation is searched.** Stage count, propellants, diameters, engines and the
   structural model are all fixed. Those are compared by evaluating configurations you supply
   (`compare_designs`, and the GUI's stage-count and booster controls), never by implicit search.
-- **With the book's loss methods, no trajectory quantity enters the objective.** With the simulated loss method the losses
+- **With Edberg & Costa's loss methods, no trajectory quantity enters the objective.** With the simulated loss method the losses
   are flown at a spread of splits, interpolated between them, and flown again at each optimum found until the two agree
   within 10 m/s (M109).
 - **An optimiser exploits model error.** The monocoque structure sizing comes out at ~2.04× the MER mass on

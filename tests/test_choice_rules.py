@@ -89,7 +89,7 @@ def test_a_combination_rules_out_engines_that_burn_something_else():
 
 def test_optimising_a_fixed_split_is_not_offered_but_still_sizes():
     """Not a contradiction the engine must refuse: the optimiser does not apply and the fixed values are used as
-    written - the book's Example 1 is sized exactly this way. The page disables the tick; validation warns."""
+    written - Edberg & Costa's Example 1 is sized exactly this way. The page disables the tick; validation warns."""
     st = _state({"vehicle.dv_allocation_mode": "fixed"})
     assert "true" in st["disabled"]["vehicle.optimise_dv_split"]
     clash = _state({"vehicle.dv_allocation_mode": "fixed", "vehicle.optimise_dv_split": True})["conflicts"]

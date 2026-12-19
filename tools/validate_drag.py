@@ -8,9 +8,9 @@ not be sourced is marked ASSUMED, with the result re-run across a range of the a
 visible. Three things are measured:
 
   1. Cd against Mach number, for vehicles whose curve is published AND whose outside shape is known.
-  2. The first-stage ascent of the Apollo 11 Saturn V, flown from the masses, thrust and flow rate the book
-     reproduces from NASA, against the flight's own Mach 1, max-q and cutoff figures.
-  3. Drag loss, against the book's Table 3.4.
+  2. The first-stage ascent of the Apollo 11 Saturn V, flown from the masses, thrust and flow rate Edberg & Costa
+     reproduce from NASA, against the flight's own Mach 1, max-q and cutoff figures.
+  3. Drag loss, against Edberg & Costa's Table 3.4.
 
 Curves read off a printed figure were digitised from a 4x rendering of the page, with the axes located from
 the plot frame; they are good to about 0.01 in Cd, which is the width of the printed line.
@@ -34,14 +34,14 @@ LBM, LBF, FT, IN, PSF = 0.45359237, 4.4482216, 0.3048, 0.0254, 47.880259
 S = db.Section
 
 # =========================================================================================== 1. Cd curves
-#: Book Fig. 6.10 (p.359), "Vanguard CD vs Mach and AoA of 0 deg and 6 deg", source Klawans, Martin ER 11022.
+#: Edberg & Costa Fig. 6.10 (p.359), "Vanguard CD vs Mach and AoA of 0 deg and 6 deg", source Klawans, Martin ER 11022.
 #: The 0 deg curve, digitised. Below Mach 0.7 the printed curve climbs steeply towards Mach 0, which no
 #: coefficient on a fixed reference area does for a slender body; those points are left out and said so.
 VANGUARD_FIG_6_10 = {0.7: 0.308, 0.8: 0.270, 0.9: 0.279, 1.0: 0.362, 1.1: 0.428, 1.2: 0.450, 1.3: 0.441,
                      1.5: 0.386, 1.75: 0.317, 2.0: 0.261, 2.5: 0.197, 3.0: 0.182, 3.5: 0.176, 4.0: 0.171,
                      5.0: 0.171}
 
-#: Book Fig. 6.12 (p.360), "Generic drag coefficient curve for launch vehicles", source Dergarabedian & Ten
+#: Edberg & Costa Fig. 6.12 (p.360), "Generic drag coefficient curve for launch vehicles", source Dergarabedian & Ten
 #: Dyke 1959. No geometry goes with it, so it is context for the others and is not scored.
 GENERIC_FIG_6_12 = {0.5: 0.189, 0.8: 0.196, 0.9: 0.202, 1.1: 0.358, 1.2: 0.392, 1.3: 0.413, 1.5: 0.408,
                     2.0: 0.345, 2.5: 0.294, 3.0: 0.264, 4.0: 0.228, 5.0: 0.206, 6.0: 0.191, 7.0: 0.182}
@@ -86,11 +86,11 @@ def titan2(adapter_length_m: float = 1.5, exit_area_m2: float = 2.0) -> db.Confi
 
 
 def saturn5(exit_diameter_m: float = 3.7) -> db.Configuration:
-    """The Apollo Saturn V, from the segment table the book prints: Table 9.5, p.566 (elevation at the top,
+    """The Apollo Saturn V, from the segment table Edberg & Costa print: Table 9.5, p.566 (elevation at the top,
     length and diameter at the top of each segment). The launch escape tower is a 0.66 m cylinder ahead of the
     command module, whose cone therefore starts at 0.66 m. Reference area 79.49 m2, the 10.06 m core (p.172).
 
-    Left out: the four engine fairings and four fins, which the book says raise the frontal area from 79.49 to
+    Left out: the four engine fairings and four fins, which Edberg & Costa say raise the frontal area from 79.49 to
     123.55 m2 (p.172). F-1 nozzle exit diameter: ASSUMED 3.7 m, as in validation/saturn5.yaml.
     """
     secs = [S("launch escape tower", 9.15, 0.66, 0.66), S("command module", 2.84, 0.66, 3.91),
@@ -102,10 +102,10 @@ def saturn5(exit_diameter_m: float = 3.7) -> db.Configuration:
     return db.Configuration("Saturn V", [db.Body("core", secs, 1, ae, True, 0.66)], 79.49)
 
 
-#: Book p.588: "the axial force Fmax-q = 260 klbf = 1,156.5 kN" at "qmax = 750 lbf/ft2 = 35.91 kPa", read by
-#: the book from an MSFC plot for SA-503 (its Fig. 9.51). The book divides by 122.5 m2 to get 0.263; on the
+#: Edberg & Costa p.588: "the axial force Fmax-q = 260 klbf = 1,156.5 kN" at "qmax = 750 lbf/ft2 = 35.91 kPa", read by
+#: Edberg & Costa from an MSFC plot for SA-503 (its Fig. 9.51). Edberg & Costa divide by 122.5 m2 to get 0.263; on the
 #: 79.49 m2 core area every other number here uses, the same force is Cd = 0.405. Mach number at max-q is
-#: 1.71 for Apollo 11 (p.584) and is assumed the same for SA-503, as the book assumes.
+#: 1.71 for Apollo 11 (p.584) and is assumed the same for SA-503, as Edberg & Costa assume.
 SATURN5_AXIAL_FORCE_N = 260e3 * LBF
 SATURN5_AXIAL_Q_PA = 750 * PSF
 SATURN5_MAXQ_MACH = 1.71
@@ -132,13 +132,13 @@ def curve_comparison(name, published: dict, config: db.Configuration, power_on: 
 def all_curves() -> list:
     out = [curve_comparison(
         "Vanguard", VANGUARD_FIG_6_10, vanguard(), False,
-        "Book Fig. 6.10, zero angle of attack, wind tunnel, so power off. Transition length assumed.")]
+        "Edberg & Costa Fig. 6.10, zero angle of attack, wind tunnel, so power off. Transition length assumed.")]
     out[-1]["sensitivity"] = {f"transition {L:.1f} m": curve_comparison("", VANGUARD_FIG_6_10, vanguard(L),
                               False, "")["mean_abs_error_pct"] for L in (0.6, 1.143, 2.0)}
     t2 = {m: aero.cd_titan2(m) for m in TITAN_MACHS}
     out.append(curve_comparison(
         "Titan II", t2, titan2(), True,
-        "Book Fig. 6.13, the analytic curve after Linshue. Its configuration and power state are not stated; "
+        "Edberg & Costa Fig. 6.13, the analytic curve after Linshue. Its configuration and power state are not stated; "
         "the missile with its Mk 6 re-entry vehicle is taken, engines on. Adapter length assumed."))
     out[-1]["sensitivity"] = {f"adapter {L:.1f} m": curve_comparison("", t2, titan2(L), True,
                               "")["mean_abs_error_pct"] for L in (1.0, 1.5, 3.0)}
@@ -157,7 +157,7 @@ def saturn5_point() -> dict:
 
 
 # =========================================================================================== 2. Apollo 11
-#: Everything is the book's reproduction of NASA SP-2000-4029 (Orloff) unless marked.
+#: Everything is Edberg & Costa's reproduction of NASA SP-2000-4029 (Orloff) unless marked.
 APOLLO11 = dict(
     ignition_mass_kg=6_477_875 * LBM,           # p.585: "fully loaded ignition weight ... 6,477,875 lbm"
     ignition_before_liftoff_s=6.4,              # p.587: "The engines' startup sequence begins at -6.4 s"
@@ -173,7 +173,7 @@ APOLLO11 = dict(
     ceco_s=135.2, oeco_s=161.63,                # same timeline
     # what the flight did, to compare against
     mach1_s=66.3,                               # timeline: "Mach 1 achieved 000:01:06.3"
-    maxq_s=83.0, maxq_Pa=735.17 * PSF,          # timeline; and book p.584
+    maxq_s=83.0, maxq_Pa=735.17 * PSF,          # timeline; and Edberg & Costa p.584
     maxq_h_m=13_568.0, maxq_v_mps=504.0,        # p.584: 7.326 NM = 13,568 m; 1653.4 ft/s = 504 m/s
     maxq_mach=1.71,                             # p.584
     maxq_mass_kg=1_814_668.0,                   # p.587
@@ -192,9 +192,9 @@ def apollo11_engine(variant: str = "nominal") -> dict:
     over g0 Isp, vacuum thrust is flow times g0 Isp_vac, and the exit area is the thrust difference over sea-
     level pressure (Eq. 6:52). Two independent published figures then check it without being used: the area
     comes out as five 3.6 m exits, and the thrust at the max-q altitude comes out within 1 % of the 38.55 MN
-    the book reads from NASA's reconstructed thrust curve.
+    Edberg & Costa read from NASA's reconstructed thrust curve.
 
-    The book also quotes a "liftoff thrust" of 7.891e6 lbf in Example 3.7. That is 3.7 % above five times the
+    Edberg & Costa also quote a "liftoff thrust" of 7.891e6 lbf in Example 3.7. That is 3.7 % above five times the
     engine table's value and cannot be reconciled with it and the 38.55 MN at max-q using any real nozzle
     (it needs 40 m2 of exit against 52 m2), so it is flown only as a variant, to show what it would do.
     """
@@ -217,7 +217,7 @@ def apollo11_engine(variant: str = "nominal") -> dict:
 def apollo11_vehicle(drag: aero.DragModel, variant: str = "nominal") -> tj.AscentVehicle:
     """The S-IC burn of AS-506 as two burns: five engines to centre-engine cutoff, then four.
 
-    Lift-off mass is the ignition mass less 6.4 s of flow, which is the book's own method on p.587. It takes
+    Lift-off mass is the ignition mass less 6.4 s of flow, which is Edberg & Costa's own method on p.587. It takes
     off too much, because the engines do not reach full flow at once; the "no hold-down burn-off" variant
     takes off nothing, and the truth is between the two.
     """
@@ -281,7 +281,7 @@ def fly_apollo11(drag: aero.DragModel, variant: str = "nominal") -> dict:
 
 def apollo11() -> dict:
     models = {"geometry build-up": aero.geometry_model(saturn5()),
-              "book Titan II curve": aero.book_titan2_model(),
+              "Edberg & Costa Titan II curve": aero.book_titan2_model(),
               "no drag": aero.constant_model(0.0)}
     out = {k: fly_apollo11(m) for k, m in models.items()}
     out["_variants"] = {v: fly_apollo11(aero.geometry_model(saturn5()), v) for v in VARIANTS[1:]}
@@ -290,7 +290,7 @@ def apollo11() -> dict:
 
 
 # =========================================================================================== 3. sized designs
-#: Book Table 3.4, p.180 ("Design Velocities (in m/s) By Launch Vehicle"), drag column.
+#: Edberg & Costa Table 3.4, p.180 ("Design Velocities (in m/s) By Launch Vehicle"), drag column.
 TABLE_3_4_DRAG_LOSS = {"Atlas I": 110.0, "Delta 7925": 136.0, "Space Shuttle": 107.0, "Saturn V": 40.0,
                        "Titan IV/Centaur": 156.0}
 
@@ -343,9 +343,9 @@ def markdown(curves, s5, ap, sized) -> str:
     b = s5["breakdown"]
     L += ["### Saturn V at max-q (one measured point)", "",
           "| | Cd on 79.49 m2 | against measured |", "|---|---|---|",
-          f"| Measured axial force, SA-503 (book p.588) | {s5['measured_cd']:.3f} | |",
+          f"| Measured axial force, SA-503 (Edberg & Costa p.588) | {s5['measured_cd']:.3f} | |",
           f"| Geometry build-up, Mach {s5['mach']:.2f} | {s5['model_cd']:.3f} | {s5['error_pct']:+.0f} % |",
-          f"| Book Titan II curve, Mach {s5['mach']:.2f} | {s5['titan2_curve_cd']:.3f} | "
+          f"| Edberg & Costa Titan II curve, Mach {s5['mach']:.2f} | {s5['titan2_curve_cd']:.3f} | "
           f"{s5['titan2_error_pct']:+.0f} % |", "",
           f"Build-up terms: friction {b['friction']:.3f}, nose and flares {b['forebody']:.3f}, base "
           f"{b['base']:.3f}. The build-up leaves out the engine fairings and fins, which make the frontal area "
@@ -356,9 +356,9 @@ def markdown(curves, s5, ap, sized) -> str:
     variants, eng = ap.pop("_variants"), ap.pop("_engine")
     L += [f"Engine cross-checks, not used as inputs: the nozzle exit area comes out as five "
           f"{eng['exit_diameter_each_m']:.2f} m exits, and thrust at the max-q altitude as "
-          f"{eng['thrust_at_maxq_altitude_N']/1e6:.2f} MN against the 38.55 MN the book reads from NASA's curve "
+          f"{eng['thrust_at_maxq_altitude_N']/1e6:.2f} MN against the 38.55 MN Edberg & Costa read from NASA's curve "
           f"({100*(eng['thrust_at_maxq_altitude_N']/38.55e6-1):+.1f} %). Five-engine flow "
-          f"{eng['mdot_kgs']:,.0f} kg/s; the book's {APOLLO11['mean_flow_kgs']:,.0f} kg/s (p.585) is lower and "
+          f"{eng['mdot_kgs']:,.0f} kg/s; Edberg & Costa's {APOLLO11['mean_flow_kgs']:,.0f} kg/s (p.585) is lower and "
           f"is consistent with a mean over the whole burn, four-engine phase included.", "",
           "| | Flight | " + " | ".join(ap) + " |", "|---|---|" + "---|" * len(ap)]
     a = APOLLO11
@@ -372,7 +372,7 @@ def markdown(curves, s5, ap, sized) -> str:
     row("q at 83 s [kPa]", f"{a['maxq_Pa']/1e3:.1f}", "q_at_83s_Pa", ".1f", 1e-3)
     row("Speed at 83 s [m/s]", f"{a['maxq_v_mps']:.0f}", "v_at_83s_mps", ".0f")
     row("Mach at 83 s", f"{a['maxq_mach']:.2f}", "mach_at_83s", ".2f")
-    row("Mass at 83 s [t]", f"{a['maxq_mass_kg']/1e3:.1f} (book's estimate)", "mass_at_83s_kg", ".1f", 1e-3)
+    row("Mass at 83 s [t]", f"{a['maxq_mass_kg']/1e3:.1f} (Edberg & Costa's estimate)", "mass_at_83s_kg", ".1f", 1e-3)
     row("Cd flown at 83 s", "0.405 (SA-503)", "cd_at_83s", ".3f")
     row("Acceleration at cutoff [g]", f"{a['max_accel_g']:.2f}", "oeco_accel_g", ".2f")
     row("Drag loss to cutoff [m/s]", "40 to 46", "drag_loss_mps", ".1f")
@@ -408,7 +408,7 @@ def markdown(curves, s5, ap, sized) -> str:
                  f"{(g['peak_cd'] or float('nan')):.2f} | {g['drag_loss_mps']:.0f} | {t['drag_loss_mps']:.0f} | "
                  f"{'' if r['published_drag_loss_mps'] is None else format(r['published_drag_loss_mps'], '.0f')} | "
                  f"{g['margin_mps'] - t['margin_mps']:+.0f} |")
-    L += ["", "Published drag losses, book Table 3.4 (p.180): "
+    L += ["", "Published drag losses, Edberg & Costa Table 3.4 (p.180): "
           + ", ".join(f"{k} {v:.0f} m/s" for k, v in TABLE_3_4_DRAG_LOSS.items()) + ".", ""]
     return "\n".join(L)
 

@@ -117,7 +117,7 @@ def test_an_overridden_value_is_retagged_as_the_users_and_keeps_its_units():
             doc = yaml.safe_load(fh)
         leaf = doc["mission"]["payload_mass_kg"]
         assert leaf["v"] == 777.0 and leaf["t"] == "user" and leaf["u"] == "kg"
-        assert "GUI" in leaf["s"], "the source must say a person set it, not keep the book's citation"
+        assert "GUI" in leaf["s"], "the source must say a person set it, not keep Edberg & Costa's citation"
     finally:
         _cleanup()
 
@@ -228,7 +228,7 @@ def test_nothing_the_method_owns_is_in_the_brief():
     """A blank MER helps nobody.
 
     Provenance alone cannot decide this: `stages[1].engine.isp_vac_s` is tagged `reference` because the
-    default design takes 340 s from the book's own example, and vacuum Isp is still squarely a propulsion
+    default design takes 340 s from Edberg & Costa's own example, and vacuum Isp is still squarely a propulsion
     choice the user makes. What a new design must never clear is a coefficient of the METHOD - a mass
     estimating relationship, a structural factor, an ullage fraction, a margin - so those are named directly.
     """

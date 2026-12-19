@@ -22,7 +22,7 @@ from .validation import InputError
 
 #: the relative steps either side of the design point for a quantity that scales: payload, diameter, density
 STEPS = (-0.20, -0.10, -0.05, 0.0, 0.05, 0.10, 0.20)
-#: the tank-mass relationships a liquid stage can use, in the order the book presents them
+#: the tank-mass relationships a liquid stage can use, in the order Edberg & Costa present them
 TANK_METHODS = (("akin_propellant_mass", "Table 8.6 (propellant-mass MER)"), ("akin_volume", "Table 8.7 (volume MER)"),
                 ("mass_fraction", "Mass fraction (assumed 1.5% / 1.1%)"),
                 ("pressure_vessel", "Pressure vessel, 3 bar (membrane only)"))
@@ -167,7 +167,7 @@ def standard_studies(design, assump, base_res, base_overrides=None) -> list:
     rows += run("Delta-v design margin fraction (applied once to the subtotal)",
                 _offsets(float(m.get("design_margin_fraction") or 0.0), (-0.02, -0.01, 0.0, 0.01, 0.02),
                          lambda v: f"{v:.3f}", lambda v: {"mission.losses.design_margin_fraction": v}))
-    rows += run("Staging/ignition delay in ascent time [s] (enters the book loss regression)",
+    rows += run("Staging/ignition delay in ascent time [s] (enters the Edberg & Costa loss regression)",
                 _offsets(float(m.get("staging_delay_s") or 0.0), (-10.0, -5.0, 0.0, 5.0, 10.0),
                          lambda v: f"{v:.0f}", lambda v: {"mission.losses.staging_delay_s": v}))
     for name in _liquid_propellants(spec):

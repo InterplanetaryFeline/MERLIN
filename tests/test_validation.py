@@ -65,7 +65,7 @@ def test_inclination_below_latitude_rejected():
 
 
 def test_fairing_wider_than_upper_stage_adds_an_adapter_cone():
-    """v0.3: a fairing wider than the upper stage is allowed (book Fig. 8.15) and gets a conical adapter;
+    """v0.3: a fairing wider than the upper stage is allowed (Edberg & Costa Fig. 8.15) and gets a conical adapter;
     a fairing NARROWER than the stage is still rejected, and the envelope must still fit."""
     r = size_vehicle(default_spec({"fairing.diameter_m": 3.5}))
     cones = [s for s in r.geometry.segments if s.kind == "fwd_adapter"]

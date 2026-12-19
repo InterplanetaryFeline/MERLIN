@@ -28,7 +28,7 @@ def _warnings(overrides):
 
 def test_published_theoretical_values_are_reproduced():
     """Krishnan's 98 % peroxide / RP-1 at 8 MPa and area ratio 190 (the propellant library's own source): 347.4 s in
-    equilibrium, 333.2 s frozen. And c* of book Table 4.10 (p.240, 1,000 psia). Its LOX/hydrazine row, 1,992 m/s, is left
+    equilibrium, 333.2 s frozen. And c* of Edberg & Costa Table 4.10 (p.240, 1,000 psia). Its LOX/hydrazine row, 1,992 m/s, is left
     out because CEA gives 1,892 (docs/CEA.md); its ethanol row is for 75 % ethanol, which the library is not."""
     _needs_cea()
     k = ("HTP-98", "RP-1", 7.38, 8.0e6, 190.0)
@@ -125,10 +125,12 @@ def test_the_gui_route_answers_and_refuses():
     assert ex.value.code == 400 and json.loads(ex.value.read())["field"] == "fuel"
 
 
-def test_the_page_offers_the_estimate_beside_the_vacuum_isp():
+def test_the_page_offers_the_estimate_as_a_row_of_its_own_and_beside_the_vacuum_isp():
     with open(os.path.join(webgui.STATIC, "index.html"), encoding="utf-8") as fh:
         page = fh.read()
     assert 'id="dlgCea"' in page and "/api/cea" in page and "openCea(Number(cm[1]))" in page
+    assert "if (est && k === pick) t.append(est);" in page, "the row stands under Pick a real engine"
+    assert 'text: "Set: " + set.map(' in page and page.count("S.ceaDone = {}") == 2, "it says what it set, until a reset or a load"
 
 
 def test_the_method_is_registered_and_the_app_bundles_it():

@@ -7,7 +7,7 @@ Locations are preliminary lumped-mass assumptions (stated per item in the ledger
   avionics, pressurant: mid forward skirt; wiring, other equipment: mid stage; separation hardware: top of stage
   mass-growth margin: centroid of the stage's other dry components
   liquid propellant: centroid of the liquid column filling each tank from the bottom (tank profile integration)
-  solid propellant: centroid of the cast grain (annulus through the barrel, filled domes; book p.490 states the
+  solid propellant: centroid of the cast grain (annulus through the barrel, filled domes; Edberg & Costa p.490 states the
     loaded SRM CM is at the centre of the propellant mass)
   strap-on boosters: own axis at radius rho from the vehicle centreline; the ring of n boosters is treated as
     axisymmetric (J_pitch gets m rho^2/2 per the ring average), as is done for a ring of engines.
@@ -43,7 +43,7 @@ def _tank_z_internal_bottom(seg) -> float:
 
 
 def _frustum_zc(h, r_bot, r_top):
-    """CM height above the base of a thin conical frustum shell (Table 8.10: h/3 (2r+R)/(r+R)); verified by book Example 4 (1.90 m)."""
+    """CM height above the base of a thin conical frustum shell (Table 8.10: h/3 (2r+R)/(r+R)); verified by Edberg & Costa Example 4 (1.90 m)."""
     return h * (r_bot + 2 * r_top) / (3.0 * (r_bot + r_top)) if (r_bot + r_top) > 0 else h / 2
 
 
@@ -178,7 +178,7 @@ def build_ledger(res) -> list:
             zb = sg.z0 + g.t_wall
             zl, jr, jp = _grain_inertia(g, g.V_prop, sr.m_prop_loaded_kg)
             add(f"Solid propellant grain ({g.propellant})", sr.index, "Propellant", sr.m_prop_loaded_kg, zb + zl,
-                "cast grain centroid (book p.490: loaded SRM CM at the centre of the propellant mass)", "prop_loaded",
+                "cast grain centroid (Edberg & Costa p.490: loaded SRM CM at the centre of the propellant mass)", "prop_loaded",
                 "centre-perforated grain, solid of revolution (numerical)", (jr, jp))
             m_r = sr.m_residual_kg + sr.m_margin_prop_kg
             if m_r > 0:
@@ -326,13 +326,13 @@ def cm_of(items) -> tuple:
 
 
 def inertia_of(items, z_cm=None) -> dict:
-    """Assembly moments of inertia about the assembly CM (parallel-axis theorem, book Eq. 8:37 and procedure p.526).
+    """Assembly moments of inertia about the assembly CM (parallel-axis theorem, Edberg & Costa Eq. 8:37 and procedure p.526).
     J_roll  = sum(J0_roll + m rho^2) ; J_pitch = J_yaw = sum(J0_pitch + m L^2 + (m rho^2/2 for off-axis rings))."""
     m, zc = cm_of(items)
     zc = zc if z_cm is None else z_cm
     jr = sum(i.J0_roll + i.ext_roll for i in items)
     jp = sum(i.J0_pitch + i.ext_pitch + i.mass_kg * (i.z_m - zc) ** 2 for i in items)
-    # book-style value (Table 8.22): propellant treated as point masses (J0 = 0), axial offsets only
+    # Edberg & Costa style value (Table 8.22): propellant treated as point masses (J0 = 0), axial offsets only
     jp_book = sum((0.0 if "prop" in i.kind else i.J0_pitch) + i.mass_kg * (i.z_m - zc) ** 2 for i in items)
     return dict(J_roll=jr, J_pitch=jp, J_yaw=jp, J_pitch_book_form=jp_book)
 
@@ -361,7 +361,7 @@ def event_table(res) -> dict:
             add(f"Strap-on burnout ({br.n_total} x {br.name} empty, still attached)", k, "boost_burnout",
                 f"core has burned {burned:,.0f} kg (start-up + parallel phase)", part)
             add(f"After strap-on jettison (-{br.n_total * br.m_inert_each_kg:,.0f} kg)", k, "after_boost",
-                "start of the series portion of the burn (book Fig. 5.21)", part)
+                "start of the series portion of the burn (Edberg & Costa Fig. 5.21)", part)
         add(f"Stage {k} burnout (before separation)", k, "burnout")
     add("Orbit insertion (payload + adapter" + (" + fairing)" if J > N else ")"), N + 1, "ignition")
     stage_rows = []
@@ -377,7 +377,7 @@ def event_table(res) -> dict:
         r_["roll_to_pitch_ratio"] = r_["J_roll"] / r_["J_pitch"]
     notes = [f"Stage {s.index}: dry mass smeared (aggregate mode) - CM and inertia are indicative only" for s in res.stages
              if res.spec.stages[s.index - 1].structure_mode == "aggregate_s"]
-    notes.append("Component locations/shapes are preliminary lumped assumptions (see ledger 'shape' column). Inertias use the book's "
+    notes.append("Component locations/shapes are preliminary lumped assumptions (see ledger 'shape' column). Inertias use Edberg & Costa's "
                  "parallel-axis method; thrust structure, feed system, payload and PAF shapes are assumptions; products of inertia "
                  "are zero by the axisymmetry assumption.")
     if br:

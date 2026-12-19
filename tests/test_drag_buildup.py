@@ -258,7 +258,7 @@ def curves():
 
 
 def test_vanguard_is_reproduced_to_about_a_fifth():
-    """Book Fig. 6.10. Mean absolute error 18 %, and high: the build-up starts its transonic rise too early."""
+    """Edberg & Costa Fig. 6.10. Mean absolute error 18 %, and high: the build-up starts its transonic rise too early."""
     c = curves()["Vanguard"]
     assert c["mean_abs_error_pct"] == pytest.approx(18.0, abs=3.0)
     assert c["bias_pct"] > 10.0, "the build-up over-predicts Vanguard; if that flips, find out why"
@@ -269,7 +269,7 @@ def test_vanguard_is_reproduced_to_about_a_fifth():
 
 
 def test_the_books_titan_ii_curve_is_not_reproduced_and_the_miss_is_one_sided():
-    """Book Fig. 6.13. The build-up is 35 % high on average and 89 % high at Mach 5, where the printed curve
+    """Edberg & Costa Fig. 6.13. The build-up is 35 % high on average and 89 % high at Mach 5, where the printed curve
     falls to 0.19 - less than the pressure drag of a blunted re-entry vehicle alone. docs/DRAG.md argues the
     curve is not that configuration; this test only holds the measurement still."""
     c = curves()["Titan II"]
@@ -280,7 +280,7 @@ def test_the_books_titan_ii_curve_is_not_reproduced_and_the_miss_is_one_sided():
 
 
 def test_the_measured_saturn_v_drag_force_is_matched_within_a_tenth():
-    """Book p.588: 260 klbf at 750 psf, SA-503. On the 79.49 m2 core that is Cd 0.405."""
+    """Edberg & Costa p.588: 260 klbf at 750 psf, SA-503. On the 79.49 m2 core that is Cd 0.405."""
     p = vd.saturn5_point()
     assert p["measured_cd"] == pytest.approx(0.405, abs=0.002)
     assert p["error_pct"] == pytest.approx(-6.0, abs=4.0)
@@ -289,7 +289,7 @@ def test_the_measured_saturn_v_drag_force_is_matched_within_a_tenth():
 
 def test_the_published_curves_were_typed_in_as_read():
     assert vd.VANGUARD_FIG_6_10[1.2] == max(vd.VANGUARD_FIG_6_10.values()) == 0.450
-    assert vd.SATURN5_AXIAL_FORCE_N == pytest.approx(1156.5e3, rel=1e-3)       # the book's own conversion
+    assert vd.SATURN5_AXIAL_FORCE_N == pytest.approx(1156.5e3, rel=1e-3)       # Edberg & Costa's own conversion
     assert vd.SATURN5_AXIAL_Q_PA == pytest.approx(35.91e3, rel=1e-3)
     assert vd.TABLE_3_4_DRAG_LOSS["Saturn V"] == 40.0
     cfg = vd.saturn5()
@@ -312,7 +312,7 @@ def test_the_apollo_11_first_stage_is_flown_to_within_a_few_per_cent_up_to_max_q
     r, a = _C["ap"], vd.APOLLO11
     assert r["h_at_83s_m"] == pytest.approx(a["maxq_h_m"], abs=20.0)
     assert r["mach1_s"] == pytest.approx(a["mach1_s"], abs=3.0)
-    assert r["mach1_s"] < a["mach1_s"], "early, because the book's lift-off mass method takes off too much"
+    assert r["mach1_s"] < a["mach1_s"], "early, because Edberg & Costa's lift-off mass method takes off too much"
     assert r["v_at_83s_mps"] == pytest.approx(a["maxq_v_mps"], rel=0.07)
     assert r["q_at_83s_Pa"] == pytest.approx(a["maxq_Pa"], rel=0.05)
     assert r["oeco_accel_g"] == pytest.approx(a["max_accel_g"], rel=0.03)

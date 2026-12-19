@@ -1,7 +1,7 @@
 """A sized vehicle is flown, and the GUI says when it does not reach orbit.
 
 Reported 2026-12-11: TRISTAGE-LOX-RP1-10t-LEO (examples/example_3stage_leo.yaml) asks for its delta-v split to be
-optimised on the book's loss regression. The search gave stage 1 6 % of the delta-v - a 38 s burn - because the
+optimised on Edberg & Costa's loss regression. The search gave stage 1 6 % of the delta-v - a 38 s burn - because the
 regression cannot see stage 2 lighting low and steep at a thrust-to-weight of 1.0, and the Summary said "Converged"
 over a vehicle that could not fly. The optimum is now flown before it replaces the design's split, and every result
 carries an orbit check for the Summary.

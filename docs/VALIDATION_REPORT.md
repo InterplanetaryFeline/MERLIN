@@ -20,7 +20,7 @@ Four runs are reported per vehicle:
 | **As-published split** | the delta-v split written in the case file (derived from published stage masses where available, otherwise assumed) |
 | **Optimised split** | the GLOM-minimising split found by `optimize_dv_split()` — the primary result |
 | **Lean margins** | *diagnostic*: optimised split with no mass-growth margin, no loading margin, residual 1 % (liquids) / 0 % (solids) |
-| **Published casing k** | *diagnostic, solid vehicles only*: the book's SRM casing MER replaced by each motor's real inert/propellant ratio |
+| **Published casing k** | *diagnostic, solid vehicles only*: Edberg & Costa's SRM casing MER replaced by each motor's real inert/propellant ratio |
 
 The last two are not calibrations. They exist to separate "the model is wrong" from "this particular
 statistical mass relation is conservative".
@@ -88,11 +88,11 @@ computes for that mission.
 | Vega (700 km polar) | 9,876 | 10,264 | −3.8 % |
 
 Real vehicles should show a small positive margin. Falcon 9, Titan II and Saturn V do. Electron and Vega come
-out slightly negative, within the ±260 m/s RMS error of the book's loss regression (≈ ±3 %), and both have
+out slightly negative, within the ±260 m/s RMS error of Edberg & Costa's loss regression (≈ ±3 %), and both have
 published payload figures whose exact reference orbit is not stated.
 
 **Pegasus is the exception at −5.7 % (−485 m/s), and it is informative.** That is outside the regression's own
-RMS error, and it is the air-launch case: the book's loss fits are built from ground launches, and the errata's
+RMS error, and it is the air-launch case: Edberg & Costa's loss fits are built from ground launches, and the errata's
 measured 322 m/s drag loss says air launch is not the benign case it is assumed to be. So for Pegasus the
 delta-v side is contributing to the over-prediction, not only the casing MER. For the other eleven vehicles the
 conclusion stands: the delta-v model is good to a few per cent and is **not** the cause of the solid-vehicle
@@ -102,7 +102,7 @@ over-prediction.
 
 ## 3. Structural factors: where the error actually is
 
-`s = m_inert / (m_inert + m_propellant)`, book Eq. 5:5a.
+`s = m_inert / (m_inert + m_propellant)`, Edberg & Costa Eq. 5:5a.
 
 | Vehicle | Stage | Type | s predicted | s published | ratio |
 |---|---|---|---|---|---|
@@ -127,11 +127,11 @@ over-prediction.
 | **Vega** | 3 (Z9) | **solid** | 0.1264 | 0.0802 | **1.58** |
 
 Liquid stages scatter around 1.0 (0.75–1.34). **Every modern solid stage in this table is 1.2–1.6× heavy**,
-and the cause is a single coefficient: the book's SRM casing MER, `m_casing = k m_p` with k = 0.135 (steel) or 0.1154
-(graphite-epoxy, book p.490). Those values come from Shuttle-SRB-class hardware. Modern filament-wound motors
+and the cause is a single coefficient: Edberg & Costa's SRM casing MER, `m_casing = k m_p` with k = 0.135 (steel) or 0.1154
+(graphite-epoxy, Edberg & Costa p.490). Those values come from Shuttle-SRB-class hardware. Modern filament-wound motors
 do much better:
 
-| Motor | published inert / propellant | book k used here |
+| Motor | published inert / propellant | Edberg & Costa k used here |
 |---|---|---|
 | Vega P80 | 0.083 | 0.1154 (+39 %) |
 | Vega Zefiro 23 | 0.081 | 0.1154 (+42 %) |
@@ -150,15 +150,15 @@ sizing loop, skirts, avionics, convergence) is sound.
 Scout is the exception that fixes the rule, and it is why "modern" is now in that sentence. Its four stages
 come out at 1.05, **0.73**, **0.66** and 1.34 — the tool is *light* on two of them (generated table,
 `docs/VALIDATION_REPORT_DATA.md`). A 1960s stage carrying its guidance section and bolted-on avionics is
-heavier than the book's coefficient, not lighter. The coefficient is not simply "too high": it describes
+heavier than Edberg & Costa's coefficient, not lighter. The coefficient is not simply "too high": it describes
 Shuttle-SRB-era steel hardware and is wrong in *both* directions once you leave that era, high for a
 filament-wound P80 and low for an Antares IIIA. §3.1 has the numbers.
 
 **Practical consequence for a user:** when sizing a modern solid motor, set
 `casing_mass_method: mass_fraction` with a k from a comparable motor (0.08–0.09 for a filament-wound case,
-0.13 for steel) instead of accepting the book default.
+0.13 for steel) instead of accepting the Edberg & Costa default.
 
-A second, smaller effect hits small launchers: the book's avionics MER (Table 8.8) is a step function — 75 kg
+A second, smaller effect hits small launchers: Edberg & Costa's avionics MER (Table 8.8) is a step function — 75 kg
 below a 1 t payload and **350 kg above it**. Vega (1.43 t payload) and Epsilon (1.5 t) are charged 350 kg on a
 vehicle whose whole upper stage weighs a few hundred kilograms. `avionics_mass_override_kg` exists for this.
 
@@ -175,10 +175,10 @@ Two of the four are independently corroborated: Zandbergen's table carries Scout
 12.817/1.939 t and 3.768/1.064 t, and Thiokol's own catalogue gives the Star-31 a 1,285.9 kg propellant load
 against LTV's 1,299 kg for stage 3 — 1.0 % apart.
 
-**Finding 1 — "solid stages are lighter than the book says" is a statement about modern motors, not about
+**Finding 1 — "solid stages are lighter than Edberg & Costa say" is a statement about modern motors, not about
 solid stages.** Every motor in the table above has a published inert/propellant ratio of 0.08–0.14. Scout's
 are 0.131, **0.282**, 0.258 and 0.191. Stage 2 is the outlier because it carries the Scout guidance section,
-and stage 3 and 4 are high because a small stage cannot amortise its skirts and separation hardware. The book
+and stage 3 and 4 are high because a small stage cannot amortise its skirts and separation hardware. The Edberg & Costa
 coefficient is too *heavy* for a filament-wound P80 and too *light* for a 1960s stage with its avionics
 bolted on.
 
@@ -203,7 +203,7 @@ These two stages are kept in `solid_inert.OUT_OF_SAMPLE`, deliberately **apart**
 to the fitting set would quietly change what "fitted to 34 stages" means and would make every refit disagree
 with its source.
 
-**Finding 3 — end to end, the book's build-up is 62 % high; the relation can be 2 % low or 378 % high
+**Finding 3 — end to end, Edberg & Costa's build-up is 62 % high; the relation can be 2 % low or 378 % high
 depending on whether it is applied inside its fitted range.**
 
 | Variant | GLOM | vs published 21.7 t |
@@ -242,7 +242,7 @@ none goes that low — gives six legitimate combinations:
 No single one of these is "the" answer and none is quoted here as such — the point is that the family
 **brackets** the published 21.7 t, with a spread of about ±13 points around it. That spread is not a defect:
 it is the scatter the sources themselves declare (MAPE 17–20 %), and it is what a conceptual-design estimate
-of a small solid stage is actually worth. The book's own build-up, by contrast, misses on one side only, by
+of a small solid stage is actually worth. Edberg & Costa's own build-up, by contrast, misses on one side only, by
 +62 %.
 
 Findings 2 and 3 are then consistent rather than contradictory. The proportional relations *under*-predict
@@ -252,13 +252,13 @@ relation is in range and roughly right.
 
 **Finding 4 — about a third of the error is not mass at all, it is the ascent-loss regression.** Scout's own
 published masses, flown with its own published Isp, give **9,087 m/s** of ideal delta-v. The tool asks for
-**9,738 m/s** — a 651 m/s gap, against a regression whose stated RMS error is ~260 m/s. The book's
+**9,738 m/s** — a 651 m/s gap, against a regression whose stated RMS error is ~260 m/s. Edberg & Costa's
 Eq. 3:37–3:38 was fitted to ordinary ascents; a four-stage solid that is all over in 176 s of burn is not one.
 Holding everything else and substituting an explicit loss allowance shows the split directly:
 
 | Loss allowance | GLOM | vs published |
 |---|---|---|
-| 2,051 m/s (what the book regression gives) | 33.6 t | +55 % |
+| 2,051 m/s (what the Edberg & Costa regression gives) | 33.6 t | +55 % |
 | 1,537 m/s (what Scout's own masses imply) | 25.9 t | +19 % |
 
 So roughly **35 of the 55 points are the loss model and 19 are the mass model** — which is worth knowing,
@@ -269,7 +269,7 @@ inert/propellant ratio into `casing_mass_fraction`, which is a *motor-level* inp
 skirts, interstage, avionics, separation hardware and margin on top. Every published figure available for
 these vehicles is *stage-level* and already contains those items, so the column double-counts. At Pegasus'
 k = 0.091 and Vega's 0.083 the error hides; at Scout's stage-2 ratio of 0.282 it drives the sized vehicle to
-72 t — worse than the book's own answer, and worse for a reason that has nothing to do with the book. Scout is
+72 t — worse than Edberg & Costa's own answer, and worse for a reason that has nothing to do with Edberg & Costa. Scout is
 therefore **not** in that column, and the Pegasus and Vega rows should be reworked to use the stage-level
 mechanism before they are quoted again.
 
@@ -277,7 +277,7 @@ mechanism before they are quoted again.
 ### 3.2 Motor level vs stage level: the measurement that settles it
 
 Everything above compares a MOTOR coefficient against STAGE figures, and that is why solid results in this
-report have been so hard to read. The book's k_SRM (Eq. 8:18) covers a case, its insulation, the nozzle, the
+report have been so hard to read. Edberg & Costa's k_SRM (Eq. 8:18) covers a case, its insulation, the nozzle, the
 thrust structure and the TVC. A published "stage inert mass" covers those plus skirts, interstage, avionics,
 separation hardware — and on Scout's third stage that difference is **237 kg against a 98 kg motor**.
 
@@ -285,11 +285,11 @@ separation hardware — and on Scout's third stage that difference is **237 kg a
 published together, so the difference is motor inert with no stage equipment in it. They span 25 kg to
 4,590 kg of propellant — the range a small launch vehicle's upper stages live in.
 
-**The book's constant is wrong in both directions, and which direction depends on size.** Motor inert
+**Edberg & Costa's constant is wrong in both directions, and which direction depends on size.** Motor inert
 fraction is not constant: it falls from about 0.18 at 30 kg of propellant towards a floor near 0.060, so
 k = 0.1154 crosses the real curve near 150–200 kg.
 
-| propellant | motors | measured f | book k error |
+| propellant | motors | measured f | Edberg & Costa k error |
 |---|---|---|---|
 | under 100 kg | 8 | 0.184 | **−36 %** |
 | 100 – 500 kg | 20 | 0.092 | **+26 %** |
@@ -302,11 +302,11 @@ k = 0.1154 crosses the real curve near 150–200 kg.
 
 Two independent checks. The fitted floor, 0.0602, lands on the 0.060 Kibbey published from stage data and a
 much smaller sample. And on **Star 31 — absent from the dataset, figures from Thiokol rather than
-Wikipedia** — the book over-predicts by **+51.0 %** and this relation by **−5.8 %**.
+Wikipedia** — Edberg & Costa over-predict by **+51.0 %** and this relation by **−5.8 %**.
 
 **Why the stage-level comparisons looked better than the model deserved.** Two errors have been cancelling.
-On Scout's third stage the book over-predicts the motor by 53 % while the build-up under-charges the stage
-equipment by 187 kg; the stage total comes out 39 % low and the book's stage-level bias across twelve stages
+On Scout's third stage Edberg & Costa over-predict the motor by 53 % while the build-up under-charges the stage
+equipment by 187 kg; the stage total comes out 39 % low and Edberg & Costa's stage-level bias across twelve stages
 is only +1.3 % median — against a 24.5 % MAPE. **The cancellation is accidental and size-dependent**, so it
 offers no protection on a vehicle whose stages are smaller than the ones it happened to cancel on.
 
@@ -321,15 +321,15 @@ third stage's mass method changed:
 
 | stage 3 sized by | GLOM | stage 3 inert fraction |
 |---|---|---|
-| notional, book Eq. 8:18 | **45,148 kg** | 0.206 |
+| notional, Edberg & Costa Eq. 8:18 | **45,148 kg** | 0.206 |
 | notional, `star_motor` | 32,581 kg | 0.129 |
 | real Star 37FM, its own published k | **34,945 kg** | 0.147 |
 
-The book's coefficient makes that vehicle **29 % heavier** than the real motor does — larger than the margin
+Edberg & Costa's coefficient makes that vehicle **29 % heavier** than the real motor does — larger than the margin
 most liquid-versus-solid trades turn on.
 
 **A latent bug this found.** Naming a real motor loaded its published inert/propellant ratio into
-`casing_mass_fraction`, and a stage that already stated `book_composite` then ignored it — 148 kg of book
+`casing_mass_fraction`, and a stage that already stated `book_composite` then ignored it — 148 kg of Edberg & Costa
 motor against 98 kg of real motor, while the user believed they had selected real hardware. That now raises
 a `CASEDB` warning naming the discrepancy, and every solid stage declares in the report whether it is a real
 motor or a notional one.
@@ -342,7 +342,7 @@ and the steel version predicts f > 1.0 at 215 kg of propellant). Neither earned 
 
 ## 4. Strap-on boosters (parallel burn)
 
-The three booster vehicles exercise book Sec. 5.11 end to end, including Delta II's **six ground-lit plus three
+The three booster vehicles exercise Edberg & Costa Sec. 5.11 end to end, including Delta II's **six ground-lit plus three
 air-lit** GEM-40s, which produce three powered phases.
 
 | Vehicle | Boosters | Phases (powered) | Predicted GLOM | Published | Error |
@@ -378,10 +378,10 @@ penalty for the larger stage diameters that LH2 needs beyond the tank mass itsel
 
 ---
 
-## 6. Loads: the book's own Saturn V worked examples
+## 6. Loads: Edberg & Costa's own Saturn V worked examples
 
 Chapter 9 works two complete load cases on the Saturn V/Apollo 11 and prints their spreadsheets. Both are
-reproduced from the book's published inputs in `tests/test_loads.py`, which is the closest thing to an
+reproduced from Edberg & Costa's published inputs in `tests/test_loads.py`, which is the closest thing to an
 independent check this module can have.
 
 ### 6.1 Ground wind, Table 9.5 (p.566)
@@ -406,9 +406,9 @@ a cone, so that expression must reduce to the table's own cone entry, `l/3`. It 
 expression with the two diameters interchanged, and it puts the centroid on the *narrow* side of mid-span, where
 there is less area. The correct form, `l(2·d_fwd + d_aft)/(3(d_fwd + d_aft))`, is derived in `loads.py`, agrees
 with both of the table's other two entries, and is the same expression this tool already uses for the centroid
-of a thin frustum shell in `mass_properties._frustum_zc`. The book's value propagated into its worked examples:
+of a thin frustum shell in `mass_properties._frustum_zc`. Edberg & Costa's value propagated into its worked examples:
 Table 9.11 names its skirt centroids as 90.5, 70.0 and 8.3 m elevation, each of which is the mirror of the
-correct 89.7, 69.6 and 8.0 m. Substituting the book's centroid back in reproduces its first four moments to
+correct 89.7, 69.6 and 8.0 m. Substituting Edberg & Costa's centroid back in reproduces its first four moments to
 0.1 %, which is what shows the two calculations are otherwise identical.
 
 **Cause 2 — two rows of Table 9.5 exceed their own geometric bound.** A force applied inside a segment of
@@ -420,45 +420,45 @@ asserts this, and asserts that the other nine rows stay inside the bound.
 
 ### 6.2 Flight at max-q, Tables 9.8 and 9.11 (pp.596, 603)
 
-| Quantity | Book | This module | Note |
+| Quantity | Edberg & Costa | This module | Note |
 |---|---|---|---|
-| Air loads on four areas, body axes (Table 9.8) | — | within 2.7 % on 15 of 16 numbers | from the book's chart reads |
+| Air loads on four areas, body axes (Table 9.8) | — | within 2.7 % on 15 of 16 numbers | from Edberg & Costa's chart reads |
 | Gimbal side force to trim | 1,161 kN | 1,165 kN | +0.3 % |
 | Total lateral force | 2,736 kN | 2,741 kN | +0.2 % |
 | Lateral load factor n_z | 0.154 | 0.1540 | — |
 | Gimbal deflection, four of five engines | 2.15° | 2.16° | — |
 | Axial running total, all 18 rows (Table 9.11) | up to 40,018 kN | within 3 kN | 0.005 % |
 
-The sixteenth number is skirt 3's lift, 311.0 kN against the book's 374.5. Section 9.2.3 states
+The sixteenth number is skirt 3's lift, 311.0 kN against Edberg & Costa's 374.5. Section 9.2.3 states
 `CNα = 1.3/rad` and then computes with `CN = 0.235`, but 1.3/rad × 8.6° = 0.195. The 0.235 is skirt 2's `CN`
-from four lines earlier. 311.0 kN is what the book's own stated coefficient gives.
+from four lines earlier. 311.0 kN is what Edberg & Costa's own stated coefficient gives.
 
 **A third inconsistency, which this module resolves rather than reproduces.** Section 9.2.2 computes
 n_x = 2.10 from a *measured* whole-vehicle axial force of 1,134 kN (C_D = 0.263 from Fig. 9.51), while Table 9.11
 sums its *own* per-panel axial air loads to 2,843.7 kN — a factor of 2.5 on the same physical quantity. That is
-why the book's axial running total misses zero at the gimbals by 1,468 kN, 3.8 % of the thrust, which the table
+why Edberg & Costa's axial running total misses zero at the gimbals by 1,468 kN, 3.8 % of the thrust, which the table
 itself labels "should be ~0". Using the panel sum consistently would give n_x = 2.01 rather than 2.10. This
 module scales the per-panel estimates so their total is the drag the trajectory actually flew with: n_x is then
 consistent with the trajectory, and the axial curve closes on the thrust exactly.
 
 ### 6.3 What is not validated
 
-The supersonic normal-force charts, Figs. 9.38–9.39, are not reproduced — the book says their origin is unknown
-— so the default `CNα` is the slender-body 2/rad, which the book's subsonic Table 9.7 also gives. Against the
+The supersonic normal-force charts, Figs. 9.38–9.39, are not reproduced — Edberg & Costa say their origin is unknown
+— so the default `CNα` is the slender-body 2/rad, which Edberg & Costa's subsonic Table 9.7 also gives. Against the
 Saturn V chart reads at Mach 1.71 that is about 30 % low for a nose cone with an afterbody (the chart carries
 lift over onto the cylinder behind it) and 29–67 % high for a flare. Per-panel chart reads can be supplied
-through `mission.aerodynamics.cna_overrides`, and the Saturn V comparisons above use the book's.
+through `mission.aerodynamics.cna_overrides`, and the Saturn V comparisons above use Edberg & Costa's.
 
 Nothing downstream of the loads is validated, because nothing downstream of the loads exists yet: there are no
 shell stresses, no buckling allowables and no margins of safety in this tool.
 
-## 7. Cost: the book's own Ariane 5 verification table
+## 7. Cost: Edberg & Costa's own Ariane 5 verification table
 
 Table 17.4 prints a complete check of TRANSCOST against the Ariane 5 programme — reference mass, CER
 work-years, every f-factor and the final work-years, for five elements. All five are re-run in
 `tests/test_cost.py`. Two reproduce exactly and three do not, in three different ways.
 
-| Element | Code | Mass [kg] | Book CER [WYr] | This module [WYr] | |
+| Element | Code | Mass [kg] | Edberg & Costa CER [WYr] | This module [WYr] | |
 |---|---|---|---|---|---|
 | Vulcain engine | EL | 1,685 | 9,800 | 9,800 | exact |
 | Aestus engine | EP | 119 | 890 | 890 | exact |
@@ -473,14 +473,14 @@ value is the slip.
 
 **The third-stage row** is internally consistent (7,689 × its factors = 5,838, as printed) but 50 % away from
 the vehicle CER. The likeliest reading is that an equipment bay is not an expendable-vehicle element at all;
-TRANSCOST has codes the book lists in Table 17.2 but does not print CERs for. Left as a difference rather than
+TRANSCOST has codes Edberg & Costa list in Table 17.2 but does not print CERs for. Left as a difference rather than
 explained away.
 
 **The vehicle-and-shroud row** closes on neither: its f-factors multiply to 1.357, so its printed CER would
 give 26,715 work-years against the 18,368 printed, and no mass reproduces both columns.
 
 **End to end**, the five elements through this module's CERs and the table's factors, with f0, give 41,679
-work-years against the 39,300 ESA actually spent — 6.1 % high, where the book's own total is 3.9 % high. Both
+work-years against the 39,300 ESA actually spent — 6.1 % high, where Edberg & Costa's own total is 3.9 % high. Both
 sit inside TRANSCOST's stated ±20 %.
 
 ### What cost is not validated against
@@ -498,13 +498,13 @@ dominate the development estimate, are inputs with no basis in this tool at all.
 * Lengths are over-predicted for most vehicles (typically +20–50 %) because the layout factors — skirt,
   intertank, interstage and engine-bay lengths — are assumptions, and because the sized vehicles carry more
   propellant than the real ones.
-* The vehicles above were **sized** with the book's loss regression (RMS ≈ 260 m/s), which is an extrapolation
+* The vehicles above were **sized** with Edberg & Costa's loss regression (RMS ≈ 260 m/s), which is an extrapolation
   above LEO and for air launch is replaced by user estimates. Three checks run afterwards — a 3-DoF trajectory
   (`--trajectory`), the load distributions (`--loads`) and a pitch-programme search (`--optimise-ascent`) —
   but none feeds back into the sizing loop, so the GLOM errors in section 1 are errors of the regression-sized
   vehicle. The optimisation finding that a better profile is worth 4 % more payload on the default design is
   therefore a statement about steering, not a correction to the masses above.
-* The centre-of-pressure build-up is validated only against the book's Saturn V force list (§6.2 above). No
+* The centre-of-pressure build-up is validated only against Edberg & Costa's Saturn V force list (§6.2 above). No
   vehicle in the table has a published CP or static margin here to check against, and the build-up omits
   viscous crossflow on the cylinders, which biases it forward by an unquantified amount.
 * **Nothing downstream of the loads is validated against a real vehicle.** The Chapter 10 stress and buckling
@@ -513,7 +513,7 @@ dominate the development estimate, are inputs with no basis in this tool at all.
   thicknesses, margins of safety or gimbal budgets to compare with. The monocoque sizing coming out at 2.0× the
   MER mass is self-consistent arithmetic, not a measurement: it is the size of the gap between a monocoque shell
   and whatever construction the fitted relationships actually describe.
-* The solid-motor internal ballistics has **no validation case at all**. The book works no example, and the
+* The solid-motor internal ballistics has **no validation case at all**. Edberg & Costa work no example, and the
   burning-rate coefficient is calibrated to each motor's own design pressure rather than measured, so the
   thrust-time curves are statements about grain geometry and cannot be checked against a real motor's trace
   without ballistic data this tool does not have.

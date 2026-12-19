@@ -128,7 +128,7 @@ def test_the_users_own_settings_survive_the_switch():
 
 
 def test_the_type_dependent_values_are_taken_from_the_donor_not_carried_over():
-    """A cast grain has no residual, no loading margin and no start-up transient (book p.489)."""
+    """A cast grain has no residual, no loading margin and no start-up transient (Edberg & Costa p.489)."""
     doc = st._load_annotated(DEFAULT)
     assert doc["stages"][0]["residual_fraction"]["v"] > 0, "the liquid stage should start with a residual"
     st.convert_stage(doc, 0, "solid")

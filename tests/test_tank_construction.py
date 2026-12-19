@@ -5,8 +5,8 @@ same diameter as the stage and bearing structural loads. Otherwise, the mass of 
 be calculated separately. Entering a tank diameter smaller than the stage diameter should automatically deselect this
 option." And: "an option to select the engine cycle - pressure-fed versus ... turbopump-fed".
 
-Built from the book's relations only: the skin is Table 8.8 line 1 (13.3 kg/m2), the pressurant bottle Table 8.7 (COPV),
-the helium at the book's 350 bar with its R and gamma. Electric pumps are not built: their battery is not in the book.
+Built from Edberg & Costa's relations only: the skin is Table 8.8 line 1 (13.3 kg/m2), the pressurant bottle Table 8.7 (COPV),
+the helium at Edberg & Costa's 350 bar with its R and gamma. Electric pumps are not built: their battery is not in Edberg & Costa.
 A third construction, exposed, exists because several real upper stages neck in with nothing over the tank (Delta II's
 second stage, Vega's AVUM), and a file that does not say keeps how it was always sized.
 """

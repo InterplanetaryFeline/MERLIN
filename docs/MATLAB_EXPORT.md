@@ -114,7 +114,7 @@ What the vehicle has to do, and the delta-v that takes.
 | `dv_required_mps` | double | m/s | Total delta-v requirement the stages were sized to. |
 | `dv_achieved_mps` | double | m/s | Sum of the stage delta-vs as sized. |
 | `dv_budget` | struct array | - | The delta-v budget, one element per line: name (char), value_mps (double), category (char: ideal / rotation / loss / maneuver / margin ...), in_total (logical: counted in the total), source (char: the method or reference). |
-| `earth_model` | char | - | Earth-constants set: book or wgs84. |
+| `earth_model` | char | - | Earth-constants set: Edberg & Costa or wgs84. |
 | `air_launch` | struct or [] | - | Carrier release conditions for an air launch, else []. |
 | `aerodynamics` | struct or [] | - | The drag-model settings of the design, as written in it. |
 | `wind` | struct or [] | - | The winds-aloft settings: profile, kind, gust_increment_mps. |
@@ -189,7 +189,7 @@ One element per serial stage, i = 1 .. n_stages in flight order. Every element h
 | `structure_mode` | char | - | bottom_up (component build-up) or aggregate_s (given structural factor). |
 | `inert_margin_fraction` | double | - | Mass-growth margin on the inert mass. |
 | `structure_mass_factor` | double | - | Multiplier on tank and unpressurised-structure relations. |
-| `performance` | struct | - | Delta-v and propulsion results: dv_mps, dv_check_mps (rocket equation recomputed from the masses), isp_eff_s, mass_ratio, structural_factor_s (book convention), burn_time_s, tw_ignition, tw_burnout, accel_max_g, thrust_vac_N, thrust_sl_N (NaN above the atmosphere), thrust_ref_N, thrust_ref_condition (char), mdot_kgs. |
+| `performance` | struct | - | Delta-v and propulsion results: dv_mps, dv_check_mps (rocket equation recomputed from the masses), isp_eff_s, mass_ratio, structural_factor_s (Edberg & Costa convention), burn_time_s, tw_ignition, tw_burnout, accel_max_g, thrust_vac_N, thrust_sl_N (NaN above the atmosphere), thrust_ref_N, thrust_ref_condition (char), mdot_kgs. |
 | `mass` | struct | kg | Stage masses: prop_loaded_kg, prop_mission_kg (burned for delta-v), startup_kg, residual_kg, loading_margin_kg, dry_kg, inert_burnout_kg (dry + residual + margin), carried_kg (everything above at ignition), ignition_kg, burn_start_kg, burnout_kg, after_separation_kg, engine_each_kg. |
 | `components` | struct array | kg | Dry-mass build-up, one element per item: name (char), mass_kg (double). |
 | `propulsion` | struct | - | The engines (liquid) or motor (solid): kind (engine / motor), name, count, isp_vac_s, isp_sl_s, isp_mode, expansion_ratio, chamber_pressure_Pa, cstar_mps, exit_diameter_m, length_m (installed envelope), embed_fraction, cycle, database_entry; liquid: thrust_vac_per_engine_N (NaN when sized by T/W), tw_ignition_input, mass_method, gimbal_method, throttle_min; solid: thrust_mode, casing_mass_method, burn_time_input_s. |
@@ -223,7 +223,7 @@ The strap-on boosters, or [] when the vehicle has none.
 | `thrust_sl_each_N` | double | N | Sea-level thrust per booster; NaN when not given. |
 | `mdot_each_kgs` | double | kg/s | Mass flow per booster. |
 | `burn_time_s` | double | s | Burn time. |
-| `structural_factor_s` | double | - | Structural factor, book convention. |
+| `structural_factor_s` | double | - | Structural factor, Edberg & Costa convention. |
 | `diameter_m` | double | m | Diameter. |
 | `length_m` | double | m | Length. |
 | `x_offset_m` | double | m | Lateral distance of each booster's axis from the core's. |
@@ -309,7 +309,7 @@ One field per analysis MERLIN offers. A field is [] when that analysis was not r
 | `trajectory` | struct or [] | - | The flown ascent. Vectors, one sample per row of time: t_s, h_m, x_m (downrange), v_mps, gamma_deg, m_kg, q_Pa, mach, accel_g, drag_N, thrust_N, alpha_deg. Scalars: converged, status, burnout_v_mps, burnout_h_m, burnout_gamma_deg, burnout_t_s, max_q_Pa, max_q_t_s, max_accel_g, ideal_dv_mps, gravity_loss_mps, drag_loss_mps, steering_loss_mps, propulsion_loss_mps. events: struct array of t_s and name. |
 | `aerodynamics` | struct or [] | - | Drag coefficient against Mach number as the ascent used it: mach (row), cd (row), altitude_m (row: where the ascent reached each Mach number), model (char), reference_area_m2. [] when no trajectory was run. |
 | `loads` | struct or [] | - | Ground and flight load cases. cases: struct array, one per case, with name, condition, z_m / axial_N / shear_N / moment_Nm (rows, one value per station along the vehicle) and the case's state; governing_bending_case, governing_axial_case. |
-| `structure` | struct or [] | - | Shell sizing (book Chapter 10): shells struct array with name, stage, R_m, L_m, t_installed_m, t_required_m, governing_driver, governing_case, mass_sized_kg, mass_model_kg; factor_of_safety, mass_ratio, notes. |
+| `structure` | struct or [] | - | Shell sizing (Edberg & Costa Chapter 10): shells struct array with name, stage, R_m, L_m, t_installed_m, t_required_m, governing_driver, governing_case, mass_sized_kg, mass_model_kg; factor_of_safety, mass_ratio, notes. |
 | `stability` | struct or [] | - | Static stability against Mach: rows (struct array of Mach, CNa, centre of pressure, static margin) and the reference area. |
 | `control` | struct or [] | - | Control authority through the ascent: points (struct array), budget, checks. |
 | `payload_environment` | struct or [] | - | Quasi-static load factors by event (rows) and the flight environment: flight.t_s, flight.axial_g, flight.fmh_W_m2, flight.p_kPa, flight.dpdt_kPa_s and their maxima. |

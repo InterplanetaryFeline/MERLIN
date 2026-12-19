@@ -27,7 +27,7 @@ class Issue:
 
 TANK_METHODS = ("akin_propellant_mass", "akin_volume", "pressure_vessel", "mass_fraction", "user_mass")
 
-#: Every casing-mass method validate_spec accepts: the book's four, plus the published stage-level
+#: Every casing-mass method validate_spec accepts: Edberg & Costa's four, plus the published stage-level
 #: regressions of solid_inert (R18). Kept here rather than spelled out so a relation added to that
 #: module becomes selectable without a second edit - and so the GUI dropdown and this check cannot drift.
 from . import solid_inert as _solid_inert                    # noqa: E402
@@ -182,7 +182,7 @@ def _check_tank_method_inputs(spec, out: list, E) -> None:
                   f"another tank mass method.", field=f"stages[{st.index - 1}].tank.user_mass_{role}_kg",
                   options=[_set(f"Size the {role} tank by its volume (Table 8.7)",
                                 f"stages[{st.index - 1}].tank.mass_method_{role}", "akin_volume",
-                                "the book's relation for a tank of any storable propellant or LH2, from its volume")])
+                                "Edberg & Costa's relation for a tank of any storable propellant or LH2, from its volume")])
             if method == "mass_fraction" and not (tk.mass_fraction or {}).get(role):
                 E("TANKFRAC",
                   f"stage {st.index} sizes its {role} tank by 'mass_fraction' but the fraction is zero, "
@@ -190,7 +190,7 @@ def _check_tank_method_inputs(spec, out: list, E) -> None:
                   f"another tank mass method.", field=f"stages[{st.index - 1}].tank.mass_fraction_{role}",
                   options=[_set(f"Size the {role} tank by its volume (Table 8.7)",
                                 f"stages[{st.index - 1}].tank.mass_method_{role}", "akin_volume",
-                                "the book's relation for a tank of any storable propellant or LH2, from its volume")])
+                                "Edberg & Costa's relation for a tank of any storable propellant or LH2, from its volume")])
 
 
 def _check_launch_site(spec, out: list, W) -> None:
@@ -278,7 +278,7 @@ def validate_spec(spec) -> list:
                             "changes its tanks, so expect the mass to move"}])
     if N and f.diameter_m > spec.stages[-1].diameter_m + 1e-9:
         W("FAIRDIA", f"fairing diameter {f.diameter_m:.2f} m exceeds the upper stage ({spec.stages[-1].diameter_m:.2f} m): "
-                     f"a conical forward adapter is added to the upper stage (book Fig. 8.15, p.490)",
+                     f"a conical forward adapter is added to the upper stage (Edberg & Costa Fig. 8.15, p.490)",
           field="fairing.diameter_m")
     if f.envelope_diameter_m + 2 * f.radial_clearance_m > f.diameter_m:
         need = f.envelope_diameter_m + 2 * f.radial_clearance_m
@@ -298,11 +298,11 @@ def validate_spec(spec) -> list:
                      f"{f.diameter_m:.2f} m fairing", field="fairing.diameter_m", options=opts)
     if spec.paf_method not in ("mer", "fraction", "auto"):
         E("PAFMETH", "vehicle.payload_adapter_method must be mer, fraction or auto", field="vehicle.payload_adapter_method",
-          options=[_set("Use the book's adapter relation (Table 8.8)", "vehicle.payload_adapter_method", "mer")])
+          options=[_set("Use Edberg & Costa's adapter relation (Table 8.8)", "vehicle.payload_adapter_method", "mer")])
     if spec.mission.get("loss_model") not in ("book_penalty", "book_k1k2", "book_simple", "simulated", "user"):
         E("LOSSMODEL", f"unknown loss model '{spec.mission.get('loss_model')}' "
                        "(book_penalty | book_k1k2 | book_simple | simulated | user)", field="mission.losses.model",
-          options=[_set("Use the book's loss regression", "mission.losses.model", "book_penalty")])
+          options=[_set("Use Edberg & Costa's loss regression", "mission.losses.model", "book_penalty")])
     if (spec.mission.get("ascent_profile") or "auto") not in ("auto", "direct", "parking"):
         E("ASCPROFILE", f"unknown way to orbit '{spec.mission.get('ascent_profile')}' (auto | direct | parking)",
           field="mission.ascent_profile", options=[_set("Choose the way to orbit automatically", "mission.ascent_profile", "auto")])
@@ -319,7 +319,7 @@ def validate_spec(spec) -> list:
     al = spec.mission.get("air_launch")
     if al:
         if spec.mission.get("loss_model") not in ("user", "simulated"):
-            E("AIRLAUNCH", "air-launched vehicles must use loss_model 'user' or 'simulated': the book's loss regression "
+            E("AIRLAUNCH", "air-launched vehicles must use loss_model 'user' or 'simulated': Edberg & Costa's loss regression "
                            "(Eq. 3:37) was fitted to ground launches", field="mission.losses.model",
               options=[_set("Fly the ascent for the losses (simulated)", "mission.losses.model", "simulated",
                             "each candidate's ascent is flown from the release point")])
@@ -411,7 +411,7 @@ def validate_spec(spec) -> list:
             opts.append({"label": "Give the engine length and exit diameter myself instead",
                          "path": f"stages[{ix}].engine.geometry_method", "value": "user",
                          "note": "the dimensions are then read from the two fields under this choice"})
-            E("ENGGEO", f"{p}: sizing the engine from the book relations needs a characteristic velocity c* "
+            E("ENGGEO", f"{p}: sizing the engine from the Edberg & Costa relations needs a characteristic velocity c* "
                         f"(engine.cstar_mps, Table 8.12), and this stage has none",
               field=f"stages[{ix}].engine.cstar_mps", options=opts)
         if e.isp_vac_s <= 0:
@@ -419,7 +419,7 @@ def validate_spec(spec) -> list:
               options=[_go("Pick a real engine (fills the Isp)", f"{fp}.engine.from_database")])
         # an Isp above what the chemistry allows (NASA CEA, when it is installed): cea_engine.above_ideal
         from . import cea_engine as _cea
-        hi = _cea.above_ideal(st, getattr(spec, "mer", None))
+        hi = _cea.above_ideal(st, getattr(spec, "mer", None), getattr(spec, "propellants", None))
         if hi is not None:
             fix = {f"{fp}.engine.isp_vac_s": round(hi["isp_vac_s"], 1)}
             if e.isp_sl_s is not None and hi["isp_sl_s"]:
@@ -431,7 +431,7 @@ def validate_spec(spec) -> list:
               field=f"{fp}.engine.isp_vac_s",
               options=[{"label": f"Use CEA's estimate: {hi['isp_vac_s']:.1f} s in vacuum"
                                  + (f", {hi['isp_sl_s']:.1f} s at sea level" if len(fix) > 1 else ""), "set": fix,
-                        "note": f"{hi['efficiency']:.2f} of the ideal, as real engines deliver (docs/CEA.md)"}])
+                        "note": "As real engines deliver; Estimate the engine, at the top of the Engine section, shows how (docs/CEA.md)"}])
         if e.isp_sl_s is not None and e.isp_sl_s > e.isp_vac_s:
             why, where = "", "isp_vac_s"
             if getattr(e, "db_entry", None):
@@ -475,20 +475,20 @@ def validate_spec(spec) -> list:
               options=[_set("One engine", f"{fp}.engine.n_engines", 1)])
         if e.mass_method == "user" and e.mass_user_kg is None:
             E("ENGMASS", f"{p}: user engine mass missing", field=f"{fp}.engine.mass_user_per_engine_kg",
-              options=[_set("Use the book's engine mass relation (Table 8.9)", f"{fp}.engine.mass_method", "mer")])
+              options=[_set("Use Edberg & Costa's engine mass relation (Table 8.9)", f"{fp}.engine.mass_method", "mer")])
         if e.mass_method not in ENGINE_MASS_METHODS:
             E("ENGMASS", f"{p}: unknown engine mass_method '{e.mass_method}'; expected one of "
                          f"{', '.join(ENGINE_MASS_METHODS)}", field=f"{fp}.engine.mass_method",
-              options=[_set("Use the book's engine mass relation (Table 8.9)", f"{fp}.engine.mass_method", "mer")])
+              options=[_set("Use Edberg & Costa's engine mass relation (Table 8.9)", f"{fp}.engine.mass_method", "mer")])
         if e.mass_method == "mer_calibrated":
             W("ENGCAL", f"{p}: the engine mass relation is being scaled by a factor measured against 16 real "
-                        f"engines (R20). It removes the book relation's median 24 % under-prediction for an "
+                        f"engines (R20). It removes the Edberg & Costa relation's median 24 % under-prediction for an "
                         f"ordinary engine, but over-predicts an exceptionally light one such as the Merlin 1D")
         if e.mass_method in ("mer", "mer_calibrated") and not (e.expansion_ratio and e.expansion_ratio > 1):
             E("EPS", f"{p}: expansion ratio must exceed 1" + _db_hint(e, "expansion_ratio"), field=f"{fp}.engine.expansion_ratio",
               options=[_go("Pick a real engine (fills the expansion ratio)", f"{fp}.engine.from_database"),
                        _set("Give the engine's mass myself instead", f"{fp}.engine.mass_method", "user",
-                            "the book's engine relation needs the expansion ratio; a mass you give does not")])
+                            "Edberg & Costa's engine relation needs the expansion ratio; a mass you give does not")])
         if e.gimbal_method == "mer" and not e.chamber_pressure_Pa:
             E("GIMB", f"{p}: the gimbal MER (Table 8.9) needs a chamber pressure" + _db_hint(e, "chamber_pressure_Pa")
                       + "; give one in the design file or set gimbal_method to 'none'", field=f"{fp}.engine.chamber_pressure_Pa",
@@ -505,7 +505,7 @@ def validate_spec(spec) -> list:
                                 "the nearest edge of the band; the Isp at a different pressure is yours to update")])
         if e.db_entry:
             W("ENGDB", f"{p}: engine data filled from the database entry '{e.db_entry}'. These are public "
-                       f"figures, not book data, and not verified beyond the cited source")
+                       f"figures, not Edberg & Costa data, and not verified beyond the cited source")
         if st.structure_mode not in ("bottom_up", "aggregate_s"):
             E("STRUCT", f"{p}: unknown structure_mode", field=f"{fp}.structure_mode",
               options=[_set("Build the structure up from components", f"{fp}.structure_mode", "bottom_up")])
@@ -565,7 +565,7 @@ def validate_spec(spec) -> list:
                     p_min = (math.floor(e.chamber_pressure_Pa / 1e4 + 1e-9) + 1) * 1e4
                     both = len(low) == 2
                     E("FEED", f"{p}: the {' and '.join(word[r] for r in low)} tank{'s' if both else ''} must hold more "
-                              f"than the chamber pressure to push the propellant in (book Sec. 4.7.5): "
+                              f"than the chamber pressure to push the propellant in (Edberg & Costa Sec. 4.7.5): "
                               + ", ".join(f"{word[r]} {st.tank.pressure_Pa[r] / 1e5:,.1f} bar" for r in low)
                               + f", against {e.chamber_pressure_Pa / 1e5:,.1f} bar in the chamber. Set "
                               f"{'them' if both else 'it'} to the chamber pressure plus your design's injector and line losses",
@@ -592,7 +592,7 @@ def validate_spec(spec) -> list:
                                     "injector or line losses. A lower chamber pressure also lowers the Isp: set the Isp "
                                     "your engine gives at this pressure"}])
             if e.mass_method in ("mer", "mer_calibrated"):
-                W("FEEDENG", f"{p}: the engine's mass is the book's pump-fed relation (Table 8.9): the book has none "
+                W("FEEDENG", f"{p}: the engine's mass is Edberg & Costa's pump-fed relation (Table 8.9): Edberg & Costa have none "
                              "for a pressure-fed engine, which has no turbomachinery but a heavier chamber at the same "
                              "thrust. Give its mass if you know it", field=f"{fp}.engine.mass_method",
                   options=[_set("Give the engine's mass myself", f"{fp}.engine.mass_method", "user",
@@ -602,7 +602,7 @@ def validate_spec(spec) -> list:
             E("DOME", f"{p}: dome aspect ratio must be >= 1", field=f"{fp}.tank.dome_aspect_ratio",
               options=[_set("Hemispherical domes (1)", f"{fp}.tank.dome_aspect_ratio", 1.0, "the deepest legal dome")])
         by_volume = _set("Size it by its volume (Table 8.7)", None, "akin_volume",
-                         "the book's relation for a tank of any storable propellant or LH2, from its volume")
+                         "Edberg & Costa's relation for a tank of any storable propellant or LH2, from its volume")
         for role in ("fuel", "oxidizer"):
             m = st.tank.mass_method[role]
             if m not in TANK_METHODS:
@@ -625,7 +625,7 @@ def validate_spec(spec) -> list:
                 ch = {f"{fp}.engine.geometry_method": "book_mer"}
                 if not e.cstar_mps:
                     ch[f"{fp}.engine.cstar_mps"] = float(cmb.cstar_ref_mps)
-                dims.append({"label": "Size the engine from the book relations" + ("" if e.cstar_mps else
+                dims.append({"label": "Size the engine from the Edberg & Costa relations" + ("" if e.cstar_mps else
                              f", with the library's c* ({cmb.cstar_ref_mps:,.0f} m/s)"), "set": ch,
                              "note": "length and exit diameter from the thrust, chamber pressure, expansion ratio and c* "
                                      "(Table 8.12); the library's c* is theoretical, replace it with the engine's if known"})
@@ -728,7 +728,7 @@ def validate_spec(spec) -> list:
 
 
 def _check_solid_stage(st, spec, E, W) -> list:
-    """Input checks specific to a serial solid stage (book Sec. 8.5)."""
+    """Input checks specific to a serial solid stage (Edberg & Costa Sec. 8.5)."""
     p = f"stage {st.index} (solid)"
     fp = f"stages[{st.index - 1}]"
     out = []
@@ -774,7 +774,7 @@ def _check_solid_stage(st, spec, E, W) -> list:
     # Naming a real motor and then not using its mass is the quietest way to get a wrong answer here, and
     # it happens by default: the engine database fills casing_mass_fraction from the motor's own published
     # inert/propellant ratio, but a stage that already states a book_* method keeps that method, and the
-    # real figure sits in the file doing nothing. On a Star 31 that is 148 kg of book motor against 98 kg
+    # real figure sits in the file doing nothing. On a Star 31 that is 148 kg of Edberg & Costa motor against 98 kg
     # of real motor - 51% heavy on a stage whose whole point was to be real hardware.
     if getattr(mo, "db_entry", None) and mo.casing_mass_fraction and mo.casing_mass_method.startswith("book_"):
         from .solid_motor import K_SRM
@@ -794,18 +794,18 @@ def _check_solid_stage(st, spec, E, W) -> list:
                          f"{mo.casing_mass_fraction:.4f} rather than a generic relation"))
     elif mo.casing_mass_method.startswith("book_") and not getattr(mo, "db_entry", None):
         out.append(Issue("INFO", "CASEGEN",
-                         f"{p}: notional motor sized by {mo.casing_mass_method} (book Eq. 8:18). Measured "
+                         f"{p}: notional motor sized by {mo.casing_mass_method} (Edberg & Costa Eq. 8:18). Measured "
                          f"against 55 real motors this constant runs about 26-51% high above 200 kg of "
                          f"propellant and about 36% low below 100 kg; 'star_motor' is the size-dependent "
                          f"alternative for an upper-stage-class motor"))
     if mo.casing_volume_factor < 1.0:
-        E("CASEVOL", f"{p}: casing_volume_factor must be >= 1 (book Eq. 8:24 uses 1.12)", field=f"{fp}.motor.casing_volume_factor",
-          options=[_set("Use the book's 1.12 (Eq. 8:24)", f"{fp}.motor.casing_volume_factor", 1.12)])
+        E("CASEVOL", f"{p}: casing_volume_factor must be >= 1 (Edberg & Costa Eq. 8:24 uses 1.12)", field=f"{fp}.motor.casing_volume_factor",
+          options=[_set("Use Edberg & Costa's 1.12 (Eq. 8:24)", f"{fp}.motor.casing_volume_factor", 1.12)])
     if mo.dome_AR < 1.0:
         E("DOME", f"{p}: dome aspect ratio must be >= 1", field=f"{fp}.motor.dome_aspect_ratio",
-          options=[_set("Hemispherical domes (1), as the book recommends for a solid motor", f"{fp}.motor.dome_aspect_ratio", 1.0)])
+          options=[_set("Hemispherical domes (1), as Edberg & Costa recommend for a solid motor", f"{fp}.motor.dome_aspect_ratio", 1.0)])
     if mo.dome_AR > 1.0 + 1e-9:
-        W("DOME", f"{p}: the book recommends hemispherical domes (AR = 1) for solid motors because of the high internal pressure")
+        W("DOME", f"{p}: Edberg & Costa recommend hemispherical domes (AR = 1) for solid motors because of the high internal pressure")
     if mo.isp_vac_s <= 0:
         E("ISP", f"{p}: vacuum Isp must be positive", field=f"{fp}.motor.isp_vac_s",
           options=[_go("Pick a real motor (fills the Isp)", f"{fp}.motor.from_database")])
@@ -816,24 +816,24 @@ def _check_solid_stage(st, spec, E, W) -> list:
     lib_cstar = getattr(spec.solid_propellants.get(st.propellant), "c_star_mps", 0.0) if st.propellant in spec.solid_propellants else 0.0
     if mo.nozzle_geometry_method not in ("user", "book_mer"):
         E("NOZGEO", f"{p}: unknown nozzle_geometry_method", field=f"{fp}.motor.nozzle_geometry_method",
-          options=[_set("Nozzle dimensions I give" if dims_given else "Nozzle from the book relations",
+          options=[_set("Nozzle dimensions I give" if dims_given else "Nozzle from the Edberg & Costa relations",
                         f"{fp}.motor.nozzle_geometry_method", "user" if dims_given else "book_mer")])
     if mo.nozzle_geometry_method == "book_mer" and not mo.cstar_mps:
         opts = [_set(f"Use the propellant library's c* for {st.propellant}: {lib_cstar:,.0f} m/s", f"{fp}.motor.cstar_mps",
-                     float(lib_cstar), "the library's value (book Table 4.7)")] if lib_cstar else []
+                     float(lib_cstar), "the library's value (Edberg & Costa Table 4.7)")] if lib_cstar else []
         if dims_given:
             opts.append(_set("Use the nozzle dimensions already typed", f"{fp}.motor.nozzle_geometry_method", "user"))
         E("NOZGEO", f"{p}: nozzle geometry 'book_mer' needs cstar_mps", field=f"{fp}.motor.cstar_mps", options=opts or None)
     if mo.nozzle_geometry_method == "user" and not dims_given:
         E("NOZGEO", f"{p}: nozzle geometry 'user' needs nozzle_length_m and exit_diameter_m",
           field=f"{fp}.motor.{'nozzle_length_m' if not mo.nozzle_length_m else 'exit_diameter_m'}",
-          options=[_set("Size the nozzle from the book relations", f"{fp}.motor.nozzle_geometry_method", "book_mer")]
+          options=[_set("Size the nozzle from the Edberg & Costa relations", f"{fp}.motor.nozzle_geometry_method", "book_mer")]
           if (mo.cstar_mps or lib_cstar) else None)
     if st.startup_time_s:
-        W("SOLIDSTART", f"{p}: the book assumes instantaneous SRM ignition (no start-up propellant); "
+        W("SOLIDSTART", f"{p}: Edberg & Costa assume instantaneous SRM ignition (no start-up propellant); "
                         f"startup_time_s = {st.startup_time_s} s is being charged anyway")
     if st.residual_fraction > 0:
-        W("SOLIDRESID", f"{p}: the book's SRM sizing assumes no residual propellant; {st.residual_fraction:.1%} "
+        W("SOLIDRESID", f"{p}: Edberg & Costa's SRM sizing assumes no residual propellant; {st.residual_fraction:.1%} "
                         "is being carried as slivers/slag (more conservative)")
     return out
 
@@ -951,7 +951,7 @@ def check_result(res) -> list:
         if st.max_length_m and s.length_m > st.max_length_m:
             iss.append(Issue("ERROR", "STAGELEN", f"stage {s.index} length {s.length_m:.2f} m exceeds limit {st.max_length_m} m"))
         if s.structural_factor_s > 0.25:
-            iss.append(Issue("WARNING", "SFACT", f"stage {s.index}: structural factor {s.structural_factor_s:.3f} is high versus book Tables 5.1/5.2 range"))
+            iss.append(Issue("WARNING", "SFACT", f"stage {s.index}: structural factor {s.structural_factor_s:.3f} is high versus Edberg & Costa Tables 5.1/5.2 range"))
         if s.structural_factor_s < 0.04:
             iss.append(Issue("WARNING", "SFACT", f"stage {s.index}: structural factor {s.structural_factor_s:.3f} is optimistic (below ~0.04)"))
         if s.burn_time_s > 1200:
@@ -984,7 +984,7 @@ def check_result(res) -> list:
                          f"stage {sr.index}: a common bulkhead does not make the tank order irrelevant. It "
                          f"still decides which tank is aft - here the {first} tank - and therefore the mass "
                          f"distribution, the load panels and the centre-of-mass travel; it additionally "
-                         f"decides which tank owns the shared dome. The book's own S-II example (p.633) "
+                         f"decides which tank owns the shared dome. Edberg & Costa's own S-II example (p.633) "
                          f"moved the heavier tank forward and the pre-launch wind running load went from "
                          f"140.4 to 290.5 kN/m"))
     if g is not None:
@@ -998,7 +998,7 @@ def check_result(res) -> list:
     pf = res.payload_mass_kg / res.glom_kg
     if pf > 0.06:
         iss.append(Issue("WARNING", "PAYFRAC", f"payload fraction {pf:.1%} of GLOM is high: real expendable launchers "
-                                               "reach about 2-4 % (book errata p.296). Check the structural factors, "
+                                               "reach about 2-4 % (Edberg & Costa errata p.296). Check the structural factors, "
                                                "Isp values and loss estimates before trusting it"))
     if spec.paf_method == "mer" and res.paf_mass_kg > 0.20 * res.payload_mass_kg:
         iss.append(Issue("WARNING", "PAFSMALL", f"the payload adapter is {res.paf_mass_kg/res.payload_mass_kg:.0%} of the "

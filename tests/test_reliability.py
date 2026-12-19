@@ -1,6 +1,6 @@
-"""Engine-cluster reliability and the engine-out case (R24, book Sec. 15.2.6).
+"""Engine-cluster reliability and the engine-out case (R24, Edberg & Costa Sec. 15.2.6).
 
-The book works two examples and prints their answers, so this implementation has an acceptance test that
+Edberg & Costa work two examples and print their answers, so this implementation has an acceptance test that
 does not depend on anything in this project: 3-of-5 at R = 0.95 gives 99.88%, and 7-of-9 gives 99.164%.
 The second being worse than the first is the whole point of the pair and is asserted as such.
 """
@@ -11,7 +11,7 @@ from helpers import *                                        # noqa: F401,F403
 from launch_vehicle import reliability as rel
 
 
-# ------------------------------------------------------------------ the book's own worked examples
+# ------------------------------------------------------------------ Edberg & Costa's own worked examples
 def test_the_books_first_worked_example_is_reproduced():
     """Sec. 15.2.6.1: a 5-engine rocket needing 3, each 95% reliable, is 99.88% reliable."""
     r = rel.k_of_n(5, 3, 0.95)
@@ -25,7 +25,7 @@ def test_the_books_second_worked_example_is_reproduced():
 
 
 def test_more_engines_is_not_automatically_more_reliable():
-    """The reason the book prints the two examples together, asserted so it cannot be lost."""
+    """The reason Edberg & Costa print the two examples together, asserted so it cannot be lost."""
     five = rel.k_of_n(5, 3, 0.95)
     nine = rel.k_of_n(9, 7, 0.95)
     assert nine < five, "9 engines tolerating 2 failures is WORSE than 5 tolerating 2"
@@ -68,7 +68,7 @@ def test_nonsense_clusters_are_refused():
 def test_table_15_4_is_transcribed_as_counts_and_the_percentages_follow():
     recs = {r["engine"]: r for r in rel.records_table()}
     assert set(recs) == {"Merlin 1D", "Rutherford", "RS-25", "RD-180", "RD-107/108", "F-1"}
-    # the book prints the reliability column; it must fall out of the counts rather than be stored twice
+    # Edberg & Costa print the reliability column; it must fall out of the counts rather than be stored twice
     for name, printed in (("Merlin 1D", 0.99922), ("RS-25", 0.9975), ("RD-180", 0.9883),
                           ("RD-107/108", 0.99989)):
         assert recs[name]["point"] == pytest.approx(printed, abs=1e-4), name
@@ -76,7 +76,7 @@ def test_table_15_4_is_transcribed_as_counts_and_the_percentages_follow():
 
 
 def test_a_zero_failure_record_is_not_reported_as_certainty():
-    """The book prints 100% for 0/207 and 0/65. No finite record shows a reliability of 1."""
+    """Edberg & Costa print 100% for 0/207 and 0/65. No finite record shows a reliability of 1."""
     recs = {r["engine"]: r for r in rel.records_table(confidence=0.95)}
     for name in ("Rutherford", "F-1"):
         r = recs[name]
@@ -113,7 +113,7 @@ def test_the_default_vehicle_is_analysed_stage_by_stage():
     res = default_result()
     a = rel.analyse(res)
     assert a["r_engine"] == rel.EXAMPLE_R
-    assert "book" in a["source"], "an assumed reliability must say where the number came from"
+    assert "Edberg & Costa" in a["source"], "an assumed reliability must say where the number came from"
     assert a["stages"], "the default design has liquid stages and should be analysed"
     for s in a["stages"]:
         assert s["n_engines"] >= 1

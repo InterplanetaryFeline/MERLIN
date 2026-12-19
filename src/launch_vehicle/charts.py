@@ -23,7 +23,7 @@ def _save(fig, png, pdf, rect=None):
 
 
 def plot_capability_vs_altitude(ax, va, k=1.0, legend=True):
-    """Payload against circular-orbit altitude, one curve per inclination, onto `ax` (book Sec. 3.8).
+    """Payload against circular-orbit altitude, one curve per inclination, onto `ax` (Edberg & Costa Sec. 3.8).
 
     Shared by the Capability tab's chart and the vehicle poster, so the two cannot draw different curves. `k`
     scales the lettering and the markers for a smaller rendering."""
@@ -79,7 +79,7 @@ def plot_capability_vs_inclination(ax, vi, k=1.0):
 
 
 def draw_performance(curves: dict, path_png=None, path_pdf=None, title=""):
-    """Payload vs altitude (one curve per inclination) and payload vs inclination, side by side (book Sec. 3.8)."""
+    """Payload vs altitude (one curve per inclination) and payload vs inclination, side by side (Edberg & Costa Sec. 3.8)."""
     va, vi = curves.get("vs_altitude"), curves.get("vs_inclination")
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(12.5, 5.6), gridspec_kw=dict(width_ratios=[1.45, 1]))
     if va:
@@ -155,7 +155,7 @@ def draw_trajectory(tr, path_png=None, path_pdf=None, title=""):
     """The ascent: what the vehicle did, and what it cost.
 
     Four panels, because four things decide whether a trajectory is any good: the altitude and speed histories,
-    the flight path angle and dynamic pressure (the book's own checklist on p.379), the ground track, and the
+    the flight path angle and dynamic pressure (Edberg & Costa's own checklist on p.379), the ground track, and the
     loss budget that the whole integration exists to produce. The histories and the track stop at the first cutoff: a
     coast and a second burn take the better part of an hour and would squash the ascent into the axis. What happens
     after it is said in the line under the title.
@@ -298,7 +298,7 @@ def vehicle_strip(ax, res, z_lo=None, z_hi=None):
     """Draw the inboard profile upright on `ax`, to scale, sharing the caller's z axis.
 
     Used beside the loads and structure diagrams so a curve can be read against the hardware that carries it,
-    which is how the book presents its own load distributions (Fig. 9.26 plots shear and moment against
+    which is how Edberg & Costa present its own load distributions (Fig. 9.26 plots shear and moment against
     elevation, with the vehicle's stations named). Reuses the schematic module's segment drawing, so the strip
     is the same picture as the general arrangement rather than a second, possibly disagreeing, outline.
     """
@@ -334,7 +334,7 @@ def draw_loads(cases: dict, path_png=None, path_pdf=None, title="", res=None):
     """Axial force, shear and bending moment along the vehicle, with the vehicle drawn beside them.
 
     Plotted against z upward from the first-stage nozzle exit plane - the same axis as the drawings, the mass
-    ledger, the stability plot and the CAD export. The book's own load figures use elevation from the base too
+    ledger, the stability plot and the CAD export. Edberg & Costa's own load figures use elevation from the base too
     (Fig. 9.26); an earlier version of this chart used distance from the nose, which put the one diagram you
     most want to read against the vehicle on the opposite convention to the vehicle.
 
@@ -483,7 +483,7 @@ def draw_stability(cp: dict, path_png=None, path_pdf=None, title="", control=Non
 
 
 def draw_ascent_optimum(opt: dict, path_png=None, path_pdf=None, title=""):
-    """The book's Fig. 6.26 trade as numbers: what steering over earlier costs and buys.
+    """Edberg & Costa's Fig. 6.26 trade as numbers: what steering over earlier costs and buys.
 
     Top: the loss budget against the altitude at which the vehicle stops flying a pure gravity turn. Bottom:
     the two things that stop it going further, with their limits drawn.
@@ -660,9 +660,9 @@ def draw_study(study: dict, path_png=None, path_pdf=None, title="", y="glom_kg",
 
 
 def draw_wind_profiles(profiles, path_png=None, path_pdf=None, title="", traj=None):
-    """The winds-aloft profiles the flight load cases were built from, against the book's own envelope.
+    """The winds-aloft profiles the flight load cases were built from, against Edberg & Costa's own envelope.
 
-    Drawn with altitude on the vertical axis, the way a sounding is read. The book's AMR 95 % curve is always
+    Drawn with altitude on the vertical axis, the way a sounding is read. Edberg & Costa's AMR 95 % curve is always
     shown, in grey, even when the design flies its own data: it is the yardstick every number in Chapter 9 was
     calibrated against, and a site profile that sits far outside it is worth seeing rather than discovering
     later in a bending moment.
@@ -675,7 +675,7 @@ def draw_wind_profiles(profiles, path_png=None, path_pdf=None, title="", traj=No
     book = wind_mod.book_profile()
     hs = [h * 100.0 for h in range(0, 301)]
     ax.plot([book.gust_at(h) for h in hs], [h / 1e3 for h in hs], "-", lw=1.4, color="#9aa4b1",
-            label=f"{book.name} (book Fig. 9.35)", zorder=2)
+            label=f"{book.name} (Edberg & Costa Fig. 9.35)", zorder=2)
     cmap = plt.get_cmap("viridis")
     for k, p in enumerate(profiles):
         if p.name == book.name:

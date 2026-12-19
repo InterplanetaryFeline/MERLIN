@@ -185,5 +185,5 @@ writes [`KSP_TRAJECTORY_CHECK.md`](KSP_TRAJECTORY_CHECK.md) with plots. That run
 KSP's own delta-v readout matches MERLIN's worked out the same way to the metre per second, stage by stage. With
 MERLIN's US76 atmosphere, maximum dynamic pressure agrees within 0.2 %. KSP's final orbit is 396.6 x 400.9 km
 against MERLIN's 400 x 400 km, and the burnable propellant left is 977 kg against 976 kg. With MERLIN's default
-(book) atmosphere the maximum dynamic pressure is 19 % lower. The document gives the rest, and what each difference
+(Edberg & Costa) atmosphere the maximum dynamic pressure is 19 % lower. The document gives the rest, and what each difference
 comes from.

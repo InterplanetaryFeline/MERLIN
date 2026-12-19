@@ -146,13 +146,13 @@ results independently so a reviewer can audit them (see section 7).
 |---|---|
 | Units | SI everywhere (kg, m, s, N, Pa, K). Angles in degrees in the configuration. |
 | Axial coordinate | `z` upward from the **first-stage nozzle exit plane**; every position in the ledger, geometry sheet and drawing uses it. |
-| Stage numbering | Stage 1 is the first to burn. Strap-on boosters are "stage 0" in the book's language and are reported separately. |
-| Mixture ratio | `mixture_ratio_OF` = m_oxidiser / m_fuel. (The book's *f* is the reciprocal.) |
-| Structural factor | `s = m_inert / (m_inert + m_propellant)` (book Eq. 5:5a), payload excluded, where inert = dry hardware + residual + loading-margin propellant. |
+| Stage numbering | Stage 1 is the first to burn. Strap-on boosters are "stage 0" in Edberg & Costa's language and are reported separately. |
+| Mixture ratio | `mixture_ratio_OF` = m_oxidiser / m_fuel. (Edberg & Costa's *f* is the reciprocal.) |
+| Structural factor | `s = m_inert / (m_inert + m_propellant)` (Edberg & Costa Eq. 5:5a), payload excluded, where inert = dry hardware + residual + loading-margin propellant. |
 | Propellant categories | *mission* (produces delta-v), *start-up* (consumed, no delta-v credit), *residual* and *loading margin* (still on board at burnout). They never overlap. |
-| Effective Isp | An explicit assumption per stage: `vacuum`, `weighted` (book Eq. 4:18, 1/3 sea level + 2/3 vacuum) or `user`. |
+| Effective Isp | An explicit assumption per stage: `vacuum`, `weighted` (Edberg & Costa Eq. 4:18, 1/3 sea level + 2/3 vacuum) or `user`. |
 | Margins | Exactly one mass-growth margin per stage and one delta-v margin for the mission. Nothing is margined twice. |
-| Solid motors | No start-up propellant and no residual by default (book p.489); the casing MER already contains insulation, nozzle, thrust structure and TVC (book p.490). |
+| Solid motors | No start-up propellant and no residual by default (Edberg & Costa p.489); the casing MER already contains insulation, nozzle, thrust structure and TVC (Edberg & Costa p.490). |
 
 ---
 
@@ -211,7 +211,7 @@ Overrides on the command line and in code use dotted paths into the *unwrapped* 
 | `orbit.inclination_deg` | Target inclination; computed from J2 for `SSO`. Must be ≥ the launch-site latitude (no dog-legs). |
 | `launch_site.site` | A site from `config/launch_sites.yaml` (30 sites, by name, listed in the GUI under their continent; one is a suborbital-only range and one a proposed site whose coordinate is a stand-in, and both say so when picked). Fills `latitude_deg` (and the longitude, which the sizing does not use and the GUI does not show) when you leave it `null`; if you state a latitude as well, **yours wins** and the disagreement is reported. `null` = Custom, use your own latitude. The library holds no pad altitudes rather than guessing them. |
 | `launch_site.latitude_deg`, `altitude_m`, `azimuth_deg` | Site; azimuth `null` ⇒ `sin β = cos i / cos lat`. Latitude is what the model uses: it sets the Earth-rotation credit and the floor on reachable inclination. |
-| `launch_site.include_earth_rotation` | "Include Earth's rotation" in the GUI: subtract the site's rotation speed, as a vector, from the delta-v the vehicle must supply (book Example 3.9). |
+| `launch_site.include_earth_rotation` | "Include Earth's rotation" in the GUI: subtract the site's rotation speed, as a vector, from the delta-v the vehicle must supply (Edberg & Costa Example 3.9). |
 | `losses.model` | `book_penalty` (Eqs. 3:36–3:38 regression, recommended for ground launch) or `user`. |
 | `losses.gravity_mps`, `drag_mps`, `steering_mps` | Used only when `model: user`. |
 | `losses.other_allowance_mps` | Extra allowance added on top of the loss model. |
@@ -225,7 +225,7 @@ Overrides on the command line and in code use dotted paths into the *unwrapped* 
 
 | Field | Meaning |
 |---|---|
-| `fairing.diameter_m` | May be **larger** than the upper stage: a conical forward adapter is added automatically (book Fig. 8.15). Smaller is an error. |
+| `fairing.diameter_m` | May be **larger** than the upper stage: a conical forward adapter is added automatically (Edberg & Costa Fig. 8.15). Smaller is an error. |
 | `fairing.nose_length_over_D`, `axial_clearance_m`, `radial_clearance_m` | Fairing shape and payload clearances. |
 | `fairing.material` | `metal` (13.3 kg/m²) or `composite` (9.89 kg/m²), Table 8.8. |
 | `fairing.jettison_at_stage_start` | Jettisoned at the start of this stage's burn; `N+1` carries it to orbit (conservative). |
@@ -252,11 +252,11 @@ it moved (§7.2); editing the YAML by hand, you move them yourself and validatio
 | `fuel`, `oxidizer` | Keys into `propellants` in the assumptions file. |
 | `mixture_ratio_OF` | m_ox / m_fuel. |
 | `residual_fraction`, `loading_margin_fraction` | Unburned propellant fractions (of mission propellant). |
-| `startup_time_s` | Start-up propellant = mass flow × this time (book Eq. 8:2). |
+| `startup_time_s` | Start-up propellant = mass flow × this time (Edberg & Costa Eq. 8:2). |
 | `diameter_m` | Stage external diameter. |
 | `structure_mode` | `bottom_up` (component MERs — normal) or `aggregate_s` (one structural factor, no component masses). |
 | `structural_factor_s` | Only for `aggregate_s`. |
-| `structure_mass_factor` | Multiplies tank and unpressurised-structure MERs (book p.498 suggests ~0.8 for composites). |
+| `structure_mass_factor` | Multiplies tank and unpressurised-structure MERs (Edberg & Costa p.498 suggests ~0.8 for composites). |
 | `inert_mass_margin_fraction` | The single mass-growth margin for this stage. |
 | `feed_system_mass_per_engine_kg`, `pressurant_mass_fraction_of_propellant`, `separation_hardware_mass_kg`, `other_equipment_mass_kg` | Explicit extra masses. |
 | `avionics_mass_override_kg`, `max_length_m` | Optional. |
@@ -265,10 +265,10 @@ it moved (§7.2); editing the YAML by hand, you move them yourself and validatio
 | `tank.arrangement` | `separate` or `common_bulkhead`. |
 | `tank.order_bottom_to_top` | e.g. `[fuel, oxidizer]`. |
 | `tank.diameter_m` | **Optional**: tanks narrower than the stage (upper stages with tanks inside a wider skirt). Defaults to the stage diameter. |
-| `tank.construction` | **Optional** (*Tank construction*): `structural` - the tank wall is the stage's outer skin and carries the loads, so it has the stage's diameter; `skinned` - the tank sits inside a separate skin at the stage diameter, which carries the loads, and the skin's mass is added (book Table 8.8 line 1, 13.3 kg/m², method M112); `exposed` - a tank narrower than the stage with nothing over it, so the stage necks in (Delta II's second stage, Vega's AVUM). Not stated: structural at the stage diameter, exposed when narrower, which is how every design was sized before the choice existed. |
-| `engine.feed_system` | **Optional** (*Propellant feed*): `pump` (turbopump; the default) or `pressure_fed` (method M113). Pressure-fed tanks must hold more than the chamber pressure, so they use the `pressure_vessel` method, and the helium and its COPV bottle (book Table 8.7) replace the pressurant fraction. |
+| `tank.construction` | **Optional** (*Tank construction*): `structural` - the tank wall is the stage's outer skin and carries the loads, so it has the stage's diameter; `skinned` - the tank sits inside a separate skin at the stage diameter, which carries the loads, and the skin's mass is added (Edberg & Costa Table 8.8 line 1, 13.3 kg/m², method M112); `exposed` - a tank narrower than the stage with nothing over it, so the stage necks in (Delta II's second stage, Vega's AVUM). Not stated: structural at the stage diameter, exposed when narrower, which is how every design was sized before the choice existed. |
+| `engine.feed_system` | **Optional** (*Propellant feed*): `pump` (turbopump; the default) or `pressure_fed` (method M113). Pressure-fed tanks must hold more than the chamber pressure, so they use the `pressure_vessel` method, and the helium and its COPV bottle (Edberg & Costa Table 8.7) replace the pressurant fraction. |
 | `tank.dome_aspect_ratio` | R/h (1 = hemisphere, √2 = 2:1 ellipsoid). |
-| `tank.ullage_fuel`, `ullage_oxidizer` | Ullage volume fractions (book Eq. 8:8). |
+| `tank.ullage_fuel`, `ullage_oxidizer` | Ullage volume fractions (Edberg & Costa Eq. 8:8). |
 | `tank.mass_method_fuel`, `mass_method_oxidizer` | `akin_propellant_mass` (Table 8.6), `akin_volume` (Table 8.7), `pressure_vessel` (thin-wall membrane, supplementary), `mass_fraction`, `user_mass`. |
 | `tank.wall_thickness_assumed_m`, `pressure_*_Pa`, `mass_fraction_*`, `user_mass_*_kg` | Inputs for those methods. |
 | `tank.material`, `load_temperature_K`, `insulated_fuel`, `insulated_oxidizer` | Material (see §5.1) and insulation. |
@@ -291,11 +291,11 @@ Set `stage_type: solid`, give `propellant` (a key into `solid_propellants`) and 
 | `thrust_mode` | `tw_ignition` (lift-off T/W), `fixed_thrust` (`thrust_vac_total_N`) or `burn_time` (`burn_time_s` — the usual choice for a real motor). |
 | `isp_vac_s`, `isp_sl_s`, `isp_effective_mode`, `isp_sl_weight` | Performance. |
 | `expansion_ratio`, `chamber_pressure_Pa`, `cstar_mps` | Nozzle sizing inputs (Eq. 8:28). |
-| `nozzle_geometry_method` | `book_mer` (only the protruding diverging cone is computed, book p.490) or `user` with `nozzle_length_m` and `exit_diameter_m`. |
+| `nozzle_geometry_method` | `book_mer` (only the protruding diverging cone is computed, Edberg & Costa p.490) or `user` with `nozzle_length_m` and `exit_diameter_m`. |
 | `embed_fraction` | How much of the nozzle is submerged in the aft dome/skirt. |
-| `casing_mass_method` | **`kibbey_medium` is the default for a composite case** (size-dependent, f = 0.075 + 0.0030 (m_p/4536)^(-2/3), predicts the WHOLE stage inert). Also `book_steel` (k = 0.135 — keep this for a steel case, where Kibbey is 45–49 % light), `book_composite` (k = 0.1154, flat and scale-free), `star_motor` (size-dependent, fitted to 55 STAR motors, upper-stage class only), `mass_fraction` (`casing_mass_fraction`), `user_mass` (`casing_mass_kg`), or any `solid_inert` stage-level relation. See §7.3 on which to pick - the book constant is 26-51 % high for an upper-stage motor. |
-| `casing_volume_factor` | Casing volume / grain volume; book Eq. 8:24 uses **1.12** (10 % grain openings + 2 % insulation and igniter). |
-| `dome_aspect_ratio` | 1.0 (hemispherical) is the book's recommendation; shallower domes are allowed and warned about. |
+| `casing_mass_method` | **`kibbey_medium` is the default for a composite case** (size-dependent, f = 0.075 + 0.0030 (m_p/4536)^(-2/3), predicts the WHOLE stage inert). Also `book_steel` (k = 0.135 — keep this for a steel case, where Kibbey is 45–49 % light), `book_composite` (k = 0.1154, flat and scale-free), `star_motor` (size-dependent, fitted to 55 STAR motors, upper-stage class only), `mass_fraction` (`casing_mass_fraction`), `user_mass` (`casing_mass_kg`), or any `solid_inert` stage-level relation. See §7.3 on which to pick - the Edberg & Costa constant is 26-51 % high for an upper-stage motor. |
+| `casing_volume_factor` | Casing volume / grain volume; Edberg & Costa Eq. 8:24 uses **1.12** (10 % grain openings + 2 % insulation and igniter). |
+| `dome_aspect_ratio` | 1.0 (hemispherical) is Edberg & Costa's recommendation; shallower domes are allowed and warned about. |
 | `wall_thickness_assumed_m` | For internal/external geometry only. |
 | `tvc_mass_kg`, `igniter_mass_kg` | Normally 0: both are already inside the casing MER. |
 
@@ -307,7 +307,7 @@ it against propellant data (Eqs. 4:32–4:33); outside 1–40 mm/s it warns.
 ### 5.5 Strap-on boosters
 
 One optional top-level `boosters:` block. The boosters burn in parallel with stage 1 ("stage 0"), then are
-jettisoned (book Sec. 5.11, Fig. 5.21). **Their propellant load is an input, not a result.**
+jettisoned (Edberg & Costa Sec. 5.11, Fig. 5.21). **Their propellant load is an input, not a result.**
 
 The block's presence is what decides whether the vehicle has strap-ons at all; in the GUI the **Strap-on
 boosters** control at the top of the panel adds or removes it (§7.2). Six check cases fly on them —
@@ -339,7 +339,7 @@ the booster burn.
 ### 5.6 The assumptions file
 
 `mer` (Tables 8.6–8.9 coefficients), `propellants` (density, boiling point, insulation areal mass, tank MERs),
-`solid_propellants` (density from Table 4.7), `tank_materials`, `earth_model` (`book` or `wgs84`) and
+`solid_propellants` (density from Table 4.7), `tank_materials`, `earth_model` (`Edberg & Costa` or `wgs84`) and
 `convergence` (`tol`, `max_iter`, `relax`). Change these only with a reason, and record it in the `s` field.
 
 Their values can also be changed for one design in the GUI, in the *Propellant library*, *Material library* and
@@ -368,7 +368,7 @@ the shipped file, and is offered in the dropdowns of every design, marked "(my l
   mixture ratio O/F the engines run at, which is required. Picking it on a stage writes the fuel, the oxidiser and
   that mixture ratio into the stage, as a shipped combination does. Optional reference figures (O/F for peak Isp,
   Isp, c*, chamber temperature, exhaust molecular mass) are for reference only, except c*, which is offered when an
-  engine sized from the book relations has none of its own. The name follows the two choices, OXIDISER/FUEL,
+  engine sized from the Edberg & Costa relations has none of its own. The name follows the two choices, OXIDISER/FUEL,
   until you type one of your own.
 * **A solid propellant** needs the density of the cast grain, which sets the motor case volume. Its c* and
   burn-rate exponent are optional and go together: the internal ballistics analysis needs both and nothing else
@@ -435,7 +435,7 @@ Solid motor casings do **not** use this library: their mass comes from the casin
 
 Start from `examples/example_solid_smallsat.yaml`. Use `thrust_mode: burn_time` with a realistic motor action
 time (60–120 s is typical). Watch two things: the **implied burn rate** (section 5.4) and the
-**casing mass fraction** — the book's MER is conservative for modern filament-wound motors (section 10).
+**casing mass fraction** — Edberg & Costa's MER is conservative for modern filament-wound motors (section 10).
 
 ### 6.3 Add strap-on boosters
 
@@ -475,12 +475,12 @@ Summary and Staging tabs say so. Every limit to respect is always in view in Veh
 
 **With the simulated losses, the maximum dynamic pressure binds too.** Every flight records its peak dynamic
 pressure, interpolated between flights like the losses, and a candidate over `constraints.max_dynamic_pressure_Pa`
-(44 kPa as shipped) ranks below every one under it. More thrust low in the atmosphere is more speed in dense air. With the
-book's losses nothing is flown, so the dynamic pressure is not checked, and the result says so.
+(44 kPa as shipped) ranks below every one under it. More thrust low in the atmosphere is more speed in dense air. With
+Edberg & Costa's losses nothing is flown, so the dynamic pressure is not checked, and the result says so.
 
 **And so does the q-alpha in the design's winds.** Each flight's peak of q times the gust angle of attack,
-atan(wind / v) - the book's air-load parameter, computed as the Loads analysis does, over every wind profile the design
-names (the book's 95 % envelope unless the Loads tab says otherwise) - is interpolated the same way and binds at
+atan(wind / v) - Edberg & Costa's air-load parameter, computed as the Loads analysis does, over every wind profile the design
+names (Edberg & Costa's 95 % envelope unless the Loads tab says otherwise) - is interpolated the same way and binds at
 `constraints.max_q_alpha_Pa_deg`.
 
 **Engines that can throttle** (`engine.throttle_min_fraction` below 1) ease off to hold the burnout acceleration limit -
@@ -504,7 +504,7 @@ Summary says that it stepped back and why. When no split sizes at all, the note 
 "82x stage 2's tanks are too wide for the propellant that split gives it"), rather than "the vehicle would not size".
 If your own split then fails too, the error says it is your own split and that the optimiser could not apply.
 
-**The optimum is flown before it is used.** The book's loss formulas (Eqs. 3:32-3:38, and a loss you type yourself) see
+**The optimum is flown before it is used.** Edberg & Costa's loss formulas (Eqs. 3:32-3:38, and a loss you type yourself) see
 only the total ascent time, the lift-off acceleration and the mean Isp. They cannot see when each stage lights or how
 steeply the vehicle is still climbing then, so the search can favour a split that closes the delta-v budget but cannot
 fly. On TRISTAGE-LOX-RP1-10t-LEO it gave stage 1 6 % of the delta-v, a 38 s burn, and stage 2 lit a few kilometres up at
@@ -525,7 +525,7 @@ split that cannot fly no loss closes the flight, and the sizing refuses.
 
 **Capability curves on the simulated losses.** The capability curves (Capability tab, `--performance`) freeze the
 vehicle and ask what it delivers to other orbits, so they need the losses at each of those orbits. A simulated loss is
-known only for the orbit the vehicle was flown to; until 2026-12-11 every point came back empty. Now the book
+known only for the orbit the vehicle was flown to; until 2026-12-11 every point came back empty. Now the Edberg & Costa
 regression (Eq. 3:37) carries the change between orbits, anchored on the flown loss at the design orbit: the loss at
 another orbit is the regression's there plus the difference between the flown loss and the regression's at the design
 orbit. The design point comes back exact, and a note under the plot and in the report gives that difference (-294 m/s
@@ -560,8 +560,8 @@ upper stage's is expanded for vacuum and would not work at sea level. So with th
   and oxidiser are set from stage 2's and greyed (until 2026-12-14 a mismatch was refused instead);
 - stage 1's Isp is stage 2's carried to stage 1's own nozzle. The same chamber behind a different expansion ratio
   changes only the thrust coefficient, so the vacuum Isp is stage 2's times Cf(eps1) / Cf(eps2), from the thrust
-  equation and the exhaust velocity (book Eqs. 4:8, 4:9 and 4:11, pp.216-219) with the isentropic area-Mach relation
-  for the exit pressure, which the book does not give. The ratio of specific heats is assumed, 1.2
+  equation and the exhaust velocity (Edberg & Costa Eqs. 4:8, 4:9 and 4:11, pp.216-219) with the isentropic area-Mach relation
+  for the exit pressure, which Edberg & Costa do not give. The ratio of specific heats is assumed, 1.2
   (`mer.engine_share_gamma`): between 1.15 and 1.25 it moves the result by -1.3/+1.1 % for the default design's
   expansion ratios (20 and 100). The sea-level Isp is that less the back pressure on the exit, with the exit area per
   unit mass flow taken from the engine itself, so it does not change with the vehicle's size. On the default design:
@@ -595,22 +595,22 @@ passed over while another fits. When none fits, the error says the count came fr
 Each candidate count is a full sizing, so a run takes three to five times as long. Both Electron and Falcon 9 fly nine
 stage 1 engines. With the split as entered it picks 10 on Electron and 11 on Falcon 9 (measured 2026-12-18). It picked
 nine on both until v1.7.1 carried stage 2's Isp down to stage 1's nozzle, which lowered Electron's, and Falcon 9's split
-was then derived from its published masses. Nothing was tuned for either result. The method is SUPPLEMENTARY: the book sizes each stage's thrust on its own (`engine_match.py`).
+was then derived from its published masses. Nothing was tuned for either result. The method is SUPPLEMENTARY: Edberg & Costa size each stage's thrust on its own (`engine_match.py`).
 
 **Pressure-fed upper stages** (*Propellant feed: pressure-fed*, method M113). Without pumps, the tanks push the
-propellant into the chamber, so they must hold more than the chamber pressure. The book says such tanks need thicker
+propellant into the chamber, so they must hold more than the chamber pressure. Edberg & Costa say such tanks need thicker
 walls (p.236), and that the helium is kept in a composite-overwrapped bottle (COPV) at about 350 bar (Sec. 4.7.5,
 p.254). So:
 - the tank walls are sized from their pressure (the pressure-vessel method);
-- the bottle is book Table 8.7's COPV relation, 115.3 kg per cubic metre it holds, plus 3 kg;
+- the bottle is Edberg & Costa Table 8.7's COPV relation, 115.3 kg per cubic metre it holds, plus 3 kg;
 - the helium is computed from the ideal-gas law. The bottle expands adiabatically from 350 bar until it reaches the
-  tank pressure, and the helium it gives up fills the tanks at their own pressures. The book's helium constants are
+  tank pressure, and the helium it gives up fills the tanks at their own pressures. Edberg & Costa's helium constants are
   used (R = 2,077 J/kg·K, γ = 1.66, its Chapter 4 exercise 3), and the gas temperature, 293 K, is an assumption.
 
 The tank pressure is yours to set above the chamber pressure, with your injector and line losses; it is refused if it
-is not above it. The book has no mass relation for a pressure-fed engine, so the pump-fed one (Table 8.9) is kept and
+is not above it. Edberg & Costa have no mass relation for a pressure-fed engine, so the pump-fed one (Table 8.9) is kept and
 a warning says so. On the three-stage example, with its split as entered, a pressure-fed third stage at a 10 bar
-chamber pressure and 15 bar tanks weighs 5.1 t dry against 2.1 t pump-fed. Electric pumps are not modelled: the book describes them (Sec. 4.7.4)
+chamber pressure and 15 bar tanks weighs 5.1 t dry against 2.1 t pump-fed. Electric pumps are not modelled: Edberg & Costa describe them (Sec. 4.7.4)
 but gives no battery or motor masses.
 
 **Which limits the search holds is yours to choose.** Under *Optimise thrust-to-weight too*, four tick boxes, all on:
@@ -618,8 +618,8 @@ the acceleration limit, the dynamic-pressure limit, the q-alpha limit, and *Stru
 unticked limit is not held in the search (the acceleration limit stays a warning in the checks); the result says
 which were left out.
 
-**Structure that follows the flight loads** (simulated losses). Each flown candidate goes through the loads and the
-book's Chapter 10 shell sizing, and every shell's relation mass is scaled by its required thickness against the design
+**Structure that follows the flight loads** (simulated losses). Each flown candidate goes through the loads and
+Edberg & Costa's Chapter 10 shell sizing, and every shell's relation mass is scaled by its required thickness against the design
 as entered, per stage; a shell at minimum gauge keeps its mass. The design as entered keeps its relation masses exactly,
 so nothing it reports changes; only candidates that fly harder or easier than it pay or save structure. A calibration
 instead - one factor turning the monocoque sizing into structure mass for every vehicle - was measured over the check
@@ -629,26 +629,26 @@ with only the 6 g limit held, the optimum stays at lift-off T/W 1.87 and the veh
 x1.09), because most shells are sized by the pad case - ground wind on unpressurised tanks - which does not depend on
 the T/W. In this model it is the flight limits, not structure, that hold the thrust down.
 
-**The engine relation decides how much thrust costs.** The book's engine relation comes out light against real engines
+**The engine relation decides how much thrust costs.** Edberg & Costa's engine relation comes out light against real engines
 (median -24 % over the 16 database engines with a published mass). With T/W optimised, a stage on the plain relation gets
 a note under its engine mass method offering the calibrated one (`mer_calibrated`, x1.221, measured).
 
-**Thrust-to-weight optimisation means most with the simulated losses.** More thrust is heavier engines (the book's
-engine relation rises with thrust); less is longer burns and larger losses. The book's loss regression sees the T/W only
-through the total ascent time; the simulated losses fly each candidate. The page warns when the T/W is optimised with the
-book's losses. Measured on the default design (10 t to LEO), 6 g and 44 kPa limits:
+**Thrust-to-weight optimisation means most with the simulated losses.** More thrust is heavier engines (Edberg & Costa's
+engine relation rises with thrust); less is longer burns and larger losses. Edberg & Costa's loss regression sees the T/W only
+through the total ascent time; the simulated losses fly each candidate. The page warns when the T/W is optimised with
+Edberg & Costa's losses. Measured on the default design (10 t to LEO), 6 g and 44 kPa limits:
 
 | | Split only | Split and T/W | Lift-off / stage 2 T/W | What holds it | Search time |
 |---|---:|---:|---|---|---:|
-| Book losses, book engines | 397,246 kg | 377,962 kg | 1.98 / 0.83 | 6 g | 18 s |
-| Book losses, calibrated engines | - | 392,064 kg | 1.94 / 0.77 | 6 g | 18 s |
-| Simulated losses, book engines | 349,165 kg | 332,416 kg | 1.40 / 0.96 | q-alpha in wind | 83 s |
+| Edberg & Costa losses, Edberg & Costa engines | 397,246 kg | 377,962 kg | 1.98 / 0.83 | 6 g | 18 s |
+| Edberg & Costa losses, calibrated engines | - | 392,064 kg | 1.94 / 0.77 | 6 g | 18 s |
+| Simulated losses, Edberg & Costa engines | 349,165 kg | 332,416 kg | 1.40 / 0.96 | q-alpha in wind | 83 s |
 | Simulated losses, engines throttling to 60 % | - | 331,963 kg | 1.41 / 0.97 | q-alpha (and 6 g, by throttling) | 116 s |
 
 With the vehicle flown, the air loads in the winds are what hold the lift-off T/W down: 1.40, inside the 1.2-1.5 real
 vehicles fly (Falcon 9 1.41, Electron 1.49), where without any limit it ran to 2.2 and with the acceleration and dynamic
 pressure alone to 1.54. The dynamic pressure then peaks at about 35 kPa, under its 44 kPa limit. Throttling barely moves
-the answer here, because the binding limit is the air load, not the acceleration. With the book's losses, which see
+the answer here, because the binding limit is the air load, not the acceleration. With Edberg & Costa's losses, which see
 neither drag, dynamic pressure nor wind, only the acceleration limit stops it, at about 2. Optimising
 development cost instead of mass (`optimise_objective: cost`) sends both T/W to the bottom of their ranges, 1.21 and 0.50:
 thrust is expensive.
@@ -667,7 +667,7 @@ minimised by minimising the total. Full detail, including what the search does n
 [`docs/OPTIMISATION.md`](OPTIMISATION.md).
 
 **The Staging optimum tab** (pick it in Analyses) puts two answers beside the vehicle as sized, each with its split and
-lift-off mass, and explains both under its chart. The **analytical optimum** is the book's closed form (Eqs. 5:30-5:33,
+lift-off mass, and explains both under its chart. The **analytical optimum** is Edberg & Costa's closed form (Eqs. 5:30-5:33,
 pp.287-288): a Lagrange multiplier gives the stage mass ratios that reach the Δv with the least mass, for exhaust
 speeds and structural ratios held fixed. They are taken from your converged design, and that split is sized again here
 to price it. The **numerical optimum** is this tool's search (M36): every candidate split is sized in full, random
@@ -728,7 +728,7 @@ design review, or printed. It carries, in this order:
 1. **Cover** — headline numbers, configuration, the design and assumptions files with their SHA-256 digests (so
    a report can be matched to the inputs that produced it), the tool version and the date.
 2. **Limitations** — what the result is and is not, stated before any number is read.
-3. **Mission requirement and Δv budget** — every budget line with its book source, and which lines are in the
+3. **Mission requirement and Δv budget** — every budget line with its Edberg & Costa source, and which lines are in the
    total.
 4. **Vehicle configuration** — stages, propellants, propulsion, upper assembly, boosters.
    The sections of the analyses that ran follow the drawings and the mass statement, in a fixed order.
@@ -745,7 +745,7 @@ design review, or printed. It carries, in this order:
 9. **Geometry** — the segment table and the tank/motor-case geometry.
 10. **Input register** — *all* ~500 inputs (the design's and the assumptions') with units, description, source and provenance, colour-coded.
 11. **Checks and warnings** — every issue the validator raised.
-12. **Engineering method register** — every registered method with their book page, assumptions, limits and verification.
+12. **Engineering method register** — every registered method with their Edberg & Costa page, assumptions, limits and verification.
 
 Self-contained means it makes no network requests at all: images are embedded, the stylesheet is inline, there
 is no JavaScript. It renders identically offline. It carries its own A4 print stylesheet, so printing to PDF
@@ -766,9 +766,9 @@ interface. It is the way to drive this tool: nobody should be typing a nine-hund
 
 | | |
 |---|---|
-| **New** | Starts a blank design brief. The structure, the units and the book's own coefficients stay; what is cleared is what you decide — payload, orbit, launch site, diameters, staging split, engines per stage, Isp. Every cleared field is outlined, carries a one-line note saying why it is asked for, and its section is opened so you can see it. The header then counts what is still empty and takes you to the next one. |
+| **New** | Starts a blank design brief. The structure, the units and Edberg & Costa's own coefficients stay; what is cleared is what you decide — payload, orbit, launch site, diameters, staging split, engines per stage, Isp. Every cleared field is outlined, carries a one-line note saying why it is asked for, and its section is opened so you can see it. The header then counts what is still empty and takes you to the next one. |
 | **Open…** | Every design, grouped: *My designs* (what you saved), *Starting points*, *Examples*, and *Check cases* — the real vehicles the tool is validated against, Electron and Falcon 9 and the rest. Pick one and it loads, with its own description. |
-| **Save** | Writes a complete, annotated design file into `designs/`. Your changed values are written in with `t: user` and a source saying you set them in the GUI — they do not inherit the book's provenance. The file is reloaded to prove it parses before you are told it saved, and it runs from the command line like any other design. Once a design is bound to a file of its own, Save overwrites that file: same path, no dialog, no second copy. The header says which file that is. |
+| **Save** | Writes a complete, annotated design file into `designs/`. Your changed values are written in with `t: user` and a source saying you set them in the GUI — they do not inherit Edberg & Costa's provenance. The file is reloaded to prove it parses before you are told it saved, and it runs from the command line like any other design. Once a design is bound to a file of its own, Save overwrites that file: same path, no dialog, no second copy. The header says which file that is. |
 | **Save as…** | Saves under a different name and switches to it. If the name is taken you are asked before anything is replaced. |
 | **Library…** | Your own propellants, combinations, solid propellants and tank materials (§5.6b). |
 | **Analyses…** | Which of the eleven optional studies to run. Each adds a tab of its own; **Cost**, for instance, is there only when it is picked. Anything a study depends on comes with it: tick the shell stress and the trajectory and the load cases run too. |
@@ -812,7 +812,7 @@ shared engines) is part of the result and does not count; putting a changed valu
   diameter inside the 5.4 m stage" - is shown under it as *In this design*. A closed choice is a dropdown: a
   library propellant is used as a *Fuel* or an *Oxidiser*; a library combination picks its fuel and oxidiser from
   the propellant library; the fairing's jettison stage, the strap-ons' stage and the last stage the ascent flies list
-  this design's stages; and the Earth model is the book's (R = 6,378 km, mu = g0 R^2 = 398,924 km^3/s^2, Eq. 3:1) or
+  this design's stages; and the Earth model is Edberg & Costa's (R = 6,378 km, mu = g0 R^2 = 398,924 km^3/s^2, Eq. 3:1) or
   WGS-84. The only free-text fields are names and notes.
 * **A tab of small sections** (Vehicle & fairing) flows its panels in columns across the window.
 * **A tank narrower than its stage** is drawn inside an outline at the stage's diameter, in the preview and in the
@@ -835,7 +835,7 @@ shared engines) is part of the result and does not count; putting a changed valu
   the new diameter is cleared to follow its stage, and the fairing is never made narrower than the payload envelope
   plus its clearance. What was kept, and why, is listed under the control.
 
-**Choices that contradict each other are not offered.** The book's simple loss form is unavailable for a
+**Choices that contradict each other are not offered.** Edberg & Costa's simple loss form is unavailable for a
 non-circular orbit; the fuel box does not offer oxidisers, nor the oxidiser box fuels; a stage that names a propellant
 combination offers only that combination's fuel and oxidiser, and only engines that burn them; a stage that names a
 real engine offers only that engine's propellants; "optimise the split" cannot be ticked with a fixed delta-v per
@@ -898,7 +898,7 @@ unsaved draft that you name with *Save*.
 
 | | |
 |---|---|
-| **Where a new stage comes from** | The uppermost stage of the shipped example of the same type, grafted whole with its own units, descriptions, sources and provenance. Not a template written into the GUI — so an added stage is annotated exactly as if you had started from that example, and there is no second set of numbers to drift out of step with the book. The donor's *upper* stage is used, not its first: a first stage carries a sea-level nozzle and a first-stage thrust-to-weight, which above the atmosphere would quietly cost you delta-v. |
+| **Where a new stage comes from** | The uppermost stage of the shipped example of the same type, grafted whole with its own units, descriptions, sources and provenance. Not a template written into the GUI — so an added stage is annotated exactly as if you had started from that example, and there is no second set of numbers to drift out of step with Edberg & Costa. The donor's *upper* stage is used, not its first: a first stage carries a sea-level nozzle and a first-stage thrust-to-weight, which above the atmosphere would quietly cost you delta-v. |
 | **Where it goes** | On top. A stage is added above the ones you have and removed from the top, so your first stage is never silently re-plumbed. It takes the cross-section of the stage below it, because a stacked vehicle usually shares one. |
 | **What moves with it** | The delta-v split gets one entry per stage, with the stages you already had keeping their split *in proportion* and an added stage taking an equal share — so a 44/56 decision stays a 44/56 decision. It is re-tagged `assumed`, because whatever you chose, it was not this. The fairing jettison stage and `last_ascent_stage` are pulled back inside the new count, and the fairing is widened if removing a stage left it narrower than the new top stage. Every one of these is named in the note you are shown. |
 | **One to six** | Not a modelling limit — the sizing loop and the trajectory integrate any number — but a conceptual-design guard. Past six stages the staging optimum is flat and the per-stage inert masses dominate. Write the YAML if you really want more. |
@@ -982,7 +982,7 @@ fold:
   propellants, engine count and vacuum Isp;
 - **any dropdown:** a choice is a decision, not a gap the model filled;
 - **an input the current choices require:** the tank pressures once a tank is sized as a pressure vessel or the stage
-  is pressure-fed, and the chamber pressure once the gimbal relation, the book's engine geometry or pressure-fed needs
+  is pressure-fed, and the chamber pressure once the gimbal relation, Edberg & Costa's engine geometry or pressure-fed needs
   it;
 - **every input a current refusal names,** from the live preview or the last Size. The error offers a *Go to* button
   for each of them, not only the first.
@@ -1014,7 +1014,7 @@ motor, so switching rewrites the document rather than changing a value. The new 
 the shipped design of that type — `config/default_design.yaml` for liquid, `examples/example_solid_smallsat.yaml`
 for solid — so it arrives fully annotated with its own sources, not from a template invented for the purpose.
 Your name, diameter, structure mode, separation hardware, margins and layout ratios survive; the three values
-that are genuinely type-dependent (residual, loading margin, start-up time — zero for a cast grain, book p.489)
+that are genuinely type-dependent (residual, loading margin, start-up time — zero for a cast grain, Edberg & Costa p.489)
 come across with the new block. The result is an unsaved draft, so give it a name with *Save*. Anything you had
 changed but not saved travels with it.
 
@@ -1044,14 +1044,14 @@ costs time, each adds its own section to the report, and each writes its own cha
 **`--performance` — what this vehicle lifts elsewhere.**
 The sizing loop answers "how big must it be for this mission". This answers the opposite: freeze the vehicle —
 every stage keeps its dry mass, propellant load, mass flow, burn time and Isp — and find the payload whose
-achieved Δv equals the requirement for another orbit. The result is the carpet plot of book Sec. 3.8: payload
+achieved Δv equals the requirement for another orbit. The result is the carpet plot of Edberg & Costa Sec. 3.8: payload
 against circular altitude for several inclinations, payload against inclination at the design altitude, and a GTO
 line. Only the payload and its adapter change, so the curves are the vehicle's performance, not a family of
 re-optimised designs. The design point is marked, and it lands on the curve by construction — which is also the
 check that this study and the sizing loop agree (printed as a self-check, typically within 0.1 %).
 It costs no re-sizing, so a full envelope takes well under a second.
 Limits: an inclination below the launch-site latitude is reported unreachable rather than flown (no dog-leg), the
-sweep stops at 1,000 km because the book's loss regressions are LEO fits, and with strap-ons the parallel phases
+sweep stops at 1,000 km because Edberg & Costa's loss regressions are LEO fits, and with strap-ons the parallel phases
 are held at the design value, so a boosted vehicle's curve is a first-order answer near its design payload.
 
 **`--uncertainty` — how wrong the mass could be.**
@@ -1064,12 +1064,12 @@ reported, not dropped — a design that falls apart under plausible scatter is a
 count (default 200, about 25 s); set any group's sigma to 0 to freeze it.
 
 **`--staging` — is the stage split right.**
-The book solves the optimum split in closed form with a Lagrange multiplier (Eqs. 5:32–5:33), assuming each
+Edberg & Costa solve the optimum split in closed form with a Lagrange multiplier (Eqs. 5:32–5:33), assuming each
 step's structural ratio and exhaust speed are fixed. In this tool they are not — a stage's structural factor
 falls out of a mass build-up that depends on its own size — so this study runs both the closed form and the
 numerical search and prints them side by side over a sweep of GLOM against the stage-1 share. The gap between
 them is the price of that assumption (0.3 % of GLOM on the default design, 397.2 t against 398.6 t). Also available in the API:
-`optimization.restricted_staging_speed_ratio` implements Eq. 5:40, which reproduces the book's Fig. 5.11 exactly
+`optimization.restricted_staging_speed_ratio` implements Eq. 5:40, which reproduces Edberg & Costa's Fig. 5.11 exactly
 and answers "is another step worth it" — after three, almost never.
 
 **`--trajectory` — fly it, don't estimate it.** See 7.5.
@@ -1097,28 +1097,34 @@ row's own source. Three rules make this safe to use:
   filled in behind its back (`ENGDBSKIP`); a liquid row referenced as a solid motor is an error.
 
 Each row carries its own source and a confidence of `published` (the source states the figure) or `approximate`
-(derived, rounded, or secondary). **These are public figures, not book data**, and the tool says so on every run
+(derived, rounded, or secondary). **These are public figures, not Edberg & Costa data**, and the tool says so on every run
 (`ENGDB`). Power cycles (pressure-fed, electric-pump, gas-generator, staged-combustion, expander) carry a usual
 chamber-pressure band, used to flag a design sitting outside it — a flag, not a limit.
 
 Worked example: `examples/example_engine_database.yaml` (RD-180 first stage, RL10C-1 upper stage).
 
-### 7.4b Estimating an engine's Isp with NASA CEA
+### 7.4b Estimating an engine with NASA CEA
 
-For an engine with no published Isp, press *estimate…* beside *Vacuum specific impulse* on the Stages tab (method M116,
-SUPPLEMENTARY). The dialog starts from the stage's propellants, mixture ratio, chamber pressure and nozzle area ratio,
-and recalculates as you change them. It shows:
+For an engine with no published Isp, press *Estimate…* in the row under *Pick a real engine* on the Stages tab, or the
+small *estimate* link beside *Vacuum specific impulse* (methods M116
+to M119, SUPPLEMENTARY). The dialog starts from the stage's propellants, power cycle, mixture ratio, chamber pressure,
+nozzle area ratio and thrust, and recalculates as you change them. It shows:
 
-- the ideal vacuum Isp from NASA's CEA, the estimate (the ideal times an efficiency, 0.94 unless you change it), the
+- the ideal vacuum Isp from NASA's CEA, the estimate (the ideal times an efficiency, 0.94, or 0.95 for the chamber alone once the power cycle is stated), the
   sea-level Isp and c*, beside what the design has now;
-- the estimated Isp against mixture ratio, with a button that takes the best one.
+- whether the nozzle runs full at sea level, and if not, the largest area ratio that would;
+- for a gas generator, the share of the propellant that drives the turbine, the chamber's own mixture ratio, the pump
+  power, and the Isp against chamber pressure, which peaks where more turbine flow costs more than a larger nozzle gains;
+- the estimated Isp against mixture ratio, with a button that takes the best one;
+- the throat, chamber and nozzle dimensions, with a drawing to scale. Tick the box to put the engine's length and exit
+  diameter into the design.
 
-*Use these values* writes the Isp, and any of the four conditions you changed, into the stage. The sea-level Isp is
+*Use these values* writes the Isp, and any of the conditions you changed, into the stage. The sea-level Isp is
 written for stage 1, and for an upper stage only if it already has one; c* only when the engine's size comes from the
-book relations, which read it. The values are tagged `assumed`, and their source records the conditions they were worked
+Edberg & Costa relations, which read it. The values are tagged `assumed`, and their source records the conditions they were worked
 out at. They do not follow a later change of mixture ratio, chamber pressure or area ratio: estimate again.
 
-Expect about 4 s of error, and up to 15 s: that is what predicting each of 24 real engines from the others gives. A
+Expect about 4 s of error, and up to 16 s: that is what predicting each of 24 real engines from the others gives. A
 published Isp is better. [`CEA.md`](CEA.md) has the method and the measurements.
 
 Validation uses CEA once: a vacuum Isp above the ideal raises the warning `CEAISP`, with the estimate as a one-click fix.
@@ -1137,7 +1143,7 @@ Everywhere else the ascent losses are a regression fitted to historical launches
 computes them instead. [`ASCENT.md`](ASCENT.md) explains the model and its choices, and
 [`ASCENT_VALIDATION.md`](ASCENT_VALIDATION.md) measures it against real vehicles.
 
-**What is integrated** (book Sec. 6.3-6.6, Table 6.1, with the rotation terms added), RK4:
+**What is integrated** (Edberg & Costa Sec. 6.3-6.6, Table 6.1, with the rotation terms added), RK4:
 
 ```
 dv/dt     = (T cos α cos ψ − D)/m − (g − ω²r) sin γ
@@ -1153,7 +1159,7 @@ thrust, charged to the steering loss.
 
 **How it is flown:**
 
-1. A vertical rise (10 s, and until 30 m/s), one small pitch kick, then the book's gravity turn (Sec. 6.4.7) with no angle
+1. A vertical rise (10 s, and until 30 m/s), one small pitch kick, then Edberg & Costa's gravity turn (Sec. 6.4.7) with no angle
    of attack while there is air.
 2. Above 60 km, or once the dynamic pressure has fallen to 1 kPa, **linear tangent steering** (Eq. 6:59): the tangent of the
    thrust's pitch angle changes linearly with time. Its two constants are solved for the insertion altitude and a level
@@ -1162,7 +1168,7 @@ thrust, charged to the steering loss.
 4. The pitch kick is searched for the flight that leaves the most speed in hand. Dynamic pressure over the design's
    `max_dynamic_pressure_Pa` counts against a kick.
 
-**The way to orbit** (`mission.ascent_profile`, under Mission → Trajectory model) follows the book's advice (pp.372-373):
+**The way to orbit** (`mission.ascent_profile`, under Mission → Trajectory model) follows Edberg & Costa's advice (pp.372-373):
 
 | Choice | What is flown |
 |---|---|
@@ -1204,8 +1210,8 @@ ascent does not close. The optimised split then follows what can actually be flo
 
 **Drag** defaults to `geometry`: the drag coefficient is built up from the vehicle's own shape - skin friction,
 pressure drag on the nose and on every flare, boattail drag and base drag, with the strap-ons added while they are
-attached and the shape changing as stages leave. It is a standard preliminary estimate and not a book method (the
-book gives none, p.358); [`DRAG.md`](DRAG.md) says where each relation comes from and how far the result is from
+attached and the shape changing as stages leave. It is a standard preliminary estimate and not an Edberg & Costa method (
+Edberg & Costa give none, p.358); [`DRAG.md`](DRAG.md) says where each relation comes from and how far the result is from
 published data. Three inputs under `mission.aerodynamics` shape it: `surface_roughness_m`, `nose_shape` (`cone` or
 `ogive`) and `nose_bluntness` (tip diameter over fairing diameter). **The nose length matters more than any of
 them**: `fairing.nose_length_over_D` sets the cone angle, a short nose can double the drag of a small vehicle, and
@@ -1222,15 +1228,15 @@ perigee under 100 km is not an orbit. The check is not made when `last_ascent_st
 peak acceleration, and every ignition, burnout and jettison, with altitude, downrange, speed, Mach number, flight
 path angle, dynamic pressure and mass. A coast and second burn are in it too.
 
-The book's Titan II curve is still available as `book_titan2`: Fig. 6.13 prints it as analytic equations (exact,
+Edberg & Costa's Titan II curve is still available as `book_titan2`: Fig. 6.13 prints it as analytic equations (exact,
 not read off a plot), and until v1.1 every design was flown on it whatever its shape. `table` flies your own
 data: put the Mach numbers in `mach_table` and the drag coefficient at each in `cd_table`. The design ships with the
 Titan II curve sampled at eight points as a placeholder to overwrite. Cd is interpolated between your points and
 held beyond the first and last. `constant` uses one Cd (`constant_cd`) at every Mach number; no real vehicle
 behaves like that, and it is there for reproducing hand calculations and for sensitivity checks.
 
-**Atmosphere**: `book_exponential` (Eqs. 6:50/6:53, h0 = 7.64 km) by default. The book's model has no
-temperature, so it cannot give a speed of sound, and the book's own Cd curves are functions of Mach — the speed
+**Atmosphere**: `book_exponential` (Eqs. 6:50/6:53, h0 = 7.64 km) by default. Edberg & Costa's model has no
+temperature, so it cannot give a speed of sound, and Edberg & Costa's own Cd curves are functions of Mach — the speed
 of sound therefore comes from the US Standard Atmosphere 1976, marked supplementary. `us76` uses that standard
 throughout.
 
@@ -1311,11 +1317,11 @@ python -m launch_vehicle.main run --design config/default_design.yaml --out outp
 ```
 
 `--loads` implies `--trajectory`, because the flight cases are taken from the flown ascent. It computes what the
-structure has to carry, at up to five conditions: the two the book works in full — **on the pad in a ground
+structure has to carry, at up to five conditions: the two Edberg & Costa work in full — **on the pad in a ground
 wind** and **in flight at max-q** (p.557) — plus **lift-off**, **max-qα** and **maximum axial acceleration**,
-which the book lists among its load cases but does not work.
+which Edberg & Costa list among their load cases but do not work.
 
-**Ground wind** (book Sec. 9.1.5). The vehicle is clamped down, tanks full and *unpressurised* — the critical
+**Ground wind** (Edberg & Costa Sec. 9.1.5). The vehicle is clamped down, tanks full and *unpressurised* — the critical
 ground condition, because without internal pressure the allowable shell stresses are lower. The Eastern Test
 Range wind profile and the drag it produces:
 
@@ -1330,7 +1336,7 @@ Set `mission.pad_height_m` if the vehicle stands on a tall launch mount: the win
 *ground*, not above the nozzles. Axial load is the running weight above each station at 1 g. Shear and bending
 moment both peak at the hold-down plane, where the vehicle is a cantilever.
 
-**Flight at max-q** (book Sec. 9.1.6, recipe pp.573–574). A horizontal gust from the book's fit to the Atlantic
+**Flight at max-q** (Edberg & Costa Sec. 9.1.6, recipe pp.573–574). A horizontal gust from Edberg & Costa's fit to the Atlantic
 Missile Range 95 % wind envelope (p.572) forces an angle of attack α = atan(v_wind/v) on the vehicle. Each
 tapering segment then carries a normal force and an axial force, which are rotated into body axes; the engines
 gimbal to trim the resulting moment about the CM; the lateral acceleration that produces is applied back as
@@ -1342,7 +1348,7 @@ V_i = L_i cos α + D_i sin α     A_i = D_i cos α − L_i sin α      Table 9.8
 F_gimbal from ΣM about the CM = 0        n_z = F_lat/(m·g0)      n_x = (T−D)/(m·g0)
 ```
 
-Both **max-q** and **max-qα** are computed, because the book states outright that which of the two governs
+Both **max-q** and **max-qα** are computed, because Edberg & Costa state outright that which of the two governs
 cannot be known before a trajectory exists (p.572). On the default design max-qα comes 7 s earlier and bends the
 vehicle 29 % harder.
 
@@ -1360,15 +1366,15 @@ ends, because a vehicle in flight is a free-free beam (p.606). All of them hold 
 ever does not, the numbers in that section are wrong.
 
 **Normal-force slopes.** The default is the slender-body value of 2/rad on the local area change, which is
-exactly what the book's subsonic Table 9.7 gives. The book's *supersonic* charts (Figs. 9.38–9.39) are digitised
-plots whose origin the book itself says is unknown, so they are not reproduced; against their Saturn V reads at
+exactly what Edberg & Costa's subsonic Table 9.7 gives. Edberg & Costa's *supersonic* charts (Figs. 9.38–9.39) are digitised
+plots whose origin Edberg & Costa themselves say is unknown, so they are not reproduced; against their Saturn V reads at
 Mach 1.71 the default under-predicts a nose cone with an afterbody by about 30 % and over-predicts a flare by
 29–67 %. If you have chart reads, put them in `mission.aerodynamics.cna_overrides` as
 `{name fragment: CNα per radian}`.
 
 **What this is not.** These are global beam loads on the outer shell. There are no shell stresses, no buckling
 allowables, no local pressure distributions, no joints or cut-outs, and therefore **no margins of safety**. The
-relief that tank pressurisation gives against axial compression is not included — the book defers it to
+relief that tank pressurisation gives against axial compression is not included — Edberg & Costa defer it to
 Chapter 10 — so the axial numbers are an upper bound. Structural masses still come from the MERs and are **not**
 re-sized to carry these loads. Strap-on boosters are excluded from the panelling and the trim: they are separate
 beams with their own load paths.
@@ -1377,7 +1383,7 @@ beams with their own load paths.
 
 Produced with `--trajectory`, at no extra cost. Drag decides what the ascent costs; the **normal** force decides
 whether the vehicle can be flown at all. It is built up over the outer mold line panel by panel — a cylinder
-carries none to first order (book p.577), so only the changes of diameter matter — and each one acts at the
+carries none to first order (Edberg & Costa p.577), so only the changes of diameter matter — and each one acts at the
 centroid of its own area change:
 
 ```
@@ -1399,7 +1405,7 @@ normal-force slope. A boattail contributes a negative slope, so a large enough o
 zero, and the centre of pressure runs off to infinity and changes sign while the vehicle has not changed at
 all. Cmα never divides by anything and stays correct. The build-up flags when the CP is not to be trusted.
 
-**What it leaves out.** Cylinders are taken to carry no normal force, which is the book's own first-order
+**What it leaves out.** Cylinders are taken to carry no normal force, which is Edberg & Costa's own first-order
 assumption but omits viscous crossflow. That acts over the whole body, most of which is behind the nose, so
 leaving it out puts the CP **further forward than it really is** and the margin is pessimistic by an amount
 this tool cannot quantify. The slender-body slope is Mach-independent, so the CP does not move with speed;
@@ -1412,7 +1418,7 @@ protuberances.
 python -m launch_vehicle.main run --design config/default_design.yaml --out outputs --optimise-ascent
 ```
 
-The book poses this problem in §6.7 and declines to solve it: *"The mathematics behind the theory of
+Edberg & Costa pose this problem in §6.7 and declines to solve it: *"The mathematics behind the theory of
 optimization is relatively complicated and will not be presented here"* (p.383). What it does give is the
 trade, in §6.10:
 
@@ -1429,12 +1435,12 @@ way down. What stops it is the vehicle: dynamic pressure, the product qα that s
 
 | Key | Default | Where it comes from |
 |---|---|---|
-| `max_dynamic_pressure_Pa` | 44,000 | Fig. 9.36, the book's generic LV at 920 lbf/ft² |
+| `max_dynamic_pressure_Pa` | 44,000 | Fig. 9.36, Edberg & Costa's generic LV at 920 lbf/ft² |
 | `max_q_alpha_Pa_deg` | 331,800 | Fig. 9.36, (qα)max = 6,930 lbf·deg/ft² |
 | `max_accel_g` | 6.0 | the existing payload-environment limit |
 
-**Those defaults are observed values, not certified limits.** They are what the book's own example vehicle
-reached, and they decide the answer — change them and the optimum moves. For comparison the book gives Saturn V
+**Those defaults are observed values, not certified limits.** They are what Edberg & Costa's own example vehicle
+reached, and they decide the answer — change them and the optimum moves. For comparison Edberg & Costa give Saturn V
 at 35.2 kPa, the Shuttle's high-q profile at 33.3 kPa, and Pegasus at 66.9 kPa, which it flags as high enough
 to cost 322 m/s of drag loss. Set them to your vehicle's numbers. With none set, the search runs to the edge of
 its box and the report says the result means nothing.
@@ -1464,15 +1470,15 @@ M_A is the aerodynamic pitching moment the gust-induced angle of attack produces
 build-up; I_y and the CM come from the mass ledger drained to the mass the trajectory had; the moment arm runs
 from the gimbal plane to the CM and grows as the first stage empties. The default design passes all four, with
 a time to double of 3.5 s — comparable to the Saturn V's 3.31 s at max-q, which the tests reproduce from
-the book's own printed inertia and moment.
+Edberg & Costa's own printed inertia and moment.
 
-Only the first line of the deflection budget is the vehicle's own. The other four contributors are the book's
+Only the first line of the deflection budget is the vehicle's own. The other four contributors are Edberg & Costa's
 Table 12.4 figures for one NASA solid-Saturn study, used as stand-ins, and they are not requirements for your
 design.
 
 **Not assessed: slosh, body bending, tail-wags-dog, POGO.** Chapter 12 describes all four and declines to model
 the first — *"The sloshing situation can get very complicated, and analytical analysis is beyond the scope of
-this book"* (p.778) — and gives no equation for the others. There is no slosh frequency here, no bending mode
+Edberg & Costa"* (p.778) — and gives no equation for the others. There is no slosh frequency here, no bending mode
 and no root locus, because there is nothing to implement rather than invent. Rule 9 asks for a factor of ten
 between the control bandwidth and the structural frequencies; the bandwidth is reported, the structural
 frequencies are not computed, so that separation cannot be checked.
@@ -1497,13 +1503,13 @@ gauge     t ≥ 0.50 mm                                                      Tab
 The reported thickness is the largest of those over every case. Tapering segments also get the NASA SP-8019
 frustum criterion, P/P_cr + M/M_cr = 1 (§10.3.1.1), evaluated at the small end.
 
-**Two rules decide most of the answers.** Ground loads carry **no tank pressure** — the book is explicit
+**Two rules decide most of the answers.** Ground loads carry **no tank pressure** — Edberg & Costa are explicit
 (p.650), the pad case is run unpressurised "in case of an emergency requiring depressurization" — so on the pad
 the tanks get neither the axial relief nor the stabilisation pressure gives them in flight, and that is usually
 what sizes them. And minimum gauge wins wherever the loads are small: on those pieces what you can buy and weld
 sizes the structure, not the flight.
 
-**Buckling sizes nearly everything**, which is the expected result, not a bug. The book's own example tanks
+**Buckling sizes nearly everything**, which is the expected result, not a bug. Edberg & Costa's own example tanks
 buckle at 288–364 psi — "hardly anything" (p.637) — orders of magnitude below their strength.
 
 **The mass comparison is the useful output.** The sized monocoque shells are put beside what the Chapter 8 mass
@@ -1517,7 +1523,7 @@ vehicle in the report is not the vehicle that was analysed.
 frames, stringers, isogrid, orthogrid — but gives no allowables or mass-per-area laws for any of them and points
 at NASA CR-124075 for isogrid. Sizing them would mean inventing numbers. Also absent: domes and bulkheads,
 joints, welds, cut-outs and local reinforcement, thermal stress, fatigue and fracture, acoustics and vibration,
-and the combined stress state — which the book also sets aside ("beyond the scope of this book", p.649). The
+and the combined stress state — which Edberg & Costa also set aside ("beyond the scope of this book", p.649). The
 payload fairing is skipped entirely: it is a composite sandwich sized by an areal-mass relationship, and running
 it through an aluminium monocoque criterion would produce a number with nothing behind it. Shear is computed and
 reported but sizes nothing, following Example 1b where it needs a twentieth of minimum gauge.
@@ -1532,7 +1538,7 @@ own geometry assumption — the tank masses come from a relationship, which neve
 python -m launch_vehicle.main run --design examples/example_solid_smallsat.yaml --out outputs --ballistics
 ```
 
-Every solid stage is sized on one thrust held for the whole burn. A grain does not deliver that. Three book
+Every solid stage is sized on one thrust held for the whole burn. A grain does not deliver that. Three Edberg & Costa
 relations close the loop:
 
 ```
@@ -1542,26 +1548,26 @@ r    = a·P_c^n              Eq. 4:32, de Saint Robert's law
 ⟹   P_c = [ρ·a·c*·(A_b/A_t)]^(1/(1−n))
 ```
 
-whose exponent is the book's own stability argument: below n = 1 a disturbance settles, above it "a small
+whose exponent is Edberg & Costa's own stability argument: below n = 1 a disturbance settles, above it "a small
 decrease in chamber pressure could result in a catastrophic drop in burn rate" (p.231). n ≥ 1 is refused rather
 than solved.
 
 **The result on the example vehicle.** A plain cylindrical bore is *progressive* — its burning surface grows as
 it regresses — so thrust climbs 5× through the burn and chamber pressure reaches 11.1 MPa against a 6.0 MPa
-design, which the casing was not sized for. That is exactly what the book predicts ("a cylindrical cutout will
+design, which the casing was not sized for. That is exactly what Edberg & Costa predict ("a cylindrical cutout will
 produce thrust levels that increase with time", p.233) and it is the finding, not an error: the constant thrust
 the sizing assumed needs a cog or double-cylinder grain, which Fig. 4.12 draws but never dimensions.
 
-**Where the numbers come from.** The exponent n is in the propellant library (the book gives the range 0.4–0.7
+**Where the numbers come from.** The exponent n is in the propellant library (Edberg & Costa give the range 0.4–0.7
 but no value for any propellant, so it is tagged as an assumption); c* is Table 4.7's 1,577 m/s; the throat area
 is Eq. 8:28. The burning-rate coefficient `a` is **not** assumed — it is solved for so each motor reaches its own
 design chamber pressure at its mean burning area. That makes these curves a statement about the grain shape
 rather than about a propellant this tool has no measured data for, and it is why the delivered burn time and
 total impulse differ from the sized ones.
 
-**Not modelled.** Only the two grain shapes the book describes completely: end burner and hollow cylinder. Star,
+**Not modelled.** Only the two grain shapes Edberg & Costa describe completely: end burner and hollow cylinder. Star,
 cog and finocyl are not offered. Also absent: erosive burning (described on p.231 without an equation), ignition
-and tail-off transients, the factor-of-two burn-rate variation with grain temperature the book reports on p.233,
+and tail-off transients, the factor-of-two burn-rate variation with grain temperature Edberg & Costa report on p.233,
 and any re-sizing of the casing for the peak pressure found.
 
 ### 7.15 Cost
@@ -1581,8 +1587,8 @@ because those do not change with inflation or currency, with dollars beside them
 | VR | H = 10.4 M^0.60 | one solid booster's net mass (from 10 t; ES below) |
 | VS | H = 100 M^0.555 | stage dry mass **without** engines; the first liquid stage also carries the fairing and adapter |
 
-These are the book's (Figs. 17.12-17.16). The factors, production, learning and operations come from the handbook the
-book defers to: Koelle, *Handbook of Cost Engineering*, TRANSCOST 7.2 (2007).
+These are Edberg & Costa's (Figs. 17.12-17.16). The factors, production, learning and operations come from the handbook
+Edberg & Costa defer to: Koelle, *Handbook of Cost Engineering*, TRANSCOST 7.2 (2007).
 
 **On the tab you can set** where the vehicle is developed (productivity f8), launches per year, number of flights,
 years to first flight, share of the payload sold, assembly mode and cost year; and for each element f1 (development
@@ -1607,8 +1613,8 @@ python -m launch_vehicle.main run --design config/default_design.yaml --out outp
 ```
 
 `--payload-env` implies `--trajectory`. This is what the spacecraft customer is handed: a table of design load
-factors by flight event, axial and lateral, in the format of the two real payload planners' guides the book
-prints (Ariane 5's Table 11.3 and Atlas V's Table 11.4), both of which the report shows beside it.
+factors by flight event, axial and lateral, in the format of the two real payload planners' guides Edberg & Costa
+print (Ariane 5's Table 11.3 and Atlas V's Table 11.4), both of which the report shows beside it.
 
 The **steady** half is computed — axial from the flown trajectory, lateral from the Chapter 9 flight trim. The
 **dynamic** half is not: a published QSL is the worst combination of dynamic and steady acceleration, and the
@@ -1616,7 +1622,7 @@ dynamic part comes from a coupled-loads analysis of the vehicle and spacecraft t
 modes this tool does not compute. The increments used are taken from those two real guides and are labelled as
 stand-ins on every row.
 
-The default design comes out at 5.6 g axial (stage-1 burnout) and 2.0 g lateral, inside the book's
+The default design comes out at 5.6 g axial (stage-1 burnout) and 2.0 g lateral, inside Edberg & Costa's
 expectation of 4–8 g and 1.5–3 g for a preliminary design.
 
 **What a real guide has that this does not:** the acoustic and shock specification (Chapter 11 describes
@@ -1637,7 +1643,7 @@ ascent:
   allows under the fairing (sec. 3.2.8.2). The pressure under the fairing lags the outside air through the vents, so
   this is an upper bound on what the venting has to manage.
 
-The flux uses the flight's own atmosphere. The book's exponential model keeps one scale height all the way up, and the
+The flux uses the flight's own atmosphere. Edberg & Costa's exponential model keeps one scale height all the way up, and the
 real atmosphere thins more slowly above about 90 km, so the time the flux falls under the limit is probably late. The
 tool's US76 model stops at 86 km, so that bias is not measured.
 
@@ -1987,7 +1993,7 @@ Three libraries, all in the same `{v,u,d,s,t}` form as everything else, all foll
 what your design leaves out and never override what it states.**
 
 **Propellants** (`assumptions.propellants`) — 15 entries: LOX, RP-1, LH2, LCH4, N2O4, A-50 and UDMH,
-plus propane, MMH, hydrazine, ethanol, methanol and nitromethane from the book's Tables 4.5 and 4.6 (p.238),
+plus propane, MMH, hydrazine, ethanol, methanol and nitromethane from Edberg & Costa's Tables 4.5 and 4.6 (p.238),
 plus two grades of high-test peroxide, **HTP-90** and **HTP-98**, as oxidisers.
 
 **Propellant combinations** (`assumptions.propellant_combinations`) — 12 oxidiser/fuel pairs. Name one from a
@@ -2002,7 +2008,7 @@ Each entry carries **two mixture ratios, deliberately kept apart**:
 
 | | what it is | why both |
 |---|---|---|
-| `of_ratio_optimum` | the ratio that maximises Isp, from book Table 4.10 | the thermochemical answer |
+| `of_ratio_optimum` | the ratio that maximises Isp, from Edberg & Costa Table 4.10 | the thermochemical answer |
 | `of_ratio_flight` | what engines of that combination actually run, each one named | what gets used |
 
 They are not the same number. For LOX/LH2 the Isp peak is at O/F 4.02 and the J-2 flew at 5.50 — hydrogen
@@ -2010,17 +2016,17 @@ engines run fuel-rich to hold turbine and chamber temperatures down. `of_ratio_f
 because this tool sizes real vehicles.
 
 The entries also carry the theoretical Isp, c*, chamber temperature and mixture specific gravity, which the
-report shows beside your design's numbers. **The reference Isp is never filled into a stage.** Book Table 4.10
+report shows beside your design's numbers. **The reference Isp is never filled into a stage.** Edberg & Costa Table 4.10
 is computed at 1,000 psia expanded optimally to sea level, so a vacuum nozzle legitimately beats it — the RD-180
 delivers 338 s against the 300 s tabulated for LOX/RP-1. It bounds the chemistry at that condition; it is not a
 target and not a vacuum Isp.
 
 Bulk density is **computed**, not read: `(1+r)/(r/ρ_ox + 1/ρ_fuel)` from the same densities the tanks are sized
-with, so it cannot disagree with the geometry. Recomputing it reproduces the specific gravity the book prints
+with, so it cannot disagree with the geometry. Recomputing it reproduces the specific gravity Edberg & Costa print
 for six of its seven rows inside 2 %, and that same check is what independently confirms the Aerozine-50 density
 in Table 4.6 is a misprint — see §10.
 
-**Engines** (`config/engine_database.yaml`) — 35 engines and 16 motors. Most engines are the book's own tables: the
+**Engines** (`config/engine_database.yaml`) — 35 engines and 16 motors. Most engines are Edberg & Costa's own tables: the
 eighteen-engine summary in Table 4.14 (p.245), the F-1 (Table 4.11), the J-2 (Table 4.12) and the RS-68
 (Table 4.13), alongside the public-source rows already there and three peroxide engines from published papers.
 Naming one now also supplies the **propellants and the mixture ratio**, not just the performance:
@@ -2049,7 +2055,7 @@ libraries together. Two things it demonstrates that are worth knowing before you
 
 ### 7.21 Winds aloft: using the launch site's own profile
 
-The book's flight-load recipe (§9.1.6.3 step 4, p.573) says to *"use the launch site's winds-aloft profile"* and
+Edberg & Costa's flight-load recipe (§9.1.6.3 step 4, p.573) says to *"use the launch site's winds-aloft profile"* and
 then prints one site's — the Atlantic Missile Range 95 % envelope of Fig. 9.35. Hard-coding that means every
 vehicle is designed for Cape Canaveral. A design can now name its own:
 
@@ -2071,7 +2077,7 @@ python -m launch_vehicle.main run --loads --design mydesign.yaml   # uses whatev
 **In the GUI the wind settings and the pad height are on the Loads tab**, not in the input list, because the loads are
 the only thing that reads them: the sizing and the ascent fly in still air. Changing one runs the loads, the shell sizing and the
 payload's lateral load again on the same vehicle and ascent, without sizing anything again, and Save writes them into
-the design. (The control-authority check in the Stability tab uses the book's Atlantic Missile Range envelope whatever
+the design. (The control-authority check in the Stability tab uses Edberg & Costa's Atlantic Missile Range envelope whatever
 profile is chosen here.)
 
 **Steady wind and gust envelope are not the same input.** This is the distinction that decides whether the
@@ -2079,7 +2085,7 @@ feature helps or silently halves your design load:
 
 | `kind` | what it is | how it is used |
 |---|---|---|
-| `gust_envelope` (default) | a percentile envelope that **already contains the gust** — the book's AMR curve | fed straight in as the gust speed, as step 4 asks |
+| `gust_envelope` (default) | a percentile envelope that **already contains the gust** — Edberg & Costa's AMR curve | fed straight in as the gust speed, as step 4 asks |
 | `steady` | a mean wind, a balloon sounding, a range reference atmosphere | the gust rides **on top**, so an explicit `gust_increment_mps` is required |
 
 A file can declare what it is, in `#` comment lines above the header, and that **beats the block's setting**
@@ -2094,7 +2100,7 @@ altitude_m,speed_mps
 ...
 ```
 
-A `steady` profile without a gust increment is **refused**, not defaulted. The book gives no increment for an
+A `steady` profile without a gust increment is **refused**, not defaulted. Edberg & Costa give no increment for an
 arbitrary site, and a number invented here would be indistinguishable from the answer being right.
 
 **One profile is not a design wind.** Real practice is an ensemble: fly many soundings and take the governing
@@ -2109,22 +2115,22 @@ profile; the gust is imposed at the altitude the trajectory reached without it, 
 from `α = atan(v_wind / v)`. Flying the profile would make qα a computed peak rather than an imposed one, and
 is a larger change than this.
 
-Shipped examples are in `examples/wind_profiles/`: the book's own envelope tabulated, and a synthetic steady
-sounding that says **NOT MEASURED DATA** on its face. To start from the book's curve in your own units,
+Shipped examples are in `examples/wind_profiles/`: Edberg & Costa's own envelope tabulated, and a synthetic steady
+sounding that says **NOT MEASURED DATA** on its face. To start from Edberg & Costa's curve in your own units,
 `wind.write_template_csv()` writes it out as a CSV you can edit.
 
 ---
 
 ### 7.22 Reading the loads diagram
 
-The loads chart draws the vehicle beside the curves, upright, on the same axis — which is how the book presents
+The loads chart draws the vehicle beside the curves, upright, on the same axis — which is how Edberg & Costa present
 its own load distributions (Fig. 9.26 plots shear and moment against elevation). Stage joints and the fairing
 base are ruled across all three panels, and the station that sizes the structure is circled on the bending
 panel and named.
 
 **One axial coordinate, everywhere.** `z` is measured **upward from the stage-1 nozzle exit plane** and is the
 axis used by the drawings, the mass ledger, the CM-travel plot, the CAD export, the loads diagram and the loads
-tables. The book's own tables use *station*, distance from the nose, so that is carried beside `z` in the
+tables. Edberg & Costa's own tables use *station*, distance from the nose, so that is carried beside `z` in the
 detailed per-station table and in the workbook — but `z` comes first and is what every chart is plotted
 against. An earlier version plotted the loads from the nose, which put the one diagram you most want to read
 against the vehicle on the opposite convention to the vehicle.
@@ -2171,7 +2177,7 @@ version:
 
 * **All-liquid vehicles** have a median absolute gross-mass error of 13.2 %, over 17 vehicles.
 * **Composite solid stages now default to `kibbey_medium`** (since v0.26), a size-dependent NASA relation,
-  because the book's casing MER is a flat fraction with no scale term at all — the same inert fraction for a
+  because Edberg & Costa's casing MER is a flat fraction with no scale term at all — the same inert fraction for a
   141-tonne P120C as for a 215 kg Altair. Measured on the 16 published solid stages at their published
   propellant loads, that change takes mean absolute stage-inert error from **51 % to 23 %** and median bias
   from **+52 % to −8 %**; the solid group's median GLOM error, 33.4 % before, is now **11.5 %** over 7 vehicles, with Vega at
@@ -2180,12 +2186,12 @@ version:
   Two consequences to carry into a design. **Solid estimates are no longer reliably conservative** — Scout
   G-1, Pegasus XL and Epsilon now come out −11.5 %, −17.6 % and −25.2 %, i.e. light, where they used to be
   heavy. And **a steel case must keep `book_steel`**: Kibbey is a composite-era technology level and runs
-  45–49 % light on a segmented-steel case (Ariane 5's EAP, Scout's Algol), where the book's steel constant is
+  45–49 % light on a segmented-steel case (Ariane 5's EAP, Scout's Algol), where Edberg & Costa's steel constant is
   within −2 % to +5 %. The tool does not infer your case material, so set the method to match it.
 * **A motor below roughly one tonne of propellant is badly served by every relation here.** Real inert
   fractions climb to 0.16–0.19 at that size (Pegasus's Orion 38 at 770 kg, Scout's Altair at 215 kg) and none
   of the available relations reproduce that. Name a real motor instead.
-* **If you are sizing a solid upper stage, do not accept the book's constant.** Measured against 55 STAR
+* **If you are sizing a solid upper stage, do not accept Edberg & Costa's constant.** Measured against 55 STAR
   motors whose loaded and burnout masses are published together, `k = 0.1154` is about **36 % low below
   100 kg of propellant and 26 %, 44 % and 51 % high** in the 100–500, 500–1,500 and over-1,500 kg bands.
   Motor inert fraction is not constant — it falls from ~0.18 at 30 kg toward a floor near 0.060. Three ways
@@ -2227,22 +2233,22 @@ began. It now selects, and a name that matches nothing is an error rather than a
 Run one suite at a time: the full suite takes 20 to 45 minutes, and several at once have run out of memory.
 
 The suite covers the rocket equation and staging algebra, orbit and delta-v budget, tank and
-casing geometry (closed form vs numerical integration), the engine-dimensioning equations against the book's
-worked example, solid-motor relations, the parallel-burn phase model (including the book's own Space Shuttle
+casing geometry (closed form vs numerical integration), the engine-dimensioning equations against Edberg & Costa's
+worked example, solid-motor relations, the parallel-burn phase model (including Edberg & Costa's own Space Shuttle
 exercise, pp. 323–325), mass conservation across burns and separations, centre of mass and inertia, geometry
 and drawing consistency, input validation, convergence behaviour and the real-vehicle cases, plus the report (self-containment, completeness of the input register and ledger,
 HTML escaping), the GUI server (JSON serialisation, override application, path-traversal refusal), the
 performance curves (the capability at the design orbit reproduces the design payload; curves monotone in altitude
 and inclination), the uncertainty sampler (reproducible from its seed, failures counted, contributors ordered
 sensibly), the engine database (every row sourced, the fill-never-override contract) and the staging optimum
-(book Fig. 5.11 reproduced to the two decimals it prints), and the ascent trajectory (US76 against its published
+(Edberg & Costa Fig. 5.11 reproduced to the two decimals it prints), and the ascent trajectory (US76 against its published
 layer values, the Titan II drag equations at their breakpoints, step-size independence, and the Eq. 6:58 closure
 identity).
 
-Independent verification bases used by the tests: book Example 1 (two-step sizing, pp. 480–484), the MER
+Independent verification bases used by the tests: Edberg & Costa Example 1 (two-step sizing, pp. 480–484), the MER
 worked examples (pp. 504–505), Examples 5–7 for inertia (pp. 527–531), Example 3 for engine dimensions
-(pp. 509–511), and Eq. 5:66 for parallel burns. Two printed intermediate values in the book are **not**
-reproducible from its own equations; the tests pin the equation-consistent values and say so explicitly
+(pp. 509–511), and Eq. 5:66 for parallel burns. Two printed intermediate values in Edberg & Costa are **not**
+reproducible from their own equations; the tests pin the equation-consistent values and say so explicitly
 (the step-2 nozzle length on p.511 and the vacuum thrust on p.509).
 
 ---
@@ -2269,7 +2275,7 @@ Modules in `src/launch_vehicle/`: `aerodynamics` · `architecture` · `ascent` �
   not re-sized around the better ascent the optimiser finds, and no motor casing is re-sized for the chamber
   pressure its own grain reaches.
 * **Reusable vehicles** cannot be represented, and there is no reuse economics.
-* **The lightest vehicle may not be one that flies well.** With the book's loss methods the split search does not see the
+* **The lightest vehicle may not be one that flies well.** With Edberg & Costa's loss methods the split search does not see the
   ascent. The Trajectory tab shows the result; the simulated loss method (§7.5) puts it in the search.
 * **Drag is an estimate** from the outside shape ([`DRAG.md`](DRAG.md)).
 * **Shared-core families are biased.** The sizer never carries a core oversized for the mission being flown, so

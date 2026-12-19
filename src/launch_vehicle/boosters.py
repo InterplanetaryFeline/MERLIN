@@ -1,10 +1,10 @@
 """Strap-on boosters: parallel ("zeroth-stage") burn analysis.
 
-Verified book method (Section 5.11 "Parallel Burns and Staging", printed pp. 305-308):
+Verified Edberg & Costa method (Section 5.11 "Parallel Burns and Staging", printed pp. 305-308):
   Eq. 5:65  T_tot = v_e0 mdot_0 + v_e1 mdot_1 = v_e0ave (mdot_0 + mdot_1)
   Eq. 5:66  v_e0ave = (v_e0 mdot_0 + v_e1 mdot_1)/(mdot_0 + mdot_1)        (mass-averaged exhaust speed)
   Fig. 5.21 (p.308) phase structure: (1) core + strap-ons burning together, (2) strap-ons jettisoned and the
-  core continues, (3) upper stage. The book also uses the effective Isp = 1/3 Isp_SL + 2/3 Isp_vac for BOTH the
+  core continues, (3) upper stage. Edberg & Costa also use the effective Isp = 1/3 Isp_SL + 2/3 Isp_vac for BOTH the
   core and the strap-ons when forming the mass-averaged value (Shuttle exercise, pp. 323-324).
 
 This module turns that into a phase sequence with constant mass flow in each phase. Supported:
@@ -15,7 +15,7 @@ This module turns that into a phase sequence with constant mass flow in each pha
     fraction of it from a given time after lift-off until the last strap-on group burns out (Delta IV Heavy's core
     throttles to about 58 % some 50 s into flight to outlast its two same-size strap-ons; added 2026-12-16). The
     throttled engine keeps its full-thrust Isp, which real engines do not quite do (SUPPLEMENTARY extension of M44).
-NOT modelled: propellant crossfeed (book Sec. 5.11.3), other throttling profiles, booster ignition at an arbitrary
+NOT modelled: propellant crossfeed (Edberg & Costa Sec. 5.11.3), other throttling profiles, booster ignition at an arbitrary
 time other than the previous group's burnout, boosters attached to a stage other than the one that is burning.
 """
 from __future__ import annotations

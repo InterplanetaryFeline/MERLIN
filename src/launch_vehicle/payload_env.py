@@ -1,8 +1,8 @@
-"""Payload environment: the quasi-static load factors a payload customer is given (book Chapter 11).
+"""Payload environment: the quasi-static load factors a payload customer is given (Edberg & Costa Chapter 11).
 
 Section 11.4 describes what a payload planner's guide contains and why: the spacecraft owner "is your paying
 customer", and what they need to start designing is a table of design load factors - quasi-static loads, or
-QSLs - by flight event, axial and lateral. The book prints two real ones, Ariane 5's (Table 11.3) and
+QSLs - by flight event, axial and lateral. Edberg & Costa print two real ones, Ariane 5's (Table 11.3) and
 Atlas V's (Table 11.4), and gives the range a preliminary design should expect: "Typical values are around
 4-8 g0 axial and 1.5-3 g0 lateral" (p.691).
 
@@ -14,12 +14,12 @@ What a real planner's guide has that this does not
 The dynamic increment. A published QSL is "the most severe combination of dynamic and steady state
 acceleration values" (p.690), and the dynamic half comes from a coupled-loads analysis of the vehicle and
 spacecraft together, which needs structural modes this tool does not compute. The increments used here are
-taken from the two real tables the book prints, applied as stand-ins and labelled as such on every row.
+taken from the two real tables Edberg & Costa print, applied as stand-ins and labelled as such on every row.
 
 The acoustic and shock specification. Chapter 11 describes ignition overpressure, lift-off acoustics, buffet
 and pyrotechnic shock at length, but gives no prediction method for any of them - of ignition overpressure it
 says plainly that it "is difficult to estimate" and that one scales model tests. There is no sound pressure
-level here, because there is no equation in this book to produce one.
+level here, because there is no equation in Edberg & Costa to produce one.
 
 The frequency requirement. Section 11.5.3 gives the rule - a spacecraft's natural frequencies should be at
 least twice the launch vehicle's - but the launch vehicle's structural modes are not computed by this tool, so
@@ -30,11 +30,11 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
-# Book Sec. 11.4, p.691: what a preliminary payload design should expect.
+# Edberg & Costa Sec. 11.4, p.691: what a preliminary payload design should expect.
 TYPICAL_AXIAL_G = (4.0, 8.0)
 TYPICAL_LATERAL_G = (1.5, 3.0)
 
-# Book Table 11.3, p.691 (ESA) and Table 11.4, p.692 (ULA). Kept whole so the generated table can be shown
+# Edberg & Costa Table 11.3, p.691 (ESA) and Table 11.4, p.692 (ULA). Kept whole so the generated table can be shown
 # beside real ones rather than asserted into a vacuum.
 ARIANE5_QSL = [
     # event, longitudinal static (negative = compression), longitudinal dynamic +/-, lateral static+dynamic +/-
@@ -60,7 +60,7 @@ ATLAS5_QSL = [
 DYNAMIC_AXIAL_G = {"liftoff": 2.0, "max_q": 0.5, "burnout": 1.0, "separation": 0.5, "other": 1.0}
 DYNAMIC_LATERAL_G = {"liftoff": 2.0, "max_q": 1.6, "burnout": 0.5, "separation": 0.5, "other": 0.6}
 
-MIN_FREQUENCY_RATIO = 2.0          # book Sec. 11.5.3: spacecraft modes at least twice the vehicle's
+MIN_FREQUENCY_RATIO = 2.0          # Edberg & Costa Sec. 11.5.3: spacecraft modes at least twice the vehicle's
 
 #: Arianespace, Ariane 6 User's Manual, Issue 2 Revision 0, February 2021. The criterion a launcher's guide gives
 #: for dropping the fairing: the free-molecular heat flux on a plane normal to the velocity, 1/2 rho v^3, at or
@@ -78,7 +78,7 @@ ARIANE6_REFERENCE = [
     ("Random vibration", "covered by the sine levels below 100 Hz and by the acoustic spectrum above",
      "sec. 3.2.5, p.3-5", "needs a structural-acoustic model"),
     ("Acoustic noise under the fairing", "OASPL 139.5 dB (20-2828 Hz); octave peak 136 dB at 125 Hz",
-     "sec. 3.2.6.2, Table 3.2.6.2.a, p.3-6", "the book gives no prediction method (Chapter 11)"),
+     "sec. 3.2.6.2, Table 3.2.6.2.a, p.3-6", "Edberg & Costa give no prediction method (Chapter 11)"),
     ("Shock at the spacecraft interface", "clamp-band release: 20 g at 100 Hz, 1,000 g at 1,000 Hz, 700 g at "
      "10,000 Hz", "sec. 3.2.7, Fig. 3.2.7.a, p.3-8", "set by the separation system, which is not modelled"),
     ("Radiated flux from the fairing before jettison", "at most 1,000 W/m2", "sec. 3.3.3.1, p.3-14",
@@ -241,7 +241,7 @@ def _notes(out: PayloadEnvironment) -> list:
     n = [f"Design load factors for this vehicle: <b>{out.design_axial_g:.1f} g axial</b> "
          f"({out.governing_axial_event}) and <b>{out.design_lateral_g:.1f} g lateral</b> "
          f"({out.governing_lateral_event}), each the worst sum of static and dynamic over all events.",
-         f"The book's expectation for a preliminary design is {TYPICAL_AXIAL_G[0]:.0f}-{TYPICAL_AXIAL_G[1]:.0f} g "
+         f"Edberg & Costa's expectation for a preliminary design is {TYPICAL_AXIAL_G[0]:.0f}-{TYPICAL_AXIAL_G[1]:.0f} g "
          f"axial and {TYPICAL_LATERAL_G[0]:.1f}-{TYPICAL_LATERAL_G[1]:.0f} g lateral (p.691). This vehicle is "
          + ("inside" if out.within_typical.get("axial") else "OUTSIDE") + " that range axially and "
          + ("inside" if out.within_typical.get("lateral") else "OUTSIDE") + " it laterally.",
@@ -251,12 +251,12 @@ def _notes(out: PayloadEnvironment) -> list:
          "<b>The dynamic column is not computed.</b> A published QSL is the worst combination of dynamic and "
          "steady-state acceleration, and the dynamic half comes from a coupled-loads analysis of the vehicle "
          "and the spacecraft together. This tool has no structural modes, so the increments here are taken "
-         "from the two real guides the book prints (Ariane 5's Table 11.3 and Atlas V's Table 11.4) and are "
+         "from the two real guides Edberg & Costa print (Ariane 5's Table 11.3 and Atlas V's Table 11.4) and are "
          "stand-ins, not predictions.",
          "<b>No acoustic or shock specification.</b> Chapter 11 describes ignition overpressure, lift-off "
          "acoustics, buffet and pyrotechnic shock without giving a prediction method for any of them - of "
          "ignition overpressure it says it \"is difficult to estimate\" and that one scales model tests. A real "
-         "payload guide specifies all four, and none can be produced from this book.",
+         "payload guide specifies all four, and none can be produced from Edberg & Costa.",
          f"<b>No frequency requirement.</b> Sec. 11.5.3 asks that a spacecraft's natural frequencies be at "
          f"least {MIN_FREQUENCY_RATIO:.0f}x the launch vehicle's, but this tool computes no structural modes "
          f"for the vehicle, so the number that would go in the guide cannot be issued."]

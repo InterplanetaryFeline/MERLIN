@@ -18,7 +18,7 @@ to the same orbit.
 
 The vehicle is the one Size vehicle sizes - the split (and T/W, if the design asks) optimised first - from the pad
 KSP launches from, so the Earth's rotation and the inclination are the same in both. MERLIN flies in the 1976
-standard atmosphere (`mission.atmosphere_model: us76`), the closer of its two to Real Solar System's; with the book's
+standard atmosphere (`mission.atmosphere_model: us76`), the closer of its two to Real Solar System's; with Edberg & Costa's
 loss method the atmosphere does not enter the sizing, so it is the same vehicle.
 
 KSP flies MERLIN's flight profile: open-loop along MERLIN's thrust direction (flight-path angle plus angle of attack,
@@ -616,7 +616,7 @@ def ksp_plane(K, site):
 
 # ------------------------------------------------------------------------------------------------- report
 def _book_max_q(d, path):
-    """MERLIN's maximum dynamic pressure with its default book atmosphere, for one sentence of the report."""
+    """MERLIN's maximum dynamic pressure with its default Edberg & Costa atmosphere, for one sentence of the report."""
     if "book_atmosphere_max_q" not in d and d.get("design"):
         ov = {**d.get("overrides", {}), "mission.atmosphere_model": "book_exponential"}
         _res, _tag, Mb = merlin(d["design"], ov)
@@ -901,7 +901,7 @@ MERLIN flies {M['profile']} ({M['profile_why']}). KSP flies the same profile:
   Altitudes are each above its own sphere.
 * Drag: MERLIN builds it up from the geometry, KSP uses FAR's.
 
-With MERLIN's default atmosphere, the book's exponential one, the maximum dynamic pressure is
+With MERLIN's default atmosphere, Edberg & Costa's exponential one, the maximum dynamic pressure is
 {(bq or {}).get('max_q_Pa', float('nan')) / 1e3:,.2f} kPa, {100 * ((bq or {}).get('max_q_Pa', float('nan')) / q_m - 1):+.1f} % against the
 US76 flight's {q_m / 1e3:,.2f} kPa.
 
@@ -916,7 +916,7 @@ US76 flight's {q_m / 1e3:,.2f} kPa.
 MERLIN's design q-alpha, in the design's winds (the Loads analysis), is {f"{wq / 1e3:,.0f} kPa deg at {M['wind_qalpha_t_s']:.0f} s" if wq else "not computed"}.
 Both flights are in still air, so neither peak above is comparable with it. They are not comparable with each other
 either:
-* MERLIN flies a gravity turn with no angle of attack in the air (book Sec. 6.4.7). Its peak is at
+* MERLIN flies a gravity turn with no angle of attack in the air (Edberg & Costa Sec. 6.4.7). Its peak is at
   {M['t'][mmax]:.0f} s and {M['h'][mmax] / 1e3:.0f} km, after the hand-over to linear tangent steering, at
   {M['alpha'][mmax]:.1f} deg in thin air.
 * KSP's peak, at {KA['t'][kmax]:.0f} s, is {KA['alpha'][kmax]:.2f} deg at {KA['q'][kmax] / 1e3:.1f} kPa (between 15

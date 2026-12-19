@@ -113,7 +113,7 @@ MISSION = ("vehicle.mission", "What the vehicle has to do, and the delta-v that 
     F("dv_budget", "struct array", "-", "The delta-v budget, one element per line: name (char), value_mps (double), "
       "category (char: ideal | rotation | loss | maneuver | margin ...), in_total (logical: counted in the total), "
       "source (char: the method or reference)."),
-    F("earth_model", "char", "-", "Earth-constants set: book or wgs84."),
+    F("earth_model", "char", "-", "Earth-constants set: Edberg & Costa or wgs84."),
     F("air_launch", "struct or []", "-", "Carrier release conditions for an air launch, else []."),
     F("aerodynamics", "struct or []", "-", "The drag-model settings of the design, as written in it."),
     F("wind", "struct or []", "-", "The winds-aloft settings: profile, kind, gust_increment_mps."),
@@ -174,7 +174,7 @@ STAGE = ("vehicle.stages(i)", "One element per serial stage, i = 1 .. n_stages i
     F("inert_margin_fraction", "double", "-", "Mass-growth margin on the inert mass."),
     F("structure_mass_factor", "double", "-", "Multiplier on tank and unpressurised-structure relations."),
     F("performance", "struct", "-", "Delta-v and propulsion results: dv_mps, dv_check_mps (rocket equation recomputed "
-      "from the masses), isp_eff_s, mass_ratio, structural_factor_s (book convention), burn_time_s, tw_ignition, "
+      "from the masses), isp_eff_s, mass_ratio, structural_factor_s (Edberg & Costa convention), burn_time_s, tw_ignition, "
       "tw_burnout, accel_max_g, thrust_vac_N, thrust_sl_N (NaN above the atmosphere), thrust_ref_N, "
       "thrust_ref_condition (char), mdot_kgs."),
     F("mass", "struct", "kg", "Stage masses: prop_loaded_kg, prop_mission_kg (burned for delta-v), startup_kg, "
@@ -219,7 +219,7 @@ BOOSTERS = ("vehicle.boosters", "The strap-on boosters, or [] when the vehicle h
     F("thrust_sl_each_N", "double", "N", "Sea-level thrust per booster; NaN when not given."),
     F("mdot_each_kgs", "double", "kg/s", "Mass flow per booster."),
     F("burn_time_s", "double", "s", "Burn time."),
-    F("structural_factor_s", "double", "-", "Structural factor, book convention."),
+    F("structural_factor_s", "double", "-", "Structural factor, Edberg & Costa convention."),
     F("diameter_m", "double", "m", "Diameter."),
     F("length_m", "double", "m", "Length."),
     F("x_offset_m", "double", "m", "Lateral distance of each booster's axis from the core's."),
@@ -299,7 +299,7 @@ ANALYSES = ("vehicle.analyses", "One field per analysis MERLIN offers. A field i
     F("loads", "struct or []", "-", "Ground and flight load cases. cases: struct array, one per case, with name, "
       "condition, z_m / axial_N / shear_N / moment_Nm (rows, one value per station along the vehicle) and the "
       "case's state; governing_bending_case, governing_axial_case."),
-    F("structure", "struct or []", "-", "Shell sizing (book Chapter 10): shells struct array with name, stage, "
+    F("structure", "struct or []", "-", "Shell sizing (Edberg & Costa Chapter 10): shells struct array with name, stage, "
       "R_m, L_m, t_installed_m, t_required_m, governing_driver, governing_case, mass_sized_kg, mass_model_kg; "
       "factor_of_safety, mass_ratio, notes."),
     F("stability", "struct or []", "-", "Static stability against Mach: rows (struct array of Mach, CNa, centre of "

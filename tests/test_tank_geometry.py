@@ -1,4 +1,4 @@
-"""Tank volume <-> geometry. Basis: Book Table 8.2, Eq. 8:16, Example 1 (p.484); analytic centroid/area; numerical integration."""
+"""Tank volume <-> geometry. Basis: Edberg & Costa Table 8.2, Eq. 8:16, Example 1 (p.484); analytic centroid/area; numerical integration."""
 import math
 import pytest
 from launch_vehicle import tank_sizing as ts
@@ -21,7 +21,7 @@ def test_dome_formulas_table_8_2():
 
 
 def test_barrel_length_book_example_1():
-    # Basis: Book Example 1 p.484: 3.99, 11.82 (D=4 m), 0.81, 3.78 (D=3 m)
+    # Basis: Edberg & Costa Example 1 p.484: 3.99, 11.82 (D=4 m), 0.81, 3.78 (D=3 m)
     assert ts.barrel_length(73.81, 2.0, AR2) == pytest.approx(3.99, abs=0.01)
     assert ts.barrel_length(172.2, 2.0, AR2) == pytest.approx(11.82, abs=0.01)
     assert ts.barrel_length(15.73, 1.5, AR2) == pytest.approx(0.81, abs=0.01)

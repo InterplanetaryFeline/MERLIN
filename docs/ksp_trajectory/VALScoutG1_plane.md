@@ -19,12 +19,12 @@ MERLIN flies solid (the last stage is solid: it fires once, level, after a coast
 **The models differ** as follows:
 * Atmosphere: MERLIN uses the 1976 standard (`mission.atmosphere_model: us76`, the closer of its two to Real Solar
   System's), KSP uses Real Solar System's.
-* Earth: MERLIN uses the book model, R = 6,378 km and
+* Earth: MERLIN uses the Edberg & Costa model, R = 6,378 km and
   mu = 398,924 km3/s2; KSP uses R = 6,371 km and mu = 398,600 km3/s2.
   Altitudes are each above its own sphere.
 * Drag: MERLIN builds it up from the geometry, KSP uses FAR's.
 
-With MERLIN's default atmosphere, the book's exponential one, the maximum dynamic pressure is
+With MERLIN's default atmosphere, Edberg & Costa's exponential one, the maximum dynamic pressure is
 50.26 kPa, -16.7 % against the
 US76 flight's 60.30 kPa.
 
@@ -42,7 +42,7 @@ US76 flight's 60.30 kPa.
 MERLIN's design q-alpha, in the design's winds (the Loads analysis), is 485 kPa deg at 47 s.
 Both flights are in still air, so neither peak above is comparable with it. They are not comparable with each other
 either:
-* MERLIN flies a gravity turn with no angle of attack in the air (book Sec. 6.4.7). Its peak is at
+* MERLIN flies a gravity turn with no angle of attack in the air (Edberg & Costa Sec. 6.4.7). Its peak is at
   111 s and 61 km, after the hand-over to linear tangent steering, at
   -0.3 deg in thin air.
 * KSP's peak, at 27 s, is -1.76 deg at 27.8 kPa (between 15

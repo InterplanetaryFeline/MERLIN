@@ -136,7 +136,7 @@ def _studies(design, assump, spec, res, outdir, figs, want, n_mc, verbose, appli
         if verbose:
             print("  ground and flight loads ...", flush=True)
         try:
-            # the site's own winds aloft when the design names a file, the book's AMR envelope otherwise;
+            # the site's own winds aloft when the design names a file, Edberg & Costa's AMR envelope otherwise;
             # several profiles are an ensemble and the governing load is kept (see wind.py)
             profiles = wind_mod.load(spec.mission.get("wind"), root=os.path.dirname(design) or ".")
             cases = loads_mod.standard_cases(

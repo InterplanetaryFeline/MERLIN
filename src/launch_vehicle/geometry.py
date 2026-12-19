@@ -2,7 +2,7 @@
 
 Axial coordinate z: metres, measured UPWARD from the nozzle exit plane of the first-stage engines (z = 0).
 Stage base (mounting plane) of stage 1 therefore sits at z = engine protrusion of stage 1.
-Thin-shell surface areas follow book Table 8.10 (p. 497): cylinder 2 pi R h, cone pi R sqrt(R^2+h^2),
+Thin-shell surface areas follow Edberg & Costa Table 8.10 (p. 497): cylinder 2 pi R h, cone pi R sqrt(R^2+h^2),
 frustum pi (r+R) sqrt((R-r)^2 + h^2).
 """
 from __future__ import annotations
@@ -68,7 +68,7 @@ def engine_protrusion(stage, env=None) -> float:
 def build_layout(stage, tanks: list, next_stage=None, env=None, next_env=None, fairing_diameter_m=None) -> list:
     """Local (stage) segment list, bottom -> top. Lengths only; z filled in by assemble().
 
-    A solid stage carries a single motor casing instead of tanks and has no intertank (book p.486).
+    A solid stage carries a single motor casing instead of tanks and has no intertank (Edberg & Costa p.486).
     """
     D = stage.diameter_m
     segs = []
@@ -93,7 +93,7 @@ def build_layout(stage, tanks: list, next_stage=None, env=None, next_env=None, f
         L = max(stage.interstage_min_length_m, engine_protrusion(next_stage, next_env) + stage.interstage_clearance_m, taper)
         segs.append(Segment("interstage", f"Interstage {stage.index}-{stage.index+1}", L, D, Dn, stage.index))
     elif fairing_diameter_m is not None and fairing_diameter_m > D + 1e-12:
-        # upper step narrower than the payload fairing (book Fig. 8.15, p.490): conical transition skirt
+        # upper step narrower than the payload fairing (Edberg & Costa Fig. 8.15, p.490): conical transition skirt
         taper = (fairing_diameter_m - D) / 2.0 / math.tan(math.radians(stage.interstage_half_angle_deg))
         segs.append(Segment("fwd_adapter", f"Forward adapter cone {stage.index}-fairing", taper, D, fairing_diameter_m,
                             stage.index))

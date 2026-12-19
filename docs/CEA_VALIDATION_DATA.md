@@ -52,3 +52,44 @@ Not used:
 - Gamma-2: does not publish expansion_ratio
 - BA-44: does not publish expansion_ratio
 - BE-4: does not publish of_ratio, expansion_ratio
+
+## With the power cycle stated
+
+Every gas generator with the same default turbine and pumps, none fitted to its engine.
+
+| | |
+|---|---|
+| Delivered share of the thrust chamber's ideal | median 0.951: gas generators 0.954, the others 0.949 |
+| Vacuum Isp, each engine predicted from the others | median error 3.8 s, RMS 7.1 s, worst 15.6 s |
+| Propellant the turbine takes, gas generators | 1.0 to 4.8 % |
+| Nozzle exit diameter (13 engines) | median error 1.9 %, worst 8.2 % |
+| Lowest separation margin of an engine that fires at sea level | 0.62 |
+
+*Margin* is the exit pressure over the one Schmucker's criterion calls for at sea level: 1 or more runs full.
+
+| Engine | Cycle | Turbine share | Chamber O/F (tanks) | Chamber ideal | Share | Published | Predicted | Margin | Fires at sea level | Exit diameter, derived | published |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Merlin 1D | gas generator | 4.8 % | 2.60 (2.34) | 339.0 | 0.949 | 311 | 312.0 | 2.31 | yes | - | - |
+| Merlin 1D Vacuum | gas generator | 4.8 % | 2.60 (2.34) | 378.2 | 0.954 | 348 | 346.5 | 0.15 | - | - | - |
+| RD-180 | staged combustion | - | 2.72 (2.72) | 358.7 | 0.942 | 338 | 341.6 | 2.48 | yes | - | - |
+| Vulcain 2 | gas generator | 2.8 % | 6.67 (6.1) | 456.0 | 0.954 | 429 | 427.1 | 0.62 | yes | - | - |
+| HM7B | gas generator | 1.0 % | 5.12 (5) | 466.4 | 0.958 | 444.6 | 440.7 | 0.10 | - | - | - |
+| MA-5A Sustainer | gas generator | 2.5 % | 2.39 (2.27) | 345.1 | 0.911 | 309 | 323.0 | 0.68 | yes | 1.17 | 1.22 |
+| MA-5A Booster | gas generator | 2.4 % | 2.36 (2.25) | 319.1 | 0.943 | 296 | 298.9 | 2.47 | yes | 1.14 | 1.22 |
+| RS-27A | gas generator | 2.3 % | 2.36 (2.25) | 329.2 | 0.932 | 302 | 308.4 | 1.50 | yes | 1.41 | 1.44 |
+| RD-170 | staged combustion | - | 2.60 (2.6) | 357.0 | 0.944 | 337 | 340.0 | 2.20 | yes | - | - |
+| LR87-AJ-11 | gas generator | 1.8 % | 2.10 (2) | 323.4 | 0.945 | 302 | 304.4 | 1.39 | yes | 1.51 | 1.50 |
+| LR91-AJ-11 | gas generator | 1.8 % | 1.95 (1.86) | 343.5 | 0.925 | 314 | 323.1 | 0.32 | - | 1.65 | 1.63 |
+| RD-253 | staged combustion | - | 2.67 (2.67) | 332.8 | 0.949 | 316 | 317.0 | 1.82 | yes | 1.44 | 1.43 |
+| RD-0210 | staged combustion | - | 2.65 (2.65) | 349.0 | 0.937 | 327 | 332.3 | 0.50 | - | 1.47 | 1.46 |
+| HM-60 | gas generator | 2.8 % | 5.73 (5.3) | 455.6 | 0.959 | 431 | 426.6 | 0.70 | yes | 1.78 | 1.75 |
+| RL10A-4-1 | expander | - | 5.50 (5.5) | 466.2 | 0.967 | 451 | 442.6 | 0.12 | - | 1.15 | 1.17 |
+| RS-68 | gas generator | 2.3 % | 6.45 (6) | 419.7 | 0.987 | 410 | 394.4 | 3.01 | yes | - | - |
+| SSME 109% | staged combustion | - | 6.00 (6) | 464.8 | 0.975 | 453 | 441.3 | 0.77 | yes | 2.29 | 2.44 |
+| RD161P | staged combustion | - | 5.90 (5.9) | 343.0 | 0.930 | 319 | 326.6 | 0.08 | - | - | - |
+| LE-7A | staged combustion | - | 5.55 (5.55) | 458.9 | 0.972 | 446 | 435.7 | 0.67 | yes | 1.75 | 1.82 |
+| LE-5B | expander bleed | - | 4.55 (4.55) | 469.4 | 0.952 | 447 | 445.6 | 0.06 | - | 1.71 | 1.58 |
+| RD-107A | gas generator | 2.8 % | 2.64 (2.48) | 341.7 | 0.956 | 320 | 317.9 | 1.19 | yes | - | - |
+| RD-108A | gas generator | 2.8 % | 2.58 (2.43) | 341.6 | 0.959 | 321 | 317.9 | 1.17 | yes | - | - |
+| RD-0124 | staged combustion | - | 2.34 (2.34) | 365.9 | 0.981 | 359 | 347.4 | 0.40 | - | - | - |
+| RD-191 | staged combustion | - | 2.60 (2.6) | 357.6 | 0.942 | 337 | 340.6 | 2.28 | yes | 1.45 | 1.45 |

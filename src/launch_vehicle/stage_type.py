@@ -4,7 +4,7 @@ This is the one GUI edit that cannot be an override. Every other control changes
 stage and a solid stage are different documents. A liquid stage carries `fuel`, `oxidizer`, `mixture_ratio_OF`
 and the `engine` and `tank` blocks; a solid stage carries `propellant` and a `motor` block instead, and three
 of the shared leaves take different values for a good reason - a cast grain has no residual, no loading margin
-and no start-up transient (book p.489), where a liquid stage has all three. So the switch adds and removes
+and no start-up transient (Edberg & Costa p.489), where a liquid stage has all three. So the switch adds and removes
 keys, which means transforming the annotated document and reloading it.
 
 WHERE THE NEW BLOCK COMES FROM, which is the part worth being careful about.
@@ -12,7 +12,7 @@ WHERE THE NEW BLOCK COMES FROM, which is the part worth being careful about.
 Not from a template written here. The blocks are lifted from the shipped designs - the liquid one from
 config/default_design.yaml, the solid one from examples/example_solid_smallsat.yaml - because those blocks are
 real, already load, already size, and already carry their own units, descriptions, sources and provenance
-tags. A hand-written template in this module would be a second set of numbers to keep in step with the book,
+tags. A hand-written template in this module would be a second set of numbers to keep in step with Edberg & Costa,
 and the first thing to go stale. Grafting from a shipped file means a converted stage is annotated exactly as
 if the user had started from that example.
 
@@ -40,7 +40,7 @@ LIQUID_KEYS = ("fuel", "oxidizer", "mixture_ratio_OF", "propellant_combination",
 #: keys that belong to a solid stage and must go when it becomes liquid
 SOLID_KEYS = ("propellant", "motor")
 #: shared keys whose VALUE is type-dependent, so they are taken from the donor rather than carried over.
-#: A cast grain burns to completion and lights instantly; a liquid stage does neither (book p.489).
+#: A cast grain burns to completion and lights instantly; a liquid stage does neither (Edberg & Costa p.489).
 TYPE_DEPENDENT_KEYS = ("residual_fraction", "loading_margin_fraction", "startup_time_s")
 #: blocks that exist for both types but whose CONTENTS differ. `layout` is the one: a liquid stage needs
 #: `intertank_over_D` for the gap between its two tanks, and a solid stage has no such gap and no such key.

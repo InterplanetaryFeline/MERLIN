@@ -84,7 +84,7 @@ def _overrides(spec, draws: dict) -> dict:
             m = st.motor
             k = m.casing_mass_fraction
             if k is None:
-                # the book's own k for the declared material, so the draw has something to scale
+                # Edberg & Costa's own k for the declared material, so the draw has something to scale
                 k = {"book_steel": 0.135, "book_composite": 0.1154}.get(m.casing_mass_method)
             if k:
                 ov[f"stages.{j}.motor.casing_mass_method"] = "mass_fraction"

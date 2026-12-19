@@ -329,11 +329,11 @@ def _trajectory_limit_bullet(res, extras):
              f" It finished {abs(margin):,.0f} m/s short of the speed the orbit needs, so on this flight the "
              f"vehicle does <b>not</b> reach the orbit.")
     return (f"<li><b>A trajectory was flown, and that is what section 6 reports.</b> Gravity, drag, propulsion "
-            f"and steering losses there are integrals along an actual ascent (book Eq. 6:58), not estimates. "
+            f"and steering losses there are integrals along an actual ascent (Edberg & Costa Eq. 6:58), not estimates. "
             f"Two caveats remain. The vehicle was still <b>sized</b> with the loss estimate of section 1 unless "
             f"the loss model says otherwise - the trajectory is a check after the fact. And it is 3-DoF: no wind, "
             f"no lift, no attitude dynamics; the pitch kick is searched and the steering above the atmosphere is "
-            f"the book's linear tangent law, which is close to the best a vehicle can do but is not an optimised "
+            f"Edberg & Costa's linear tangent law, which is close to the best a vehicle can do but is not an optimised "
             f"guidance design.{short}</li>")
 
 
@@ -387,7 +387,7 @@ __LOADS_BULLET__
     scaled MER and its envelope is a layout estimate.</li>
 </ul>
 <p>Every input used is listed in full, with its source and provenance, in the <b>Input register</b> section; every
-calculation is listed in the <b>Engineering method register</b> with the book page it comes from or an explicit
+calculation is listed in the <b>Engineering method register</b> with the Edberg & Costa page it comes from or an explicit
 mark that it is supplementary.</p>"""
     body = body.replace("__TRAJ_BULLET__", _trajectory_limit_bullet(res, extras))
     body = body.replace("__LOADS_BULLET__", _loads_limit_bullet(res, extras))
@@ -472,7 +472,7 @@ def _config(res):
                   (f", {_f(b.thrust_sl_each_N / 1e3, 1)} kN sea level" if b.thrust_sl_each_N else "")],
                  ["Burn time", f"{b.burn_time_s:.1f} s"],
                  ["Geometry", f"{b.diameter_m:.2f} m x {b.length_m:.2f} m, offset {b.x_offset_m:.2f} m from the axis"]]
-        out.append("<h3>Strap-on boosters (parallel burn, book Sec. 5.11)</h3>")
+        out.append("<h3>Strap-on boosters (parallel burn, Edberg & Costa Sec. 5.11)</h3>")
         out.append(_tbl(["Item", "Value"], brows))
     return "".join(out)
 
@@ -538,7 +538,7 @@ def _cad_note():
 
 
 def _reliability(res):
-    """Engine-cluster reliability and the engine-out case (R24, book Sec. 15.2.6).
+    """Engine-cluster reliability and the engine-out case (R24, Edberg & Costa Sec. 15.2.6).
 
     Placed in the propulsion section because that is where n_engines is decided, and the number of engines is
     the input this analysis prices. Nothing here feeds back into sizing.
@@ -562,14 +562,14 @@ def _reliability(res):
                      _f(100 * s["r_cluster"], 3) + " %"])
     out = ['<h3 class="sect">Engine-out and cluster reliability</h3>',
            f'<p class="small">Per-engine reliability {a["r_engine"]:.5f} \u2014 {_e(a["source"])}. '
-           f'The cluster figure is the book\'s Sec. 15.2.6 binomial, R_s = \u03a3 C(n,j) R^j (1\u2212R)^(n\u2212j).</p>',
+           f'The cluster figure is Edberg & Costa\'s Sec. 15.2.6 binomial, R_s = \u03a3 C(n,j) R^j (1\u2212R)^(n\u2212j).</p>',
            _tbl(["Stage", "Engines", "T/W nominal", "T/W one out", "Engine-out", "All must work",
                  "One-out tolerant", "Credited"], rows, numeric=(1, 2, 3, 5, 6, 7))]
     if a["propulsion_reliability"] is not None:
         out.append(f'<p class="small">Propulsion reliability over all liquid stages, as credited: '
                    f'<b>{100 * a["propulsion_reliability"]:.3f} %</b>.</p>')
     out.append('<div class="banner note"><b>What this is worth.</b> ' + _e(a["independence_caveat"])
-               + ' More engines is not automatically more reliable: the book\'s own pair of examples has a '
+               + ' More engines is not automatically more reliable: Edberg & Costa\'s own pair of examples has a '
                  '7-of-9 cluster (99.164 %) coming out WORSE than a 3-of-5 one (99.88 %) at the same '
                  'per-engine reliability, because engines added faster than tolerated failures add failure '
                  'opportunities. Redundancy is only credited above where the stage can still fly with an '
@@ -610,16 +610,16 @@ def _propellants(res):
            'sized with, so it cannot disagree with the geometry. Density impulse ρ·Isp is the figure of merit '
            'for tank volume rather than mass: hydrogen wins on Isp and loses here.</p>']
     if any_ref:
-        out += ["<h3>What the chemistry allows (book Table 4.10, p.240)</h3>",
+        out += ["<h3>What the chemistry allows (Edberg & Costa Table 4.10, p.240)</h3>",
                 _tbl(["Stage", "Combination", "O/F at peak Isp", "O/F flown", "O/F used",
                       "Isp ref [s]", "c* ref [m/s]", "Tc ref [K]"], refs, numeric=tuple(range(2, 8))),
-                '<p class="small"><b>The reference Isp is not a vacuum Isp and is not a target.</b> Book '
+                '<p class="small"><b>The reference Isp is not a vacuum Isp and is not a target.</b> Edberg & Costa '
                 'Table 4.10 is computed at a chamber pressure of 1,000 psia expanded optimally to sea-level '
                 'ambient, so a vacuum nozzle of large area ratio legitimately beats it - the RD-180 delivers '
                 '338 s against the 300 s tabulated for LOX/RP-1. It bounds what the combustion can give at '
                 'that condition, and the two mixture ratios are kept apart because engines do not run at peak '
                 'Isp: the Isp peak for LOX/LH2 is near O/F 4.0 and the J-2 flew at 5.50. Rows whose '
-                'combination is not in the book (the peroxide pairs) carry figures from the papers cited in '
+                'combination is not in Edberg & Costa (the peroxide pairs) carry figures from the papers cited in '
                 'the input register instead, at their own conditions.</p>']
     notes = getattr(spec, "propellant_combination_notes", []) or []
     if notes:
@@ -660,12 +660,12 @@ def _performance(res):
                            _f(mi.get("volume_factor"), 2), _f(mi.get("web_m"), 3),
                            _f(mi.get("bore_radius_m"), 3), _f(mi.get("implied_burn_rate_mm_s"), 2)])
         if mr:
-            out.append("<h3>Solid motor grain and casing (book Eqs. 8:17-8:24)</h3>")
+            out.append("<h3>Solid motor grain and casing (Edberg & Costa Eqs. 8:17-8:24)</h3>")
             out.append(_tbl(["Stage", "Motor", "k = m_case/m_p", "Casing [kg]", "V_grain [m³]",
                              "V_casing [m³]", "V_case/V_grain", "web [m]", "bore radius [m]",
                              "implied burn rate [mm/s]"], mr, numeric=tuple(range(2, 10))))
             out.append('<p class="small">The casing mass includes internal insulation, the nozzle, the thrust '
-                       'structure and TVC (book p.490 and 1st-ed. errata p.436), so no separate engine, thrust '
+                       'structure and TVC (Edberg & Costa p.490 and 1st-ed. errata p.436), so no separate engine, thrust '
                        'structure or gimbal mass is added to a solid stage. The implied burn rate is web/t_burn, '
                        'reported for the designer to check against a real propellant; no internal-ballistics '
                        'solution is run.</p>')
@@ -683,7 +683,7 @@ def _performance(res):
 
 
 def _capability(res, extras, figures):
-    """R1: what the vehicle delivers where, as opposed to what it was sized for (book Sec. 3.8)."""
+    """R1: what the vehicle delivers where, as opposed to what it was sized for (Edberg & Costa Sec. 3.8)."""
     cur = (extras or {}).get("performance")
     if not cur:
         return ""
@@ -696,7 +696,7 @@ def _capability(res, extras, figures):
            'sizing agree.</div>',
            _img(figures.get("performance_png"),
                 "<b>Figure P.</b> Payload against circular-orbit altitude for several inclinations, and against "
-                "inclination at the design altitude (book Sec. 3.8, Figs. 3.27-3.29). The star is the design "
+                "inclination at the design altitude (Edberg & Costa Sec. 3.8, Figs. 3.27-3.29). The star is the design "
                 "point.")]
     va = cur.get("vs_altitude")
     if va:
@@ -717,7 +717,7 @@ def _capability(res, extras, figures):
         out.append(_tbl(["Inclination", "Payload [kg]", "Note"], rows, numeric=(1,)))
     out.append('<p class="small">An inclination below the launch-site latitude is reported as unreachable rather '
                'than flown: the dog-leg or plane change that would reach it is not modelled. The sweep stops at '
-               '1,000 km because the book\u2019s ascent-loss regressions are fitted to low Earth orbit and '
+               '1,000 km because Edberg & Costa\u2019s ascent-loss regressions are fitted to low Earth orbit and '
                'extrapolate badly above it.</p>')
     if cur.get("loss_note"):
         out.append(f'<p class="small">{_e(cur["loss_note"])}. The flown loss itself is known only at the design orbit; '
@@ -756,10 +756,10 @@ def _trajectory(res, extras, figures):
         return ""
     out = ["<h2 id=traj># Ascent trajectory</h2>",
            '<div class="banner note">Everywhere else in this report the ascent losses come from a published '
-           'regression fitted to historical launches. Here the vehicle is <b>flown</b>: the book\u2019s Table 6.1 '
+           'regression fitted to historical launches. Here the vehicle is <b>flown</b>: Edberg & Costa\u2019s Table 6.1 '
            'equations of motion are integrated through an atmosphere, with the drag coefficient a function of '
            'Mach number, and the gravity, drag, propulsion and steering losses are the Eq. 6:58 integrals along '
-           'that trajectory. The vehicle rises vertically, is given one pitch kick, and flies the book\u2019s '
+           'that trajectory. The vehicle rises vertically, is given one pitch kick, and flies Edberg & Costa\u2019s '
            'gravity turn (Sec. 6.4.7) out of the atmosphere; there it changes to linear tangent steering '
            '(Eq. 6:59), solved to arrive level at the insertion altitude, and cuts its engine off when it has the '
            'speed. Up to about 200 km it goes straight in; above that it coasts up and burns again (pp.372-373). '
@@ -789,9 +789,9 @@ def _trajectory(res, extras, figures):
     out.append(_tbl(["Ascent", "Value"], rows))
     out.append(_img(figures.get("trajectory_png"),
                     "<b>Figure T.</b> The ascent: altitude and speed, flight path angle and dynamic pressure "
-                    "(the book's own checklist on p.379), the ground track with its events, and the loss budget "
+                    "(Edberg & Costa's own checklist on p.379), the ground track with its events, and the loss budget "
                     "the integration produced."))
-    out.append(f"<h3>Loss budget to the {'first cutoff' if tr.converged else 'end of the flight shown'}, computed rather than fitted (book Eq. 6:58)</h3>")
+    out.append(f"<h3>Loss budget to the {'first cutoff' if tr.converged else 'end of the flight shown'}, computed rather than fitted (Edberg & Costa Eq. 6:58)</h3>")
     tot = tr.total_loss_mps or 1.0
     lrows = [["Gravity loss", _f(tr.gravity_loss_mps, 1), f"{100*tr.gravity_loss_mps/tot:.1f}",
               "&int; g sin&gamma; dt - the cost of climbing"],
@@ -817,16 +817,16 @@ def _trajectory(res, extras, figures):
                    f'On the same footing - what the budget adds to the orbital speed, less the speed left in hand - this '
                    f'flight cost <b>{_f(eq)} m/s</b>, a difference of {eq - reg:+,.0f} m/s. That figure includes the '
                    f'coast and any second burn, which the table above does not, and leaves out the back pressure the '
-                   f'sizing already takes off the first stage’s Isp. The book quotes an RMS error of about 260 m/s '
-                   f'for its loss regression.</p>')
+                   f'sizing already takes off the first stage’s Isp. Edberg & Costa quote an RMS error of about 260 m/s '
+                   f'for their loss regression.</p>')
     dt = getattr(tr, "drag_table", None)
     if dt:
         out.append("<h3>Drag coefficient, built up from this vehicle's geometry (SUPPLEMENTARY)</h3>")
         shape = "; ".join(f"{b['count']} &times; {_e(b['name'])}, {b['length_m']:.1f} m long, "
                           f"{b['diameter_m']:.2f} m diameter, {b['wetted_area_m2']:,.0f} m&sup2; wetted"
                           for b in dt["bodies"])
-        out.append(f'<p class="small">The book gives no method for estimating drag from a shape and points to '
-                   f'Missile DATCOM (p.358), so this is a standard preliminary build-up and not a book method: '
+        out.append(f'<p class="small">Edberg & Costa give no method for estimating drag from a shape and point to '
+                   f'Missile DATCOM (p.358), so this is a standard preliminary build-up and not an Edberg & Costa method: '
                    f'skin friction, pressure drag on the nose and on every flare, boattail and base drag, summed '
                    f'on the reference area of {dt["reference_area_m2"]:.2f} m&sup2;. Lift-off shape: {shape}. '
                    f'Surface roughness {1e6*dt["roughness_m"]:.0f} &micro;m. Each Mach number is evaluated at the '
@@ -837,7 +837,7 @@ def _trajectory(res, extras, figures):
                   f"<b>{d['total']:.3f}</b>", f"{d['total_power_off']:.3f}", f"{d['book_titan2']:.3f}"]
                  for d in dt["rows"]]
         out.append(_tbl(["Mach", "Altitude [km]", "Skin friction", "Nose and flares", "Boattail", "Base",
-                         "Cd, engines on", "Cd, engines off", "Book Titan II curve (Fig. 6.13)"], drows,
+                         "Cd, engines on", "Cd, engines off", "Edberg & Costa Titan II curve (Fig. 6.13)"], drows,
                         numeric=(0, 1, 2, 3, 4, 5, 6, 7, 8)))
         out.append('<p class="small"><b>What this leaves out:</b> protuberances and fins, interference between '
                    'the core and its strap-ons, plume effects beyond filling the nozzle exit area, and '
@@ -867,12 +867,12 @@ def _ascent_optimum(res, extras, figures):
     if not opt:
         return ""
     out = ["<h2 id=aopt># Ascent pitch-programme optimisation</h2>",
-           '<div class="banner note">Section 6.7 of the book poses this problem and declines to solve it: '
+           '<div class="banner note">Section 6.7 of Edberg & Costa pose this problem and decline to solve it: '
            '"The mathematics behind the theory of optimization is relatively complicated and will not be '
            'presented here" (p.383). What it does supply is the trade, in Sec. 6.10 - climbing vertically '
            'costs gravity loss, so get horizontal early; but a shallow climb costs drag, air loads and '
            'heating, so do not level off too soon. That trade is what is searched here. The objective and the '
-           'constraints are the book\u2019s; the search itself is a pattern search of this tool\u2019s own and '
+           'constraints are Edberg & Costa\u2019s; the search itself is a pattern search of this tool\u2019s own and '
            'is marked supplementary in the method register.</div>']
     if not opt.get("ok"):
         out.append('<div class="banner no"><b>No pitch programme met the limits.</b> '
@@ -902,11 +902,11 @@ def _ascent_optimum(res, extras, figures):
     bind = opt.get("binding") or {}
     if bind.get("detail"):
         out.append(f'<p>At the optimum: <b>{_e(bind["detail"])}</b>. The limits above are '
-                   f'inputs, not findings - the dynamic pressure and q&alpha; defaults are what the book\u2019s '
+                   f'inputs, not findings - the dynamic pressure and q&alpha; defaults are what Edberg & Costa\u2019s '
                    f'own generic vehicle reached in Fig. 9.36, not certified limits for this design, and they '
                    f'are the numbers that decide the answer. Change them and the optimum moves.</p>')
     out.append(_img(figures.get("ascent_opt_png"),
-                    "<b>Figure O.</b> The trade of book Fig. 6.26, as numbers: steering over earlier buys "
+                    "<b>Figure O.</b> The trade of Edberg & Costa Fig. 6.26, as numbers: steering over earlier buys "
                     "gravity loss with steering and drag loss, and the limits are what stops it."))
     pb, po = opt.get("payload_baseline") or {}, opt.get("payload_optimum") or {}
     if pb.get("ok") and po.get("ok"):
@@ -941,7 +941,7 @@ def _aerodynamics(res, extras, figures):
     out = ["<h2 id=aero># Aerodynamics, static stability and control authority</h2>",
            '<div class="banner note">Drag decides how much speed the ascent costs; the <b>normal</b> force '
            'decides whether the vehicle can be flown at all. It is built up panel by panel over the outer mold '
-           'line: a cylinder carries none to first order (book p.577), so only the changes of diameter matter, '
+           'line: a cylinder carries none to first order (Edberg & Costa p.577), so only the changes of diameter matter, '
            'and each one acts at the centroid of its own area change. Summing them gives the vehicle\u2019s '
            'normal-force slope and the point it acts through, the centre of pressure. This section locates '
            'that point and compares it with the centre of mass; it does <b>not</b> assess control authority, '
@@ -957,7 +957,7 @@ def _aerodynamics(res, extras, figures):
                      "C<sub>N&alpha;</sub> [1/rad]", "On S<sub>ref</sub> [1/rad]", "Acts at station [m]",
                      "Sign"], prows, numeric=(2, 3, 4, 5)))
     srows = [["Vehicle normal-force slope C<sub>N&alpha;</sub>", f"{bu.cna_total_per_rad:.3f} /rad",
-              f"on S<sub>ref</sub> = {bu.sref_m2:.2f} m&sup2; (the largest cross-section, book p.358)"],
+              f"on S<sub>ref</sub> = {bu.sref_m2:.2f} m&sup2; (the largest cross-section, Edberg & Costa p.358)"],
              ["Centre of pressure", f"z = {bu.z_cp_m:.2f} m (station {bu.station_cp_m:.2f} m)",
               "the normal-force-weighted centroid of the panels above"],
              ["Centre of mass at max-q", f"z = {at_q['z_cm_m']:.2f} m (station {at_q['station_cm_m']:.2f} m)",
@@ -965,13 +965,13 @@ def _aerodynamics(res, extras, figures):
              ["Static margin at max-q", f"{at_q['static_margin_cal']:+.2f} calibers",
               f"(CM &minus; CP) / {D:.2f} m; negative means the CP is ahead of the CM"],
              ["Pitching-moment slope C<sub>m&alpha;</sub>", f"{at_q['cma_per_rad']:+.3f} /rad",
-              "positive = a disturbance grows (book p.357). Defined even where the CP is not"]]
+              "positive = a disturbance grows (Edberg & Costa p.357). Defined even where the CP is not"]]
     out.append(_tbl(["Quantity", "Value", "What it is"], srows))
     verdict = ("<b>statically unstable</b>" if not at_q["stable"] else "<b>statically stable</b>")
     out.append(f'<p>At max-q this vehicle is {verdict}. For a launch vehicle without fins that is the '
                f'expected result, not a defect: "Most space launchers have no fins and are unstable, so some '
                f'sort of stabilizing system is required to keep the vehicle from diverging from its '
-               f'trajectory" (book p.357). What it means in practice is that the engines must keep gimbaling '
+               f'trajectory" (Edberg & Costa p.357). What it means in practice is that the engines must keep gimbaling '
                f'to hold attitude; the loads section computes how hard they have to push at max-q, and how '
                f'quickly an uncontrolled disturbance would diverge is a control question this tool does not '
                f'answer.</p>')
@@ -998,22 +998,22 @@ def _aerodynamics(res, extras, figures):
         brows = [[_e(k), f"{v:.2f}"] for k, v in b["terms"].items()]
         brows.append(("sum", ["<b>Root-sum-squared</b>", f"<b>{b['rss_deg']:.2f}</b>"]))
         brows.append(("small", ["If every contributor peaked at once", f"{b['worst_case_total_deg']:.2f}"]))
-        out.append("<h4>Gimbal deflection budget [deg], after book Table 12.4</h4>")
+        out.append("<h4>Gimbal deflection budget [deg], after Edberg & Costa Table 12.4</h4>")
         out.append(_tbl(["Contributor", "Deflection [deg]"], brows, numeric=(1,)))
-        out.append('<p class="small">Only the first line is this vehicle\u2019s own: the rest are the '
-                   'book\u2019s Table 12.4 figures for one NASA study of a solid Saturn-class family, used '
+        out.append('<p class="small">Only the first line is this vehicle\u2019s own: the rest are '
+                   'Edberg & Costa\u2019s Table 12.4 figures for one NASA study of a solid Saturn-class family, used '
                    'here as stand-ins. They are not requirements for this design. Note also that the totals '
                    'printed in that table are about 13 % above the root-sum-square of its own rows, while its '
-                   'arithmetic totals match them exactly; the definition the book gives in words is the one '
+                   'arithmetic totals match them exactly; the definition Edberg & Costa give in words is the one '
                    'used here.</p>')
         out.append('<p class="small">' + "<br>".join(_e(n) for n in ctl.notes) + "</p>")
     out.append('<p class="small"><b>What this build-up leaves out.</b> Cylindrical sections are taken to '
-               'carry no normal force, which is the book\u2019s own first-order assumption (p.577) but omits '
+               'carry no normal force, which is Edberg & Costa\u2019s own first-order assumption (p.577) but omits '
                'the viscous crossflow a real body develops at angle of attack. That crossflow acts over the '
                'whole body, most of which is behind the nose, so leaving it out puts the centre of pressure '
                '<b>further forward than it really is</b> and the static margin is pessimistic by an amount '
                'this tool cannot quantify. The slender-body slope used by default is also independent of Mach '
-               'number, so the CP above does not move with speed; the book\u2019s supersonic charts '
+               'number, so the CP above does not move with speed; Edberg & Costa\u2019s supersonic charts '
                '(Figs. 9.38\u20139.39) do vary, and chart reads can be supplied per panel through '
                '<code>aerodynamics.cna_overrides</code>. Fins, strap-on boosters and protuberances are not '
                'modelled at all.</p>')
@@ -1021,7 +1021,7 @@ def _aerodynamics(res, extras, figures):
 
 
 def _loads(res, extras, figures):
-    """R8: what the structure has to carry, on the pad and at max-q (book Chapter 9)."""
+    """R8: what the structure has to carry, on the pad and at max-q (Edberg & Costa Chapter 9)."""
     cases = (extras or {}).get("loads")
     if not cases:
         return ""
@@ -1029,7 +1029,7 @@ def _loads(res, extras, figures):
     ground = cases.get("ground_wind")
     flight = [(k, c) for k, c in ordered if c.condition == "flight"]
     out = ["<h2 id=loads># Ground and flight loads</h2>",
-           '<div class="banner note">The two conditions the book works in full (p.557) are the vehicle clamped to '
+           '<div class="banner note">The two conditions Edberg & Costa work in full (p.557) are the vehicle clamped to '
            'the pad in a ground wind, fully loaded and <b>unpressurised</b>, and the vehicle in flight at max-q '
            'flying at the angle of attack a horizontal gust forces on it. Lift-off, max-q&alpha; and the instant '
            'of greatest axial acceleration are listed among its load cases but not worked, and are added here. '
@@ -1038,7 +1038,7 @@ def _loads(res, extras, figures):
            'the station, shear and bending moment the running totals of the lateral air loads and, in flight, '
            'of the d’Alembert inertia relief at every mass. These are global beam loads on the outer shell '
            'and nothing more: no local pressure distribution, no shell stresses, no margins of safety, and no '
-           'relief from tank pressurisation, which the book defers to Chapter 10.</div>']
+           'relief from tank pressurisation, which Edberg & Costa defer to Chapter 10.</div>']
 
     srows = []
     for key, c in ordered:
@@ -1067,19 +1067,19 @@ def _loads(res, extras, figures):
         out.append(f'<p class="small"><b>Winds aloft.</b> The flight cases above were produced by '
                    f'<b>{", ".join(_e(n) for n in sorted(n for n in used if n))}</b>'
                    f'{many}. Profile kind: {", ".join(_e(k) for k in sorted(k for k in kinds if k))} '
-                   f'(a <i>gust_envelope</i> already contains the gust and is used as the book\'s step 4 '
+                   f'(a <i>gust_envelope</i> already contains the gust and is used as Edberg & Costa\'s step 4 '
                    f'asks; a <i>steady</i> profile is a mean wind and carries its gust increment separately). '
-                   f'The site\'s own profile replaces the book\'s Atlantic Missile Range 95 % envelope only '
+                   f'The site\'s own profile replaces Edberg & Costa\'s Atlantic Missile Range 95 % envelope only '
                    f'when the design names one \u2014 see the mission block\'s <span class="mono">wind</span> '
                    f'entry in the input register.</p>')
         if figures.get("wind_png") and os.path.exists(figures["wind_png"]):
             out.append(_img(figures["wind_png"],
                             "<b>Winds aloft used for the flight load cases.</b> Every profile flown, against "
-                            "the book's AMR 95 % envelope."))
+                            "Edberg & Costa's AMR 95 % envelope."))
 
     gov = cases.get("governing_flight_case")
     if gov and len(flight) > 1:
-        out.append(f'<p class="small">The book says plainly that which of max-q and max-q&alpha; governs '
+        out.append(f'<p class="small">Edberg & Costa say plainly that which of max-q and max-q&alpha; governs '
                    f'cannot be known before a trajectory exists (p.572), so both are flown and compared, and '
                    f'the instant of greatest axial acceleration with them. Here <b>{_e(gov)}</b> produces the '
                    f'largest bending moment in flight, <b>{_e(cases.get("governing_axial_case", ""))}</b> the '
@@ -1092,7 +1092,7 @@ def _loads(res, extras, figures):
             worse = "the ground wind" if gm > fm else "flight"
             out.append(f'<p class="small">Bending is {max(gm, fm)/min(gm, fm):.1f} times larger on '
                        f'{worse}: {gm/1e3:,.0f} kN m at the hold-down plane against {fm/1e3:,.0f} kN m in '
-                       f'flight. The same ordering appears in the book’s own Saturn V numbers '
+                       f'flight. The same ordering appears in Edberg & Costa’s own Saturn V numbers '
                        f'(67,860 against about 22,000 kN m), because inertia relief has no counterpart on '
                        f'the pad, where the vehicle is a cantilever.</p>')
 
@@ -1128,7 +1128,7 @@ def _loads(res, extras, figures):
 
 
 def _structure(res, extras, figures):
-    """R7: what the loads do to the shells, and how thick they have to be (book Chapter 10)."""
+    """R7: what the loads do to the shells, and how thick they have to be (Edberg & Costa Chapter 10)."""
     out_s = (extras or {}).get("structure")
     if not out_s:
         return ""
@@ -1139,7 +1139,7 @@ def _structure(res, extras, figures):
            f'into the wall thickness each shell needs to survive them, at a factor of safety of {fs:.2f}. Four '
            f'requirements are evaluated for every shell against every load case: axial strength (Eq. 10.43), '
            f'hoop strength from pressure and the head of accelerating liquid (Eq. 10.44), elastic stability '
-           f'(Eqs. 10.45\u201310.46, solved numerically as the book says they must be), and the minimum gauge '
+           f'(Eqs. 10.45\u201310.46, solved numerically as Edberg & Costa say they must be), and the minimum gauge '
            f'below which there is nothing to buy (Table 10.2). The thickness reported is the largest of those, '
            f'over every case. <b>Nothing here is fed back into the vehicle</b> \u2014 the structural masses in '
            f'the mass statement still come from the Chapter 8 relationships.</div>']
@@ -1147,8 +1147,8 @@ def _structure(res, extras, figures):
              f"{m.sigma_allow_Pa/1e6:,.0f} MPa, &rho; = {m.rho_kg_m3:,.0f} kg/m&sup3;, &mu; = {m.poisson:.2f}"]
             for m in (out_s.get("materials") or [mat])]
     rows += [
-            ["Minimum gauge", f"{mat.t_min_m*1e3:.2f} mm", "book Table 10.2, aluminium skin"],
-            ["Factor of safety", f"{fs:.2f}", "the value the book uses throughout Chapter 10"],
+            ["Minimum gauge", f"{mat.t_min_m*1e3:.2f} mm", "Edberg & Costa Table 10.2, aluminium skin"],
+            ["Factor of safety", f"{fs:.2f}", "the value Edberg & Costa use throughout Chapter 10"],
             ["Load cases applied", f"{len(out_s['cases'])}", _e(", ".join(out_s["cases"]))]]
     out.append(_tbl(["Setting", "Value", "Note"], rows))
 
@@ -1180,10 +1180,10 @@ def _structure(res, extras, figures):
                     "model's."))
     out.append('<p class="small">' + "<br>".join(_e(n) for n in out_s.get("notes", [])) + "</p>")
     out.append('<p class="small"><b>What is not sized.</b> Monocoque shells only: no rings, stringers, '
-               'sandwich, isogrid or orthogrid, because the book gives no allowables or mass-per-area laws for '
+               'sandwich, isogrid or orthogrid, because Edberg & Costa give no allowables or mass-per-area laws for '
                'them. No domes or bulkheads, no joints, welds, cut-outs or local reinforcement, no thermal '
                'stress, no fatigue or fracture, no acoustic or vibration environment, and no combined '
-               'stress state \u2014 the book sets that last one aside too ("the calculation of the overall state '
+               'stress state \u2014 Edberg & Costa set that last one aside too ("the calculation of the overall state '
                'of stress is beyond the scope of this book", p.649). Shear is computed and reported but sizes '
                'nothing, following Example 1b, where it needs a twentieth of minimum gauge.</p>')
     return "".join(out)
@@ -1198,10 +1198,10 @@ def _ballistics(res, extras, figures):
            '<div class="banner note">Every solid stage above was sized on one thrust held for the whole burn. '
            'A grain does not deliver that: mass flow follows the burning area as the grain regresses '
            '(Eq. 4:33) and the burn rate follows the chamber pressure (Eq. 4:32), so the profile is whatever '
-           'the grain shape makes it. Three book relations close the loop \u2014 those two and '
+           'the grain shape makes it. Three Edberg & Costa relations close the loop \u2014 those two and '
            'c* = P<sub>c</sub>A<sub>t</sub>/&#7745; from Table 4.4 \u2014 giving '
            'P<sub>c</sub> = [&rho; a c* A<sub>b</sub>/A<sub>t</sub>]<sup>1/(1&minus;n)</sup>, whose exponent is '
-           'the book\u2019s own stability argument: below n = 1 a disturbance settles, above it does not.</div>']
+           'Edberg & Costa\u2019s own stability argument: below n = 1 a disturbance settles, above it does not.</div>']
     rows = []
     for p in profs:
         rows.append([f"{p['stage']}", _e(p.get("propellant", "")), f"{p['n']:.2f}",
@@ -1226,7 +1226,7 @@ def _ballistics(res, extras, figures):
                f'cylindrical bore is <i>progressive</i>: its burning surface grows as it regresses, so thrust '
                f'climbs through the burn \u2014 by a factor of {ratio:.1f} on stage {worst["stage"]}, taking '
                f'chamber pressure to {worst["pc_max_Pa"]/1e6:.1f} MPa against a design of '
-               f'{worst["pc_design_Pa"]/1e6:.1f} MPa, which the casing was not sized for. The book says this '
+               f'{worst["pc_design_Pa"]/1e6:.1f} MPa, which the casing was not sized for. Edberg & Costa say this '
                f'plainly: a cylindrical cutout "will produce thrust levels that increase with time" (p.233), '
                f'and a cog or double-cylinder grain is what buys a constant one. This report does not design '
                f'that grain \u2014 Fig. 4.12 draws those shapes but never dimensions them.</p>')
@@ -1234,7 +1234,7 @@ def _ballistics(res, extras, figures):
                     "<b>Figure B.</b> Thrust and chamber pressure through each solid motor's burn, against "
                     "the constant values the stage was sized on."))
     out.append('<p class="small"><b>How this is anchored.</b> The pressure exponent n comes from the '
-               'propellant library (the book gives the typical range 0.4&ndash;0.7 but no value for any '
+               'propellant library (Edberg & Costa give the typical range 0.4&ndash;0.7 but no value for any '
                'propellant), c* from Table 4.7, and the throat area from Eq. 8:28. The burning-rate '
                'coefficient a is <b>not</b> assumed: it is solved for so that each motor reaches its own '
                'design chamber pressure at its burning area averaged over the propellant, which makes these curves a statement about '
@@ -1244,18 +1244,18 @@ def _ballistics(res, extras, figures):
                'shrinking surface at a falling pressure; the action time ends where thrust falls below '
                f'{100 * profs[0].get("action_fraction", 0.1):.0f} % of its peak, a common convention and an '
                'assumption here, and the share burned after web burnout is the tail.</p>')
-    out.append('<p class="small"><b>What is not modelled.</b> Only the two grain shapes the book describes '
+    out.append('<p class="small"><b>What is not modelled.</b> Only the two grain shapes Edberg & Costa describe '
                'completely: the end burner and the hollow cylinder. The star, cog and finocyl grains of '
-               'Fig. 4.12 are drawn but never dimensioned, so their burning-area laws are not in this book and '
+               'Fig. 4.12 are drawn but never dimensioned, so their burning-area laws are not in Edberg & Costa and '
                'are not invented here. Also absent: erosive burning (described on p.231 without an equation), '
                'ignition and tail-off transients, the factor-of-two burn-rate variation with grain temperature '
-               'the book reports on p.233, and any re-sizing of the casing for the peak pressure found above.'
+               'Edberg & Costa report on p.233, and any re-sizing of the casing for the peak pressure found above.'
                '</p>')
     return "".join(out)
 
 
 def _payload_env(res, extras, figures):
-    """R13: the quasi-static load factors a payload customer would be given (book Chapter 11)."""
+    """R13: the quasi-static load factors a payload customer would be given (Edberg & Costa Chapter 11)."""
     env = (extras or {}).get("payload_env")
     if not env or not env.rows:
         return ""
@@ -1266,7 +1266,7 @@ def _payload_env(res, extras, figures):
            'factors by flight event, axial and lateral, each the worst combination of steady and dynamic '
            'acceleration. The steady half below is computed from this vehicle\u2019s own flight; the dynamic '
            'half is <b>not</b> \u2014 it needs a coupled-loads analysis of the vehicle and spacecraft together '
-           '\u2014 and is filled from the two real guides the book prints, marked as such.</div>']
+           '\u2014 and is filled from the two real guides Edberg & Costa print, marked as such.</div>']
     rows = []
     for r in env.rows:
         rows.append([_e(r.event), f"{r.t_s:,.0f}", f"{r.axial_static_g:.2f}", f"&plusmn;{r.axial_dynamic_g:.2f}",
@@ -1277,18 +1277,18 @@ def _payload_env(res, extras, figures):
                     numeric=tuple(range(1, 8))))
     out.append(f'<p><b>Design load factors: {env.design_axial_g:.1f} g axial</b> '
                f'({_e(env.governing_axial_event)}) and <b>{env.design_lateral_g:.1f} g lateral</b> '
-               f'({_e(env.governing_lateral_event)}). The book\u2019s expectation for a preliminary design is '
+               f'({_e(env.governing_lateral_event)}). Edberg & Costa\u2019s expectation for a preliminary design is '
                f'{TYPICAL_AXIAL_G[0]:.0f}&ndash;{TYPICAL_AXIAL_G[1]:.0f} g axial and '
                f'{TYPICAL_LATERAL_G[0]:.1f}&ndash;{TYPICAL_LATERAL_G[1]:.0f} g lateral (p.691); this vehicle is '
                f'{"inside" if env.within_typical.get("axial") else "<b>outside</b>"} that range axially and '
                f'{"inside" if env.within_typical.get("lateral") else "<b>outside</b>"} it laterally.</p>')
-    out.append("<h3>The two real guides the book prints, for comparison</h3>")
+    out.append("<h3>The two real guides Edberg & Costa print, for comparison</h3>")
     a5 = [[_e(ev), f"{st:+.2f}", f"&plusmn;{dy:.2f}", f"&plusmn;{lat:.2f}"] for ev, st, dy, lat in ARIANE5_QSL]
-    out.append("<h4>Ariane 5 (book Table 11.3, ESA) &mdash; negative is compression</h4>")
+    out.append("<h4>Ariane 5 (Edberg & Costa Table 11.3, ESA) &mdash; negative is compression</h4>")
     out.append(_tbl(["Event", "Longitudinal static [g]", "Longitudinal dynamic [g]",
                      "Lateral static + dynamic [g]"], a5, numeric=(1, 2, 3)))
     av = [[_e(ev), f"{ax:+.2f}", f"&plusmn;{dy:.2f}", f"&plusmn;{lat:.2f}"] for ev, ax, dy, lat in ATLAS5_QSL]
-    out.append("<h4>Atlas V (book Table 11.4, ULA)</h4>")
+    out.append("<h4>Atlas V (Edberg & Costa Table 11.4, ULA)</h4>")
     out.append(_tbl(["Flight condition", "Axial [g]", "Axial dynamic [g]", "Lateral [g]"], av,
                     numeric=(1, 2, 3)))
     out.append('<p class="small">' + "<br>".join(env.notes) + "</p>")
@@ -1311,7 +1311,7 @@ def _payload_env(res, extras, figures):
                         "factor; free-molecular heat flux 1/2&rho;v&sup3; against the 1,135 W/m&sup2; jettison criterion; "
                         "fall of outside pressure against the 2.5 and 4.0 kPa/s limits under the fairing. Limits from "
                         "Arianespace, Ariane 6 User&rsquo;s Manual, Issue 2 Rev. 0 (Feb. 2021), sec. 3.3.3.2 and 3.2.8.2."))
-        out.append('<p class="small">The flux uses the flight&rsquo;s own atmosphere model. The book&rsquo;s exponential '
+        out.append('<p class="small">The flux uses the flight&rsquo;s own atmosphere model. Edberg & Costa&rsquo;s exponential '
                    'model keeps one scale height all the way up, and the real atmosphere thins more slowly above about '
                    '90 km, so the altitude where the flux falls under the limit is probably later than a real '
                    'launcher&rsquo;s. The pressure is the outside air&rsquo;s; the pressure under the fairing lags it '
@@ -1329,7 +1329,7 @@ def _payload_env(res, extras, figures):
 
 
 def _cost(res, extras, figures):
-    """R11: development, production and per-flight cost, in work-years first (book Chapter 17, Koelle TRANSCOST 7.2)."""
+    """R11: development, production and per-flight cost, in work-years first (Edberg & Costa Chapter 17, Koelle TRANSCOST 7.2)."""
     c = (extras or {}).get("cost")
     if not c:
         return ""
@@ -1339,15 +1339,15 @@ def _cost(res, extras, figures):
         return f"${c.usd(w)/m:,.0f} M"
     out = ["<h2 id=cost># Cost</h2>",
            '<div class="banner note">TRANSCOST estimates effort in <b>work-years</b>, which do not change with '
-           'inflation or currency, and dollars are work-years times the price of one. The development CERs are the '
-           'book\u2019s (Figs. 17.12&ndash;17.16); the factor values, production, learning and operations come from '
+           'inflation or currency, and dollars are work-years times the price of one. The development CERs are '
+           'Edberg & Costa\u2019s (Figs. 17.12&ndash;17.16); the factor values, production, learning and operations come from '
            'Koelle, <i>Handbook of Cost Engineering</i>, TRANSCOST 7.2 (2007). Later editions exist, TRANSCOST 8.0 '
            '(2010) and 8.2 (2013), whose revised relations and cost data are not reflected here.</div>']
     out.append("<h3>Development</h3>")
     lo, hi = (c.development_wyr * (1 + k * 0.2) for k in (-1, 1))
     out.append(_tbl(["Quantity", "Work-years", f"Dollars ({c.year})"], [
         ["<b>Development</b>", f"<b>{_f(c.development_wyr)}</b>", f"<b>{money(c.development_wyr)}</b>"],
-        ["Range, &plusmn;20 % (book p.998)", f"{_f(lo)} &ndash; {_f(hi)}", f"{money(lo)} &ndash; {money(hi)}"],
+        ["Range, &plusmn;20 % (Edberg & Costa p.998)", f"{_f(lo)} &ndash; {_f(hi)}", f"{money(lo)} &ndash; {money(hi)}"],
         [f"Average team over {c.development_years:.1f} years ({_e(c.development_years_from)})",
          f"{_f(c.average_team)} people", ""]]))
     rows = []
@@ -1377,10 +1377,10 @@ def _cost(res, extras, figures):
                     numeric=(1, 2, 3, 4, 5, 6)))
     rows = [["This estimate", _f(c.flight_wyr), money(c.flight_wyr)]]
     if c.trend_wyr is not None:
-        rows.append(["Trend of real vehicles (fit of book Table 17.5; scatter +100 %/&minus;50 %, p.1009)",
+        rows.append(["Trend of real vehicles (fit of Edberg & Costa Table 17.5; scatter +100 %/&minus;50 %, p.1009)",
                      f"{_f(c.trend_wyr)} ({_f(c.trend_band_wyr[0])} &ndash; {_f(c.trend_band_wyr[1])})",
                      money(c.trend_wyr)])
-    rows.append(["Rule of thumb, $5,000 per pound (book p.995); the same page gives $2,000 to $120,000", "",
+    rows.append(["Rule of thumb, $5,000 per pound (Edberg & Costa p.995); the same page gives $2,000 to $120,000", "",
                  f"${c.rule_usd/m:,.0f} M (${c.rule_band_usd[0]/m:,.0f} &ndash; {c.rule_band_usd[1]/m:,.0f} M)"])
     out.append("<h3>Cross-checks</h3>")
     out.append(_tbl(["Basis", "Work-years per flight", "Dollars"], rows))
@@ -1392,7 +1392,7 @@ def _cost(res, extras, figures):
             crows.append([_e(x["name"]), _f(x["leo_kg"]),
                           "&ndash;" if not w else _f(w[0]) if w[0] == w[1] else f"{_f(w[0])}&ndash;{_f(w[1])}",
                           (f"{lo_:,.0f}" if lo_ == hi_ else f"{lo_:,.0f}&ndash;{hi_:,.0f}") + f" M {x['currency']}"])
-        out.append("<h3>Real vehicles of comparable payload (book Table 17.5, ca. 2013)</h3>")
+        out.append("<h3>Real vehicles of comparable payload (Edberg & Costa Table 17.5, ca. 2013)</h3>")
         out.append(_tbl(["Vehicle", "LEO payload [kg]", "Work-years per flight", "Price per flight"], crows,
                         numeric=(1,)))
     out.append('<p class="small">' + "<br>".join(_e(n) for n in c.notes) + "</p>")
@@ -1437,7 +1437,7 @@ def _uncertainty(res, extras, figures):
                '<span class="mono">config/engineering_assumptions.yaml \u2192 mer_scatter</span> and in the input '
                'register: '
                + ", ".join(f"{k.replace('_', ' ')} {100 * v:.0f} %" for k, v in sorted(sig.items()))
-               + ". Nobody has published a covariance for the book\u2019s mass-estimating relationships; these are "
+               + ". Nobody has published a covariance for Edberg & Costa\u2019s mass-estimating relationships; these are "
                  "engineering judgement anchored on this tool\u2019s own validation, where the median error "
                  "against twelve real vehicles is 17 %. Correlations between groups are not modelled, which makes "
                  "the band, if anything, optimistic.</p>")
@@ -1452,7 +1452,7 @@ def _staging(res, extras, figures):
     ana = st.get("analytical")
     num = st.get("numerical")
     out = ["<h2 id=stg># Staging optimum</h2>",
-           '<div class="banner note">The book solves the optimum split of the \u0394v budget between steps in '
+           '<div class="banner note">Edberg & Costa solve the optimum split of the \u0394v budget between steps in '
            'closed form with a Lagrange multiplier (Eqs. 5:30-5:33, pp.287-288), on the assumption that each '
            'step\u2019s structural ratio and exhaust speed are fixed. In this tool they are not - a stage\u2019s '
            'structural factor falls out of a mass build-up that depends on its own size - so the two answers '
@@ -1476,8 +1476,8 @@ def _staging(res, extras, figures):
         out.append(_tbl(["Step", "c_eff [m/s]", "\u03c3 (converged)", "\u03bc optimum", "\u0394v [m/s]"],
                         mrows, numeric=(1, 2, 3, 4)))
         out.append(f'<p class="small">Lagrange multiplier \u03bb = {ana["lagrange_lambda"]:.6g} s/m '
-                   f'(the book prints L = \u2212\u03bb = {ana["lagrange_L"]:.6g}). '
-                   f'With equal exhaust speeds and equal structural ratios this reduces to the book\u2019s '
+                   f'(Edberg & Costa print L = \u2212\u03bb = {ana["lagrange_L"]:.6g}). '
+                   f'With equal exhaust speeds and equal structural ratios this reduces to Edberg & Costa\u2019s '
                    f'restricted-staging result, \u0394v/N per step (p.289).</p>')
     if figures.get("staging_png"):
         out.append(_img(figures["staging_png"],
@@ -1584,7 +1584,7 @@ def _geometry(res):
                        _f(t.area_ext, 2), _f(t.mass_tank_kg, 1), _f(t.mass_insulation_kg, 1),
                        _e(t.mass_method), _e(t.bulkhead)])
     if tr:
-        out.append("<h3>Tank / motor-case geometry (book Eqs. 8:13-8:16, Table 8.2; solids Eqs. 8:23-8:24)</h3>")
+        out.append("<h3>Tank / motor-case geometry (Edberg & Costa Eqs. 8:13-8:16, Table 8.2; solids Eqs. 8:23-8:24)</h3>")
         out.append(_tbl(["Stage", "Role", "Propellant", "V internal [m³]", "V liquid [m³]", "D internal [m]",
                          "Dome AR", "Barrel L [m]", "Dome h [m]", "External L [m]", "External area [m²]",
                          "Tank mass [kg]", "Insulation [kg]", "Mass method", "Bulkhead"], tr,
@@ -1616,7 +1616,7 @@ def _inputs(res):
            'vehicle.</p>',
            '<div class="legend">'
            '<span><i class="p-user"></i>user — a requirement or a choice the designer made</span>'
-           '<span><i class="p-reference"></i>reference — taken from the book or a cited source</span>'
+           '<span><i class="p-reference"></i>reference — taken from Edberg & Costa or a cited source</span>'
            '<span><i class="p-assumed"></i>assumed — a placeholder that should be replaced by real data</span>'
            "</div>"]
     counts = {}
@@ -1676,8 +1676,8 @@ def _issues(res):
 
 def _methods(res):
     out = ["<h2 id=meth># Engineering method register</h2>",
-           '<p class="small">Every calculation in the tool, its formulation, the verified book page it comes from '
-           '(printed page numbers; "SUPPLEMENTARY" means it is <b>not</b> claimed to be in the book), its '
+           '<p class="small">Every calculation in the tool, its formulation, the verified Edberg & Costa page it comes from '
+           '(printed page numbers; "SUPPLEMENTARY" means it is <b>not</b> claimed to be in Edberg & Costa), its '
            'assumptions and limits, where it is implemented, and how it is verified.</p>',
            "<details><summary>Method register (%d methods)</summary>" % len(REGISTER),
            _tbl(FIELDS, [[_e(c) for c in row] for row in REGISTER]), "</details>"]

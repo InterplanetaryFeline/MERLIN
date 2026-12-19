@@ -1,11 +1,11 @@
-"""Development, production and per-flight cost, in work-years first (book Chapter 17 and Koelle's TRANSCOST 7.2).
+"""Development, production and per-flight cost, in work-years first (Edberg & Costa Chapter 17 and Koelle's TRANSCOST 7.2).
 
 Two sources
 -----------
-* Edberg & Costa, Chapter 17 ("the book"), which introduces TRANSCOST and prints its five development CERs,
+* Edberg & Costa, Chapter 17 ("Edberg & Costa"), which introduces TRANSCOST and prints its five development CERs,
   Figs. 17.12-17.16, one worked verification (Ariane 5, Table 17.4) and a table of real prices (Table 17.5).
-* Koelle, *Handbook of Cost Engineering*, TCS-TR-184, TRANSCOST 7.2, 2007 ("Koelle"), the model itself. The book
-  defers to it as reference [15] for the factor values, the production submodel, the learning factor and the
+* Koelle, *Handbook of Cost Engineering*, TCS-TR-184, TRANSCOST 7.2, 2007 ("Koelle"), the model itself. Edberg & Costa
+  defer to it as reference [15] for the factor values, the production submodel, the learning factor and the
   operations model. Page numbers below are its printed ones, and every relation was read off the page image.
 
 The five development CERs are the same in both, work-years against a reference mass, each multiplied by f1
@@ -20,7 +20,7 @@ The five development CERs are the same in both, work-years against a reference m
 The programme is the sum of the elements times f0 = 1.04^N, N stages (Koelle p.28). Table 17.4's "f0 = 1.04" with a
 superscript 3 was once transcribed here as 1.043, which made every three-stage programme 7 % too cheap.
 
-Table 17.4 and its misprints: Koelle's own Table 2-V (p.104) is the original. The book's copy drops the 2,400 kg
+Table 17.4 and its misprints: Koelle's own Table 2-V (p.104) is the original. Edberg & Costa's copy drops the 2,400 kg
 shroud from the core's reference mass and the 1,300 kg equipment bay from the third stage's, prints the SRB's CER
 value as 5,398 for 5,938, and the core's f1 as 1.6 for 1.1. With Koelle's values all five rows close.
 
@@ -28,10 +28,10 @@ Production (Koelle ch. 3): the first unit's cost, times the learning reduction f
 times f0^N with f0 between 1.02 and 1.03. Operations (ch. 4): preflight ground work and launch and mission work.
 Indirect cost has no CER; Koelle gives it as 8 to 15 % of the cost per flight (p.180).
 
-What is not modelled: reuse and refurbishment, propellants (about 0.3 % of a Falcon 9 launch, book p.1013),
+What is not modelled: reuse and refurbishment, propellants (about 0.3 % of a Falcon 9 launch, Edberg & Costa p.1013),
 transport, insurance, profit, schedule slips and the customer agency's own cost (22-27 % on top, Koelle p.30).
 
-Accuracy: Koelle quotes +/- 15 to 20 % for the reference data (p.13) and the book +/- 20 % (p.998). Both describe
+Accuracy: Koelle quotes +/- 15 to 20 % for the reference data (p.13) and Edberg & Costa +/- 20 % (p.998). Both describe
 government programmes run conventionally; Koelle puts commercial developments at 20 to 50 % of that (pp.94-95).
 """
 from __future__ import annotations
@@ -69,7 +69,7 @@ MODEL_EDITION = {
              "cost data are not reflected here, so these figures follow an older edition of the method."),
 }
 
-# Book Figs. 17.12-17.16, pp.1003-1005; the same in Koelle, pp.34, 37, 42, 47 and 52.
+# Edberg & Costa Figs. 17.12-17.16, pp.1003-1005; the same in Koelle, pp.34, 37, 42, 47 and 52.
 CERS = {c.code: c for c in (
     CER("ES", "Solid-propellant motor development", 16.3, 0.54, "motor net mass", "Fig. 17.12, p.1003"),
     CER("EL", "Liquid engine development (turbopump)", 277.0, 0.48, "one engine's dry mass", "Fig. 17.13, p.1003"),
@@ -88,7 +88,7 @@ PRODUCTION_CERS = {
     "vehicle_storable": (0.83, 0.65, "Koelle p.133"),       # every other liquid stage
 }
 
-#: dollars per US aerospace work-year: Koelle Table 1-II, p.19 (2007 is his estimate), and the book's Table 17.3 for 2010
+#: dollars per US aerospace work-year: Koelle Table 1-II, p.19 (2007 is his estimate), and Edberg & Costa's Table 17.3 for 2010
 WORK_YEAR_USD = {
     1960: 26_000, 1961: 27_000, 1962: 28_000, 1963: 29_000, 1964: 30_000, 1965: 31_000, 1966: 32_300, 1967: 33_200,
     1968: 34_300, 1969: 36_000, 1970: 38_000, 1971: 40_000, 1972: 44_000, 1973: 50_000, 1974: 55_000, 1975: 59_500,
@@ -100,10 +100,10 @@ WORK_YEAR_USD = {
 WORK_YEAR_REFERENCE_YEAR = 2010
 
 INFLATION_PER_YEAR = 0.031          # Eq. 17.1: I_f = 1.031^n, the CPI average 1926-1992
-SYSTEM_ENGINEERING_F0 = 1.04        # per stage: f0 = 1.04^N, Koelle p.28 and the book's Table 17.4
+SYSTEM_ENGINEERING_F0 = 1.04        # per stage: f0 = 1.04^N, Koelle p.28 and Edberg & Costa's Table 17.4
 PRODUCTION_F0 = 1.025               # per stage: "between 1.02 and 1.03", Koelle p.124
-TRANSCOST_ACCURACY = 0.20           # "usually within +/- 20%" (book p.998)
-WORK_HOURS_PER_YEAR = 2080          # book p.986
+TRANSCOST_ACCURACY = 0.20           # "usually within +/- 20%" (Edberg & Costa p.998)
+WORK_HOURS_PER_YEAR = 2080          # Edberg & Costa p.986
 INDIRECT_SHARE = 0.115              # of the cost per flight; "8 to 15 %", Koelle p.180: the middle
 OPERATIONS_LEARNING = 0.90          # "0.85 to 0.95", Koelle p.158, and only from 6 launches a year
 
@@ -115,11 +115,11 @@ ASSEMBLY = {"vertical_on_pad": (1.0, "Vertical, on the launch pad"),
             "vertical_then_move": (0.7, "Vertical, then moved to the pad"),
             "horizontal": (0.5, "Horizontal, then moved and erected")}
 
-# Book Sec. 17.5.3, p.995: the chapter's own rules of thumb for an initial estimate.
+# Edberg & Costa Sec. 17.5.3, p.995: the chapter's own rules of thumb for an initial estimate.
 RULE_OF_THUMB_USD_PER_LB = 5_000.0
 RULE_OF_THUMB_RANGE_USD_PER_LB = (2_000.0, 120_000.0)
 
-#: Ariane 5: Koelle Table 2-V, p.104, the original of the book's Table 17.4 (p.1007).
+#: Ariane 5: Koelle Table 2-V, p.104, the original of Edberg & Costa's Table 17.4 (p.1007).
 ARIANE5_FACTORS = {
     "SRB": dict(mass_kg=39_300, code="VR", f1=1.1, f2=None, f3=0.9, f8=0.86, wyr_cer=5_938, wyr=5_056),
     "Vehicle and shroud": dict(mass_kg=11_210 + 2_400, code="VS", f1=1.1, f2=1.16, f3=0.85, f8=0.86,
@@ -131,7 +131,7 @@ ARIANE5_FACTORS = {
     "Aestus engine": dict(mass_kg=119, code="EP", f1=0.8, f2=None, f3=0.8, f8=0.77, wyr_cer=890, wyr=438),
 }
 
-# Book Table 17.5, pp.1010-1011, ca. 2013: real vehicles that state a LEO payload and a price per flight.
+# Edberg & Costa Table 17.5, pp.1010-1011, ca. 2013: real vehicles that state a LEO payload and a price per flight.
 # (name, LEO payload kg, (low, high) price in millions of `currency`, work-years per flight or None, currency)
 TABLE_17_5 = [
     ("Atlas V 401", 9_600, (130, 140), (420, 460), "USD"), ("Atlas V 431", 15_400, (140, 160), (460, 530), "USD"),
@@ -156,7 +156,7 @@ TABLE_17_5 = [
 ]
 
 #: Fit of Table 17.5's work-years per flight against LEO payload, without the government-built Saturns and Shuttle.
-#: SUPPLEMENTARY: the book draws the trend line (Fig. 17.17) and its +100 %/-50 % scatter but prints no equation.
+#: SUPPLEMENTARY: Edberg & Costa draw the trend line (Fig. 17.17) and its +100 %/-50 % scatter but prints no equation.
 TREND_A, TREND_X = 110.0, -0.387
 TREND_BAND = (0.5, 2.0)
 
@@ -239,7 +239,7 @@ def inflate(amount: float, from_year: int, to_year: int) -> float:
 def work_year_usd(year: int) -> tuple:
     """Dollars per work-year in `year`, and how it was obtained."""
     if year in WORK_YEAR_USD:
-        src = "book Table 17.3" if year == 2010 else "Koelle Table 1-II, p.19"
+        src = "Edberg & Costa Table 17.3" if year == 2010 else "Koelle Table 1-II, p.19"
         return float(WORK_YEAR_USD[year]), f"{src}, entry for {year}"
     known = sorted(WORK_YEAR_USD)
     if known[0] < year < known[-1]:
@@ -279,7 +279,7 @@ INPUTS = {
     "development_years": (None, "yr", "Years to first flight", "Gives the average team size. Blank uses the range "
                           "Koelle gives for an effort of this size (p.92)", "assumed"),
     "payload_utilisation": (0.7, "-", "Share of the payload capacity actually sold", "60 to 80 % is realistic "
-                            "(book p.1009)", "reference"),
+                            "(Edberg & Costa p.1009)", "reference"),
     "assembly": ("vertical_then_move", "-", "How the vehicle is assembled", "Sets the ground-operations factor "
                  "(Koelle p.158)", "assumed"),
 }
@@ -370,7 +370,7 @@ class CostEstimate:
 
 
 def _engine_code(stage_spec) -> str:
-    """Which engine CER applies. The book separates turbopump-fed from pressure-fed (Table 17.2)."""
+    """Which engine CER applies. Edberg & Costa separate turbopump-fed from pressure-fed (Table 17.2)."""
     if getattr(stage_spec, "is_solid", False):
         return "ES"
     eng = getattr(stage_spec, "engine", None)
@@ -557,7 +557,7 @@ def _notes(out: CostEstimate, res) -> list:
     n = [f"Development is the sum of the elements times the systems-engineering factor f0 = 1.04^{out.n_stages} = "
          f"{out.f0:.3f} (one factor per stage{', strap-ons counting as one' if res.boosters is not None else ''}; "
          f"Koelle p.28). The model's own accuracy is \"usually within +/- {TRANSCOST_ACCURACY*100:.0f}%\" "
-         f"(book p.998).",
+         f"(Edberg & Costa p.998).",
          "TRANSCOST describes government programmes run conventionally. Koelle puts commercial developments at "
          "20 to 50 % of that (pp.94-95), so a company building its own vehicle may spend far less.",
          f"Work-years are for {out.region} (productivity factor f8 = {REGIONS[out.region]:.2f}). The dollars use the "
@@ -577,7 +577,7 @@ def _notes(out: CostEstimate, res) -> list:
 
 
 def specific_transportation_cost_wyr_per_Mg(wyr_per_flight: float, payload_kg: float) -> float:
-    """Book Sec. 17.6.4 and Fig. 17.17: work-years per tonne of payload, the cost-efficiency measure."""
+    """Edberg & Costa Sec. 17.6.4 and Fig. 17.17: work-years per tonne of payload, the cost-efficiency measure."""
     if payload_kg <= 0:
         return float("nan")
     return wyr_per_flight / (payload_kg / 1000.0)

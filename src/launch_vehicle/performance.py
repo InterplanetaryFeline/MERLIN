@@ -1,8 +1,8 @@
-"""Performance curves: what a **built** vehicle delivers to other orbits (book Sec. 3.8, pp.195-197).
+"""Performance curves: what a **built** vehicle delivers to other orbits (Edberg & Costa Sec. 3.8, pp.195-197).
 
 The sizing loop answers "how big must the vehicle be for this payload and this orbit". A performance curve asks
 the opposite and far more practical question: *the vehicle is what it is - what does it lift to a different
-orbit?* That is the carpet plot every launch-service user guide opens with (book Figs. 3.27-3.29), and it is the
+orbit?* That is the carpet plot every launch-service user guide opens with (Edberg & Costa Figs. 3.27-3.29), and it is the
 output a payload customer asks for by name.
 
 Method (method register M54). Freeze the hardware of the converged design: each stage's loaded propellant and its
@@ -16,7 +16,7 @@ on it except through lift-off acceleration, so the root is unique and bisection 
 
 What this is not. The structure is not re-optimised: a payload far from the reference one flies on a fairing and
 an avionics suite sized for a different mission, so the curve is this vehicle's performance, not a family of
-re-sized vehicles. The delta-v requirement keeps the loss model's own limits - the book regressions are low-Earth
+re-sized vehicles. The delta-v requirement keeps the loss model's own limits - the Edberg & Costa regressions are low-Earth
 -orbit fits, which is why the sweeps stop at 1,000 km. An inclination below the launch-site latitude is reported
 as unreachable rather than flown, because the dog-leg or plane change that would reach it is not modelled.
 """
@@ -29,7 +29,7 @@ from . import delta_v as dvmod
 from .mass_budget import paf_mass
 from .units import EARTH_MODELS, G0
 
-MAX_SWEEP_ALTITUDE_KM = 1000.0     # the book's ascent-loss regressions are LEO fits; above this they extrapolate
+MAX_SWEEP_ALTITUDE_KM = 1000.0     # Edberg & Costa's ascent-loss regressions are LEO fits; above this they extrapolate
 
 
 @dataclass
@@ -54,7 +54,7 @@ class FrozenVehicle:
     reference_paf_kg: float = 0.0
     reference_dv_mps: float = 0.0
     spec: object = None               # the design the vehicle came from (read-only here)
-    #: on the simulated losses: the flown loss less the book regression's at the design orbit, added to the regression
+    #: on the simulated losses: the flown loss less the Edberg & Costa regression's at the design orbit, added to the regression
     #: at every other orbit (see `freeze`); 0 on every other loss model
     loss_offset_mps: float = 0.0
     loss_note: str = ""
@@ -133,12 +133,12 @@ def freeze(res) -> FrozenVehicle:
         # The simulated loss is what THIS vehicle lost flying to THIS orbit: a number, not a formula that can be asked
         # about another orbit, so every point of the curves failed with "needs the flown losses" (reported 2026-12-11).
         # Flying the vehicle to every orbit of the sweep, inside a bisection on payload, would cost minutes. Instead
-        # the book regression (Eq. 3:37) carries the change between orbits, anchored on the flown loss at the design
-        # orbit: required(orbit) = book(orbit) + [flown - book](design orbit). The design point comes back exact.
+        # the Edberg & Costa regression (Eq. 3:37) carries the change between orbits, anchored on the flown loss at the design
+        # orbit: required(orbit) = regression(orbit) + [flown - regression](design orbit). The design point comes back exact.
         # SUPPLEMENTARY: an assumption that the flown loss differs from the regression by the same amount at nearby
         # orbits.
         fv.loss_offset_mps = res.budget.total_mps - _book_required_mps(spec, fv, {}, res.payload_mass_kg)
-        fv.loss_note = (f"Losses: this vehicle's flown loss at its design orbit, carried to the other orbits by the book "
+        fv.loss_note = (f"Losses: this vehicle's flown loss at its design orbit, carried to the other orbits by Edberg & Costa "
                         f"regression's trend (Eq. 3:37), {fv.loss_offset_mps:+,.0f} m/s from the regression")
     return fv
 
@@ -157,7 +157,7 @@ def required_dv_mps(spec, fv: FrozenVehicle, orbit: dict, payload_kg: float) -> 
 
 
 def _book_required_mps(spec, fv, orbit, payload_kg):
-    """required_dv_mps on the book's loss regression whatever the design's loss model (the simulated losses' anchor)."""
+    """required_dv_mps on Edberg & Costa's loss regression whatever the design's loss model (the simulated losses' anchor)."""
     return _required(spec, fv, dict(orbit or {}, loss_model="book_penalty"), payload_kg)
 
 
@@ -221,7 +221,7 @@ def _capability_or_none(spec, fv, orbit):
 # --------------------------------------------------------------------------- sweeps
 def payload_vs_altitude(spec, fv: FrozenVehicle, altitudes_km=None, inclinations_deg=None,
                         orbit_type: str = "LEO") -> dict:
-    """Payload against circular-orbit altitude, one curve per inclination (book Figs. 3.27-3.29).
+    """Payload against circular-orbit altitude, one curve per inclination (Edberg & Costa Figs. 3.27-3.29).
 
     Returns {'orbit_type', 'design': {'altitude_km', 'payload_kg'},
              'curves': [{'inclination_deg', 'points': [{'altitude_km', 'payload_kg', 'note'}], 'note'}]}.

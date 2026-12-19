@@ -3,7 +3,7 @@
 The T/W of every stage sized by T/W joins the delta-v split search. What is tested: which stages are free, that the
 search stays in its bounds and does at least as well as the split alone, that the optimum moves the right way when
 engines get heavier, that the result reaches the vehicle that is sized and the page, and that the page and the
-validation say when the setting cannot apply or leans on the book's loss regression.
+validation say when the setting cannot apply or leans on Edberg & Costa's loss regression.
 """
 import os
 

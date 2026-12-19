@@ -1,13 +1,13 @@
 """Engine / propulsion relations.
 
-Verified book references
+Verified Edberg & Costa references
 ------------------------
 Eq. 4:18  c_eff = (1/3) c_SL + (2/3) c_vac            (p. 225)  -> effective-Isp weighting, selectable
 Eq. 4:19  rocket equation                              (p. 225)
 Eq. 4:23-4:26  T/W, T/W = mdot Isp / m0, mdot = m_p/t_b (p. 226)
 Eq. 8:2   startup propellant = mdot * t_start          (p. 470)
 Table 8.9 row 1  liquid pump-fed engine mass  m = T [7.81e-4 + 3.37e-5 sqrt(eps)] + 59   (p. 495)
-Table 8.8 row 3  thrust-structure mass = 2.55e-4 T[N]  (p. 495; reproduces the book's 1,068 kg in Table 8.11)
+Table 8.8 row 3  thrust-structure mass = 2.55e-4 T[N]  (p. 495; reproduces Edberg & Costa's 1,068 kg in Table 8.11)
 
 mdot = F/(g0 Isp) is only used with a (thrust, Isp) pair that refer to the SAME operating condition.
 """
@@ -26,7 +26,7 @@ def effective_isp(isp_vac: float, isp_sl: float | None, mode: str, weight_sl: fl
     """Effective Isp used in the rocket equation for the stage's whole burn (explicit modelling assumption).
 
     mode 'vacuum'   : Isp_vac (appropriate for stages firing in vacuum).
-    mode 'weighted' : w*Isp_SL + (1-w)*Isp_vac; book Eq. 4:18 uses w = 1/3 (c scales linearly with Isp).
+    mode 'weighted' : w*Isp_SL + (1-w)*Isp_vac; Edberg & Costa Eq. 4:18 uses w = 1/3 (c scales linearly with Isp).
     mode 'user'     : explicit user value.
     """
     if mode == "vacuum":
@@ -102,7 +102,7 @@ class PropEnvelope:
     exit_diameter_m: float
     embed_fraction: float
     source: str
-    dims: object = None         # EngineDimensions when computed from the book relations
+    dims: object = None         # EngineDimensions when computed from the Edberg & Costa relations
 
     @property
     def protrusion_m(self) -> float:
@@ -114,7 +114,7 @@ def envelope(stage, thrust_vac_each_N: float) -> PropEnvelope:
 
     geometry_method 'user'     : the length/exit diameter given in the configuration are used as-is.
     geometry_method 'book_mer' : computed from thrust, chamber pressure, expansion ratio, Isp and c* with
-                                 book Eqs. 8:28-8:33 (liquid, full engine) or Eqs. 8:28/8:30 (solid, nozzle only).
+                                 Edberg & Costa Eqs. 8:28-8:33 (liquid, full engine) or Eqs. 8:28/8:30 (solid, nozzle only).
     """
     from . import engine_geometry as eg
     p = stage.prop_system
@@ -147,7 +147,7 @@ def envelope(stage, thrust_vac_each_N: float) -> PropEnvelope:
 
 def gimbal_mass_mer(thrust_engine_N: float, chamber_pressure_Pa: float, k: float, expo: float) -> float:
     """Table 8.9 row 2 (per engine): m = 237.8 (T/Pc)^0.9375, T in N, Pc in Pa.
-    Units interpretation verified against the book's worked example (p. 505: 162 kg for six engines)."""
+    Units interpretation verified against Edberg & Costa's worked example (p. 505: 162 kg for six engines)."""
     if not chamber_pressure_Pa:
         raise PropulsionError(
             "the gimbal mass relationship is a function of thrust over chamber pressure, and this engine has "

@@ -22,10 +22,10 @@ def test_all_validation_cases_converge_without_hard_errors():
 
 
 def test_saturn_v_with_book_dv_split_matches_published_gross_mass_within_5_percent():
-    # Basis: Wikipedia 2,822,171-2,965,241 kg; dv split from Book Example 5.1. (Model result: about -2 %.)
+    # Basis: Wikipedia 2,822,171-2,965,241 kg; dv split from Edberg & Costa Example 5.1. (Model result: about -2 %.)
     r = size_vehicle(load_design(V("saturn5"), ASSUMP))
     assert r.glom_kg == pytest.approx(2894000.0, rel=0.05)
-    assert 12000.0 < r.dv_required_mps < 12800.0                    # book Example 5.1 ideal sum 12,133 m/s plus losses/rotation
+    assert 12000.0 < r.dv_required_mps < 12800.0                    # Edberg & Costa Example 5.1 ideal sum 12,133 m/s plus losses/rotation
 
 
 def test_falcon_9_and_titan_ii_with_lean_margins_within_8_percent():
@@ -37,13 +37,13 @@ def test_falcon_9_and_titan_ii_with_lean_margins_within_8_percent():
 
 
 def test_default_margins_make_the_model_conservative_versus_real_vehicles():
-    # With the book's 2 % residual + 0.5 % margin + 10 % mass-growth margin the prediction exceeds the published GLOM for these vehicles.
+    # With Edberg & Costa's 2 % residual + 0.5 % margin + 10 % mass-growth margin the prediction exceeds the published GLOM for these vehicles.
     for n, pub in (("falcon9", 549054.0), ("titan2", 154000.0), ("electron", 13000.0)):
         assert size_vehicle(load_design(V(n), ASSUMP)).glom_kg > pub
 
 
 def test_delta_v_regression_is_consistent_with_published_stage_masses():
-    # Ideal dv of the published Falcon 9 and Titan II stage masses is within +/-5 % of the book-regression requirement for their missions.
+    # Ideal dv of the published Falcon 9 and Titan II stage masses is within +/-5 % of the Edberg & Costa regression requirement for their missions.
     def ideal(stages, payload):
         tot = 0.0
         for k, (p, i, e) in enumerate(stages):
@@ -59,7 +59,7 @@ def test_delta_v_regression_is_consistent_with_published_stage_masses():
 
 
 def test_book_example_5_1_saturn_v_ideal_speed_reproduced():
-    # Basis: Book Example 5.1 (p.283-284): ideal speed 3,099 + 4,775 + 4,259 = 12,133 m/s
+    # Basis: Edberg & Costa Example 5.1 (p.283-284): ideal speed 3,099 + 4,775 + 4,259 = 12,133 m/s
     st = [(2080e3, 240e3, 263), (450e3, 36e3, 419), (108e3, 11e3, 426)]
     tot, pl = 0.0, 50e3
     for k, (p, i, e) in enumerate(st):
@@ -96,7 +96,7 @@ BOOSTED_CASES = ("delta2_7920", "atlas5_551", "ariane5_eca")
 #: Scout G-1 came OFF this list in v0.26 and that is the point of the assertion below: once composite
 #: solid stages moved to kibbey_medium it is no longer sized 40-60 % heavy, its nozzles shrank with it,
 #: and the geometry error it used to produce correctly disappeared. M-V stays, because M-V is the one
-#: solid case still on the book flat constant (see its design file).
+#: solid case still on Edberg & Costa flat constant (see its design file).
 # Scout G-1 since its split was derived from its published stage masses (2026-12-16): stage 3 is sized at 1,067 kg of
 # propellant against the Antares IIIA's published 1,300 kg, yet the nozzle envelope relation gives it a 0.82 m exit at its
 # expansion ratio of 56.8, wider than the 0.79 m stage. The motor is not oversized; the nozzle model is, and the old
@@ -141,7 +141,7 @@ def test_delta_ii_air_lit_boosters_produce_three_powered_phases():
 
 
 def test_solid_casing_mer_is_conservative_against_real_motors():
-    """Documented finding: the book's SRM casing MER (Eq. 8:18) predicts a heavier motor than modern
+    """Documented finding: Edberg & Costa's SRM casing MER (Eq. 8:18) predicts a heavier motor than modern
     filament-wound hardware. Published inert/propellant ratios: Pegasus XL 0.091/0.106/0.164, Vega 0.083/0.081/0.087."""
     published = {"pegasus_xl": [1369 / 15014, 416 / 3925, 126 / 770], "vega": [7330 / 88365, 1950 / 24000, 915 / 10500]}
     from launch_vehicle.solid_motor import K_SRM
@@ -149,8 +149,8 @@ def test_solid_casing_mer_is_conservative_against_real_motors():
         for k in ks[:2]:                                              # the big lower stages
             assert K_SRM["composite"] > k                             # the MER is heavier than the real motor
 
-    # The finding is about the BOOK relation, so force it rather than inherit the design file's method -
-    # Vega ships with kibbey_medium since v0.26. Forced, the book path still over-predicts by about half.
+    # The finding is about the Edberg & Costa relation, so force it rather than inherit the design file's method -
+    # Vega ships with kibbey_medium since v0.26. Forced, the Edberg & Costa path still over-predicts by about half.
     s_pub = 7330.0 / (7330.0 + 88365.0)
     forced = size_vehicle(load_design(V("vega"), ASSUMP, {
         f"stages.{j}.motor.casing_mass_method": "book_composite" for j in range(3)}))
@@ -158,7 +158,7 @@ def test_solid_casing_mer_is_conservative_against_real_motors():
 
     # And the other half of the same statement: the relation that replaced it is close. Measured 0.0765
     # against a published 0.0766 on Vega's P80. This is the assertion that would catch a regression back
-    # toward the book's constant, which the one above cannot, since it now forces its own method.
+    # toward Edberg & Costa's constant, which the one above cannot, since it now forces its own method.
     shipped = size_vehicle(load_design(V("vega"), ASSUMP))
     assert 0.9 < shipped.stages[0].structural_factor_s / s_pub < 1.15, (
         f"the shipped composite relation should land near the published structural factor, got "

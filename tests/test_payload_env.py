@@ -1,6 +1,6 @@
-"""Payload environment: the quasi-static load factors a payload customer is given (book Chapter 11).
+"""Payload environment: the quasi-static load factors a payload customer is given (Edberg & Costa Chapter 11).
 
-The book prints two real payload planners' guides, Ariane 5's (Table 11.3) and Atlas V's (Table 11.4), and
+Edberg & Costa print two real payload planners' guides, Ariane 5's (Table 11.3) and Atlas V's (Table 11.4), and
 states the range a preliminary design should expect (p.691). Those are what there is to check against: the
 shape of the table, the range the answer should land in, and - just as much - that the parts of a real guide
 this tool cannot produce are declared rather than filled in.
@@ -21,7 +21,7 @@ def env():
     return _C["r"], _C["t"], _C["e"]
 
 
-# ====================================================================== the book's own tables
+# ====================================================================== Edberg & Costa's own tables
 def test_the_books_two_real_guides_are_carried_whole():
     """Kept so the generated table can be shown beside real ones. Spot-checked against the printed values."""
     assert dict((e, (a, d, l)) for e, a, d, l in pe.ARIANE5_QSL)["Max-q"] == (-2.7, 0.5, 2.0)
@@ -78,7 +78,7 @@ def test_the_axial_factor_comes_from_the_trajectory():
 
 def test_the_worst_axial_is_at_a_burnout_not_at_max_q():
     """Axial acceleration peaks when a stage is nearly empty, which is why a payload guide's largest axial
-    number sits on a cutoff row - as both of the book's real tables show (BECO and MECO on Atlas V, SRB end
+    number sits on a cutoff row - as both of Edberg & Costa's real tables show (BECO and MECO on Atlas V, SRB end
     of flight on Ariane 5)."""
     r, t, e = env()
     worst = max(e.rows, key=lambda x: x.axial_total_g)
@@ -120,7 +120,7 @@ def test_the_dynamic_column_is_declared_a_stand_in():
     joined = " ".join(e.notes)
     assert "dynamic column is not computed" in joined.lower()
     assert "coupled-loads" in joined and "stand-ins, not predictions" in joined
-    # and the increments really are the book's, not invented
+    # and the increments really are Edberg & Costa's, not invented
     assert pe.DYNAMIC_AXIAL_G["liftoff"] == 2.0 and pe.DYNAMIC_LATERAL_G["liftoff"] == 2.0
     assert all(v in {a for _e, _s, a, _l in pe.ATLAS5_QSL} | {0.5, 0.6, 1.6, 2.0}
                for v in pe.DYNAMIC_LATERAL_G.values())

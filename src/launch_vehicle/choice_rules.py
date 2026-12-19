@@ -1,6 +1,6 @@
 """Choices that exclude each other, written down once and enforced twice.
 
-Two dropdowns could be set so that they contradict: the book's simple loss form with a geostationary orbit, LOX in
+Two dropdowns could be set so that they contradict: Edberg & Costa's simple loss form with a geostationary orbit, LOX in
 the fuel box, a stage that names the LOX/RP-1 combination and declares liquid hydrogen, an RD-180 on a hydrogen
 stage, a fixed delta-v per stage with "optimise the split" ticked. Each rule below says which option of which input
 a choice elsewhere rules out, and why.
@@ -79,18 +79,18 @@ def evaluate(get, paths, ctx: Ctx):
     def rule_out(path, option, why):
         disabled.setdefault(path, {})[option] = why
 
-    # 1. the book's simple loss form is for circular orbits only (Eq. 3:32)
+    # 1. Edberg & Costa's simple loss form is for circular orbits only (Eq. 3:32)
     otype = get("mission.orbit.type")
     if otype is not None and otype not in CIRCULAR_ORBITS:
-        why = f"the book's simple form (Eq. 3:32) is for circular orbits, and the orbit type is {otype}"
+        why = f"Edberg & Costa's simple form (Eq. 3:32) is for circular orbits, and the orbit type is {otype}"
         rule_out("mission.losses.model", "book_simple", why)
         if get("mission.losses.model") == "book_simple":
             conflicts.append(dict(field="mission.losses.model", message=f"Loss model 'book_simple': {why}.",
-                                  options=[{"label": "Use the book regression", "path": "mission.losses.model",
+                                  options=[{"label": "Use the Edberg & Costa regression", "path": "mission.losses.model",
                                             "value": "book_penalty", "note": "Eqs. 3:36-3:38, any orbit"}]))
     # 2. an air launch needs losses that are not the ground-launch regression
     if get("mission.air_launch") not in (None, {}, ""):
-        why = "an air-launched vehicle needs its own losses or the simulated ones: the book's regressions were fitted to ground launches"
+        why = "an air-launched vehicle needs its own losses or the simulated ones: Edberg & Costa's regressions were fitted to ground launches"
         for opt in ("book_penalty", "book_k1k2", "book_simple"):
             rule_out("mission.losses.model", opt, why)
         if get("mission.losses.model") not in (None,) + AIR_LAUNCH_LOSSES:
@@ -103,7 +103,7 @@ def evaluate(get, paths, ctx: Ctx):
         rule_out("vehicle.optimise_dv_split", True, why)
         if get("vehicle.optimise_dv_split") is True:
             # not a contradiction the engine must refuse: the optimiser simply does not apply and the fixed values
-            # are used as written (the book's Example 1 is sized this way), so it is a warning, not an error
+            # are used as written (Edberg & Costa's Example 1 is sized this way), so it is a warning, not an error
             conflicts.append(dict(field="vehicle.optimise_dv_split", severity="warning",
                                   message=f"Optimise the delta-v split: {why}, so the fixed values are used as written.",
                                   options=[{"label": "Turn the optimiser off", "path": "vehicle.optimise_dv_split",
@@ -111,7 +111,7 @@ def evaluate(get, paths, ctx: Ctx):
                                            {"label": "Split by fraction instead", "path": "vehicle.dv_allocation_mode",
                                             "value": "fractions", "note": "and let the optimiser choose it"}]))
 
-    # 3b. thrust-to-weight is optimised inside the split search, so it needs that search on; and with the book's loss
+    # 3b. thrust-to-weight is optimised inside the split search, so it needs that search on; and with Edberg & Costa's loss
     # regression the T/W reaches the losses only through the ascent time, so the answer means more with the simulated
     # losses - a warning, because the search still runs and its answer is still the model's
     tw_path = "vehicle.optimise_thrust_to_weight"
@@ -127,13 +127,13 @@ def evaluate(get, paths, ctx: Ctx):
                                                {"label": "Do not optimise T/W", "path": tw_path, "value": False}]))
         elif get(tw_path) is True and get("mission.losses.model") not in (None, "simulated"):
             conflicts.append(dict(field=tw_path, severity="warning",
-                                  message=("Optimise thrust-to-weight: with the book's loss regression the T/W changes the "
+                                  message=("Optimise thrust-to-weight: with Edberg & Costa's loss regression the T/W changes the "
                                            "losses only through the total ascent time, so the optimum leans on that fit; "
                                            "the simulated losses fly each candidate and give the meaningful answer."),
                                   options=[{"label": "Use the simulated losses", "path": "mission.losses.model",
                                             "value": "simulated", "note": "slower: every candidate is flown"}]))
 
-    # 3c. engine mass is what charges for thrust in the T/W search, and the book's engine relation is light against
+    # 3c. engine mass is what charges for thrust in the T/W search, and Edberg & Costa's engine relation is light against
     # real engines (mer.engine_calibration_factor, measured over the database): offer the calibrated one
     if get(tw_path) is True and get("vehicle.optimise_dv_split") is True:
         for i in range(_n_stages(get, paths)):
@@ -141,11 +141,11 @@ def evaluate(get, paths, ctx: Ctx):
             if mp in paths and get(mp) == "mer" and get(f"stages[{i}].stage_type") != "solid":
                 conflicts.append(dict(
                     field=mp, severity="warning", gui_only=True,
-                    message=(f"Stage {i + 1} engine mass: the T/W search trades engine mass against losses, and the "
-                             "book's engine relation comes out light against real engines (median -24 % over the 16 "
+                    message=(f"Stage {i + 1} engine mass: the T/W search trades engine mass against losses, and "
+                             "Edberg & Costa's engine relation comes out light against real engines (median -24 % over the 16 "
                              "database engines with a published mass), which pushes the optimum T/W up."),
                     options=[{"label": "Use the calibrated engine relation", "path": mp, "value": "mer_calibrated",
-                              "note": "the book relation times the measured correction (x1.221)"}]))
+                              "note": "the Edberg & Costa relation times the measured correction (x1.221)"}]))
 
     for i in range(_n_stages(get, paths)):
         s = f"stages[{i}]"

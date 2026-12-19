@@ -139,7 +139,7 @@ def test_the_component_build_up_is_suppressed_so_nothing_is_counted_twice():
         "stages.0.motor.casing_mass_method": "zandbergen_composite_C1",
         "stages.0.inert_mass_margin_fraction": 0.0}))
 
-    assert any("Motor casing" in k for k in book.stages[0].components), "the book path builds components"
+    assert any("Motor casing" in k for k in book.stages[0].components), "the Edberg & Costa path builds components"
     comps = rel.stages[0].components
     # the margin line is added by the stage assembly, outside the build-up; with the margin set to zero it
     # must carry no mass, and nothing else may be present
@@ -164,14 +164,14 @@ def test_the_published_relation_brings_the_small_solid_launchers_back_into_range
             if s.is_solid:
                 ov[f"stages.{i}.motor.casing_mass_method"] = "zandbergen_composite_C1"
                 ov[f"stages.{i}.inert_mass_margin_fraction"] = 0.0
-                # The book constant is FORCED here rather than taken from the design file. These cases ship
+                # The Edberg & Costa constant is FORCED here rather than taken from the design file. These cases ship
                 # with kibbey_medium since v0.26, so relying on the file's own method would have this test
-                # silently comparing two published relations and calling one of them "the book method".
+                # silently comparing two published relations and calling one of them "the Edberg & Costa method".
                 book_ov[f"stages.{i}.motor.casing_mass_method"] = "book_composite"
         book = size_vehicle(load_design(path, ASSUMP_, book_ov))
         rel = size_vehicle(load_design(path, ASSUMP_, ov))
         assert book.glom_kg > book_floor * ref_glom, \
-            f"{case}: the book method is supposed to be the heavy one ({book.glom_kg:,.0f})"
+            f"{case}: the Edberg & Costa method is supposed to be the heavy one ({book.glom_kg:,.0f})"
         err = abs(rel.glom_kg - ref_glom) / ref_glom
         assert err < 0.15, f"{case}: published relation still {100*err:.0f}% out ({rel.glom_kg:,.0f} kg)"
         assert rel.glom_kg < book.glom_kg
@@ -181,7 +181,7 @@ def test_the_validator_accepts_every_relation_and_warns_what_it_means():
     from launch_vehicle.validation import CASING_METHODS
     assert set(si.RELATIONS) <= set(CASING_METHODS), "a relation exists that the validator would reject"
     for m in ("book_steel", "book_composite", "mass_fraction", "user_mass"):
-        assert m in CASING_METHODS, "the book's methods must stay available"
+        assert m in CASING_METHODS, "Edberg & Costa's methods must stay available"
     path = os.path.join(ROOT, "validation", "vega.yaml")
     res = size_vehicle(load_design(path, ASSUMP_, {
         "stages.0.motor.casing_mass_method": "zandbergen_composite_C1"}))
@@ -245,7 +245,7 @@ def test_the_relation_applies_to_solid_strap_ons_as_well_as_serial_stages():
 def test_the_relations_help_most_solid_vehicles_and_the_exception_is_named():
     """Five of seven improve. Atlas V 551 does not, and that is recorded rather than averaged away. Nor, since its payload
     was corrected to JAXA's 10,000 kg (2026-12-16), does H-IIA 202: the two relations land within 2 t of each other on
-    285 t (273.8 against 275.6 t), and the book's is the closer. Pinned below so that a change is seen."""
+    285 t (273.8 against 275.6 t), and Edberg & Costa's is the closer. Pinned below so that a change is seen."""
     cases = {"vega": 137000, "pegasus_xl": 23130, "epsilon": 95400}
     for key, ref in cases.items():
         path = os.path.join(ROOT, "validation", key + ".yaml")
@@ -264,7 +264,7 @@ def test_the_relations_help_most_solid_vehicles_and_the_exception_is_named():
         book = size_vehicle(load_design(path, ASSUMP_, book_ov))
         rel = size_vehicle(load_design(path, ASSUMP_, ov))
         assert abs(rel.glom_kg - ref) < abs(book.glom_kg - ref), (
-            f"{key}: the published relation should be closer than the book's "
+            f"{key}: the published relation should be closer than Edberg & Costa's "
             f"({rel.glom_kg:,.0f} vs {book.glom_kg:,.0f} against {ref:,.0f})")
 
 
@@ -288,7 +288,7 @@ def test_the_book_composite_constant_has_no_scale_term_and_real_motors_do():
     from launch_vehicle import solid_motor as sm
     big, _k_big, _s = sm.casing_mass(141634.0, "book_composite")
     small, _k_small, _s2 = sm.casing_mass(215.0, "book_composite")
-    assert abs(big / 141634.0 - small / 215.0) < 1e-12, "the book constant is scale-free by construction"
+    assert abs(big / 141634.0 - small / 215.0) < 1e-12, "the Edberg & Costa constant is scale-free by construction"
     km_big = si.get("kibbey_medium").inert_kg(141634.0) / 141634.0
     km_small = si.get("kibbey_medium").inert_kg(215.0) / 215.0
     assert km_small > km_big * 1.2, (
@@ -300,7 +300,7 @@ def test_kibbey_is_not_used_on_steel_cases_because_it_is_badly_wrong_there():
 
     Ariane 5's EAP P241 is segmented steel at 240,000 kg propellant / ~33,000 kg inert, and Scout's Algol IIB
     is steel at 12,817 / 1,939. Kibbey's nominal band is a composite-era technology level and comes out
-    45-49 % light on both, where the book's steel constant is within a few per cent. This pins the reason
+    45-49 % light on both, where Edberg & Costa's steel constant is within a few per cent. This pins the reason
     steel stages were deliberately left alone when the composite default changed.
     """
     for m_p, inert in ((240000.0, 33000.0), (12817.0, 1939.0)):
@@ -309,7 +309,7 @@ def test_kibbey_is_not_used_on_steel_cases_because_it_is_badly_wrong_there():
         steel = 0.135
         assert kib < real * 0.7, f"kibbey_medium should be far light on steel: {kib:.4f} vs real {real:.4f}"
         assert abs(steel - real) / real < abs(kib - real) / real, (
-            "the book steel constant must beat kibbey_medium on a steel case")
+            "the Edberg & Costa steel constant must beat kibbey_medium on a steel case")
 
 
 def test_star_motor_is_not_the_composite_default_because_it_would_extrapolate():

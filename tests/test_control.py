@@ -1,6 +1,6 @@
-"""Static stability and thrust vector control authority (book Chapter 12).
+"""Static stability and thrust vector control authority (Edberg & Costa Chapter 12).
 
-The book works one complete example - the Saturn V's time to double at max-q - and prints one complete table of
+Edberg & Costa work one complete example - the Saturn V's time to double at max-q - and print one complete table of
 deflection requirements, so both are reproduced here. Two things in them do not add up, and are asserted as
 such so that a future change cannot quietly "fix" the agreement for the wrong reason.
 """
@@ -11,10 +11,10 @@ from launch_vehicle import control as C, aerodynamics as A, trajectory as tj
 
 _C = {}
 
-# Book Example 1, p.740: the Saturn V at max-q, from Table 9.10
+# Edberg & Costa Example 1, p.740: the Saturn V at max-q, from Table 9.10
 SAT5_I_PITCH = 765.32e6          # kg m2 (765,320 T m2)
 SAT5_M_AERO = 33.610e6           # N m, with fins
-SAT5_M_AERO_NO_FINS = 37.06e6    # N m, the value the book's own 3.15 s implies (see the test below)
+SAT5_M_AERO_NO_FINS = 37.06e6    # N m, the value Edberg & Costa's own 3.15 s implies (see the test below)
 
 
 def assessed():
@@ -27,16 +27,16 @@ def assessed():
     return _C["r"], _C["t"], _C["a"]
 
 
-# ====================================================================== Eq. 12.4, the book's own example
+# ====================================================================== Eq. 12.4, Edberg & Costa's own example
 def test_saturn_v_time_to_double_at_max_q():
-    """Book Example 1, p.740: 765,320 T m2 against 33,610 kN m gives 3.31 s, comfortably over the 0.5 s rule."""
+    """Edberg & Costa Example 1, p.740: 765,320 T m2 against 33,610 kN m gives 3.31 s, comfortably over the 0.5 s rule."""
     assert C.time_to_double_s(SAT5_I_PITCH, SAT5_M_AERO) == pytest.approx(3.31, abs=0.01)
     assert C.time_to_double_s(SAT5_I_PITCH, SAT5_M_AERO) > C.MIN_TIME_TO_DOUBLE_S
 
 
 def test_the_books_no_fin_moment_must_be_meganewton_metres():
     """The same example continues: without fins "Maero = 37 kNm ... which yields a Tdouble = 3.15 s". 37 kN m
-    would give 100 s, not 3.15. The value that produces the book's own 3.15 s is 37 MN m, so the printed unit
+    would give 100 s, not 3.15. The value that produces Edberg & Costa's own 3.15 s is 37 MN m, so the printed unit
     is a slip of three orders of magnitude."""
     assert C.time_to_double_s(SAT5_I_PITCH, 37e3) > 90.0, "37 kN m gives nothing like 3.15 s"
     implied = SAT5_I_PITCH * math.log(2.0) ** 2 / 3.15 ** 2
@@ -45,7 +45,7 @@ def test_the_books_no_fin_moment_must_be_meganewton_metres():
 
 
 def test_removing_the_fins_leaves_less_time_not_more():
-    """The book says of the finless case that "there would be slightly more time, about 160 ms, to initiate
+    """Edberg & Costa say of the finless case that "there would be slightly more time, about 160 ms, to initiate
     emergency procedures". Its own numbers say the opposite: 3.15 s is 160 ms LESS than 3.31 s. The sign
     matters, because Sec. 9.2.7 argues the fins existed precisely to buy the crew that time - which the
     numbers support and the sentence contradicts."""
@@ -85,10 +85,10 @@ def test_table_12_4_simultaneous_totals_reproduce_exactly():
 
 
 def test_table_12_4_printed_rss_totals_do_not_match_its_own_rows():
-    """The book defines RSS in words - "square and add the components, and then take the square root" - and
+    """Edberg & Costa define RSS in words - "square and add the components, and then take the square root" - and
     prints 1.68, 2.69 and 1.49. The root-sum-square of the five printed rows is 1.48, 2.39 and 1.31: every
     printed total is about 13 % high. Since the arithmetic totals match the rows exactly, the rows are complete
-    and the discrepancy is in the totals. This module computes the RSS the book describes."""
+    and the discrepancy is in the totals. This module computes the RSS Edberg & Costa describe."""
     for name, (vals, printed, _total) in TABLE_12_4.items():
         rss = math.sqrt(sum(v * v for v in vals))
         assert printed > rss, name
@@ -139,7 +139,7 @@ def test_all_four_checks_are_evaluated_with_their_sources():
     r, t, a = assessed()
     assert len(a.checks) == 4
     for c in a.checks:
-        assert c["source"].startswith("book")
+        assert c["source"].startswith("Edberg & Costa")
         assert c["limit"] and c["value"] and c["at"]
         assert isinstance(c["passed"], bool)
 

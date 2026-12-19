@@ -259,7 +259,7 @@ def _stage_pass(spec, st, dv, U, dry_prev, wiring_kg, avionics_kg, next_stage, n
     f_un = st.residual_fraction + st.loading_margin_fraction
     core_thr = core_throttle(spec) if groups else None
     # A first stage with no sea-level Isp still lifts off at sea level: its thrust there follows from the vacuum
-    # thrust and the nozzle exit area (book Eq. 6:52), carried from one pass of the sizing loop to the next. Taking
+    # thrust and the nozzle exit area (Edberg & Costa Eq. 6:52), carried from one pass of the sizing loop to the next. Taking
     # the vacuum thrust instead reported a lift-off T/W the vehicle did not have.
     isp_sl = p.isp_sl_s if p.isp_sl_s is not None else isp_sl_derived
     use_sl = (st.index == 1 and isp_sl is not None)
@@ -601,7 +601,7 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
                 t_asc = mission["ascent_time_override_s"]
             elif t_asc > 3000.0 and mission.get("loss_model") == "book_penalty":
                 raise SizingError(
-                    f"ascent time {t_asc:.0f} s is far outside the range the book's loss regression was fitted to, "
+                    f"ascent time {t_asc:.0f} s is far outside the range Edberg & Costa's loss regression was fitted to, "
                     "and the loss-vs-burn-time coupling is diverging. A low-thrust upper stage usually causes this: "
                     "set mission.losses.ascent_time_override_s (powered ascent time to the parking orbit), raise the "
                     "upper-stage thrust, or use loss_model 'user'")
@@ -724,7 +724,7 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
             sr.warnings.append("aggregate structural-factor mode: component masses not computed")
         if p["phases"]:
             sr.warnings.append("parallel burn with strap-on boosters: the single mass ratio of this stage is NOT the "
-                               "rocket-equation ratio - see the phase table (book Fig. 5.21)")
+                               "rocket-equation ratio - see the phase table (Edberg & Costa Fig. 5.21)")
         stage_res.append(sr)
 
     layouts = {sr.index: sr.layout for sr in stage_res}

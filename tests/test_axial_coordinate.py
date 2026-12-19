@@ -1,12 +1,12 @@
 """One axial coordinate everywhere a figure is drawn: z upward from the first-stage nozzle exit plane.
 
 The drawings, the mass ledger, the centre-of-mass plot and the CAD export have always used z from the base.
-The loads, stability and structure charts used the book's station instead - distance from the NOSE - so the
+The loads, stability and structure charts used Edberg & Costa's station instead - distance from the NOSE - so the
 three diagrams you most want to read against the vehicle were plotted on the opposite convention to the
-vehicle, and to each other's neighbours in the same report. The book's own load figures use elevation from the
+vehicle, and to each other's neighbours in the same report. Edberg & Costa's own load figures use elevation from the
 base as well (Fig. 9.26, p.566), so the station convention was not even buying agreement with the source.
 
-`station_m` is still carried in the data, because the book's tables are written in it and the report and
+`station_m` is still carried in the data, because Edberg & Costa's tables are written in it and the report and
 workbook print both columns. What these tests pin is that nothing is PLOTTED in it any more, and that the two
 coordinates remain exact complements of each other so either can be read off the other.
 """

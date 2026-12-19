@@ -126,19 +126,21 @@ CREATABLE_LEAVES = {("engine", "use_upper_stage_engine"): dict(u="-", d="Stage 1
                                                     "low tank pressure) or pressure_fed (the tanks push it in, so they hold more "
                                                     "than the chamber pressure: their walls are sized from that pressure, and "
                                                     "the helium and its bottle replace the pressurant fraction)"),
+                    ("engine", "cycle"): dict(u="-", d="How the pumps are driven. It changes no mass: it checks the chamber "
+                                              "pressure against what such engines run at, and the Isp estimate uses it"),
                     ("engine", "cstar_mps"): dict(u="m/s", d="Delivered characteristic velocity c*, read only when "
-                                                             "the engine dimensions come from the book relations"),
+                                                             "the engine dimensions come from the Edberg & Costa relations"),
                     ("mission", "ascent_profile"): dict(u="-", d="How the vehicle goes to orbit in the simulated ascent: "
-                                                        "auto (straight in up to 200 km, book p.373; above that, insertion "
+                                                        "auto (straight in up to 200 km, Edberg & Costa p.373; above that, insertion "
                                                         "low and a second burn at the top), direct, or parking"),
                     ("mission", "parking_altitude_m"): dict(u="m", d="Altitude of the first insertion when the simulated "
                                                             "ascent raises its orbit afterwards"),
-                    ("vehicle", "optimise_thrust_to_weight"): dict(u="-", d="Let the search also choose the thrust-to-weight of every stage whose thrust follows from a T/W (a stage with a real engine or a fixed thrust keeps its own). More thrust means heavier engines; less means longer burns and larger losses. Needs the split optimisation on. With the book's loss regression the T/W reaches the losses only through the ascent time, so the simulated loss model gives the meaningful answer (and takes longer)"),
+                    ("vehicle", "optimise_thrust_to_weight"): dict(u="-", d="Let the search also choose the thrust-to-weight of every stage whose thrust follows from a T/W (a stage with a real engine or a fixed thrust keeps its own). More thrust means heavier engines; less means longer burns and larger losses. Needs the split optimisation on. With Edberg & Costa's loss regression the T/W reaches the losses only through the ascent time, so the simulated loss model gives the meaningful answer (and takes longer)"),
                     ("vehicle", "tw_liftoff_range"): dict(u="-", d="Range the search may choose stage 1's lift-off thrust-to-weight from, [lowest, highest]; never below the minimum lift-off T/W"),
                     ("vehicle", "tw_bind_acceleration"): dict(u="-", d="Hold the burnout acceleration limit (Limits to respect) in the thrust-to-weight search. Off: it is only a warning, as in a sizing without the search"),
                     ("vehicle", "tw_bind_dynamic_pressure"): dict(u="-", d="Hold the maximum dynamic pressure (Limits to respect) in the thrust-to-weight search. Needs the simulated losses, which fly each candidate"),
                     ("vehicle", "tw_bind_q_alpha"): dict(u="-", d="Hold the maximum q-alpha in the design's winds (Limits to respect) in the thrust-to-weight search. Needs the simulated losses, which fly each candidate"),
-                    ("vehicle", "tw_bind_structure"): dict(u="-", d="Let each candidate's structure follow the loads it flies: every shell's mass is scaled by its required thickness (book Chapter 10, from the flown loads) relative to the design as entered, so more thrust costs structure as well as engines. The design as entered keeps its mass relations exactly. Needs the simulated losses"),
+                    ("vehicle", "tw_bind_structure"): dict(u="-", d="Let each candidate's structure follow the loads it flies: every shell's mass is scaled by its required thickness (Edberg & Costa Chapter 10, from the flown loads) relative to the design as entered, so more thrust costs structure as well as engines. The design as entered keeps its mass relations exactly. Needs the simulated losses"),
                     ("vehicle", "tw_upper_range"): dict(u="-", d="Range the search may choose each upper stage's ignition thrust-to-weight from, [lowest, highest]"),
                     ("boosters", "core_throttle_fraction"): dict(u="-", d="Thrust of the core stage while the strap-ons burn, as a fraction of its full thrust, from the time below until the last strap-on burns out (1 = full thrust throughout). A core with strap-ons of its own size throttles down so that it outlasts them: Delta IV Heavy's core runs at about 58 % from some 50 s after lift-off. The throttled engine keeps its full-thrust Isp. A liquid core only"),
                     ("boosters", "core_throttle_after_s"): dict(u="s", d="Time after lift-off at which the core throttles down to the fraction above. The vehicle always lifts off at full thrust, so this must be more than 0 s")}
@@ -255,7 +257,7 @@ def _need(d: dict, key: str, ctx: str):
 
 
 def _build_solid_stage(i: int, sd: dict, ctx: str) -> StageSpec:
-    """Serial solid stage: a motor casing replaces the tanks and the engine (book Sec. 8.5)."""
+    """Serial solid stage: a motor casing replaces the tanks and the engine (Edberg & Costa Sec. 8.5)."""
     mo = _need(sd, "motor", ctx)
     mc = ctx + ".motor"
     motor = MotorSpec(
@@ -427,7 +429,7 @@ def build_spec(design: dict, assump: dict, reg: list | None = None, name: str = 
             isp_mode=_need(e, "isp_effective_mode", ctx + ".engine"), isp_weight_sl=e.get("isp_sl_weight", 1.0 / 3.0),
             isp_user_s=e.get("isp_effective_user_s"), expansion_ratio=_need(e, "expansion_ratio", ctx + ".engine"),
             # Optional: real engine rows do not all publish a chamber pressure (RL10C-1 is one), and a design
-            # that neither sizes the engine from the book MER nor gimbals it by MER never needs the number.
+            # that neither sizes the engine from the Edberg & Costa MER nor gimbals it by MER never needs the number.
             # The two places that DO need it say so by name rather than failing on a None here.
             chamber_pressure_Pa=e.get("chamber_pressure_Pa"), length_m=_need(e, "length_m", ctx + ".engine"),
             exit_diameter_m=_need(e, "exit_diameter_m", ctx + ".engine"), embed_fraction=_need(e, "embed_fraction", ctx + ".engine"),

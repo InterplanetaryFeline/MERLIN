@@ -14,14 +14,14 @@ Two mixture ratios, deliberately kept apart
 -------------------------------------------
 `of_ratio_optimum` maximises Isp. `of_ratio_flight` is what engines of that combination actually run, each one
 named in the library's source string. They are not the same number and the gap can be large: for LOX/LH2 the
-Isp peak is near O/F 4.0 (book Table 4.10, p.240) while the J-2 flew at 5.50 (Table 4.12, p.242), because
+Isp peak is near O/F 4.0 (Edberg & Costa Table 4.10, p.240) while the J-2 flew at 5.50 (Table 4.12, p.242), because
 hydrogen engines run fuel-rich to hold turbine and chamber temperatures down. `of_ratio_flight` is what gets
 filled into a stage; a design that wants the thermochemical optimum must ask for it.
 
 Bulk density
 ------------
 `bulk_density_kg_m3` is computed from the component densities and the mixture ratio, never read from the
-library. The book prints a specific gravity for each Table 4.10 row, and the computed value is checked against
+library. Edberg & Costa print a specific gravity for each Table 4.10 row, and the computed value is checked against
 it (tests/test_propellant_combinations.py) - which is how the Aerozine-50 density misprint in Table 4.6 shows
 up independently: Table 4.10's own printed 1.21 is unreachable from Table 4.6's 1,450 kg/m^3.
 """

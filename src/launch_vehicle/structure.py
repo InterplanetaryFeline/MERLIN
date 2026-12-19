@@ -1,10 +1,10 @@
-"""Shell stress, buckling and required wall thickness (book Chapter 10).
+"""Shell stress, buckling and required wall thickness (Edberg & Costa Chapter 10).
 
 Chapter 9 gave the loads; this turns them into stresses, margins and the thickness each piece of structure needs
-to survive them. The vehicle is treated as the book treats it: a set of thin-walled circular shells, each carrying
+to survive them. The vehicle is treated as Edberg & Costa treat it: a set of thin-walled circular shells, each carrying
 the axial force, bending moment and internal pressure at its own station.
 
-The four quantities the book asks for (Sec. 10.5.1, Eqs. 10.39-10.46)
+The four quantities Edberg & Costa ask for (Sec. 10.5.1, Eqs. 10.39-10.46)
 --------------------------------------------------------------------
     axial     sigma_vert = |P|/(2 pi R t) + |M|/(pi R^2 t) - (p + p_h) R / (2 t)        Eq. 10.39
     hoop      sigma_hoop = (p + p_h) R / t                                              Eq. 10.40
@@ -12,18 +12,18 @@ The four quantities the book asks for (Sec. 10.5.1, Eqs. 10.39-10.46)
                            + min(0.191 (p/E)(R/t)^2, 0.229) E t / R                     Eq. 10.42, pressurised
     and their inverses, the required thicknesses, Eqs. 10.43-10.46.
 
-Shear is computed and reported but does not size anything, which is the book's own choice: its Example 1b works
+Shear is computed and reported but does not size anything, which is Edberg & Costa's own choice: its Example 1b works
 the shear thickness out at 0.024-0.056 mm and concludes "we will neglect horizontal shear stresses in the
 remainder of our calculations" (p.633).
 
 Two rules that decide most of the answers
 -----------------------------------------
-Ground loads carry NO tank pressure. The book is explicit (p.650): the analysis is done unpressurised "to
+Ground loads carry NO tank pressure. Edberg & Costa are explicit (p.650): the analysis is done unpressurised "to
 ensure that the structure remains stable and safe regardless of the state of pressurization of ANY of the tanks
 on the launch pad... in case of an emergency requiring depressurization". So the pad case gets no pressure
 relief and no pressure stabilisation, and it is usually what sizes the tanks.
 
-Minimum gauge usually wins on upper stages. Table 10.2 gives 0.50 mm for aluminium skin, and the book warns the
+Minimum gauge usually wins on upper stages. Table 10.2 gives 0.50 mm for aluminium skin, and Edberg & Costa warn the
 equations "may produce unrealistically-low wall thicknesses that need to be replaced with a minimum gauge
 value" (p.654). Where that happens this module says so rather than reporting a thickness nobody can build.
 
@@ -44,12 +44,12 @@ from dataclasses import dataclass, field
 from . import geometry as geo
 from .loads import G0
 
-# Book Table 10.2 (p.634), suggested minimum aluminium thicknesses
+# Edberg & Costa Table 10.2 (p.634), suggested minimum aluminium thicknesses
 MIN_GAUGE_SKIN_M = 0.0005
 MIN_GAUGE_HONEYCOMB_FACE_M = 0.00025
-# Book Sec. 10.3.1.1 (p.638): the Poisson ratio of a typical alloy, used by the frustum buckling criterion
+# Edberg & Costa Sec. 10.3.1.1 (p.638): the Poisson ratio of a typical alloy, used by the frustum buckling criterion
 DEFAULT_POISSON = 0.31
-# Book Example 1b (p.633): the shear allowable is taken as half the compressive allowable
+# Edberg & Costa Example 1b (p.633): the shear allowable is taken as half the compressive allowable
 SHEAR_ALLOWABLE_FRACTION = 0.5
 
 
@@ -72,7 +72,7 @@ class Material:
 
 # =========================================================================== stresses, Eqs. 10.7-10.11, 10.37-10.40
 def axial_stress_Pa(P_N: float, R_m: float, t_m: float) -> float:
-    """Eq. 10.7: sigma_a = P / (2 pi R t). Positive here means compressive, as the book's P does."""
+    """Eq. 10.7: sigma_a = P / (2 pi R t). Positive here means compressive, as Edberg & Costa's P does."""
     return P_N / (2.0 * math.pi * R_m * t_m)
 
 
@@ -92,7 +92,7 @@ def pressure_axial_relief_Pa(p_Pa: float, R_m: float, t_m: float) -> float:
 
 
 def shear_stress_Pa(V_N: float, R_m: float, t_m: float) -> float:
-    """tau = V / (2 pi R t), the form the book's Example 1b states and uses (p.633)."""
+    """tau = V / (2 pi R t), the form Edberg & Costa's Example 1b states and uses (p.633)."""
     return V_N / (2.0 * math.pi * R_m * t_m)
 
 
@@ -141,7 +141,7 @@ def unpressurised_critical_stress_ratio(t_m: float, R_m: float, L_m: float) -> f
 
 def frustum_buckling_margin(P_N: float, M_Nm: float, t_m: float, r_small_m: float, R_large_m: float,
                             h_m: float, E_Pa: float, poisson: float) -> dict:
-    """NASA SP-8019 via book Sec. 10.3.1.1 (p.638): P/P_cr + M/M_cr = 1 at buckling, with
+    """NASA SP-8019 via Edberg & Costa Sec. 10.3.1.1 (p.638): P/P_cr + M/M_cr = 1 at buckling, with
 
         P_cr = 0.33 * 2 pi E t^2 cos^2(alpha) / sqrt(3(1 - mu^2))
         M_cr = 0.41 * pi E t^2 r cos^2(alpha) / sqrt(3(1 - mu^2))
@@ -163,7 +163,7 @@ def frustum_buckling_margin(P_N: float, M_Nm: float, t_m: float, r_small_m: floa
 def t_required_axial_m(P_N: float, M_Nm: float, p_Pa: float, R_m: float, sigma_allow_Pa: float,
                        fs: float) -> float:
     """Eq. 10.43. The bracket goes negative when internal pressure more than cancels the applied compression;
-    the book's own Example 5 hits that and reads it correctly - "the negative thickness result ... indicates
+    Edberg & Costa's own Example 5 hits that and reads it correctly - "the negative thickness result ... indicates
     that the internal pressure alone is more than enough to sustain the applied load" (p.653) - though the
     number printed just above drops the minus sign. Taking the magnitude would make MORE pressure demand a
     THICKER wall, the opposite of the chapter's whole argument, so the result is floored at zero."""
@@ -187,7 +187,7 @@ def t_required_buckling_m(P_N: float, M_Nm: float, R_m: float, L_m: float, E_Pa:
     """Eqs. 10.45 / 10.46: the thickness at which the applied stress equals the critical stress.
 
     "The buckling stress equations 10.41 and 10.42 can't be solved in closed form, and must be instead solved
-    numerically" (p.652) - the book suggests a spreadsheet goal-seek; this is a bisection, which cannot miss a
+    numerically" (p.652) - Edberg & Costa suggest a spreadsheet goal-seek; this is a bisection, which cannot miss a
     root once it is bracketed. The applied stress falls like 1/t and the critical stress rises faster than t,
     so their difference changes sign exactly once and the bracket is guaranteed.
     """
@@ -291,7 +291,7 @@ def analyse_shell(name: str, kind: str, stage: int, R_m: float, L_m: float, r_sm
         t_ho = t_required_hoop_m(p_tot, R_m, material.sigma_allow_Pa, fs)
         t_sh = t_required_shear_m(cl["V_N"], R_m, material.sigma_allow_Pa, fs)
         # buckling uses the ullage pressure only: the hydrostatic term "will vanish when the tank is empty"
-        # and the book removes it from Eq. 10.42 for exactly that reason (p.651)
+        # and Edberg & Costa remove it from Eq. 10.42 for exactly that reason (p.651)
         t_bk = t_required_buckling_m(cl["P_N"], cl["M_Nm"], R_m, L_m, material.E_Pa, cl["p_Pa"], fs)
         t = t_installed_m
         s_vert = max_compressive_stress_Pa(cl["P_N"], cl["M_Nm"], p_tot, R_m, t)
@@ -325,7 +325,7 @@ def analyse_shell(name: str, kind: str, stage: int, R_m: float, L_m: float, r_sm
     sh.mass_sized_kg = material.rho_kg_m3 * surface_area_m2 * t_req
     if worst_case and worst_case.t_buckling_m > 4.0 * max(worst_case.t_axial_m, worst_case.t_hoop_m, 1e-12):
         sh.notes.append("Buckling demands several times the thickness strength does. This is the regime real "
-                        "vehicles leave monocoque for - rings, stringers or sandwich (book Sec. 10.3.2) - and "
+                        "vehicles leave monocoque for - rings, stringers or sandwich (Edberg & Costa Sec. 10.3.2) - and "
                         "none of those is sized here, so the thickness above is the monocoque answer, not the "
                         "mass-efficient one.")
     return sh
@@ -394,7 +394,7 @@ def analyse(res, cases: dict, material: "Material | None" = None, fs: float = 1.
             component_masses: dict | None = None) -> dict:
     """Stress, buckling and required thickness for every shell on the vehicle, over every load case.
 
-    `cases` is the dict from loads.standard_cases. `fs` is the factor of safety; the book uses 1.25 throughout
+    `cases` is the dict from loads.standard_cases. `fs` is the factor of safety; Edberg & Costa use 1.25 throughout
     Chapter 10's examples.
     """
     spec, geom = res.spec, res.geometry
@@ -418,7 +418,7 @@ def analyse(res, cases: dict, material: "Material | None" = None, fs: float = 1.
         fallback = getattr(spec, "default_structure_material", None)
         borrowed.add((stage_index, fallback.name if fallback else "aluminium"))
         return Material.from_tank_material(fallback) if fallback else Material(
-            "aluminium (book Example 2)", 69.0e9, DEFAULT_POISSON, 2840.0, 250.0e6)
+            "aluminium (Edberg & Costa Example 2)", 69.0e9, DEFAULT_POISSON, 2840.0, 250.0e6)
 
     skipped, casings, internal = [], [], []
     for seg in sorted(geom.segments, key=lambda s: -s.z0):
@@ -463,7 +463,7 @@ def analyse(res, cases: dict, material: "Material | None" = None, fs: float = 1.
             P, V, M = _station_envelope(c.stations, seg.z0, seg.z1)
             n_x = c.state.get("n_x", 1.0)
             on_ground = c.condition == "ground_wind"
-            # Book p.650: ground analysis carries NO tank pressure, by rule
+            # Edberg & Costa p.650: ground analysis carries NO tank pressure, by rule
             p = 0.0 if on_ground else p_op
             fill = 1.0 if on_ground else _flight_fill_fraction(res, c, seg)
             depth = _liquid_depth_m(seg, seg.z0, fill) if pressurised else 0.0
@@ -472,7 +472,7 @@ def analyse(res, cases: dict, material: "Material | None" = None, fs: float = 1.
                 P = M = V = 0.0
             case_loads.append(dict(case=c.name, P_N=P, M_Nm=M, V_N=V, p_Pa=p, p_hydro_Pa=p_h, n_x=n_x))
 
-        # book p.654: a skirt's area is its side wall, a tank's is the cylinder plus its two domes
+        # Edberg & Costa p.654: a skirt's area is its side wall, a tank's is the cylinder plus its two domes
         area = getattr(tank, "area_ext", 0.0) or geo.segment_area(seg) if tank is not None else geo.segment_area(seg)
         sh = analyse_shell(seg.name, seg.kind, seg.stage, R, seg.length, r_small, area,
                            t_installed, mat, pressurised, case_loads, fs)
@@ -486,7 +486,7 @@ def analyse(res, cases: dict, material: "Material | None" = None, fs: float = 1.
     if casings:
         notes.append("Solid-motor casings are not analysed here: a casing is a pressure vessel at the motor's chamber "
                      "pressure, in steel or composite, and the design carries no allowables for either - its mass "
-                     "comes from the book's casing relationship (Eq. 8:18). Skipped: " + ", ".join(casings) + ".")
+                     "comes from Edberg & Costa's casing relationship (Eq. 8:18). Skipped: " + ", ".join(casings) + ".")
     if internal:
         notes.append("Tanks narrower than their stage (" + ", ".join(internal) + ") are checked for their own "
                      "pressure only: the stage's outer structure carries the vehicle's axial force and bending past "
@@ -496,7 +496,7 @@ def analyse(res, cases: dict, material: "Material | None" = None, fs: float = 1.
                      f"checked as {name} (ASSUMED).")
     if skipped:
         notes.append("The payload fairing is not analysed here: it is sized by an areal-mass relationship "
-                     "(book Table 8.8) and is normally a composite sandwich, whose buckling allowables "
+                     "(Edberg & Costa Table 8.8) and is normally a composite sandwich, whose buckling allowables "
                      "Chapter 10 does not give. Running it through an aluminium monocoque criterion would "
                      "produce a number with nothing behind it. Skipped: " + ", ".join(skipped) + ".")
     notes.append("The installed thicknesses this is checked against are the design's own geometry assumption, "
@@ -517,12 +517,12 @@ def analyse(res, cases: dict, material: "Material | None" = None, fs: float = 1.
     if buckling:
         notes.append(f"Buckling sizes {len(buckling)} shell(s): " +
                      ", ".join(s.name for s in buckling[:6]) + ("..." if len(buckling) > 6 else "") +
-                     ". That is the expected result for a monocoque launch vehicle - the book's own example "
+                     ". That is the expected result for a monocoque launch vehicle - Edberg & Costa's own example "
                      "tanks buckle at a few hundred psi, 'hardly anything' (p.637).")
     ground_driven = [s for s in shells if "Ground" in s.governing_case or "Lift-off" in s.governing_case]
     if ground_driven:
         notes.append(f"{len(ground_driven)} shell(s) are sized by a pad case rather than by flight, which is "
-                     f"the consequence of the book's rule that ground analysis carries no tank pressure "
+                     f"the consequence of Edberg & Costa's rule that ground analysis carries no tank pressure "
                      f"(p.650): on the pad the tanks get neither the axial relief nor the stabilisation that "
                      f"pressure gives them in flight.")
     if modelled > 0:

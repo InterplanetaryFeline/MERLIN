@@ -22,11 +22,11 @@ So the search now SAMPLES the simplex first, keeps the feasible points, and refi
 That is also what the MDO literature does for the same reason (Balesdent 2011, App. B.1, measured a 10 %
 success rate for a local search started at random on this problem; our own measurement is in ACCURACY.md).
 
-THRUST-TO-WEIGHT (vehicle.optimise_thrust_to_weight, SUPPLEMENTARY - the book gives the mass and loss relations,
+THRUST-TO-WEIGHT (vehicle.optimise_thrust_to_weight, SUPPLEMENTARY - Edberg & Costa give the mass and loss relations,
 not this search). When asked, each stage whose thrust follows from a T/W joins the search as one more variable, bounded
 by vehicle.tw_liftoff_range for the first stage and vehicle.tw_upper_range for the others. More thrust is heavier
-engines, gimbals and thrust structure (Table 8.9 scales with thrust); less is longer burns and larger losses. With the
-book's loss regression T/W reaches the losses only through the total ascent time, so the simulated loss model, which
+engines, gimbals and thrust structure (Table 8.9 scales with thrust); less is longer burns and larger losses. With
+Edberg & Costa's loss regression T/W reaches the losses only through the total ascent time, so the simulated loss model, which
 flies each candidate, is the one that makes the answer mean something; the validation says so. A stage with a fixed
 thrust (a real engine, or a thrust typed in) keeps it.
 
@@ -38,7 +38,7 @@ the split optimum and the accuracy figures measured for it do not move.
 
 With the simulated losses the maximum dynamic pressure binds as well (constraints.max_dynamic_pressure_Pa): every
 candidate's peak is interpolated from the flights, like its losses, and one over the limit is ranked the same way. More
-thrust low in the atmosphere is more speed in dense air. With the book's losses nothing is flown, so there is no peak to
+thrust low in the atmosphere is more speed in dense air. With Edberg & Costa's losses nothing is flown, so there is no peak to
 check, and the result says so. The same goes for the air loads: each flight's peak q-alpha in the design's winds
 (constraints.max_q_alpha_Pa_deg; the gust angle atan(wind / v) the Loads analysis uses) binds in the same way.
 
@@ -534,7 +534,7 @@ def optimize_dv_split(spec, lo: float = 0.05, hi: float = 0.95, objective: str =
         at_bound.append("the structure follows the flight loads: " + ", ".join(
             f"stage {k} x{f:.2f}" for k, f in best_sf.items()) + " on its relation mass, against the design as entered")
     q_note = ("" if not K else
-              (" The maximum dynamic pressure and q-alpha were not checked: with the book's losses nothing is flown."
+              (" The maximum dynamic pressure and q-alpha were not checked: with Edberg & Costa's losses nothing is flown."
                if flown_map is None else "")
               + (f" Not held in the search, as chosen: {', '.join(off)}." if off else ""))
     for i, (v, b) in enumerate(zip(best.get("tw") or [], bounds)):
@@ -684,7 +684,7 @@ def _orbit(spec):
 def _flight_refusal(spec, s, out, pct):
     """The not-applied note when the optimum does not reach orbit but the design's own split does; otherwise None.
 
-    Reported 2026-12-11: on the book's loss regression (Eq. 3:37, which sees only the ascent time, the lift-off
+    Reported 2026-12-11: on Edberg & Costa's loss regression (Eq. 3:37, which sees only the ascent time, the lift-off
     acceleration and the mean Isp) the search gave a three-stage vehicle 6 % of the delta-v on stage 1 - a 38 s burn -
     because that moves the delta-v onto the stages with the better Isp and the regression charges nothing for lighting
     stage 2 low, slow and steep at a thrust-to-weight of 1.0. That vehicle sized and converged, and could not fly. The
@@ -801,11 +801,11 @@ def compare_designs(specs: dict) -> list:
     return rows
 
 
-# --------------------------------------------------------------------------- analytical optimum (book Sec. 5.8)
+# --------------------------------------------------------------------------- analytical optimum (Edberg & Costa Sec. 5.8)
 def analytical_optimum(c_eff_mps: list, sigma: list, dv_total_mps: float, tol: float = 1e-10) -> dict:
-    """Book Eqs. 5:30-5:33 (pp.287-288): the Lagrange-multiplier optimum of the step mass ratios.
+    """Edberg & Costa Eqs. 5:30-5:33 (pp.287-288): the Lagrange-multiplier optimum of the step mass ratios.
 
-    The book writes mu_i = (1 + L c_i)/(L c_i sigma_i) with a Lagrange multiplier L that comes out negative;
+    Edberg & Costa write mu_i = (1 + L c_i)/(L c_i sigma_i) with a Lagrange multiplier L that comes out negative;
     substituting lam = -L gives the equivalent positive form used here,
 
         mu_i = (lam c_i - 1) / (lam c_i sigma_i),        v_f = sum_i c_i ln mu_i,
@@ -856,12 +856,12 @@ def analytical_optimum(c_eff_mps: list, sigma: list, dv_total_mps: float, tol: f
     tot = sum(dvs)
     return dict(lagrange_lambda=lam, lagrange_L=-lam, mass_ratios=mus, dv_mps=dvs,
                 fractions=[d / tot for d in dvs], dv_total_mps=tot,
-                note="Book Eqs. 5:32-5:33 (pp.288). Valid for fixed sigma_i and c_i; sigma here is the converged "
+                note="Edberg & Costa Eqs. 5:32-5:33 (pp.288). Valid for fixed sigma_i and c_i; sigma here is the converged "
                      "structural factor of each stage, so the result is a cross-check on the numerical optimum.")
 
 
 def analytical_optimum_from_result(res) -> dict:
-    """Apply the book's analytical optimum to a converged design, using its own c_eff and structural factors."""
+    """Apply Edberg & Costa's analytical optimum to a converged design, using its own c_eff and structural factors."""
     from .units import G0
     c = [G0 * s.isp_eff_s for s in res.stages]
     sig = [s.structural_factor_s for s in res.stages]
@@ -872,7 +872,7 @@ def analytical_optimum_from_result(res) -> dict:
 
 
 def equal_isp_optimum(c_eff_mps: float, sigma: list, dv_total_mps: float) -> dict:
-    """Book Eqs. 5:36-5:39: the closed form when every step has the same exhaust speed.
+    """Edberg & Costa Eqs. 5:36-5:39: the closed form when every step has the same exhaust speed.
 
     mu_i = (1/sigma_i) exp[-(1/N)(v_f/c + sum_j ln sigma_j)] ... rearranged from the printed form; with equal
     sigma it reduces to the familiar 'each step provides v_f/N' (restricted staging, p.289).
@@ -883,7 +883,7 @@ def equal_isp_optimum(c_eff_mps: float, sigma: list, dv_total_mps: float) -> dic
     dvs = [c_eff_mps * math.log(mu) for mu in mus]
     tot = sum(dvs)
     return dict(mass_ratios=mus, dv_mps=dvs, fractions=[d / tot for d in dvs], dv_total_mps=tot,
-                note="Book Eqs. 5:37-5:39 (p.289); equal exhaust speed for every step")
+                note="Edberg & Costa Eqs. 5:37-5:39 (p.289); equal exhaust speed for every step")
 
 
 def glom_for_fractions(spec, fractions) -> float | None:
@@ -897,11 +897,11 @@ def glom_for_fractions(spec, fractions) -> float | None:
 
 
 def restricted_staging_speed_ratio(n_steps: int, payload_ratio: float, sigma: float) -> float:
-    """Book Eq. 5:40 (p.289): normalised burnout speed of a vehicle of N *similar* steps (restricted staging).
+    """Edberg & Costa Eq. 5:40 (p.289): normalised burnout speed of a vehicle of N *similar* steps (restricted staging).
 
         v_f / v_e = N ln[ 1 / (pi^(1/N) (1 - sigma) + sigma) ],   and  (1 - sigma) ln(1/pi)  as N -> infinity.
 
-    This is the curve behind the book's Fig. 5.11 and the honest answer to "is another step worth it": the gain
+    This is the curve behind Edberg & Costa's Fig. 5.11 and the honest answer to "is another step worth it": the gain
     per added step collapses after three or four. `n_steps=None` returns the infinite-step limit.
     """
     if payload_ratio <= 0 or payload_ratio >= 1:

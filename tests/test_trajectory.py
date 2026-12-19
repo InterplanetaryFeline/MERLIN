@@ -1,9 +1,9 @@
-"""The 3-DoF ascent trajectory, its atmosphere and its aerodynamics (book Chapter 6).
+"""The 3-DoF ascent trajectory, its atmosphere and its aerodynamics (Edberg & Costa Chapter 6).
 
 Three kinds of check here. First, the pieces against published numbers: US Standard Atmosphere 1976 to five
-figures, and the book's own Titan II drag equations at their breakpoints. Second, the integration against
+figures, and Edberg & Costa's own Titan II drag equations at their breakpoints. Second, the integration against
 itself: the four losses plus the final speed must reconstruct the vacuum ideal delta-v exactly, which is the one
-identity that catches almost any mistake in the loss accounting. Third, the whole thing against the book's own
+identity that catches almost any mistake in the loss accounting. Third, the whole thing against Edberg & Costa's own
 expectations for a good trajectory (p.379): max-q between 50 and 90 s, a smooth 90 -> 0 deg flight path angle,
 gravity loss near 1.5 km/s and drag loss of 100-200 m/s.
 """
@@ -55,7 +55,7 @@ def test_book_exponential_is_the_book_formula():
 
 
 def test_the_book_scale_height_is_within_a_quarter_of_the_standard_atmosphere():
-    """A sanity bound on the approximation the book asks for: a single scale height cannot match a layered
+    """A sanity bound on the approximation Edberg & Costa ask for: a single scale height cannot match a layered
     atmosphere everywhere, but it must not be wildly off where the drag is."""
     for h in (10000.0, 20000.0, 30000.0):
         eq = atm.scale_height_from_models(h)
@@ -74,11 +74,11 @@ def test_an_unknown_atmosphere_model_is_refused():
 
 # ------------------------------------------------------------------ aerodynamics
 def test_titan2_drag_matches_the_printed_equations_and_is_continuous():
-    """Book Fig. 6.13: Cd = 0.29 to M 0.8, then M - 0.51, then 0.091 + 0.5/M above M 1.068."""
+    """Edberg & Costa Fig. 6.13: Cd = 0.29 to M 0.8, then M - 0.51, then 0.091 + 0.5/M above M 1.068."""
     assert aero.cd_titan2(0.0) == 0.29 and aero.cd_titan2(0.8) == pytest.approx(0.29)
     assert aero.cd_titan2(1.0) == pytest.approx(0.49, rel=1e-12)
     # the printed breakpoint 1.068 is the rounded root of the two branches (the exact crossing is 1.06882), so
-    # the curve has a step of about 0.0012 there. That is the book's rounding, and it is reproduced rather than
+    # the curve has a step of about 0.0012 there. That is Edberg & Costa's rounding, and it is reproduced rather than
     # smoothed away; the test pins its size so it cannot grow.
     lo, hi = aero.cd_titan2(1.068 - 1e-9), aero.cd_titan2(1.068 + 1e-9)
     assert abs(hi - lo) < 0.002, (lo, hi)
@@ -114,7 +114,7 @@ def test_a_drag_table_from_the_design_file_is_flown_and_a_ragged_one_is_refused(
 
 
 def test_the_shipped_placeholder_table_is_the_books_titan2_curve():
-    """The default design carries a table so that the GUI has something to edit. It is the book's curve sampled,
+    """The default design carries a table so that the GUI has something to edit. It is Edberg & Costa's curve sampled,
     and says so; it must not drift into numbers with no source."""
     from launch_vehicle.config_io import load_design
     a = load_design(os.path.join(ROOT, "config", "default_design.yaml"),
@@ -132,7 +132,7 @@ def test_the_removed_file_reader_says_what_to_use_instead():
 
 # ------------------------------------------------------------------ the integration identity
 def test_the_four_losses_and_the_final_speed_reconstruct_the_ideal_delta_v():
-    """Book Eq. 6:58. This is the identity that makes the loss budget trustworthy: it is not four separate
+    """Edberg & Costa Eq. 6:58. This is the identity that makes the loss budget trustworthy: it is not four separate
     estimates, it is one integration decomposed, and it must close to integration accuracy."""
     _, t = flown()
     assert t.converged
@@ -149,7 +149,7 @@ def test_every_loss_is_non_negative_and_the_biggest_is_gravity():
 
 
 def test_the_trajectory_looks_like_the_book_says_a_good_one_should():
-    """Book p.379: max-q between 50 and 90 s, flight path angle running 90 -> ~0, altitude climbing smoothly."""
+    """Edberg & Costa p.379: max-q between 50 and 90 s, flight path angle running 90 -> ~0, altitude climbing smoothly."""
     _, t = flown()
     assert 50.0 <= t.max_q_t_s <= 90.0, t.max_q_t_s
     assert t.gamma_deg[0] == pytest.approx(90.0, abs=1e-6)
@@ -199,7 +199,7 @@ def test_terminal_guidance_buys_altitude_and_charges_a_steering_loss():
 
 
 def test_a_bigger_kick_gives_a_lower_flatter_trajectory():
-    """The monotone behaviour the book's shooting method relies on (Fig. 6.18)."""
+    """The monotone behaviour Edberg & Costa's shooting method relies on (Fig. 6.18)."""
     r, _ = flown()
     veh = tj.ascent_vehicle_from_result(r)
     hs = [tj.integrate(veh, tj.Guidance(kick_deg=k), dt=0.4).burnout_h_m for k in (0.15, 0.25, 0.35)]
@@ -223,7 +223,7 @@ def test_an_unreachable_altitude_is_reported_not_faked():
 
 # ------------------------------------------------------------------ against real vehicles
 def test_titan_ii_losses_land_inside_the_books_own_ranges():
-    """The strongest external check available: book Table 3.4 (p.180) gives gravity 1,150-1,534 m/s, drag
+    """The strongest external check available: Edberg & Costa Table 3.4 (p.180) gives gravity 1,150-1,534 m/s, drag
     40-156 m/s for real launches, and p.379 says max-q should fall between 50 and 90 s."""
     r = size_vehicle(load_design(os.path.join(ROOT, "validation", "titan2.yaml"), ASSUMP))
     t = tj.fly_design(r, dt=0.3)

@@ -30,7 +30,7 @@ TW = {   # published/derived thrust-to-weight ratios used in "rubber-engine" mod
     "falcon9": [(1.413, "Derived: 7,607 kN SL thrust / (549,054 kg x g0), NASA/orbitalradar"), (0.74, "Derived: 981 kN / ~136 t stage-2 stack (107.5 t propellant est.)")],
     "titan2": [(1.258, "Derived: 1,900 kN / (154,000 kg x g0), Wikipedia Titan II"), (1.28, "Derived: 445 kN / ~35 t stage-2 stack")],
     "zhuque2": [(1.224, "Derived: 2,628 kN / (219,000 kg x g0), everydayastronaut"), (1.8, "ASSUMED: 784 kN / ~44 t stage-2 stack (masses not published)")],
-    "saturn5": [(1.183, "Book Example 3.8 (p.176): T/W0 = 1.183"), (0.75, "Derived: 5,141 kN / ~700 t stack"), (0.60, "Derived: 1,033 kN / ~175 t stack")],
+    "saturn5": [(1.183, "Edberg & Costa Example 3.8 (p.176): T/W0 = 1.183"), (0.75, "Derived: 5,141 kN / ~700 t stack"), (0.60, "Derived: 1,033 kN / ~175 t stack")],
 }
 
 
@@ -55,7 +55,7 @@ def stage_common(st, name, D, n, F_vac=None, tw=None, isp_vac=None, isp_sl=None,
     S(e, "thrust_to_weight_ignition", tw, src, t if tw else "user")
     S(e, "isp_vac_s", isp_vac, src, t)
     S(e, "isp_sl_s", isp_sl, src, t if isp_sl else "assumed")
-    S(e, "isp_effective_mode", mode, "Book Eq. 4:18 weighting for atmospheric stage / vacuum Isp for upper stage (explicit modelling assumption)", "assumed")
+    S(e, "isp_effective_mode", mode, "Edberg & Costa Eq. 4:18 weighting for atmospheric stage / vacuum Isp for upper stage (explicit modelling assumption)", "assumed")
     if eps is not None: S(e, "expansion_ratio", eps[0], eps[1], eps[2])
     if pc is not None: S(e, "chamber_pressure_Pa", pc[0], pc[1], pc[2])
     S(e, "length_m", L, "Assumed engine envelope (not found in sources)", "assumed")
@@ -79,7 +79,7 @@ S(r, "fairing.nose_length_over_D", 0.8, "Assumed so total fairing ~2.5 m (eoport
 S(r, "fairing.material", "composite", "rocketlabusa.com: carbon composite structure")
 st = r["stages"]
 for i, (name, D) in enumerate((("Electron stage 1", 1.2), ("Electron stage 2", 1.2))):
-    S(st[i], "structure_mass_factor", 0.8, "Book p.498: ~20 % mass reduction for composites (Electron is carbon-composite)", "reference")
+    S(st[i], "structure_mass_factor", 0.8, "Edberg & Costa p.498: ~20 % mass reduction for composites (Electron is carbon-composite)", "reference")
     S(st[i], "mixture_ratio_OF", 2.6, "Assumed RP-1/LOX O/F (not published for Rutherford in sources)", "assumed")
     S(st[i], "tank.wall_thickness_assumed_m", 0.0015, "Assumed thin composite wall (geometry only)", "assumed")
     S(st[i], "other_equipment_mass_kg", 20.0, "Assumed (batteries, harness)", "assumed")
@@ -96,8 +96,8 @@ stage_common(st[1], "Electron stage 2", 1.2, 1, F_vac=25800.0, isp_vac=343.0, mo
              src="rocketlabusa.com/electron: single vacuum Rutherford, 25.8 kN, Isp 343 s")
 S(st[1]["engine"], "thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 S(st[0]["engine"], "thrust_to_weight_ignition", None, "fixed thrust mode", "user")
-S(r, "vehicle.dv_fractions", [0.429, 0.571], "DERIVED from the published stage masses (2026-12-16, re-derived 2026-12-17 for the 200 kg payload; was 0.428 / 0.572 with 300 kg): ideal delta-v per stage over their sum, 9,098 m/s in total (about 3,900 / 5,200), stage 1 Isp weighted 1/3 sea level (book Eq. 4:18), from the stage masses and payload of CAP in tools/run_validation.py. Was an assumed starting split, 0.42 / 0.58, which the app sizes whenever it refuses the optimum", "reference")
-S(r, "vehicle.payload_adapter_method", "auto", "Book 1st-ed. errata p.443: use m_PAF = 0.15 m_PL for smaller payloads (the Table 8.8 MER's +50 kg constant does not scale down)", "reference")
+S(r, "vehicle.dv_fractions", [0.429, 0.571], "DERIVED from the published stage masses (2026-12-16, re-derived 2026-12-17 for the 200 kg payload; was 0.428 / 0.572 with 300 kg): ideal delta-v per stage over their sum, 9,098 m/s in total (about 3,900 / 5,200), stage 1 Isp weighted 1/3 sea level (Edberg & Costa Eq. 4:18), from the stage masses and payload of CAP in tools/run_validation.py. Was an assumed starting split, 0.42 / 0.58, which the app sizes whenever it refuses the optimum", "reference")
+S(r, "vehicle.payload_adapter_method", "auto", "Edberg & Costa 1st-ed. errata p.443: use m_PAF = 0.15 m_PL for smaller payloads (the Table 8.8 MER's +50 kg constant does not scale down)", "reference")
 S(r, "constraints.min_tw_liftoff", 1.2, "Assumed", "assumed"); S(r, "constraints.max_vehicle_length_m", 30.0, "User", "user")
 cases["electron"] = (r, dict(name="VAL-Electron", description="Rocket Lab Electron (LOX/RP-1, carbon composite), 300 kg to 500 km LEO"))
 
@@ -110,7 +110,7 @@ S(r, "mission.orbit.perigee_altitude_km", 200.0, "Assumed typical reference orbi
 S(r, "mission.orbit.inclination_deg", 28.5, "Assumed (Cape Canaveral)", "assumed")
 S(r, "fairing.diameter_m", 3.7, "Model limitation: v1 requires fairing D = upper-stage D (real: 5.2 m, 13 m long per nextspaceflight)", "assumed")
 S(r, "fairing.nose_length_over_D", 1.2, "Assumed", "assumed")
-S(r, "vehicle.dv_fractions", [0.434, 0.566], "DERIVED from the published stage masses (2026-12-16): ideal delta-v per stage over their sum, 9,031 m/s in total (3,920 / 5,111), stage 1 Isp weighted 1/3 sea level (book Eq. 4:18), from the stage masses and payload of CAP in tools/run_validation.py (stage 2 propellant 92,670 kg, wevolver). Was an assumed starting split, 0.40 / 0.60, which the app sizes whenever it refuses the optimum", "reference")
+S(r, "vehicle.dv_fractions", [0.434, 0.566], "DERIVED from the published stage masses (2026-12-16): ideal delta-v per stage over their sum, 9,031 m/s in total (3,920 / 5,111), stage 1 Isp weighted 1/3 sea level (Edberg & Costa Eq. 4:18), from the stage masses and payload of CAP in tools/run_validation.py (stage 2 propellant 92,670 kg, wevolver). Was an assumed starting split, 0.40 / 0.60, which the app sizes whenever it refuses the optimum", "reference")
 st = r["stages"]
 for i in (0, 1):
     S(st[i], "mixture_ratio_OF", 2.4, "Assumed LOX/RP-1 O/F (not in sources)", "assumed")
@@ -139,16 +139,16 @@ S(r, "mission.orbit.apogee_altitude_km", 272.0, "thisdayinaviation: Gemini VIII 
 S(r, "mission.orbit.inclination_deg", 28.9, "Assumed (Gemini VIII ~28.9 deg)", "assumed")
 S(r, "fairing.diameter_m", 3.05, "Titan II diameter 3.05 m (Wikipedia)")
 S(r, "fairing.nose_length_over_D", 0.5, "Assumed (Gemini was not under a conventional fairing)", "assumed")
-S(r, "vehicle.dv_fractions", [0.406, 0.594], "DERIVED from the published stage masses (2026-12-16): ideal delta-v per stage over their sum, 9,201 m/s in total (3,734 / 5,467), stage 1 Isp weighted 1/3 sea level (book Eq. 4:18), from the stage masses and payload of CAP in tools/run_validation.py. Was an assumed starting split, 0.38 / 0.62, which the app sizes whenever it refuses the optimum", "reference")
+S(r, "vehicle.dv_fractions", [0.406, 0.594], "DERIVED from the published stage masses (2026-12-16): ideal delta-v per stage over their sum, 9,201 m/s in total (3,734 / 5,467), stage 1 Isp weighted 1/3 sea level (Edberg & Costa Eq. 4:18), from the stage masses and payload of CAP in tools/run_validation.py. Was an assumed starting split, 0.38 / 0.62, which the app sizes whenever it refuses the optimum", "reference")
 S(r, "constraints.min_tw_liftoff", 1.1, "Assumed", "assumed")
 st = r["stages"]
 for i in (0, 1):
     S(st[i], "fuel", "A-50", "Aerozine 50 (Wikipedia Titan II)", "reference"); S(st[i], "oxidizer", "N2O4", "N2O4 (Wikipedia Titan II)", "reference")
     for role in ("fuel", "oxidizer"):
-        S(st[i], f"tank.mass_method_{role}", "akin_volume", "Book Table 8.7 (no storable row in Table 8.6)", "reference")
+        S(st[i], f"tank.mass_method_{role}", "akin_volume", "Edberg & Costa Table 8.7 (no storable row in Table 8.6)", "reference")
     S(st[i], "tank.insulated_oxidizer", False, "Storable: none", "assumed"); S(st[i], "tank.insulated_fuel", False, "Storable: none", "assumed")
     S(st[i], "tank.order_bottom_to_top", ["fuel", "oxidizer"], "Assumed", "assumed")
-    S(st[i], "engine.mass_method", "mer", "Book Table 8.9 (engine masses not found in sources)", "reference")
+    S(st[i], "engine.mass_method", "mer", "Edberg & Costa Table 8.9 (engine masses not found in sources)", "reference")
 S(st[0], "mixture_ratio_OF", 1.93, "Wikipedia LR-87: O/F 1.93 (LR87-5)"); S(st[1], "mixture_ratio_OF", 1.86, "Wikipedia LR91: mixture ratio 1.86")
 stage_common(st[0], "Titan II stage 1", 3.05, 2, F_vac=1086100.0, isp_vac=296.0, isp_sl=258.0, eps=(8.0, "Wikipedia LR-87: expansion ratio 8", "reference"), pc=(5.4e6, "Wikipedia LR-87-5: 5.4 MPa", "reference"),
              L=2.7, de=1.3, emb=0.5, src="Wikipedia LR-87 (per thrust chamber, 2 per stage): 946.7 kN SL / 1,086 kN vac, Isp 258 / 296 s; Titan II GLV 1,900 kN SL")
@@ -159,19 +159,19 @@ cases["titan2"] = (r, dict(name="VAL-Titan2-GLV", description="Titan II GLV (N2O
 
 # ------------------------------------------------------------------ Saturn V (three stages: LOX/RP-1, LOX/LH2, LOX/LH2) to TLI
 r = copy.deepcopy(BASE)
-S(r, "mission.payload_mass_kg", 48600.0, "Wikipedia Saturn V: payload to TLI 48,600 kg (book Example 5.1 uses 50 t)")
+S(r, "mission.payload_mass_kg", 48600.0, "Wikipedia Saturn V: payload to TLI 48,600 kg (Edberg & Costa Example 5.1 uses 50 t)")
 S(r, "mission.payload_envelope_diameter_m", 6.0, "Assumed SLA/CSM/LM envelope", "assumed")
 S(r, "mission.payload_envelope_length_m", 14.0, "Assumed", "assumed")
 S(r, "mission.orbit.type", "CUSTOM", "Translunar injection modelled as a highly eccentric orbit", "assumed")
 S(r, "mission.orbit.perigee_altitude_km", 190.0, "Apollo parking/injection altitude ~191 km (Wikipedia)")
 S(r, "mission.orbit.apogee_altitude_km", 400000.0, "Assumed lunar-distance apogee for TLI", "assumed")
 S(r, "mission.orbit.inclination_deg", 32.5, "Assumed (Apollo TLI inclination ~30-33 deg)", "assumed")
-S(r, "mission.losses.model", "user", "Book Table 3.4 / Fig. 3.19 Saturn V losses are used directly", "reference")
-S(r, "mission.losses.gravity_mps", 1534.0, "Book Table 3.4 Saturn V (p.180)"); S(r, "mission.losses.drag_mps", 40.0, "Book Table 3.4 Saturn V (p.180)"); S(r, "mission.losses.steering_mps", 243.0, "Book Table 3.4 Saturn V (p.180)")
+S(r, "mission.losses.model", "user", "Edberg & Costa Table 3.4 / Fig. 3.19 Saturn V losses are used directly", "reference")
+S(r, "mission.losses.gravity_mps", 1534.0, "Edberg & Costa Table 3.4 Saturn V (p.180)"); S(r, "mission.losses.drag_mps", 40.0, "Edberg & Costa Table 3.4 Saturn V (p.180)"); S(r, "mission.losses.steering_mps", 243.0, "Edberg & Costa Table 3.4 Saturn V (p.180)")
 S(r, "fairing.diameter_m", 6.6, "Equal to S-IVB diameter (model requirement)", "assumed")
 S(r, "fairing.nose_length_over_D", 1.0, "Assumed (Apollo LES/SLA)", "assumed")
 S(r, "fairing.jettison_at_stage_start", 4, "N+1: carried to burnout (SLA remained through TLI)", "assumed")
-S(r, "vehicle.dv_fractions", [0.255, 0.393, 0.352], "Book Example 5.1 (p.284): dv 3,099 / 4,775 / 4,259 m/s")
+S(r, "vehicle.dv_fractions", [0.255, 0.393, 0.352], "Edberg & Costa Example 5.1 (p.284): dv 3,099 / 4,775 / 4,259 m/s")
 S(r, "constraints.max_vehicle_length_m", 130.0, "User", "user"); S(r, "constraints.max_accel_g", 9.0, "Assumed", "assumed")
 s1, s2 = r["stages"]
 s3 = copy.deepcopy(s2)
@@ -179,15 +179,15 @@ r["stages"] = [s1, s2, s3]
 st = r["stages"]
 S(st[0], "mixture_ratio_OF", 2.27, "Assumed F-1 LOX/RP-1 O/F (not in sources)", "assumed")
 stage_common(st[0], "S-IC", 10.1, 5, tw=1.183, isp_vac=304.0, isp_sl=263.0, eps=(16.0, "Assumed", "assumed"), pc=(7.0e6, "Assumed", "assumed"), L=5.8, de=3.7, emb=0.4,
-             src="Book Example 3.8 (p.176): Isp 264/304 s, T/W0 = 1.183; Wikipedia: S-IC 5 F-1, D 10.1 m, 42 m")
+             src="Edberg & Costa Example 3.8 (p.176): Isp 264/304 s, T/W0 = 1.183; Wikipedia: S-IC 5 F-1, D 10.1 m, 42 m")
 for i, nm, D, n, F, L_, de_ in ((1, "S-II", 10.1, 5, 5141000.0 / 5, 3.4, 2.0), (2, "S-IVB", 6.6, 1, 1033100.0, 3.4, 2.0)):
     for role, other in (("fuel", "LH2"), ("oxidizer", "LOX")):
         S(st[i], role, other, "LH2/LOX (Wikipedia)", "reference")
     S(st[i], "mixture_ratio_OF", 5.0, "Wikipedia: 427 s at 5:1 mixture ratio", "reference")
     S(st[i], "tank.arrangement", "common_bulkhead", "S-II and S-IVB used a common bulkhead (public record; geometry modelled)", "reference")
     S(st[i], "tank.order_bottom_to_top", ["oxidizer", "fuel"], "Assumed (LOX aft, LH2 forward)", "assumed")
-    S(st[i], "tank.insulated_fuel", True, "Book Table 8.6 LH2 insulation", "reference"); S(st[i], "tank.insulated_oxidizer", True, "Book Table 8.6", "reference")
-    S(st[i], "tank.mass_method_fuel", "akin_propellant_mass", "Book Table 8.6 LH2", "reference")
+    S(st[i], "tank.insulated_fuel", True, "Edberg & Costa Table 8.6 LH2 insulation", "reference"); S(st[i], "tank.insulated_oxidizer", True, "Edberg & Costa Table 8.6", "reference")
+    S(st[i], "tank.mass_method_fuel", "akin_propellant_mass", "Edberg & Costa Table 8.6 LH2", "reference")
     S(st[i], "tank.wall_thickness_assumed_m", 0.004, "Assumed", "assumed")
     S(st[i], "tank.dome_aspect_ratio", 3.0, "Assumed shallow domes (S-II/S-IVB common bulkhead is much flatter than a 2:1 ellipsoid)", "assumed")
     stage_common(st[i], nm, D, n, F_vac=F, isp_vac=427.0, mode="vacuum", eps=(27.5, "Assumed J-2", "assumed"), pc=(5.4e6, "Assumed J-2", "assumed"), L=L_, de=de_, emb=0.5,
@@ -211,8 +211,8 @@ st = r["stages"]
 for i in (0, 1):
     S(st[i], "fuel", "LCH4", "Liquid methane (Wikipedia Zhuque-2)", "reference")
     S(st[i], "mixture_ratio_OF", 2.92, "Wikipedia 'TQ-12' and 'TQ-11' infoboxes (read 2026-12-17): mixture ratio 2.92. Was an assumed 3.3", "reference")
-    S(st[i], "tank.mass_method_fuel", "akin_volume", "Book Table 8.7 (no methane row in Table 8.6)", "reference")
-    S(st[i], "tank.insulated_fuel", True, "Book Fig. 8.19 methane insulation", "reference")
+    S(st[i], "tank.mass_method_fuel", "akin_volume", "Edberg & Costa Table 8.7 (no methane row in Table 8.6)", "reference")
+    S(st[i], "tank.insulated_fuel", True, "Edberg & Costa Fig. 8.19 methane insulation", "reference")
 stage_common(st[0], "Zhuque-2 stage 1", 3.35, 4, F_vac=745000.0, isp_vac=322.1, isp_sl=284.5, eps=(20.0, "Assumed (the TQ-12 infobox's nozzle ratio of 45 does not say which nozzle it is for)", "assumed"), pc=(10.1e6, TQ + ": chamber pressure 10.1 MPa", "reference"), L=3.0, de=0.95, emb=0.5,
              src="Wikipedia 'Zhuque-2': 4 x TQ-12. " + TQ + ": 658 kN sea level, 745 kN vacuum for the sea-level nozzle, Isp 284.5 s sea level", t="reference")
 S(st[0]["engine"], "isp_sl_s", 284.5, TQ + ": specific impulse, sea level, 284.5 s. Was an assumed 300 s", "reference")
@@ -227,7 +227,7 @@ cases["zhuque2"] = (r, dict(name="VAL-Zhuque2", description="LandSpace Zhuque-2 
 for k, (raw, meta) in cases.items():
     write(k, raw, meta)
 
-# ------------------------------------------------------------------ Propellant-combination comparison on ONE mission (the default 10 t LEO, book loss model)
+# ------------------------------------------------------------------ Propellant-combination comparison on ONE mission (the default 10 t LEO, Edberg & Costa loss model)
 def combo(name, desc, d1, d2, s1_over, s2_over):
     r = copy.deepcopy(BASE)
     S(r, "vehicle.dv_fractions", [0.44, 0.56], "Same starting split for all combinations (runner re-optimises each)", "assumed")
@@ -243,13 +243,13 @@ def combo(name, desc, d1, d2, s1_over, s2_over):
 K = lambda: {}
 combo("kerolox", "LOX/RP-1 both stages (Merlin-like Isp)", 4.0, 3.0, {"engine.isp_vac_s": (313.0, "Falcon 9 stage-1 Merlin 1D vacuum Isp (orbitcodex)", "reference"), "engine.isp_sl_s": (285.0, "orbitcodex", "reference")},
       {"engine.isp_vac_s": (348.0, "Falcon 9 MVac (orbitcodex)", "reference")})
-meth1 = {"fuel": ("LCH4", "Book Table 4.5", "reference"), "mixture_ratio_OF": (3.3, "Assumed typical methalox O/F", "assumed"), "tank.mass_method_fuel": ("akin_volume", "Book Table 8.7", "reference"),
-         "tank.insulated_fuel": (True, "Book Fig. 8.19", "reference")}
+meth1 = {"fuel": ("LCH4", "Edberg & Costa Table 4.5", "reference"), "mixture_ratio_OF": (3.3, "Assumed typical methalox O/F", "assumed"), "tank.mass_method_fuel": ("akin_volume", "Edberg & Costa Table 8.7", "reference"),
+         "tank.insulated_fuel": (True, "Edberg & Costa Fig. 8.19", "reference")}
 combo("methalox", "LOX/LCH4 both stages (illustrative Isp)", 4.0, 3.0,
-      dict(meth1, **{"engine.isp_vac_s": (340.0, "Illustrative: book Table 4.1 typical methane-LOX ~370 s theoretical; delivered 340 assumed", "assumed"), "engine.isp_sl_s": (310.0, "Illustrative", "assumed")}),
+      dict(meth1, **{"engine.isp_vac_s": (340.0, "Illustrative: Edberg & Costa Table 4.1 typical methane-LOX ~370 s theoretical; delivered 340 assumed", "assumed"), "engine.isp_sl_s": (310.0, "Illustrative", "assumed")}),
       dict(meth1, **{"engine.isp_vac_s": (363.0, "Illustrative", "assumed")}))
-h1 = {"fuel": ("LH2", "Book Table 4.5", "reference"), "mixture_ratio_OF": (5.5, "Assumed (S-II ~5; RL10 ~5.9)", "assumed"), "tank.insulated_fuel": (True, "Book Table 8.6", "reference"),
-      "tank.mass_method_fuel": ("akin_propellant_mass", "Book Table 8.6 LH2", "reference"), "tank.order_bottom_to_top": (["oxidizer", "fuel"], "LOX aft, LH2 forward", "assumed"),
+h1 = {"fuel": ("LH2", "Edberg & Costa Table 4.5", "reference"), "mixture_ratio_OF": (5.5, "Assumed (S-II ~5; RL10 ~5.9)", "assumed"), "tank.insulated_fuel": (True, "Edberg & Costa Table 8.6", "reference"),
+      "tank.mass_method_fuel": ("akin_propellant_mass", "Edberg & Costa Table 8.6 LH2", "reference"), "tank.order_bottom_to_top": (["oxidizer", "fuel"], "LOX aft, LH2 forward", "assumed"),
       "engine.expansion_ratio": (40.0, "Assumed", "assumed")}
 combo("hydrolox", "LOX/LH2 both stages (illustrative first-stage Isp)", 5.0, 4.0,
       dict(h1, **{"engine.isp_vac_s": (410.0, "ASSUMED RS-68-class value (not in sources)", "assumed"), "engine.isp_sl_s": (360.0, "ASSUMED", "assumed"), "engine.n_engines": (2, "Assumed", "assumed"),
@@ -258,8 +258,8 @@ combo("hydrolox", "LOX/LH2 both stages (illustrative first-stage Isp)", 5.0, 4.0
 combo("kerolox_hydrolox", "LOX/RP-1 first stage + LOX/LH2 upper stage", 4.0, 4.0,
       {"engine.isp_vac_s": (313.0, "Falcon 9 Merlin (orbitcodex)", "reference"), "engine.isp_sl_s": (285.0, "orbitcodex", "reference")},
       dict(h1, **{"engine.isp_vac_s": (465.5, "orbitcodex: RL10B-2", "reference"), "engine.expansion_ratio": (280.0, "Assumed", "assumed"), "engine.exit_diameter_m": (2.15, "ULA RL10B-2", "reference")}))
-hyp1 = lambda i: {"fuel": ("A-50", "Titan II (Wikipedia)", "reference"), "oxidizer": ("N2O4", "Titan II (Wikipedia)", "reference"), "tank.mass_method_fuel": ("akin_volume", "Book Table 8.7", "reference"),
-                  "tank.mass_method_oxidizer": ("akin_volume", "Book Table 8.7", "reference"), "tank.insulated_oxidizer": (False, "Storable", "assumed"),
+hyp1 = lambda i: {"fuel": ("A-50", "Titan II (Wikipedia)", "reference"), "oxidizer": ("N2O4", "Titan II (Wikipedia)", "reference"), "tank.mass_method_fuel": ("akin_volume", "Edberg & Costa Table 8.7", "reference"),
+                  "tank.mass_method_oxidizer": ("akin_volume", "Edberg & Costa Table 8.7", "reference"), "tank.insulated_oxidizer": (False, "Storable", "assumed"),
                   "mixture_ratio_OF": ((1.93, "Wikipedia LR-87", "reference") if i == 0 else (1.86, "Wikipedia LR91", "reference"))}
 combo("hypergolic", "N2O4/Aerozine-50 both stages (Titan II engine Isp)", 4.0, 3.0,
       dict(hyp1(0), **{"engine.isp_vac_s": (296.0, "Wikipedia LR-87-AJ-7 vacuum Isp", "reference"), "engine.isp_sl_s": (258.0, "Wikipedia LR-87 sea-level Isp", "reference")}),
@@ -275,21 +275,21 @@ def L(v, u, d, s, t):
     return dict(v=v, u=u, d=d, s=s, t=t)
 
 
-#: Where each casing relation's authority comes from. This replaced a single hardcoded "Book Eq. 8:18"
-#: string, which was wrong the moment any case stopped using the book's constant.
+#: Where each casing relation's authority comes from. This replaced a single hardcoded "Edberg & Costa Eq. 8:18"
+#: string, which was wrong the moment any case stopped using Edberg & Costa's constant.
 CASING_DESC = ("book_steel | book_composite | kibbey_high | kibbey_medium | kibbey_low | zandbergen_* | "
                "star_motor | mass_fraction | user_mass")
 CASING_SRC = {
-    "book_steel": ("Book Eq. 8:18 / Table 8.6 p.494: k_SRM = 0.135 for a steel case. Kept for steel cases "
+    "book_steel": ("Edberg & Costa Eq. 8:18 / Table 8.6 p.494: k_SRM = 0.135 for a steel case. Kept for steel cases "
                    "deliberately - measured on Ariane 5's segmented-steel EAP and Scout's Algol, this flat "
                    "constant lands within -2 % to +5 % where kibbey_medium is 45-49 % light"),
-    "book_composite": ("Book Eq. 8:18 / p.490: k = 0.1154 for graphite-epoxy. A flat fraction with no scale "
+    "book_composite": ("Edberg & Costa Eq. 8:18 / p.490: k = 0.1154 for graphite-epoxy. A flat fraction with no scale "
                        "term, so it predicts the same inert fraction for a 141 t P120C as for a 215 kg "
                        "Altair; measured +52 % median stage-inert bias over the 16 published solid stages"),
     "kibbey_medium": ("Kibbey (NASA MSFC, NTRS 20190027424) Table 3 nominal technology, size-dependent "
                       "f_i = 0.075 + 0.0030 (m_p/4536)^(-2/3). Default for a composite case since v0.26: "
                       "mean absolute stage-inert error 23 % and median bias -8 % over the 16 published "
-                      "solid stages, against 51 % and +52 % for the book's flat composite constant"),
+                      "solid stages, against 51 % and +52 % for Edberg & Costa's flat composite constant"),
     "kibbey_high": ("Kibbey (NASA MSFC, NTRS 20190027424) Table 3 conservative technology: "
                     "f_i = 0.111 + 0.0052 (m_p/4536)^(-2/3)"),
     "kibbey_low": ("Kibbey (NASA MSFC, NTRS 20190027424) Table 3 advanced technology: "
@@ -306,33 +306,33 @@ def motor_block(name, thrust_mode, *, tw=None, F=None, tb=None, isp_vac=None, is
     """Build an annotated 'motor' block for a serial solid stage."""
     return {
         "name": L(name, "-", "Motor label", src or "Published motor designation", "reference"),
-        "n_motors": L(1, "-", "One casing per serial solid stage", "Book Sec. 8.5 (p.486)", "reference"),
+        "n_motors": L(1, "-", "One casing per serial solid stage", "Edberg & Costa Sec. 8.5 (p.486)", "reference"),
         "thrust_mode": L(thrust_mode, "-", "tw_ignition | fixed_thrust | burn_time", "Modelling choice", "user"),
         "thrust_to_weight_ignition": L(tw, "-", "Sea-level lift-off T/W (tw_ignition mode)", src if tw else "Not used", "reference" if tw else "user"),
         "thrust_vac_total_N": L(F, "N", "Total vacuum thrust (fixed_thrust mode)", src if F else "Not used", "reference" if F else "user"),
         "burn_time_s": L(tb, "s", "Motor action time (burn_time mode)", src if tb else "Not used", "reference" if tb else "user"),
         "isp_vac_s": L(isp_vac, "s", "Vacuum specific impulse", src, isp_t),
         "isp_sl_s": L(isp_sl, "s", "Sea-level specific impulse", src if isp_sl else "Not applicable", isp_t if isp_sl else "assumed"),
-        "isp_effective_mode": L(mode, "-", "vacuum | weighted | user", "Book Eq. 4:18 weighting for an atmospheric stage; vacuum Isp for upper stages", "assumed"),
-        "isp_sl_weight": L(1.0 / 3.0, "-", "Sea-level weight when mode = weighted", "Book Eq. 4:18 (p.225)", "reference"),
+        "isp_effective_mode": L(mode, "-", "vacuum | weighted | user", "Edberg & Costa Eq. 4:18 weighting for an atmospheric stage; vacuum Isp for upper stages", "assumed"),
+        "isp_sl_weight": L(1.0 / 3.0, "-", "Sea-level weight when mode = weighted", "Edberg & Costa Eq. 4:18 (p.225)", "reference"),
         "isp_effective_user_s": L(None, "s", "Explicit effective Isp", "Not used", "user"),
         "expansion_ratio": L(eps, "-", "Nozzle area expansion ratio", eps_src, "assumed"),
         "chamber_pressure_Pa": L(pc, "Pa", "Average chamber pressure", "Assumed (typical 4-7 MPa for large SRMs)", "assumed"),
-        "cstar_mps": L(cstar, "m/s", "Characteristic exhaust velocity", "Book Table 4.7 row 3 (p.238): c* = 1,577 m/s", "reference"),
-        "nozzle_geometry_method": L(nozzle, "-", "book_mer (Eqs. 8:28/8:30) | user", "Book Sec. 8.7.7 (pp.507-511)", "reference"),
+        "cstar_mps": L(cstar, "m/s", "Characteristic exhaust velocity", "Edberg & Costa Table 4.7 row 3 (p.238): c* = 1,577 m/s", "reference"),
+        "nozzle_geometry_method": L(nozzle, "-", "book_mer (Eqs. 8:28/8:30) | user", "Edberg & Costa Sec. 8.7.7 (pp.507-511)", "reference"),
         "exit_diameter_m": L(de, "m", "Nozzle exit diameter", "Computed by book_mer" if de is None else "Published/assumed", "user" if de is None else "assumed"),
         "nozzle_length_m": L(ln, "m", "Protruding nozzle length", "Computed by book_mer" if ln is None else "Published/assumed", "user" if ln is None else "assumed"),
         "embed_fraction": L(emb, "-", "Fraction of the nozzle submerged in the aft dome/skirt", "Assumed", "assumed"),
-        "casing_mass_method": L(casing, "-", CASING_DESC, CASING_SRC.get(casing, "Book Eq. 8:18 / p.490"),
+        "casing_mass_method": L(casing, "-", CASING_DESC, CASING_SRC.get(casing, "Edberg & Costa Eq. 8:18 / p.490"),
                                 "reference"),
         "casing_mass_fraction": L(k, "-", "Casing mass / propellant mass (mass_fraction method)", "Published inert/propellant ratio" if k else "Not used", "reference" if k else "user"),
         "casing_mass_kg": L(mcase, "kg", "Casing mass (user_mass method)", "Published empty mass" if mcase else "Not used", "reference" if mcase else "user"),
-        "casing_volume_factor": L(vf, "-", "Casing volume / propellant volume", "Book Eq. 8:24 (p.489): 1.12", "reference"),
+        "casing_volume_factor": L(vf, "-", "Casing volume / propellant volume", "Edberg & Costa Eq. 8:24 (p.489): 1.12", "reference"),
         "dome_aspect_ratio": L(AR, "-", "R/h of the casing domes (1 = hemispherical)",
-                               AR_src or "Book p.489 recommends hemispherical domes for SRMs", "assumed" if AR_src else "reference"),
+                               AR_src or "Edberg & Costa p.489 recommends hemispherical domes for SRMs", "assumed" if AR_src else "reference"),
         "wall_thickness_assumed_m": L(wall, "m", "Casing wall thickness used for internal/external geometry", "Assumed", "assumed"),
-        "tvc_mass_kg": L(0.0, "kg", "TVC outside the casing MER", "Book p.490: TVC is inside the casing MER", "reference"),
-        "igniter_mass_kg": L(0.0, "kg", "Igniter outside the casing MER", "Book p.489: igniter is inside the casing MER", "reference"),
+        "tvc_mass_kg": L(0.0, "kg", "TVC outside the casing MER", "Edberg & Costa p.490: TVC is inside the casing MER", "reference"),
+        "igniter_mass_kg": L(0.0, "kg", "Igniter outside the casing MER", "Edberg & Costa p.489: igniter is inside the casing MER", "reference"),
     }
 
 
@@ -344,16 +344,16 @@ def solidify(st, name, D, propellant, mot, *, sep=0.0, other=0.0, aft=0.30, fwd=
         st.pop(key, None)
     st["name"] = L(name, "-", "Stage label", "User", "user")
     st["stage_type"] = L("solid", "-", "liquid | solid", "Published: solid motor stage", "reference")
-    st["propellant"] = L(propellant, "-", "Key into the solid-propellant library", "Book Table 4.7 (p.238)", "reference")
+    st["propellant"] = L(propellant, "-", "Key into the solid-propellant library", "Edberg & Costa Table 4.7 (p.238)", "reference")
     st["diameter_m"] = L(D, "m", "Motor case external diameter", src, "reference")
-    st["residual_fraction"] = L(resid, "-", "Residual propellant fraction", "Book p.489: SRM sizing assumes complete combustion", "reference")
-    st["loading_margin_fraction"] = L(0.0, "-", "Loading margin", "Book p.489: cast grain, no loading margin", "reference")
-    st["startup_time_s"] = L(0.0, "s", "Start-up propellant time", "Book p.489: ignition assumed instantaneous", "reference")
+    st["residual_fraction"] = L(resid, "-", "Residual propellant fraction", "Edberg & Costa p.489: SRM sizing assumes complete combustion", "reference")
+    st["loading_margin_fraction"] = L(0.0, "-", "Loading margin", "Edberg & Costa p.489: cast grain, no loading margin", "reference")
+    st["startup_time_s"] = L(0.0, "s", "Start-up propellant time", "Edberg & Costa p.489: ignition assumed instantaneous", "reference")
     st["structure_mode"] = L("bottom_up", "-", "Component build-up", "User", "user")
     st["structural_factor_s"] = L(None, "-", "Unused in bottom_up mode", "n/a", "user")
     st["separation_hardware_mass_kg"] = L(sep, "kg", "Stage separation hardware", "Assumed", "assumed")
     st["other_equipment_mass_kg"] = L(other, "kg", "Other equipment lumped", "Assumed", "assumed")
-    st["structure_mass_factor"] = L(smf, "-", "Multiplier on unpressurised-structure MERs", "Book p.498 (~0.8 for composites); 1.0 = metallic", "reference")
+    st["structure_mass_factor"] = L(smf, "-", "Multiplier on unpressurised-structure MERs", "Edberg & Costa p.498 (~0.8 for composites); 1.0 = metallic", "reference")
     st["inert_mass_margin_fraction"] = L(margin, "-", "Mass-growth margin on dry components", "Assumed", "assumed")
     if avionics is not None:
         st["avionics_mass_override_kg"] = L(avionics, "kg", "Avionics mass on this stage", "Assumed", "assumed")
@@ -376,30 +376,30 @@ def boosters_block(name, n, n_gl, kind, *, propellant=None, fuel=None, ox=None, 
         "n_total": L(n, "-", "Number of strap-on boosters", src, "reference"),
         "n_ground_lit": L(n_gl, "-", "How many ignite at lift-off (the rest ignite at ground-lit burnout)", src, "reference"),
         "attach_stage": L(1, "-", "Stage the boosters burn with", "User", "user"),
-        "propellant": L(propellant, "-", "Solid propellant key", "Book Table 4.7" if propellant else "n/a", "reference" if propellant else "user"),
+        "propellant": L(propellant, "-", "Solid propellant key", "Edberg & Costa Table 4.7" if propellant else "n/a", "reference" if propellant else "user"),
         "fuel": L(fuel, "-", "Liquid booster fuel", "n/a" if not fuel else src, "user" if not fuel else "reference"),
         "oxidizer": L(ox, "-", "Liquid booster oxidiser", "n/a" if not ox else src, "user" if not ox else "reference"),
         "mixture_ratio_OF": L(of, "-", "Liquid booster O/F", "n/a" if not of else src, "user" if not of else "assumed"),
         "isp_vac_s": L(isp_vac, "s", "Vacuum Isp of one booster", src, "reference"),
         "isp_sl_s": L(isp_sl, "s", "Sea-level Isp of one booster", src if isp_sl else "n/a", "assumed"),
-        "isp_effective_mode": L(mode, "-", "Effective-Isp convention", "Book Eq. 4:18; the Shuttle exercise (pp.323-324) uses it for strap-ons too", "reference"),
-        "isp_sl_weight": L(1.0 / 3.0, "-", "Sea-level weight", "Book Eq. 4:18", "reference"),
+        "isp_effective_mode": L(mode, "-", "Effective-Isp convention", "Edberg & Costa Eq. 4:18; the Shuttle exercise (pp.323-324) uses it for strap-ons too", "reference"),
+        "isp_sl_weight": L(1.0 / 3.0, "-", "Sea-level weight", "Edberg & Costa Eq. 4:18", "reference"),
         "propellant_mass_each_kg": L(m_prop, "kg", "Mission propellant per booster", src, "reference"),
         "burn_time_s": L(tb, "s", "Booster burn time", src, "reference"),
-        "residual_fraction": L(resid, "-", "Residual propellant", "Book p.489", "reference"),
+        "residual_fraction": L(resid, "-", "Residual propellant", "Edberg & Costa p.489", "reference"),
         "inert_mass_method": L(inert_method, "-", "book_steel | book_composite | mass_fraction | user_mass", "Published empty mass used where available", "reference"),
         "inert_mass_fraction": L(inert_k, "-", "Inert / propellant ratio", src if inert_k else "n/a", "reference" if inert_k else "user"),
         "inert_mass_each_kg": L(inert_kg, "kg", "Inert mass per booster", src if inert_kg else "n/a", "reference" if inert_kg else "user"),
         "inert_mass_margin_fraction": L(margin, "-", "Margin on booster dry mass", "0: the published empty mass is flight hardware", "assumed"),
         "diameter_m": L(D, "m", "Booster external diameter", src, "reference"),
-        "dome_aspect_ratio": L(1.0, "-", "Hemispherical domes", "Book p.489", "reference"),
+        "dome_aspect_ratio": L(1.0, "-", "Hemispherical domes", "Edberg & Costa p.489", "reference"),
         "nose_length_over_D": L(nose, "-", "Nose cone length / diameter", "Assumed", "assumed"),
         "base_z_offset_m": L(z0, "m", "Booster nozzle exit plane above the core nozzle exit plane", "Assumed", "assumed"),
         "radial_gap_m": L(gap, "m", "Radial gap between core and booster surfaces", "Assumed", "assumed"),
         "exit_diameter_m": L(de, "m", "Booster nozzle exit diameter", "Assumed", "assumed"),
         "nozzle_length_m": L(ln, "m", "Protruding nozzle length", "Assumed", "assumed"),
         "attach_hardware_mass_each_kg": L(attach, "kg", "Attach/separation hardware per booster", "Assumed (0 when the published empty mass already includes it)", "assumed"),
-        "casing_volume_factor": L(1.12, "-", "Casing volume / propellant volume", "Book Eq. 8:24", "reference"),
+        "casing_volume_factor": L(1.12, "-", "Casing volume / propellant volume", "Edberg & Costa Eq. 8:24", "reference"),
         "wall_thickness_assumed_m": L(0.006, "m", "Casing wall thickness for geometry", "Assumed", "assumed"),
     }
 
@@ -422,9 +422,9 @@ S(r, "mission.payload_envelope_length_m", 1.6, "Assumed", "assumed")
 S(r, "mission.orbit.perigee_altitude_km", 200.0, PEG + ": 200 km reference orbit")
 S(r, "mission.orbit.inclination_deg", 28.5, PEG + ": 28.5 deg")
 S(r, "mission.launch_site.latitude_deg", 28.5, "Assumed drop point at the orbit inclination (Cape Canaveral area)", "assumed")
-S(r, "mission.losses.model", "user", "Air launch: the book's loss regression was fitted to ground launches", "reference")
-S(r, "mission.losses.gravity_mps", 900.0, "ASSUMED for an air-launched, wing-lifted profile: well below the ground-launch range of book Table 3.4 (1,150-1,534 m/s, p.180)", "assumed")
-S(r, "mission.losses.drag_mps", 322.0, "Book 1st-ed. errata pp.165/183: Pegasus' first flight indicated a drag loss of 322 m/s [Mosier, Harris, Richards, Rovner & Carroll, 'Pegasus First Mission - Flight Results', AIAA/USU Small Satellite Conf. 1990]. The errata notes this contradicts the assumption that air launch has low drag loss", "reference")
+S(r, "mission.losses.model", "user", "Air launch: Edberg & Costa's loss regression was fitted to ground launches", "reference")
+S(r, "mission.losses.gravity_mps", 900.0, "ASSUMED for an air-launched, wing-lifted profile: well below the ground-launch range of Edberg & Costa Table 3.4 (1,150-1,534 m/s, p.180)", "assumed")
+S(r, "mission.losses.drag_mps", 322.0, "Edberg & Costa 1st-ed. errata pp.165/183: Pegasus' first flight indicated a drag loss of 322 m/s [Mosier, Harris, Richards, Rovner & Carroll, 'Pegasus First Mission - Flight Results', AIAA/USU Small Satellite Conf. 1990]. The errata notes this contradicts the assumption that air launch has low drag loss", "reference")
 S(r, "mission.losses.steering_mps", 100.0, "ASSUMED", "assumed")
 r["mission"]["air_launch"] = {
     "release_speed_mps": L(240.0, "m/s", "Carrier release speed", "ASSUMED subsonic release (~M0.8 at 12 km); " + PEG + " states only 'about 3 % of orbital speed'", "assumed"),
@@ -455,7 +455,7 @@ solidify(st[2], "Orion 38", 0.97, "HTPB_AP_AL20",
                      AR_src="ASSUMED shallower domes: two hemispheres alone would exceed this small motor's volume",
                      src=PEG + ": empty 126 kg, propellant 770 kg, 36 kN, Isp 281.7 s, burn 68.5 s"),
          sep=0.0, other=15.0, src="ASSUMED 0.97 m (Orion 38 motor diameter; not in the source table)")
-S(r, "vehicle.payload_adapter_method", "auto", "Book 1st-ed. errata p.443: 0.15 m_PL for smaller payloads", "reference")
+S(r, "vehicle.payload_adapter_method", "auto", "Edberg & Costa 1st-ed. errata p.443: 0.15 m_PL for smaller payloads", "reference")
 new["pegasus_xl"] = (r, dict(name="VAL-PegasusXL", description="Northrop Grumman Pegasus XL, 3 solid stages, air-launched, 450 kg to 200 km"))
 
 # ------------------------------------------------------------------ Vega (3 solid stages + liquid AVUM)
@@ -501,13 +501,13 @@ S(s4, "fuel", "UDMH", VG + ": AVUM uses UDMH/N2O4")
 S(s4, "oxidizer", "N2O4", VG + ": AVUM uses UDMH/N2O4")
 S(s4, "mixture_ratio_OF", 2.0, "ASSUMED storable O/F (not published in the source)", "assumed")
 S(s4, "diameter_m", 1.9, VG + ": 1.9 m")
-S(s4, "residual_fraction", 0.02, "Book Table 8.3", "reference")
+S(s4, "residual_fraction", 0.02, "Edberg & Costa Table 8.3", "reference")
 S(s4, "loading_margin_fraction", 0.0, "Assumed", "assumed")
-S(s4, "startup_time_s", 1.0, "Book Table 8.3", "reference")
+S(s4, "startup_time_s", 1.0, "Edberg & Costa Table 8.3", "reference")
 S(s4, "separation_hardware_mass_kg", 0.0, "Payload separation on the adapter", "assumed")
 S(s4, "other_equipment_mass_kg", 30.0, "Assumed (AVUM avionics bay carries the vehicle avionics)", "assumed")
 for role in ("fuel", "oxidizer"):
-    S(s4, f"tank.mass_method_{role}", "akin_volume", "Book Table 8.7 (no storable row in Table 8.6)", "reference")
+    S(s4, f"tank.mass_method_{role}", "akin_volume", "Edberg & Costa Table 8.7 (no storable row in Table 8.6)", "reference")
     S(s4, f"tank.insulated_{role}", False, "Storable propellants", "assumed")
 s4["tank"]["diameter_m"] = L(0.7, "m", "Tank diameter inside the 1.9 m module", "ASSUMED: the real AVUM carries small tanks inside a 1.9 m bay; the tool ties tank size to this diameter", "assumed")
 S(s4, "tank.dome_aspect_ratio", 1.0, "Near-spherical small tanks", "assumed")
@@ -520,7 +520,7 @@ S(s4, "engine.mass_user_per_engine_kg", 15.0, "ASSUMED small storable engine mas
 S(s4, "engine.gimbal_method", "none", "Assumed included", "assumed")
 S(s4, "feed_system_mass_per_engine_kg", 5.0, "Assumed", "assumed")
 S(s4, "pressurant_mass_fraction_of_propellant", 0.03, "Assumed pressure-fed system", "assumed")
-S(r, "vehicle.payload_adapter_method", "auto", "Book 1st-ed. errata p.443: 0.15 m_PL for smaller payloads", "reference")
+S(r, "vehicle.payload_adapter_method", "auto", "Edberg & Costa 1st-ed. errata p.443: 0.15 m_PL for smaller payloads", "reference")
 new["vega"] = (r, dict(name="VAL-Vega", description="Avio/ESA Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM), 1,430 kg to 700 km polar"))
 
 # ------------------------------------------------------------------ Epsilon (3 solid stages)
@@ -558,7 +558,7 @@ solidify(st[2], "KM-V2b", 1.4, "HTPB_AP_AL20",
                      eps_src="Assumed", pc=4.5e6, casing="kibbey_medium",
                      src=EP + ": 99.8 kN, Isp 301 s, burn 90 s"),
          sep=0.0, other=20.0, src="ASSUMED 1.4 m (not published in the source)")
-S(r, "vehicle.payload_adapter_method", "auto", "Book 1st-ed. errata p.443: 0.15 m_PL for smaller payloads", "reference")
+S(r, "vehicle.payload_adapter_method", "auto", "Edberg & Costa 1st-ed. errata p.443: 0.15 m_PL for smaller payloads", "reference")
 new["epsilon"] = (r, dict(name="VAL-Epsilon", description="JAXA/IHI Epsilon (3 solid stages), 1,500 kg to 250x500 km"))
 
 # ------------------------------------------------------------------ Scout G-1 (4 solid stages)
@@ -598,7 +598,7 @@ S(r, "fairing.diameter_m", 1.07, SC + ": heatshield 1.07 m diameter, 1.56 m high
 S(r, "fairing.nose_length_over_D", 1.2, "Assumed", "assumed")
 S(r, "fairing.material", "metal", "Assumed; the Scout heatshield is a fibreglass/metal shell", "assumed")
 S(r, "fairing.jettison_at_stage_start", 3, "Assumed", "assumed")
-S(r, "vehicle.dv_fractions", [0.238, 0.224, 0.317, 0.221], "DERIVED from the published stage masses (2026-12-16): ideal delta-v per stage over their sum, 9,087 m/s in total (2,166 / 2,035 / 2,878 / 2,008), stage 1 Isp weighted 1/3 sea level (book Eq. 4:18), from the stage masses and payload of CAP in tools/run_validation.py. Was an assumed starting split, 0.33 / 0.28 / 0.25 / 0.14, which made the as-published run +41 %, which the app sizes whenever it refuses the optimum", "reference")
+S(r, "vehicle.dv_fractions", [0.238, 0.224, 0.317, 0.221], "DERIVED from the published stage masses (2026-12-16): ideal delta-v per stage over their sum, 9,087 m/s in total (2,166 / 2,035 / 2,878 / 2,008), stage 1 Isp weighted 1/3 sea level (Edberg & Costa Eq. 4:18), from the stage masses and payload of CAP in tools/run_validation.py. Was an assumed starting split, 0.33 / 0.28 / 0.25 / 0.14, which made the as-published run +41 %, which the app sizes whenever it refuses the optimum", "reference")
 S(r, "constraints.max_vehicle_length_m", 60.0, "User (lenient; compared against the published 22.90 m). It has to be this loose because the tool runs long on solids - see docs/ACCURACY.md section 4.6", "user")
 S(r, "constraints.min_tw_liftoff", 1.2, "Assumed", "assumed")
 S(r, "constraints.max_accel_g", 15.0, "Assumed (a small solid stack pulls high burnout g)", "assumed")
@@ -639,7 +639,7 @@ solidify(st[3], "Altair IIIA", 0.51, "HTPB_AP_AL20",
                               "602.3 lbm = 273.2 kg, propellant mass fraction 0.908. Burn time ASSUMED 27.2 s"),
          sep=0.0, other=10.0,
          src=SC + ": stage 4 diameter 0.51 m, length 1.46 m, inert 41 kg, propellant 215 kg")
-S(r, "vehicle.payload_adapter_method", "auto", "Book 1st-ed. errata p.443: 0.15 m_PL for smaller payloads", "reference")
+S(r, "vehicle.payload_adapter_method", "auto", "Edberg & Costa 1st-ed. errata p.443: 0.15 m_PL for smaller payloads", "reference")
 new["scout_g1"] = (r, dict(name="VAL-Scout-G1",
                            description="NASA/LTV Scout G-1 (4 solid stages), 165 kg to 555 km polar"))
 
@@ -698,13 +698,13 @@ S(s4, "fuel", "UDMH", VC + ": AVUM+ burns UDMH/N2O4")
 S(s4, "oxidizer", "N2O4", VC + ": AVUM+ burns UDMH/N2O4")
 S(s4, "mixture_ratio_OF", 492.0 / 248.0, VC + ": 492 kg N2O4 and 248 kg UDMH, so O/F = 1.98")
 S(s4, "diameter_m", 2.18, VC + ": AVUM+ diameter 2.18 m")
-S(s4, "residual_fraction", 0.02, "Book Table 8.3", "reference")
+S(s4, "residual_fraction", 0.02, "Edberg & Costa Table 8.3", "reference")
 S(s4, "loading_margin_fraction", 0.0, "Assumed", "assumed")
-S(s4, "startup_time_s", 1.0, "Book Table 8.3", "reference")
+S(s4, "startup_time_s", 1.0, "Edberg & Costa Table 8.3", "reference")
 S(s4, "separation_hardware_mass_kg", 0.0, "Payload separation on the adapter", "assumed")
 S(s4, "other_equipment_mass_kg", 30.0, "Assumed (AVUM+ avionics bay carries the vehicle avionics)", "assumed")
 for role in ("fuel", "oxidizer"):
-    S(s4, f"tank.mass_method_{role}", "akin_volume", "Book Table 8.7 (no storable row in Table 8.6)", "reference")
+    S(s4, f"tank.mass_method_{role}", "akin_volume", "Edberg & Costa Table 8.7 (no storable row in Table 8.6)", "reference")
     S(s4, f"tank.insulated_{role}", False, "Storable propellants", "assumed")
 s4["tank"]["diameter_m"] = L(0.8, "m", "Tank diameter inside the 2.18 m module",
                              "ASSUMED: AVUM+ carries small tanks inside a 2.18 m bay", "assumed")
@@ -723,7 +723,7 @@ new["vega_c"] = (r, dict(name="VAL-Vega-C",
                          description="Avio/ESA Vega C (P120C + Zefiro 40 + Zefiro 9 + AVUM+), 2,300 kg to 700 km SSO"))
 
 # ------------------------------------------------------------------ M-V (3 solid stages)
-# THE ONE SOLID CASE LEFT ON THE BOOK'S FLAT COMPOSITE CONSTANT, and the reason is not a preference.
+# THE ONE SOLID CASE LEFT ON Edberg & Costa'S FLAT COMPOSITE CONSTANT, and the reason is not a preference.
 # Under kibbey_medium M-V's third stage needs so little propellant that two hemispherical domes alone
 # exceed the casing volume at its published 2.19 m diameter, and the sizing correctly refuses the geometry.
 # That is downstream of the delta-v budget under-asking this vehicle by about 1,060 m/s against what its
@@ -777,7 +777,7 @@ solidify(st[2], "M-34", 2.2, "HTPB_AP_AL20",
                      src=MV + ". Stage 3: propellant 11 t, motor mass 12 t (so 1 t inert), 327 kN, "
                               "97 s, Isp 300 s"),
          sep=25.0, other=35.0, src=MV + ": M-34 diameter 2.2 m")
-S(r, "vehicle.payload_adapter_method", "auto", "Book 1st-ed. errata p.443: 0.15 m_PL for smaller payloads", "reference")
+S(r, "vehicle.payload_adapter_method", "auto", "Edberg & Costa 1st-ed. errata p.443: 0.15 m_PL for smaller payloads", "reference")
 new["m_v"] = (r, dict(name="VAL-M-V",
                       description="ISAS/JAXA M-V (3 solid stages), 1,800 kg to 250 km LEO"))
 
@@ -800,10 +800,10 @@ S(r, "constraints.max_accel_g", 8.0, "Assumed", "assumed")
 st = r["stages"]
 for i in (0, 1):
     S(st[i], "mixture_ratio_OF", 2.3, "ASSUMED LOX/RP-1 O/F (not published)", "assumed")
-    S(st[i], "structure_mass_factor", 0.8, "Book p.498: ~20 % credit for composite structure (Alpha uses composite tanks)", "reference")
+    S(st[i], "structure_mass_factor", 0.8, "Edberg & Costa p.498: ~20 % credit for composite structure (Alpha uses composite tanks)", "reference")
     S(st[i], "tank.wall_thickness_assumed_m", 0.003, "Assumed composite wall (geometry only)", "assumed")
-    S(st[i], "engine.mass_method", "mer", "Book Table 8.9 (engine masses not published)", "reference")
-    S(st[i], "engine.gimbal_method", "mer", "Book Table 8.9", "reference")
+    S(st[i], "engine.mass_method", "mer", "Edberg & Costa Table 8.9 (engine masses not published)", "reference")
+    S(st[i], "engine.gimbal_method", "mer", "Edberg & Costa Table 8.9", "reference")
     S(st[i], "other_equipment_mass_kg", 40.0 if i == 0 else 25.0, "Assumed", "assumed")
     S(st[i], "feed_system_mass_per_engine_kg", 8.0, "Assumed", "assumed")
 stage_common(st[0], "Alpha stage 1", 1.82, 4, F_vac=736100.0 / 4 * 1.08, isp_vac=295.6, isp_sl=270.0,
@@ -815,7 +815,7 @@ stage_common(st[1], "Alpha stage 2", 1.82, 1, F_vac=70100.0, isp_vac=322.0, mode
              src=FF + ": 1 x Lightning, 70.1 kN, Isp 322 s")
 S(st[0], "engine.thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 S(st[1], "engine.thrust_to_weight_ignition", None, "fixed thrust mode", "user")
-S(r, "vehicle.payload_adapter_method", "auto", "Book 1st-ed. errata p.443: 0.15 m_PL for smaller payloads", "reference")
+S(r, "vehicle.payload_adapter_method", "auto", "Edberg & Costa 1st-ed. errata p.443: 0.15 m_PL for smaller payloads", "reference")
 new["firefly_alpha"] = (r, dict(name="VAL-FireflyAlpha", description="Firefly Alpha (LOX/RP-1, composite), 630 kg to 500 km SSO"))
 
 for k, (raw, meta) in new.items():
@@ -824,7 +824,7 @@ print("wrote v0.3 solid/air-launch cases:", sorted(new))
 
 
 # =====================================================================================================
-# Vehicles with strap-on boosters (parallel "zeroth-stage" burn, book Sec. 5.11)
+# Vehicles with strap-on boosters (parallel "zeroth-stage" burn, Edberg & Costa Sec. 5.11)
 # =====================================================================================================
 boosted = {}
 
@@ -839,7 +839,7 @@ S(r, "mission.orbit.inclination_deg", 28.7, D2 + ": 28.7 deg")
 S(r, "mission.launch_site.latitude_deg", 28.5, "Cape Canaveral SLC-17")
 S(r, "fairing.diameter_m", 2.9, D2 + ": 9.5 ft (2.9 m) fairing")
 S(r, "fairing.nose_length_over_D", 1.2, "Assumed", "assumed")
-S(r, "vehicle.dv_fractions", [0.70, 0.30], "Assumed starting split. The published stage and strap-on masses give 0.778 / 0.222 (8,423 m/s ideal, derived as for Atlas V, 2026-12-16), but at that share the book loss regression asks stage 1 for 400 m/s more than the published masses deliver, the nine fixed GEM-40s leave all of it to the core, and the core grows to 384 t and lifts off at T/W 0.94 (it cannot leave the pad; the architecture tests need a vehicle that does). Kept assumed rather than sized unflyable", "assumed")
+S(r, "vehicle.dv_fractions", [0.70, 0.30], "Assumed starting split. The published stage and strap-on masses give 0.778 / 0.222 (8,423 m/s ideal, derived as for Atlas V, 2026-12-16), but at that share the Edberg & Costa loss regression asks stage 1 for 400 m/s more than the published masses deliver, the nine fixed GEM-40s leave all of it to the core, and the core grows to 384 t and lifts off at T/W 0.94 (it cannot leave the pad; the architecture tests need a vehicle that does). Kept assumed rather than sized unflyable", "assumed")
 r["mission"]["losses"]["ascent_time_override_s"] = L(700.0, "s", "Ascent time used by the loss regression",
     "ASSUMED: first stage about 265 s plus a Delta-K burn of about 430 s; the low-thrust second stage of an "
     "over-sized vehicle would otherwise drive the regression", "assumed")
@@ -857,7 +857,7 @@ S(st[0], "engine.thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 S(st[0], "other_equipment_mass_kg", 200.0, "Assumed (booster attach structure on the core)", "assumed")
 S(st[1], "diameter_m", 2.44, "Assumed equal to the first stage", "assumed")
 for role in ("fuel", "oxidizer"):
-    S(st[1], f"tank.mass_method_{role}", "akin_volume", "Book Table 8.7 (storables)", "reference")
+    S(st[1], f"tank.mass_method_{role}", "akin_volume", "Edberg & Costa Table 8.7 (storables)", "reference")
     S(st[1], f"tank.insulated_{role}", False, "Storable propellants", "assumed")
 S(st[1], "fuel", "A-50", "ASSUMED Aerozine-50 stand-in for Delta-K's Aerozine-50/N2O4", "assumed")
 S(st[1], "oxidizer", "N2O4", D2 + ": Delta-K uses N2O4", "reference")
@@ -872,7 +872,7 @@ r["boosters"] = boosters_block("GEM-40", 9, 6, "solid", propellant="HTPB_AP_AL20
                                m_prop=11765.0, tb=64.0, inert_method="user_mass", inert_kg=1315.0, D=1.016,
                                de=0.9, ln=1.2, gap=0.15, nose=1.5,
                                src=D2 + ": GEM-40 gross 13,080 kg, empty 1,315 kg, 499.2 kN ground-lit, 64 s, "
-                                   "6 ground-lit + 3 air-lit; diameter 1.016 m and Isp 274/245 s ASSUMED (book Table 4.8 GEM-46: 273 s)")
+                                   "6 ground-lit + 3 air-lit; diameter 1.016 m and Isp 274/245 s ASSUMED (Edberg & Costa Table 4.8 GEM-46: 273 s)")
 boosted["delta2_7920"] = (r, dict(name="VAL-DeltaII-7920", description="Delta II 7920 (9 x GEM-40, 6 ground-lit + 3 air-lit), ~5.1 t to LEO"))
 
 # ------------------------------------------------------------------ Atlas V 551 (5 x AJ-60A)
@@ -887,7 +887,7 @@ S(r, "mission.launch_site.latitude_deg", 28.5, "Cape Canaveral SLC-41")
 S(r, "fairing.diameter_m", 5.4, AV + ": 5.4 m fairing on the 5xx series")
 S(r, "fairing.nose_length_over_D", 1.0, "Assumed", "assumed")
 S(r, "fairing.material", "composite", AV + ": 5 m composite fairing", "reference")
-S(r, "vehicle.dv_fractions", [0.703, 0.297], "DERIVED from the published stage and strap-on masses (2026-12-16): ideal delta-v of each burn of the vehicle tools/validate_ascent.py builds from them (core and strap-ons together while both burn, book Eq. 5:66 mass-averaged Isp, stage 1 weighted 1/3 sea level), summed per stage, 9,099 m/s in total. Was an assumed starting split, 0.58 / 0.42, which gave the Centaur 82 t of propellant against 20.8 t, too heavy to fly at T/W 0.17", "reference")
+S(r, "vehicle.dv_fractions", [0.703, 0.297], "DERIVED from the published stage and strap-on masses (2026-12-16): ideal delta-v of each burn of the vehicle tools/validate_ascent.py builds from them (core and strap-ons together while both burn, Edberg & Costa Eq. 5:66 mass-averaged Isp, stage 1 weighted 1/3 sea level), summed per stage, 9,099 m/s in total. Was an assumed starting split, 0.58 / 0.42, which gave the Centaur 82 t of propellant against 20.8 t, too heavy to fly at T/W 0.17", "reference")
 r["mission"]["losses"]["ascent_time_override_s"] = L(950.0, "s", "Ascent time used by the loss regression",
     "ASSUMED: CCB about 253 s plus a direct-ascent Centaur burn of about 700 s; the sized burn time of an "
     "over-sized stage must not drive the regression", "assumed")
@@ -906,9 +906,9 @@ for role, p_ in (("fuel", "LH2"), ("oxidizer", "LOX")):
     S(st[1], role, p_, AV + ": Centaur is LH2/LOX", "reference")
 S(st[1], "mixture_ratio_OF", 5.5, "ASSUMED RL10 O/F", "assumed")
 S(st[1], "tank.order_bottom_to_top", ["oxidizer", "fuel"], "Assumed LOX aft", "assumed")
-S(st[1], "tank.mass_method_fuel", "akin_propellant_mass", "Book Table 8.6 LH2", "reference")
-S(st[1], "tank.insulated_fuel", True, "Book Table 8.6 LH2 insulation", "reference")
-S(st[1], "tank.dome_aspect_ratio", 1.41421356, "Book p.476", "reference")
+S(st[1], "tank.mass_method_fuel", "akin_propellant_mass", "Edberg & Costa Table 8.6 LH2", "reference")
+S(st[1], "tank.insulated_fuel", True, "Edberg & Costa Table 8.6 LH2 insulation", "reference")
+S(st[1], "tank.dome_aspect_ratio", 1.41421356, "Edberg & Costa p.476", "reference")
 stage_common(st[1], "Centaur III (RL10A)", 3.05, 1, F_vac=99200.0, isp_vac=450.5, mode="vacuum",
              eps=(84.0, "Assumed (RL10A-4-2)", "assumed"), pc=(4.2e6, "Assumed", "assumed"), L=2.3, de=1.6, emb=0.5,
              src=AV + ": RL10A 99.2 kN, Isp 450.5 s; Centaur propellant 20,830 kg, dry 2,243 kg")
@@ -917,7 +917,7 @@ r["boosters"] = boosters_block("AJ-60A", 5, 5, "solid", propellant="HTPB_AP_AL20
                                m_prop=42630.0, tb=94.0, inert_method="user_mass", inert_kg=46697.0 - 42630.0,
                                D=1.58, de=1.3, ln=1.6, gap=0.2, nose=1.5,
                                src=AV + ": AJ-60A gross 46,697 kg, propellant 42,630 kg, 1,688.4 kN, 94 s; "
-                                   "diameter 1.58 m and vacuum Isp 275 s ASSUMED (book Table 4.8 gives Isp 245 s for the Atlas V motor)")
+                                   "diameter 1.58 m and vacuum Isp 275 s ASSUMED (Edberg & Costa Table 4.8 gives Isp 245 s for the Atlas V motor)")
 boosted["atlas5_551"] = (r, dict(name="VAL-AtlasV-551", description="Atlas V 551 (5 x AJ-60A + CCB + Centaur III), 18.8 t to LEO"))
 
 # ------------------------------------------------------------------ Ariane 5 ECA (2 x EAP)
@@ -948,8 +948,8 @@ for role, p_ in (("fuel", "LH2"), ("oxidizer", "LOX")):
 for i in (0, 1):
     S(st[i], "mixture_ratio_OF", 5.3 if i == 0 else 5.0, "ASSUMED LH2/LOX O/F", "assumed")
     S(st[i], "tank.order_bottom_to_top", ["oxidizer", "fuel"], "Assumed LOX aft", "assumed")
-    S(st[i], "tank.mass_method_fuel", "akin_propellant_mass", "Book Table 8.6 LH2", "reference")
-    S(st[i], "tank.insulated_fuel", True, "Book Table 8.6 LH2 insulation", "reference")
+    S(st[i], "tank.mass_method_fuel", "akin_propellant_mass", "Edberg & Costa Table 8.6 LH2", "reference")
+    S(st[i], "tank.insulated_fuel", True, "Edberg & Costa Table 8.6 LH2 insulation", "reference")
     S(st[i], "tank.arrangement", "common_bulkhead" if i == 0 else "separate", "EPC has a common bulkhead (public record)", "assumed")
     S(st[i], "tank.dome_aspect_ratio", 2.0 if i == 0 else 1.41421356, "Assumed shallow domes on the EPC", "assumed")
 stage_common(st[0], "EPC (Vulcain 2)", 5.4, 1, F_vac=1390000.0, isp_vac=432.0, isp_sl=310.0,
@@ -968,7 +968,7 @@ r["boosters"] = boosters_block("EAP P241", 2, 2, "solid", propellant="PBAN_AP_AL
                                m_prop=240000.0, tb=140.0, inert_method="user_mass", inert_kg=33000.0, D=3.05,
                                de=2.6, ln=3.0, gap=0.3, nose=1.2,
                                src=A5 + ": EAP gross 273,000 kg, empty 33,000 kg, 140 s; diameter 3.05 m; "
-                                   "sea-level Isp 250 s from book Table 4.8 (Ariane V EAP), vacuum Isp 275 s ASSUMED")
+                                   "sea-level Isp 250 s from Edberg & Costa Table 4.8 (Ariane V EAP), vacuum Isp 275 s ASSUMED")
 boosted["ariane5_eca"] = (r, dict(name="VAL-Ariane5-ECA", description="Ariane 5 ECA (2 x EAP + EPC + ESC-A), 9.6 t to GTO"))
 
 # ------------------------------------------------------- Delta IV Heavy (3 x Common Booster Core)
@@ -999,10 +999,10 @@ S(r, "mission.orbit.inclination_deg", 28.7, UG + ", Fig. 2-9: 28.7 deg (was an a
 S(r, "mission.launch_site.latitude_deg", 28.5, "Cape Canaveral SLC-37B")
 S(r, "fairing.diameter_m", 5.1, D4 + ": 5 m class fairing on the 5.1 m core")
 S(r, "fairing.material", "composite", "Assumed (the 5 m composite fairing)", "assumed")
-S(r, "vehicle.dv_fractions", [0.734, 0.266], "DERIVED from the published stage and strap-on masses: ideal delta-v of each burn of the vehicle tools/validate_ascent.py builds from them (core and strap-ons together while both burn, book Eq. 5:66 mass-averaged Isp, stage 1 weighted 1/3 sea level), summed per stage, 9,522 m/s in total, with the user's guide RS-68A and throttle (re-derived 2026-12-17; 0.732 / 0.268 at 9,464 m/s with the old burn-averaged core). Was an assumed starting split, 0.70 / 0.30, until 2026-12-16, which is what the app sizes whenever it refuses the optimum", "reference")
+S(r, "vehicle.dv_fractions", [0.734, 0.266], "DERIVED from the published stage and strap-on masses: ideal delta-v of each burn of the vehicle tools/validate_ascent.py builds from them (core and strap-ons together while both burn, Edberg & Costa Eq. 5:66 mass-averaged Isp, stage 1 weighted 1/3 sea level), summed per stage, 9,522 m/s in total, with the user's guide RS-68A and throttle (re-derived 2026-12-17; 0.732 / 0.268 at 9,464 m/s with the old burn-averaged core). Was an assumed starting split, 0.70 / 0.30, until 2026-12-16, which is what the app sizes whenever it refuses the optimum", "reference")
 r["mission"]["losses"]["ascent_time_override_s"] = L(850.0, "s", "Ascent time used by the loss regression",
     "ASSUMED: CBC 334 s plus a first DCSS burn to the parking orbit. The RL10B-2 is low-thrust enough that "
-    "the book's loss regression diverges without this, and the tool says so rather than extrapolating", "assumed")
+    "Edberg & Costa's loss regression diverges without this, and the tool says so rather than extrapolating", "assumed")
 S(r, "constraints.max_vehicle_length_m", 75.0, "User (lenient; published 70.7 m)", "user")
 S(r, "constraints.min_tw_liftoff", 1.15, "The tool's default. Was lowered to 1.05 while the core was modelled at its burn-average "
   "flow; since 2026-12-17 it lifts off at full thrust and throttles down after", "assumed")
@@ -1015,10 +1015,10 @@ for i in (0, 1):
       "Owner-supplied slide 'RS-68 Operating Characteristics': engine mixture ratio 6.0, for the RS-68 (the RS-68A's is not in the user's guide)" if i == 0 else "ASSUMED LH2/LOX O/F",
       "reference" if i == 0 else "assumed")
     S(st[i], "tank.order_bottom_to_top", ["oxidizer", "fuel"], "Assumed LOX aft", "assumed")
-    S(st[i], "tank.mass_method_fuel", "akin_propellant_mass", "Book Table 8.6 LH2", "reference")
-    S(st[i], "tank.insulated_fuel", True, "Book Table 8.6 LH2 insulation", "reference")
+    S(st[i], "tank.mass_method_fuel", "akin_propellant_mass", "Edberg & Costa Table 8.6 LH2", "reference")
+    S(st[i], "tank.insulated_fuel", True, "Edberg & Costa Table 8.6 LH2 insulation", "reference")
     S(st[i], "tank.arrangement", "separate", "CBC and DCSS have separate tanks (public record)", "assumed")
-    S(st[i], "tank.dome_aspect_ratio", 1.41421356, "Book p.476", "reference")
+    S(st[i], "tank.dome_aspect_ratio", 1.41421356, "Edberg & Costa p.476", "reference")
 # RS-68A: the guide's 3,137 kN at sea level, 411.9 s in vacuum; ULA's Delta IV page, 362 s at sea level. The vacuum
 # thrust at the same flow is 3,137 x 411.9 / 362 = 3,569 kN (883.7 kg/s).
 RS68A_SL, RS68A_ISP_VAC, RS68A_ISP_SL = 3137000.0, 411.9, 362.0
@@ -1070,7 +1070,7 @@ boosted["delta4_heavy"] = (r, dict(name="VAL-DeltaIVHeavy",
 # Added for R23 to exercise the published solid-stage relation (R18) on a FOURTH real vehicle, and the first
 # one where composite-cased solid strap-ons sit on a hydrolox core rather than carrying the whole first stage.
 # Its SRB-A is one of the 17 composite stages in the Zandbergen table solid_inert is built from, which makes
-# the comparison between book and relation unusually direct here.
+# the comparison between Edberg & Costa and relation unusually direct here.
 H2 = "spaceflight101.com 'H-IIA 202 Launch Vehicle' (read 2026-10-17)"
 r = copy.deepcopy(BASE)
 S(r, "mission.payload_mass_kg", 10000.0, "JAXA H-IIA brochure (Oct 2015) and AIAA vehicle guide (read 2026-12-16): H2A202 10,000 kg to LEO, 300 km at 30.4 deg, with the full-length first-stage nozzle. Was 11,000 kg from " + H2 + ", which states no orbit")
@@ -1082,7 +1082,7 @@ S(r, "mission.orbit.inclination_deg", 30.4, "JAXA H-IIA brochure (Oct 2015) / AI
 S(r, "mission.launch_site.latitude_deg", 30.4, "Tanegashima Space Center 30.4 deg N")
 S(r, "fairing.diameter_m", 4.0, H2 + ": 4 m core and fairing")
 S(r, "fairing.material", "composite", "Assumed", "assumed")
-S(r, "vehicle.dv_fractions", [0.669, 0.331], "DERIVED from the published stage and strap-on masses (2026-12-16): ideal delta-v of each burn of the vehicle tools/validate_ascent.py builds from them (core and strap-ons together while both burn, book Eq. 5:66 mass-averaged Isp, stage 1 weighted 1/3 sea level), summed per stage, 9,297 m/s in total. Was an assumed starting split, 0.66 / 0.34, which is what the app sizes whenever it refuses the optimum", "reference")
+S(r, "vehicle.dv_fractions", [0.669, 0.331], "DERIVED from the published stage and strap-on masses (2026-12-16): ideal delta-v of each burn of the vehicle tools/validate_ascent.py builds from them (core and strap-ons together while both burn, Edberg & Costa Eq. 5:66 mass-averaged Isp, stage 1 weighted 1/3 sea level), summed per stage, 9,297 m/s in total. Was an assumed starting split, 0.66 / 0.34, which is what the app sizes whenever it refuses the optimum", "reference")
 r["mission"]["losses"]["ascent_time_override_s"] = L(920.0, "s", "Ascent time used by the loss regression",
     "ASSUMED: first stage 390 s plus a first LE-5B burn to the parking orbit, well short of its 530 s "
     "nominal. The LE-5B is low-thrust enough that the loss regression diverges without this", "assumed")
@@ -1094,10 +1094,10 @@ for i in (0, 1):
     for role, p_ in (("fuel", "LH2"), ("oxidizer", "LOX")):
         S(st[i], role, p_, H2 + ": both stages are LH2/LOX", "reference")
     S(st[i], "tank.order_bottom_to_top", ["oxidizer", "fuel"], "Assumed LOX aft", "assumed")
-    S(st[i], "tank.mass_method_fuel", "akin_propellant_mass", "Book Table 8.6 LH2", "reference")
-    S(st[i], "tank.insulated_fuel", True, "Book Table 8.6 LH2 insulation", "reference")
+    S(st[i], "tank.mass_method_fuel", "akin_propellant_mass", "Edberg & Costa Table 8.6 LH2", "reference")
+    S(st[i], "tank.insulated_fuel", True, "Edberg & Costa Table 8.6 LH2 insulation", "reference")
     S(st[i], "tank.arrangement", "separate", "Assumed", "assumed")
-    S(st[i], "tank.dome_aspect_ratio", 1.41421356, "Book p.476", "reference")
+    S(st[i], "tank.dome_aspect_ratio", 1.41421356, "Edberg & Costa p.476", "reference")
 S(st[0], "mixture_ratio_OF", 5.55, H2 + ": 87,100 kg LOX / 15,700 kg LH2", "reference")
 S(st[1], "mixture_ratio_OF", 4.55, H2 + ": 14,100 kg LOX / 3,100 kg LH2", "reference")
 stage_common(st[0], "H-IIA first stage (LE-7A)", 4.0, 1, F_vac=1098000.0, isp_vac=446.0, isp_sl=349.0,
@@ -1142,7 +1142,7 @@ S(r, "mission.orbit.inclination_deg", 51.6, "ASSUMED standard Baikonur inclinati
 S(r, "mission.launch_site.latitude_deg", 45.6, "Baikonur 45.6 deg N")
 S(r, "fairing.diameter_m", 4.1, "ASSUMED: the ST-type fairing is 4.1 m", "assumed")
 S(r, "fairing.material", "composite", "Assumed", "assumed")
-S(r, "vehicle.dv_fractions", [0.570, 0.430], "DERIVED from the published stage and strap-on masses (2026-12-16): ideal delta-v of each burn of the vehicle tools/validate_ascent.py builds from them (core and strap-ons together while both burn, book Eq. 5:66 mass-averaged Isp, stage 1 weighted 1/3 sea level), summed per stage, 9,266 m/s in total. Was an assumed starting split, 0.72 / 0.28, which put too little on Blok I and made the as-published run +16 %", "reference")
+S(r, "vehicle.dv_fractions", [0.570, 0.430], "DERIVED from the published stage and strap-on masses (2026-12-16): ideal delta-v of each burn of the vehicle tools/validate_ascent.py builds from them (core and strap-ons together while both burn, Edberg & Costa Eq. 5:66 mass-averaged Isp, stage 1 weighted 1/3 sea level), summed per stage, 9,266 m/s in total. Was an assumed starting split, 0.72 / 0.28, which put too little on Blok I and made the as-published run +16 %", "reference")
 r["mission"]["losses"]["ascent_time_override_s"] = L(560.0, "s", "Ascent time used by the loss regression",
     "Core 280 s plus the 230 s RD-0124 burn, plus staging delays (" + SZ + ")", "reference")
 S(r, "constraints.max_vehicle_length_m", 55.0, "User (lenient; published 46.1 m)", "user")
@@ -1161,7 +1161,7 @@ stage_common(st[0], "Blok A core (RD-108A)", 2.95, 1, F_vac=990200.0, isp_vac=32
              pc=(5.85e6, "Commonly published figure", "assumed"), L=2.86, de=1.0, emb=0.4,
              src=SZ + ": RD-108A 792.5 kN SL / 990.2 kN vac, Isp 258/321 s; core propellant 90,100 kg, empty "
                  "6,545 kg, 280 s burn, 2.95 m diameter, 27.8 m long. The core burns from lift-off ALONGSIDE "
-                 "the strap-ons, which is exactly the parallel burn of book Sec. 5.11")
+                 "the strap-ons, which is exactly the parallel burn of Edberg & Costa Sec. 5.11")
 S(st[0], "engine.thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 S(st[0], "other_equipment_mass_kg", 800.0, "Assumed (strap-on attach structure on the core)", "assumed")
 st[1]["tank"]["diameter_m"] = L(2.2, "m", "Tank diameter inside the 2.66 m stage",
@@ -1245,7 +1245,7 @@ S(r, "fairing.diameter_m", 1.27, "ASSUMED: the Minotaur I 50-inch fairing. Not c
 S(r, "fairing.nose_length_over_D", 1.2, "Assumed", "assumed")
 S(r, "fairing.material", "metal", "Assumed", "assumed")
 S(r, "fairing.jettison_at_stage_start", 3, "Assumed", "assumed")
-S(r, "vehicle.dv_fractions", [0.252, 0.216, 0.342, 0.190], "DERIVED from the published stage masses (2026-12-16): ideal delta-v per stage over their sum, 8,424 m/s in total (2,124 / 1,821 / 2,878 / 1,602), stage 1 Isp weighted 1/3 sea level (book Eq. 4:18), from the stage masses and payload of CAP in tools/run_validation.py. Was an assumed starting split, 0.24 / 0.21 / 0.34 / 0.21, which the app sizes whenever it refuses the optimum", "reference")
+S(r, "vehicle.dv_fractions", [0.252, 0.216, 0.342, 0.190], "DERIVED from the published stage masses (2026-12-16): ideal delta-v per stage over their sum, 8,424 m/s in total (2,124 / 1,821 / 2,878 / 1,602), stage 1 Isp weighted 1/3 sea level (Edberg & Costa Eq. 4:18), from the stage masses and payload of CAP in tools/run_validation.py. Was an assumed starting split, 0.24 / 0.21 / 0.34 / 0.21, which the app sizes whenever it refuses the optimum", "reference")
 S(r, "constraints.max_vehicle_length_m", 60.0,
   "User (lenient; compared against the published 19.21 m). Loose because the tool runs long on solids - "
   "see docs/ACCURACY.md section 4.6", "user")
@@ -1290,7 +1290,7 @@ solidify(st[3], "Orion 38", 0.97, "HTPB_AP_AL20",
          sep=0.0, other=10.0,
          src=PEG + ": Orion 38 diameter 0.97 m")
 S(r, "vehicle.payload_adapter_method", "auto",
-  "Book 1st-ed. errata p.443: 0.15 m_PL for smaller payloads", "reference")
+  "Edberg & Costa 1st-ed. errata p.443: 0.15 m_PL for smaller payloads", "reference")
 newer["minotaur1"] = (r, dict(name="VAL-Minotaur-I",
                               description="Orbital/Northrop Minotaur I (4 solid stages), 580 kg to 185 km "
                                           "LEO - a SMALL payload to a LOW orbit, which the loss-model "
@@ -1340,7 +1340,7 @@ for i in (0, 1):
     S(st[i], "engine.gimbal_method", "none", "Assumed included in engine mass", "assumed")
 S(st[0], "engine.mass_method", "user", YF100 + ": engine mass 180 kg", "reference")
 S(st[0], "engine.mass_user_per_engine_kg", 180.0, YF100 + ": 180 kg per engine")
-S(st[1], "engine.mass_method", "mer", "Book Table 8.9: no published YF-115 dry mass found", "assumed")
+S(st[1], "engine.mass_method", "mer", "Edberg & Costa Table 8.9: no published YF-115 dry mass found", "assumed")
 # Thrust is DERIVED rather than taken from the base engine, and the arithmetic is in the source string:
 # the CZ-12 page publishes 5,000 kN SL for four engines, i.e. 1,250 kN SL each, against the base YF-100's
 # 1,200 kN SL / 1,340 kN vac. Scaling by that engine's own vac/SL ratio gives 1,250 x 1340/1200 = 1,396 kN
@@ -1441,9 +1441,9 @@ for i in (0, 1):
     for role, p_ in (("fuel", "LH2"), ("oxidizer", "LOX")):
         S(st[i], role, p_, A6 + ": both stages are LH2/LOX", "reference")
     S(st[i], "tank.order_bottom_to_top", ["oxidizer", "fuel"], "Assumed LOX aft, LH2 forward", "assumed")
-    S(st[i], "tank.mass_method_fuel", "akin_propellant_mass", "Book Table 8.6 LH2", "reference")
-    S(st[i], "tank.insulated_fuel", True, "Book Table 8.6 LH2 insulation", "reference")
-    S(st[i], "tank.dome_aspect_ratio", 1.41421356, "Book p.476", "reference")
+    S(st[i], "tank.mass_method_fuel", "akin_propellant_mass", "Edberg & Costa Table 8.6 LH2", "reference")
+    S(st[i], "tank.insulated_fuel", True, "Edberg & Costa Table 8.6 LH2 insulation", "reference")
+    S(st[i], "tank.dome_aspect_ratio", 1.41421356, "Edberg & Costa p.476", "reference")
 S(st[0], "mixture_ratio_OF", 6.1,
   "ASSUMED equal to the Vinci's published 6.1; the Vulcain 2.1's own ratio was not found", "assumed")
 S(st[1], "mixture_ratio_OF", 6.1, VIN + ": mixture ratio 6.1")
@@ -1579,20 +1579,20 @@ S(r, "vehicle.dv_fractions", [0.77, 0.23],
   "23 % of a TLI budget. The runner re-optimises from here", "assumed")
 S(r, "constraints.max_vehicle_length_m", 160.0, "User (lenient; compared against the published 98.1 m)",
   "user")
-# USER LOSSES, for the same reason the saturn5 case uses them. The book's loss regression is a function of
+# USER LOSSES, for the same reason the saturn5 case uses them. Edberg & Costa's loss regression is a function of
 # ascent time, and an ICPS pushing this stack at 110 kN gives an ascent time of 43,000 s, far outside the
 # population the regression was fitted to - the tool detects the divergence and refuses, correctly. The
-# values below are ASSUMED from the Saturn V row of book Table 3.4: same launch site, same propellant
+# values below are ASSUMED from the Saturn V row of Edberg & Costa Table 3.4: same launch site, same propellant
 # class, comparable size and a comparable ascent profile. They are NOT an SLS measurement, and because this
 # case does not use book_penalty it cannot join the loss-model comparison in docs/ACCURACY.md section 6b.
 S(r, "mission.losses.model", "user",
-  "The book regression is a function of ascent time and this vehicle's low-thrust upper stage puts that "
+  "The Edberg & Costa regression is a function of ascent time and this vehicle's low-thrust upper stage puts that "
   "far outside its fitted range; the tool refuses rather than extrapolate", "user")
 S(r, "mission.losses.gravity_mps", 1534.0,
-  "ASSUMED equal to the Saturn V row of book Table 3.4 (p.180). No published SLS loss breakdown was found; "
-  "Saturn V is the closest analogue in the book - same site, same propellant class, comparable size", "assumed")
-S(r, "mission.losses.drag_mps", 40.0, "ASSUMED equal to the Saturn V row of book Table 3.4 (p.180)", "assumed")
-S(r, "mission.losses.steering_mps", 243.0, "ASSUMED equal to the Saturn V row of book Table 3.4 (p.180)",
+  "ASSUMED equal to the Saturn V row of Edberg & Costa Table 3.4 (p.180). No published SLS loss breakdown was found; "
+  "Saturn V is the closest analogue in Edberg & Costa - same site, same propellant class, comparable size", "assumed")
+S(r, "mission.losses.drag_mps", 40.0, "ASSUMED equal to the Saturn V row of Edberg & Costa Table 3.4 (p.180)", "assumed")
+S(r, "mission.losses.steering_mps", 243.0, "ASSUMED equal to the Saturn V row of Edberg & Costa Table 3.4 (p.180)",
   "assumed")
 st = r["stages"]
 for i in (0, 1):
@@ -1603,9 +1603,9 @@ for i in (0, 1):
       "Model simplification: the real SLS core carries LOX FORWARD and LH2 aft, the opposite of this; the "
       "tool's layout puts the dense propellant aft and the difference is in the length, not the mass",
       "assumed")
-    S(st[i], "tank.mass_method_fuel", "akin_propellant_mass", "Book Table 8.6 LH2", "reference")
-    S(st[i], "tank.insulated_fuel", True, "Book Table 8.6 LH2 insulation", "reference")
-    S(st[i], "tank.dome_aspect_ratio", 1.41421356, "Book p.476", "reference")
+    S(st[i], "tank.mass_method_fuel", "akin_propellant_mass", "Edberg & Costa Table 8.6 LH2", "reference")
+    S(st[i], "tank.insulated_fuel", True, "Edberg & Costa Table 8.6 LH2 insulation", "reference")
+    S(st[i], "tank.dome_aspect_ratio", 1.41421356, "Edberg & Costa p.476", "reference")
 S(st[0], "mixture_ratio_OF", 6.0,
   BR + ". RS-25E mixture ratio is published as 5.85 to 6.10; the midpoint is used", "reference")
 S(st[1], "mixture_ratio_OF", 5.88, RL10B + ": O/F 5.88")
@@ -1613,7 +1613,7 @@ S(st[1], "mixture_ratio_OF", 5.88, RL10B + ": O/F 5.88")
 st[1]["tank"]["diameter_m"] = L(3.6, "m", "Tank diameter inside the 5.0 m stage",
     "ASSUMED: the ICPS's dense LOX load fills only about 20 m3, where a 5.0 m tank's end caps already take "
     "45.7 m3. The same hydrolox LOX-tank effect documented for the Ariane 6 cases", "assumed")
-S(st[0], "engine.mass_method", "mer", "Book Table 8.9: no RS-25 dry mass taken from the sources here",
+S(st[0], "engine.mass_method", "mer", "Edberg & Costa Table 8.9: no RS-25 dry mass taken from the sources here",
   "assumed")
 S(st[1], "engine.from_database", "RL10B-2", RL10B + " - named so the database supplies its own figures")
 stage_common(st[0], "SLS core stage (4 x RS-25)", 8.4, 4, F_vac=9116000.0 / 4.0,
@@ -1692,9 +1692,9 @@ for i in (0, 1):
     for role, p_ in (("fuel", "LH2"), ("oxidizer", "LOX")):
         S(st[i], role, p_, H3 + ": both stages are LH2/LOX", "reference")
     S(st[i], "tank.order_bottom_to_top", ["oxidizer", "fuel"], "Assumed LOX aft, LH2 forward", "assumed")
-    S(st[i], "tank.mass_method_fuel", "akin_propellant_mass", "Book Table 8.6 LH2", "reference")
-    S(st[i], "tank.insulated_fuel", True, "Book Table 8.6 LH2 insulation", "reference")
-    S(st[i], "tank.dome_aspect_ratio", 1.41421356, "Book p.476", "reference")
+    S(st[i], "tank.mass_method_fuel", "akin_propellant_mass", "Edberg & Costa Table 8.6 LH2", "reference")
+    S(st[i], "tank.insulated_fuel", True, "Edberg & Costa Table 8.6 LH2 insulation", "reference")
+    S(st[i], "tank.dome_aspect_ratio", 1.41421356, "Edberg & Costa p.476", "reference")
     S(st[i], "mixture_ratio_OF", 5.9, "ASSUMED LH2/LOX O/F; not published for either engine", "assumed")
 # the LE-5B-3 stage's LOX load fills about 18 m3 against a 5.2 m tank's 51 m3 of end caps
 st[1]["tank"]["diameter_m"] = L(3.4, "m", "Tank diameter inside the 5.2 m stage",
@@ -1702,7 +1702,7 @@ st[1]["tank"]["diameter_m"] = L(3.4, "m", "Tank diameter inside the 5.2 m stage"
     "propellant is about 18 m3 of LOX, where a 5.2 m tank's end caps alone take 51 m3", "assumed")
 S(st[0], "engine.mass_method", "user", H3E + ": LE-9 dry mass 2.4 t", "reference")
 S(st[0], "engine.mass_user_per_engine_kg", 2400.0, H3E + ": LE-9 dry mass 2.4 t")
-S(st[1], "engine.mass_method", "mer", "Book Table 8.9: no LE-5B-3 dry mass found", "assumed")
+S(st[1], "engine.mass_method", "mer", "Edberg & Costa Table 8.9: no LE-5B-3 dry mass found", "assumed")
 stage_common(st[0], "H3 first stage (2 x LE-9)", 5.2, 2, F_vac=1471000.0, isp_vac=426.0, isp_sl=350.0,
              mode="weighted", eps=(37.0, "Assumed (LE-9 nozzle area ratio)", "assumed"),
              pc=(10.0e6, "Assumed (LE-9 chamber pressure about 100 bar)", "assumed"),

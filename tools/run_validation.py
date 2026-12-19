@@ -59,10 +59,10 @@ REF = {
                  prop={1: (395700, "wevolver (FAA quotes 411,000)"), 2: (92670, "wevolver (the only figure with a source found, 2026-12-16; an unsourced 107,500 kg estimate was used by CAP below until then)")},
                  dry={1: (25600, "wevolver (includes recovery hardware)"), 2: (3900, "wevolver")}),
  "titan2": dict(title="Titan II GLV (N2O4/Aerozine-50)", glom=(154000, "Wikipedia 154,000 kg (150,530-155,000 range)"), length=(33.2, "bricksin.space/orbitcodex GLV 33.2 m"),
-                prop={1: (117800, "Book Table 5.1 p.276"), 2: (28900, "Book Table 5.2 p.277")}, dry={1: (6700, "Book Table 5.1 (inert)"), 2: (2400, "Book Table 5.2 (inert)")}),
+                prop={1: (117800, "Edberg & Costa Table 5.1 p.276"), 2: (28900, "Edberg & Costa Table 5.2 p.277")}, dry={1: (6700, "Edberg & Costa Table 5.1 (inert)"), 2: (2400, "Edberg & Costa Table 5.2 (inert)")}),
  "saturn5": dict(title="Saturn V (RP-1/LOX, LH2/LOX, LH2/LOX) to TLI", glom=(2894000, "Wikipedia 2,822,171-2,965,241 kg (mid-range)"), length=(110.6, "Wikipedia 110.6 m (incl. LES)"),
-                 prop={1: (2145700, "Book Table 5.1"), 2: (456100, "Book Table 5.2"), 3: (106300, "Book Table 5.2")},
-                 dry={1: (133270, "Book Table 5.1 (inert)"), 2: (32500, "Book Table 5.2 (inert)"), 3: (11660, "Book Table 5.2 (inert)")}),
+                 prop={1: (2145700, "Edberg & Costa Table 5.1"), 2: (456100, "Edberg & Costa Table 5.2"), 3: (106300, "Edberg & Costa Table 5.2")},
+                 dry={1: (133270, "Edberg & Costa Table 5.1 (inert)"), 2: (32500, "Edberg & Costa Table 5.2 (inert)"), 3: (11660, "Edberg & Costa Table 5.2 (inert)")}),
  "zhuque2": dict(title="LandSpace Zhuque-2 (LOX/CH4)", glom=(219000, "Wikipedia 219,000 kg (216 t elsewhere)"), length=(49.5, "Wikipedia 49.5 m"), prop={}, dry={}),
  # ---- v0.3: small launchers and solid-motor vehicles -------------------------------------------------
  "pegasus_xl": dict(title="Pegasus XL (3 solid stages, air-launched)", glom=(23130, "Wikipedia 'Northrop Grumman Pegasus': 23,130 kg"),
@@ -97,8 +97,8 @@ REF = {
                 dry={1: (11200, "Wikipedia 'Vega C' empty mass"), 2: (3230, "same"), 3: (929, "same"),
                      4: (695, "same")}),
  # The only case whose stage data comes from the agency that built the vehicle. M-V's first stage is
- # HEAVIER than the book's constant (inert/propellant 0.153 against k = 0.1154), which makes it the one
- # solid vehicle here the book does not over-predict - a counter-example worth keeping in the set.
+ # HEAVIER than Edberg & Costa's constant (inert/propellant 0.153 against k = 0.1154), which makes it the one
+ # solid vehicle here Edberg & Costa do not over-predict - a counter-example worth keeping in the set.
  "m_v": dict(title="M-V (3 solid stages)",
              glom=(139000, "Wikipedia 'M-V': 137,500-139,000 kg; upper end used"),
              length=(30.8, "Wikipedia 'M-V': 30.8 m"),
@@ -147,11 +147,11 @@ REF = {
                                                   "same propellant load and empty mass as the core")),
 }
 # Published casing/inert mass fractions for the solid stages (inert mass / propellant mass). Used ONLY for the
-# diagnostic 'calibrated' run that replaces the book's SRM casing MER with the real motor's ratio. These published
+# diagnostic 'calibrated' run that replaces Edberg & Costa's SRM casing MER with the real motor's ratio. These published
 # empty masses include skirts and attachments, so the calibrated run is slightly conservative.
 #: Case material of each validation vehicle's solid motors, so the published stage-level regressions of
 #: solid_inert can be applied to the right ones. This is a property of the HARDWARE, taken from the motor's
-#: own description, not a knob tuned to improve an answer - and the book's own result is still reported
+#: own description, not a knob tuned to improve an answer - and Edberg & Costa's own result is still reported
 #: beside it, which is the point of the column.
 CASE_MATERIAL = {
  "vega": "composite",            # P80 / Zefiro filament-wound graphite-epoxy
@@ -180,8 +180,8 @@ PUBK = {
  # is STAGE-level - it already contains those items - so feeding one in here double-counts them. For Pegasus
  # (k = 0.091) and Vega (k = 0.083) the error is small enough to hide. Scout's stage 2 ratio is 0.282,
  # because that stage carries the Scout guidance section, and substituting it drives the sized vehicle to
- # 72 t against a published 21.7 t - worse than the book's own answer, and worse for a reason that has
- # nothing to do with the book being wrong.
+ # 72 t against a published 21.7 t - worse than Edberg & Costa's own answer, and worse for a reason that has
+ # nothing to do with Edberg & Costa being wrong.
  #
  # The honest way to use a stage-level published figure is the stage-level mechanism (solid_inert relation
  # keys, which return the WHOLE stage inert and suppress the build-up), not this one. Until the two rows
@@ -198,13 +198,13 @@ CAP = {
  "minotaur1": dict(stages=[(20785, 2292, (237 + 2 * 262) / 3), (6237, 795, 288.0),
                            (3925, 416, 283.8), (770, 126, 281.7)], payload=580, extra=274.0,
                    source="Astronautix Minotaur stage table for M55A1/SR19; Wikipedia Pegasus XL table for "
-                          "Orion 50XL and Orion 38; stage 1 Isp weighted 1/3 SL per book Eq. 4:18"),
+                          "Orion 50XL and Orion 38; stage 1 Isp weighted 1/3 SL per Edberg & Costa Eq. 4:18"),
  "falcon9": dict(stages=[(395700, 25600, (285 + 2 * 313) / 3), (92670, 3900, 348)], payload=22800,
                  source="wevolver masses (S2 propellant 92,670 kg, the only sourced figure; was an unsourced 107.5 t estimate until 2026-12-16); Isp orbitcodex"),
  "titan2": dict(stages=[(117800, 6700, (258 + 2 * 296) / 3), (28900, 2400, 316)], payload=3574,
-                source="Book Tables 5.1/5.2; Isp Wikipedia LR-87/LR91"),
+                source="Edberg & Costa Tables 5.1/5.2; Isp Wikipedia LR-87/LR91"),
  "saturn5": dict(stages=[(2145700, 133270, (263 + 2 * 304) / 3), (456100, 32500, 427), (106300, 11660, 427)],
-                 payload=48600, source="Book Tables 5.1/5.2; payload Wikipedia TLI"),
+                 payload=48600, source="Edberg & Costa Tables 5.1/5.2; payload Wikipedia TLI"),
  "electron": dict(stages=[(9250, 950, 311), (2050, 250, 343)], payload=200,
                   source="r/rocketlab wiki masses (LOW confidence); Isp rocketlabusa.com; payload 200 kg to 500 km SSO from the Electron payload user's guide (was 300 kg 'to LEO' until 2026-12-17)"),
  # Scout's is the sharpest version of this check in the set, because every mass is the manufacturer's. The
@@ -212,10 +212,10 @@ CAP = {
  # overstate what stage 4 has to push by 15 % while changing stage 1 by 0.3 %.
  "vega_c": dict(stages=[(141634, 11200, (240 + 2 * 279) / 3), (36239, 3230, 293.5),
                         (10567, 929, 295.9), (740, 695, 315.8)], payload=2300, extra=0.0,
-                source="Wikipedia 'Vega C' stage table; stage 1 Isp weighted 1/3 SL per book Eq. 4:18"),
+                source="Wikipedia 'Vega C' stage table; stage 1 Isp weighted 1/3 SL per Edberg & Costa Eq. 4:18"),
  "m_v": dict(stages=[(72000, 11000, (235 + 2 * 274) / 3), (33000, 3000, 289.0), (11000, 1000, 300.0)],
              payload=1800, extra=0.0,
-             source="ISAS/JAXA M-V-7 configuration page; stage 1 Isp weighted 1/3 SL per book Eq. 4:18"),
+             source="ISAS/JAXA M-V-7 configuration page; stage 1 Isp weighted 1/3 SL per Edberg & Costa Eq. 4:18"),
  "scout_g1": dict(stages=[(12817, 1939, (229.0 + 2 * 254.8) / 3), (3768, 1064, 262.0),
                           (1299, 335, 293.5), (215, 41, 286.5)], payload=165, extra=0.0,
                   source="LTV Figure 4 masses; Isp: stages 3-4 Thiokol catalogue, stages 1-2 derived "
@@ -278,7 +278,7 @@ for key, ref in REF.items():
         lean[f"stages.{j}.loading_margin_fraction"] = 0.0
         lean[f"stages.{j}.inert_mass_margin_fraction"] = 0.0
     lean_r, lean_err = try_size(path, lean, "lean")
-    # diagnostic: replace the book's SRM casing MER with each motor's PUBLISHED inert/propellant ratio
+    # diagnostic: replace Edberg & Costa's SRM casing MER with each motor's PUBLISHED inert/propellant ratio
     cal_r = None
     if key in PUBK:
         cal = dict(ov)
@@ -288,7 +288,7 @@ for key, ref in REF.items():
             cal[f"stages.{j}.inert_mass_margin_fraction"] = 0.0
         cal_r, cal_err = try_size(path, cal, "calibrated")
     # R18: the published stage-level regression for this motor's own case material, applied to every solid
-    # stage. The book's answer stays in `base` - this is an additional column, not a replacement.
+    # stage. Edberg & Costa's answer stays in `base` - this is an additional column, not a replacement.
     rel_r = None
     if key in CASE_MATERIAL:
         rel_key = ("zandbergen_composite_C1" if CASE_MATERIAL[key] == "composite"

@@ -1,6 +1,6 @@
 """Solid rocket motor (SRM) sizing: grain volume, motor casing geometry and casing mass.
 
-Verified book equations (Section 8.5 "Solid Propulsion System Sizing", printed pp. 486-490):
+Verified Edberg & Costa equations (Section 8.5 "Solid Propulsion System Sizing", printed pp. 486-490):
   Eq. 8:17  mu = exp(dv/(g0 Isp))                      (rocket equation, same as 5:84)
   Eq. 8:18  m_casing = k_SRM m_p ,  k_SRM = 0.135 (steel, D6AC); 0.1154 for graphite-epoxy (p.490, Sec. 8.7.3.1:
             k_GrE = 0.855 k_steel, from Shuttle SRB casings 86.2 t steel vs 73.7 t Gr/E)
@@ -9,7 +9,7 @@ Verified book equations (Section 8.5 "Solid Propulsion System Sizing", printed p
   Eq. 8:22  m_p = I_total/(g0 Isp)                     (total-impulse specification)
   Eq. 8:23  Vol_prop = m_p / rho_prop
   Eq. 8:24  Vol_casing = 1.12 Vol_prop  (10 % grain openings for thrust tailoring + 2 % insulation/igniter)
-Book modelling rules adopted here (p.489-490):
+Edberg & Costa modelling rules adopted here (p.489-490):
   * hemispherical domes (AR = 1) are suggested because of the high internal pressure; domes are filled with grain
   * NO start-up propellant (ignition assumed instantaneous) and, by default, NO residual propellant
   * the casing mass INCLUDES internal insulation, the nozzle, the thrust structure and TVC/gimbals
@@ -22,7 +22,7 @@ so the designer can check it against propellant data.
 
 Grain model used for volume/geometry/inertia: a centre-perforated ("core burner", Fig. 4.10 right) grain whose
 single cylindrical bore through the barrel holds exactly the 12 % non-propellant volume of Eq. 8:24; the domes
-are filled with propellant. This is the simplest shape consistent with the book's volume rule.
+are filled with propellant. This is the simplest shape consistent with Edberg & Costa's volume rule.
 """
 from __future__ import annotations
 import math
@@ -33,7 +33,7 @@ from .units import G0
 
 G0_SM = 9.80665
 
-# Book casing MER coefficients (Eq. 8:18 / p.490 list item 4)
+# Edberg & Costa casing MER coefficients (Eq. 8:18 / p.490 list item 4)
 K_SRM = {"steel": 0.135, "composite": 0.1154}
 S_SRM = {k: v / (1.0 + v) for k, v in K_SRM.items()}          # Eq. 8:19
 CASING_VOLUME_FACTOR = 1.12                                     # Eq. 8:24
@@ -49,7 +49,7 @@ def propellant_mass_from_total_impulse(I_total_Ns: float, isp_s: float) -> float
 def is_stage_level(method: str) -> bool:
     """True when `method` predicts a whole STAGE's inert mass rather than just the motor casing.
 
-    The book's methods give a MOTOR mass - casing, insulation, nozzle, thrust structure and TVC - and the
+    Edberg & Costa's methods give a MOTOR mass - casing, insulation, nozzle, thrust structure and TVC - and the
     caller adds skirts, interstage, avionics and wiring to reach a stage. The published regressions in
     solid_inert predict the finished stage, so a caller that adds those again would count them twice. Every
     caller of casing_mass() must ask this before building components on top of the answer.
@@ -253,16 +253,16 @@ def size_solid_stage(stage, m_prop_loaded_kg: float, solid_props: dict) -> list:
                        "wiring the bottom-up build-up would otherwise add are suppressed - they are already "
                        "inside it")
     else:
-        g.notes.append("casing mass includes internal insulation, nozzle, thrust structure and TVC (book p.490)")
+        g.notes.append("casing mass includes internal insulation, nozzle, thrust structure and TVC (Edberg & Costa p.490)")
     return [g]
 
 
 # ===========================================================================================================
-# Internal ballistics: what the grain actually delivers (book Sec. 4.4.2-4.4.3)
+# Internal ballistics: what the grain actually delivers (Edberg & Costa Sec. 4.4.2-4.4.3)
 #
-# The sizing above assumes constant thrust over the burn. A real grain does not deliver that, and the book says
+# The sizing above assumes constant thrust over the burn. A real grain does not deliver that, and Edberg & Costa say
 # why: mass flow follows the burning area, which changes as the grain regresses (Eq. 4:33), and the burn rate
-# follows the chamber pressure (Eq. 4:32). Three book relations close the loop:
+# follows the chamber pressure (Eq. 4:32). Three Edberg & Costa relations close the loop:
 #
 #     r   = a Pc^n                      Eq. 4:32, de Saint Robert's law
 #     mdot = rho A_b r                  Eq. 4:33
@@ -272,16 +272,16 @@ def size_solid_stage(stage, m_prop_loaded_kg: float, solid_props: dict) -> list:
 #
 #     Pc = [rho a c* (A_b/A_t)]^(1/(1-n))
 #
-# whose exponent 1/(1-n) is exactly the book's stability argument: n < 1 and a disturbance settles, n > 1 and
+# whose exponent 1/(1-n) is exactly Edberg & Costa's stability argument: n < 1 and a disturbance settles, n > 1 and
 # "a small decrease in chamber pressure could result in a catastrophic drop in burn rate" (p.231).
 #
-# A note on Eq. 4:32 as printed. The book writes it "mdot = a Pc^b", but the surrounding text introduces it as
+# A note on Eq. 4:32 as printed. Edberg & Costa write it "mdot = a Pc^b", but the surrounding text introduces it as
 # the law for "the burn rate, and for solid propellant, is itself a function of the chamber pressure", and its
 # exponent range of 0.4-0.7 is the burning-rate exponent. Taken literally alongside Eq. 4:33 it would give two
 # different expressions for the same mdot. It is read here as r = a Pc^n, which is de Saint Robert's law as it
 # is universally written and the only reading consistent with Eq. 4:33.
 #
-# Nothing here is invented: n comes from the propellant library (within the book's 0.4-0.7 range), c* from
+# Nothing here is invented: n comes from the propellant library (within Edberg & Costa's 0.4-0.7 range), c* from
 # Table 4.7, the throat area from Eq. 8:28, and the burning-rate coefficient a is CALIBRATED so the motor
 # delivers its own design chamber pressure at its mean burning area - so the solution reproduces the sizing on
 # average and shows how far the real profile departs from it.
@@ -328,7 +328,7 @@ def burn_area_m2(case: MotorCase, web_burned_m: float, dw: float = 1e-5) -> floa
 
     This is exact for any geometry the grain-volume function can describe, and for the hollow-cylinder grain of
     Fig. 4.12 #1 it reduces to 2 pi (R_bore + w) h_cyl - a surface that GROWS as the grain burns, which is why
-    the book says that shape "will produce thrust levels that increase with time" (p.233).
+    Edberg & Costa say that shape "will produce thrust levels that increase with time" (p.233).
     """
     if web_burned_m >= burn_web_m(case):
         return 0.0
@@ -337,14 +337,14 @@ def burn_area_m2(case: MotorCase, web_burned_m: float, dw: float = 1e-5) -> floa
 
 
 def end_burner_area_m2(case: MotorCase) -> float:
-    """The other shape the book describes in full: a cigarette burn across the whole cross-section (p.232)."""
+    """The other shape Edberg & Costa describe in full: a cigarette burn across the whole cross-section (p.232)."""
     return math.pi * case.R_int ** 2
 
 
 def chamber_pressure_Pa(rho: float, a: float, c_star: float, A_b: float, A_t: float, n: float) -> float:
     """Pc = [rho a c* (A_b/A_t)]^(1/(1-n)), from Eqs. 4:32, 4:33 and Table 4.4."""
     if n >= 1.0:
-        raise ValueError("burn-rate exponent n must be below 1: at n >= 1 combustion is unstable (book p.231) "
+        raise ValueError("burn-rate exponent n must be below 1: at n >= 1 combustion is unstable (Edberg & Costa p.231) "
                          "and there is no equilibrium pressure to solve for")
     if min(rho, a, c_star, A_t) <= 0 or A_b <= 0:
         return 0.0
@@ -355,7 +355,7 @@ def calibrate_burning_rate_coefficient(rho: float, c_star: float, A_b_ref: float
                                        pc_design_Pa: float) -> float:
     """The `a` that makes the equilibrium pressure equal the design pressure at a reference burning area.
 
-    The book gives the exponent's range but no coefficient for any propellant - those are "experimentally
+    Edberg & Costa give the exponent's range but no coefficient for any propellant - those are "experimentally
     measured propellant characteristics that vary among propellants" (p.231). Rather than inventing one, it is
     solved for from the motor the sizing already produced, which makes the profile below a statement about the
     GRAIN SHAPE rather than about a propellant this tool has no data for.
@@ -365,7 +365,7 @@ def calibrate_burning_rate_coefficient(rho: float, c_star: float, A_b_ref: float
     return pc_design_Pa ** (1.0 - n) * A_t / (rho * c_star * A_b_ref)
 
 
-#: the fraction of peak thrust that ends the action time (ASSUMED: a common convention, not from the book)
+#: the fraction of peak thrust that ends the action time (ASSUMED: a common convention, not from Edberg & Costa)
 ACTION_FRACTION = 0.10
 
 
@@ -374,8 +374,8 @@ def burn_profile(case: MotorCase, rho_kg_m3: float, c_star_mps: float, n: float,
     """Chamber pressure, burn rate, mass flow and thrust through the burn, against time.
 
     `grain` is "core" (hollow cylinder, Fig. 4.12 #1) or "end" (end burner, Fig. 4.10 left) - the two shapes
-    the book describes completely. The star, cog and finocyl grains of Fig. 4.12 are drawn but never
-    dimensioned, so they are not offered: their burning-area laws are not in this book.
+    Edberg & Costa describe completely. The star, cog and finocyl grains of Fig. 4.12 are drawn but never
+    dimensioned, so they are not offered: their burning-area laws are not in Edberg & Costa.
     """
     if n <= 0 or c_star_mps <= 0:
         return dict(ok=False, reason="this propellant has no burn-rate exponent or c* in the library, so the "

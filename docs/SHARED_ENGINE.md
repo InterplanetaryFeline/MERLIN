@@ -14,8 +14,8 @@ coefficient Cf, so
     Isp_vac,1 = Isp_vac,2 x Cf_vac(eps1) / Cf_vac(eps2)
 
 where Cf_vac is the vacuum thrust coefficient of an ideal nozzle of expansion ratio eps: the momentum term of the
-exhaust velocity (book Eq. 4:9, p.218) plus the exit-pressure term (Eq. 4:11, p.219), per unit chamber pressure and
-throat area. The exit pressure comes from the isentropic area-Mach relation, which the book does not give
+exhaust velocity (Edberg & Costa Eq. 4:9, p.218) plus the exit-pressure term (Eq. 4:11, p.219), per unit chamber pressure and
+throat area. The exit pressure comes from the isentropic area-Mach relation, which Edberg & Costa do not give
 (SUPPLEMENTARY). The ratio of specific heats is an assumption, `mer.engine_share_gamma` = 1.2.
 
 At sea level the thrust equation (Eq. 4:8, p.216) takes the back pressure off the exit:

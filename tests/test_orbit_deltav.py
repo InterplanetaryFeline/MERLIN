@@ -1,4 +1,4 @@
-"""Orbit mechanics and delta-v budget. Expected values: hand calculations / book worked examples (cited per test)."""
+"""Orbit mechanics and delta-v budget. Expected values: hand calculations / Edberg & Costa worked examples (cited per test)."""
 import math
 import pytest
 from helpers import default_spec
@@ -9,13 +9,13 @@ E = u.EARTH_BOOK
 
 
 def test_circular_speed_195km_hand_value():
-    # Basis: v = sqrt(mu/r), mu = g0 R^2 = 3.98924e14, r = 6573 km -> 7790.5 m/s (book Example 3.9 quotes 7.787 km/s using rounded mu).
+    # Basis: v = sqrt(mu/r), mu = g0 R^2 = 3.98924e14, r = 6573 km -> 7790.5 m/s (Edberg & Costa Example 3.9 quotes 7.787 km/s using rounded mu).
     assert o.circular_speed(E.radius_m + 195e3, E.mu_m3s2) == pytest.approx(7790.46, rel=1e-5)
     assert o.circular_speed(E.radius_m + 195e3, E.mu_m3s2) == pytest.approx(7787.0, rel=1e-3)
 
 
 def test_vis_viva_molniya_book_example_3_2():
-    # Basis: Book Example 3.2: rp = 6878 km, a = 26562 km -> 10.05 km/s
+    # Basis: Edberg & Costa Example 3.2: rp = 6878 km, a = 26562 km -> 10.05 km/s
     assert o.vis_viva(6878e3, 26562e3, E.mu_m3s2) == pytest.approx(10050.0, rel=2e-3)
 
 
@@ -28,7 +28,7 @@ def test_period_energy_consistency():
 
 
 def test_site_rotation_speed_book_example_3_9():
-    # Basis: Book Example 3.9: 0.4087 km/s at 28.5 deg.
+    # Basis: Edberg & Costa Example 3.9: 0.4087 km/s at 28.5 deg.
     assert o.site_rotation_speed(E, 28.5) == pytest.approx(408.7, rel=1e-3)
 
 
@@ -48,7 +48,7 @@ def test_sso_inclination_600km():
 
 
 def test_needed_speed_book_example_3_9():
-    # Basis: Book Example 3.9: v_burnout 7.787 km/s due east, site speed 0.4087 -> needed 7.379 km/s
+    # Basis: Edberg & Costa Example 3.9: v_burnout 7.787 km/s due east, site speed 0.4087 -> needed 7.379 km/s
     vn, vs = o.needed_speed(E, 7787.0, 90.0, 28.5)
     assert vn == pytest.approx(7379.0, abs=1.5)
 
@@ -94,14 +94,14 @@ def test_unsupported_orbit_and_missing_apogee_raise():
 
 
 def test_book_penalty_regression_hand_calculation():
-    # Basis: Book Eq. 3:37-3:38 evaluated by hand for h_p = 400 km, T_a = 540 s, T_3s = 390 s:
+    # Basis: Edberg & Costa Eq. 3:37-3:38 evaluated by hand for h_p = 400 km, T_a = 540 s, T_3s = 390 s:
     #   K3 = 429.9 + 1.602*400 + 0.001224*400^2 = 1266.5 ; K4 = 2.328 - 0.0009687*400 = 1.9405
     #   T_mix = 0.405*540 + 0.595*390 = 450.75 s ; penalty = 1266.5 + 1.9405*450.75 = 2141.2 m/s
     bp = dv.book_penalty_mps(400.0, 540.0, 390.0)
     assert bp["K3"] == pytest.approx(1266.54, abs=0.01)
     assert bp["K4"] == pytest.approx(1.94052, abs=1e-4)
     assert bp["penalty"] == pytest.approx(2141.2, abs=1.0)
-    # sanity versus Book Table 3.4: total design speed for LEO vehicles 8.8-9.3 km/s at ~175 km (Saturn V: 9,267 m/s)
+    # sanity versus Edberg & Costa Table 3.4: total design speed for LEO vehicles 8.8-9.3 km/s at ~175 km (Saturn V: 9,267 m/s)
     bp185 = dv.book_penalty_mps(185.0, 520.0, 380.0)
     v_circ = o.circular_speed(E.radius_m + 185e3, E.mu_m3s2)
     assert 9000.0 < v_circ + bp185["penalty"] - 400.0 < 9500.0

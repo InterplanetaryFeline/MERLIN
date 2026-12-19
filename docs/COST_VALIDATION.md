@@ -85,7 +85,7 @@ say which point is whose.
 
 Koelle Tables 5-VI and 5-VII (pp.210 and 212) are mostly **prices** asked around 2006, not costs.
 
-| Vehicle | Koelle | MERLIN | MERLIN / middle | Launch mass, his / ours [t] | Trend of real vehicles (book Table 17.5) |
+| Vehicle | Koelle | MERLIN | MERLIN / middle | Launch mass, his / ours [t] | Trend of real vehicles (Edberg & Costa Table 17.5) |
 |---|---|---|---|---|---|
 | Saturn V | 4,280 | 3,748 | 0.88 | 2,850 / 2,826 | not LEO |
 | Ariane 5 ECA | 650-700 | 1,223 | 1.81 | 777 / 855 | not LEO |

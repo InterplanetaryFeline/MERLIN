@@ -1,10 +1,10 @@
 """Mass moments of inertia of simple shapes about THEIR OWN centre of mass (axisymmetric: roll axis = x, pitch/yaw = transverse).
 
-Verified book sources (printed page numbers):
+Verified Edberg & Costa sources (printed page numbers):
   Table 8.10 (p.497) thin shells:   cylinder  Jroll = mR^2,           Jpitch = m(R^2/2 + h^2/12)
                                     cone      Jroll = mR^2/2,         Jpitch = m(R^2/4 + h^2/18)
                                     frustum   Jroll = m(R^2+r^2)/2,   Jpitch = m{(R^2+r^2)/4 + (h^2/18)[1 + 2rR/(r+R)^2]}
-                                    (frustum formulas reproduce the book's Example 7, p.530-531: 1,702 and 1,842 kg m^2)
+                                    (frustum formulas reproduce Edberg & Costa's Example 7, p.530-531: 1,702 and 1,842 kg m^2)
   Table 8.16 (p.521) thin ring Jroll = mR^2, Jpitch = mR^2/2.  Table 8.17 solids (cylinder, thin bar mL^2/12, sphere 2/5 m r^2: Examples 5-6, pp.527-529).
   Parallel-axis theorem, Eq. 8:37 (p.525):  J_i = J0_i + m_i x_i^2 ; assembly sums per pp.526.
 The thin-hemisphere / ellipsoidal-dome rows of Table 8.16 are not legible in the supplied PDF text; dome and tank-shell inertias are

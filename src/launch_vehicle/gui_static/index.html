@@ -42,9 +42,17 @@ button.ghost:hover:not(:disabled){background:#ffffff1f;border-color:#fff9}
    white on transparent, so on the white input panels it was invisible and showed only in dark mode (reported
    2026-12-14). Blue on the panel's own background, dashed for "add your own", in either theme. */
 html[data-theme="dark"] #dlgCea svg{filter:invert(.9) hue-rotate(180deg)}
-.ceagrid{display:grid;grid-template-columns:auto 130px 1fr;gap:6px 10px;align-items:center;margin:8px 0 10px}
+#dlgCea{max-width:780px}
+#dlgCea h4{margin:16px 0 6px;font-size:13px}
+#dlgCea summary{cursor:pointer;font-size:12px;font-weight:500;margin:4px 0}
+#dlgCea [hidden]{display:none}
+.ceachk{display:flex!important;gap:8px;align-items:center}
+.ceachk input{width:auto!important}
+.ceagrid{display:grid;grid-template-columns:220px 150px 1fr;gap:6px 10px;align-items:center;margin:8px 0 10px}
 button.addown{padding:1px 6px;font-size:11px;white-space:nowrap;background:transparent;border:1px dashed var(--accent2);
      color:var(--accent2)}
+button.textlink{padding:0 2px;border:0;background:transparent;color:var(--accent2);font-size:11px;text-decoration:underline}
+button.textlink:hover:not(:disabled){background:transparent;text-decoration:none}
 button.addown:hover:not(:disabled){background:var(--user-bg);border-style:solid}
 select,input[type=text],input[type=number],input[type=search]{padding:3px 6px;border:1px solid var(--line);
      border-radius:3px;background:#fff}
@@ -369,7 +377,7 @@ html[data-theme="dark"] #view iframe{filter:invert(.9) hue-rotate(180deg)}
     <div class="scroll" id="inputs"></div>
     <div class="legend">
       <span><i class="u"></i>you set it</span>
-      <span><i class="r"></i>from the book</span>
+      <span><i class="r"></i>from a published source</span>
       <span><i class="a"></i>assumed</span>
       <span class="grow"></span>
       <span id="nover"></span>
@@ -411,9 +419,10 @@ html[data-theme="dark"] #view iframe{filter:invert(.9) hue-rotate(180deg)}
 </div><div class="ft"><button id="libCancel">Close</button><button class="primary" id="libGo">Add to my library</button></div></dialog>
 
 <dialog id="dlgCea"><div class="bd">
-  <h3 id="ceaTitle">Estimate the Isp with NASA CEA</h3>
+  <h3 id="ceaTitle">Estimate the engine with NASA CEA</h3>
   <p class="small">For an engine with no published Isp. CEA gives the ideal Isp of the propellants at these conditions;
-     the efficiency carries it to what a real engine delivers. A published Isp is better than this estimate.</p>
+     the efficiency carries it to what a real engine delivers. State the power cycle to see what driving the pumps
+     costs. A published Isp is better than this estimate.</p>
   <div id="ceaBody"></div>
 </div><div class="ft"><button id="ceaCancel">Close</button><button class="primary" id="ceaGo">Use these values</button></div></dialog>
 
@@ -447,7 +456,7 @@ const NOTE = "margin:6px 0 0;font-size:11px;opacity:.72;background:var(--note-bg
 const S = {items: [], meta: {}, overrides: {}, res: null, baseline: null, tab: "summary", path: "",
            designs: [], studyDefs: [], studies: new Set(["trajectory"]), busy: false, openSections: [],
            cad: null, modelChecks: null, modelChecksFor: null, combinations: null,
-           launchSites: null, engines: null, pickNotes: {}, rowNotes: {}, choiceState: {disabled: {}, conflicts: []}, ws: "config",
+           launchSites: null, engines: null, pickNotes: {}, rowNotes: {}, ceaDone: {}, choiceState: {disabled: {}, conflicts: []}, ws: "config",
            cfgTab: "Mission", allStagesAll: false, preview: null, diaLock: {on: false, value: null}, share: {saved: {}}, newDesign: {}, stageCount: null, stageNote: "",
            boosters: null, boostNote: "", writable: false, dirty: false,
            /* Where a value came from, when it was NOT typed by the person at the keyboard - the delta-v
@@ -576,7 +585,7 @@ function setOverride(it, value) {
   else S.overrides[it.path] = value;
   /* Touching a field by hand makes it yours, whatever set it before. Without this, a value the optimiser
      chose would keep the optimiser's provenance after the user had typed over it. */
-  delete S.overrideSources[it.path];
+  delete S.overrideSources[it.path]; dropStaleNote(it.path);
   renderInputs(); countOverrides();
 }
 /* Which options the dropdowns must not offer, given what the others hold, asked of the server after every change
@@ -760,7 +769,7 @@ function lockPaths() {
 function setVal(path, v) {
   const it = S.items.find(i => i.path === path); if (!it) return;
   if (JSON.stringify(v) === JSON.stringify(it.value)) delete S.overrides[path]; else S.overrides[path] = v;
-  delete S.overrideSources[path];
+  delete S.overrideSources[path]; dropStaleNote(path);
 }
 function applyLock(D) {
   if (!(D > 0)) return;
@@ -867,6 +876,25 @@ function applyShare(m) {
   }
   renderInputs();
   if (changed) countOverrides();
+}
+/* The notes under the fields explain changes, so they go when the change does (reported 2026-12-19: Reset put an
+   engine's values back and left "The database entry 'RS-68A' does not give this" under them). */
+const PICK_NOTE = /^(The database entry '|No throttle figure is published for ')/;
+function dropStaleNote(path) {                     // a figure has been typed or estimated: it is no longer "the design's own"
+  if (PICK_NOTE.test(S.rowNotes[path] || "")) delete S.rowNotes[path];
+}
+function revertField(path) {                       // one field back to the file's value
+  delete S.overrides[path]; delete S.overrideSources[path];
+  delete S.rowNotes[path];
+  for (const p of S.pickNotes[path] || []) dropStaleNote(p);
+  delete S.pickNotes[path];
+}
+function resetInputs() {                           // everything back to the file, with the locks and notes that went with it
+  S.overrides = {}; S.overrideSources = {}; S.pickNotes = {}; S.tankPrev = {}; S.pvBaseWarn = null;
+  S.diaLock = {on: false, value: null}; S.share = {saved: {}}; S.ceaDone = {};
+  /* what a draft says about its own values (a changed stage type or count, donated boosters) is still true */
+  for (const [p, t] of Object.entries(S.rowNotes))
+    if (!/^From .* with that design's provenance|^Rebalanced when the stage count|This is an unsaved draft/.test(t)) delete S.rowNotes[p];
 }
 function restoreShare() {
   const saved = S.share.saved;
@@ -1012,7 +1040,8 @@ function tankRules() {
 /* Results that are not of the inputs as they stand. Asked for 2026-12-13: "Results tab should say in a visible spot
    whether changes have been made since last time Size vehicle has been pressed". Each successful Size keeps the inputs
    it sized (after the page wrote back what the sizing chose - the optimised split, the shared engines - so that a Size
-   is never out of date with itself); every edit is compared against them. Saving reloads the design and clears the
+   is never out of date with itself); every edit is compared against them. Reset takes the optimised split out again, and
+   that does count: the inputs no longer show the split these results are of (the owner's decision, 2026-12-19). Saving reloads the design and clears the
    result, so a saved file never shows as changed. */
 function changedSinceSize() {
   if (!S.res || !S.sized) return [];
@@ -1872,47 +1901,119 @@ function fieldControl(it) {
   const ctl = it.path === "vehicle.dv_fractions" ? dvSplitEditor(it) : control(it);
   if (isLocked(it.path))
     for (const c of ctl.querySelectorAll ? [ctl, ...ctl.querySelectorAll("input,select")] : [ctl]) if (c.tagName) c.disabled = true;
-  /* the Isp estimate sits beside the vacuum Isp it fills, and goes away while a lock holds the field */
+  /* a short way to the engine estimate from the number people miss first; its own row is under Pick a real engine */
   const cm = CEA_RE.exec(it.path);
-  const est = cm && !isLocked(it.path) ? [el("button", {class: "addown", text: "estimate…",
-    title: "Estimate this engine's Isp from its propellants, mixture ratio, chamber pressure and area ratio (NASA CEA)",
+  const est = cm && !isLocked(it.path) ? [el("button", {class: "textlink", text: "estimate",
+    title: "Opens the same dialog as 'Estimate the engine', at the top of the Engine section",
     onclick: ev => { ev.stopPropagation(); openCea(Number(cm[1])); }})] : [];
   return it.path in S.overrides
     ? [ctl, ...est, el("button", {class: "revert", title: "Put this back to the file value",
-                          text: "↺", onclick: () => { delete S.overrides[it.path]; renderInputs(); countOverrides(); }})]
+                          text: "↺", onclick: () => { revertField(it.path); renderInputs(); countOverrides(); }})]
     : [ctl, ...est];
 }
 
-/* ------------------------------------------------------------------ the Isp estimate (NASA CEA, cea_engine.py)
-   A dialog that starts from the stage's own propellants, mixture ratio, chamber pressure and area ratio, answers after
-   each change, and writes into the inputs only what the user accepts. Every value it writes is tagged as an estimate,
-   so a saved design says where the Isp came from. */
+/* ------------------------------------------------------------------ the engine estimate (NASA CEA: cea_engine.py, engine_cycle.py)
+   A dialog that starts from the stage's own propellants, mixture ratio, chamber pressure, area ratio and power cycle,
+   answers after each change, and writes into the inputs only what the user accepts. Every value it writes is tagged as an
+   estimate, so a saved design says where the Isp came from. */
 const CEA_RE = /^stages\[(\d+)\]\.engine\.isp_vac_s$/;
-const CEA_FIELDS = [["of_ratio", "Mixture ratio O/F", "", "mixture_ratio_OF", 1],
+/* key, label, unit note, the stage input it starts from, display factor */
+const CEA_FIELDS = [["of_ratio", "Mixture ratio O/F", "from the tanks, whole engine", "mixture_ratio_OF", 1],
                     ["chamber_pressure_Pa", "Chamber pressure", "bar", "engine.chamber_pressure_Pa", 1e5],
                     ["expansion_ratio", "Nozzle area ratio", "", "engine.expansion_ratio", 1],
-                    ["efficiency", "Isp efficiency", "share of the ideal", null, 1]];
+                    ["efficiency", "Isp efficiency", "", null, 1],
+                    ["thrust_vac_N", "Vacuum thrust per engine", "kN", null, 1e3]];
+/* what a blank means is worked out by the server and shown as the placeholder; the cycles each field matters to */
+const CEA_MORE = [["pumps", "Turbine and pumps", ["gas_generator", "electric_pump"], [
+                    ["turbine_temperature_K", "Turbine gas temperature", "K; typically 900 to 1350", ["gas_generator"]],
+                    ["turbine_efficiency", "Turbine efficiency", "", ["gas_generator"]],
+                    ["pump_efficiency", "Pump efficiency", "0.5 to 0.8"],
+                    ["pump_pressure_ratio", "Pump pressure / chamber pressure", "1.35 to 1.8"]]],
+                  ["size", "Chamber and nozzle", null, [
+                    ["contraction_ratio", "Chamber area / throat area", "1.3 to 2.5 pump-fed, 2 to 5 pressure-fed"],
+                    ["lstar_m", "Chamber volume / throat area, L*", "m"],
+                    ["bell_fraction", "Bell length / 15° cone", "0.6 to 1; usually 0.8"]]]];
+const CEA_CYCLE_NOTE = {
+  "": "With no power cycle stated, one efficiency covers the turbine's losses too and the chamber runs at the tanks' O/F.",
+  staged_combustion: "Closed cycle: the turbine's flow burns in the chamber, so none is lost. Whether the turbine can reach this chamber pressure is not checked.",
+  expander: "Closed cycle: the turbine's flow burns in the chamber, so none is lost. Whether the turbine can reach this chamber pressure is not checked.",
+  expander_bleed: "The hydrogen this cycle dumps after the turbine is not worked out; it is estimated as a closed cycle.",
+  pressure_fed: "No pumps: the tanks push the propellant in, and nothing is spent on a turbine."};
 let _ceaTimer = null, _ceaSeq = 0;
+/* Its place among the inputs: a row of its own under Pick a real engine, the other way to get an engine's figures, since
+   it can set ten of them (the owner, 2026-12-19). Below the button: what the last estimate set, as far as it still holds. */
+const CEA_ROW = {label: "Estimate the engine (NASA CEA)", description: "For an engine with no published figures. It works out "
+  + "the Isp, and can set the mixture ratio, chamber pressure, nozzle area ratio, power cycle and engine size too. Nothing "
+  + "changes until you press Use these values."};
+function estimateCell(stage) {
+  const isp = S.items.find(i => i.path === `stages[${stage}].engine.isp_vac_s`);
+  const td = el("td", {"data-estimate": String(stage)});
+  if (!isp) { td.className = "small"; td.textContent = "–"; td.title = "A solid stage: CEA covers liquid engines here"; return td; }
+  if (isLocked(isp.path)) {
+    td.className = "small"; td.textContent = frozenStageOf(isp.path) !== null ? "The stage is frozen." : "The engine comes from stage 2.";
+    return td;
+  }
+  td.append(el("button", {text: "Estimate…", onclick: ev => { ev.stopPropagation(); openCea(stage); }}));
+  const set = (S.ceaDone[stage] || []).filter(d => d.path in S.overrides && S.overrides[d.path] === d.value);
+  if (set.length) td.append(el("div", {class: "rownote", text: "Set: " + set.map(d => d.text).join(", ") + "."}));
+  return td;
+}
+function estimateRow(stages) {                     // `stages`: the table's columns, as stage indices
+  return el("tr", {}, [el("td", {}, [el("div", {text: CEA_ROW.label}), el("div", {class: "small", style: "color:var(--muted)", text: CEA_ROW.description})]),
+                       el("td", {class: "small", text: ""}), ...stages.map(estimateCell)]);
+}
 function ceaPath(k) { return `stages[${S.cea.stage}].${k}`; }
+function ceaThrust(stage) {                              // [N, where it is from]
+  const own = valueOf(ceaPath("engine.thrust_vac_per_engine_N"));
+  if (!isBlank(own)) return [Number(own), "kN, fixed in the design"];
+  const s = S.res && S.res.stages && S.res.stages[stage];
+  if (s && s.thrust_vac_each_N) return [Number(s.thrust_vac_each_N), "kN, from the last sizing"];
+  return [null, "kN; type one, or size the vehicle, to see the engine's size"];
+}
 function openCea(stage) {
   S.cea = {stage, v: {}, r: null, err: null};
-  for (const [k, , , p] of CEA_FIELDS) S.cea.v[k] = p ? valueOf(ceaPath(p)) : (valueOf("mer.cea_isp_efficiency") ?? null);
-  for (const k of ["oxidizer", "fuel"]) S.cea.v[k] = valueOf(ceaPath(k));
+  const v = S.cea.v;
+  for (const [k, , , p] of CEA_FIELDS) v[k] = p ? valueOf(ceaPath(p)) : null;
+  for (const k of ["oxidizer", "fuel"]) v[k] = valueOf(ceaPath(k));
+  const [F, from] = ceaThrust(stage); v.thrust_vac_N = F;
+  v.cycle = valueOf(ceaPath("engine.feed_system")) === "pressure_fed" ? "pressure_fed" : valueOf(ceaPath("engine.cycle")) || "";
   const nm = valueOf(ceaPath("name"));
-  $("#ceaTitle").textContent = `Estimate the Isp of stage ${stage + 1}${nm && nm !== `Stage ${stage + 1}` ? " (" + nm + ")" : ""} with NASA CEA`;
+  $("#ceaTitle").textContent = `Estimate the engine of stage ${stage + 1}${nm && nm !== `Stage ${stage + 1}` ? " (" + nm + ")" : ""} with NASA CEA`;
   const host = $("#ceaBody"); host.textContent = "";
+  const row = (grid, k, lab, unit, f) => {
+    const x = v[k];
+    grid.append(el("label", {for: "cea_" + k, text: lab, "data-cea": k}),
+      el("input", {type: "number", step: "any", id: "cea_" + k, "data-cea": k, value: isBlank(x) ? "" : String(+(x / f).toPrecision(8)),
+        oninput: e => { const t = e.target.value.trim(); S.cea.v[k] = t === "" ? null : Number(t) * f; ceaAsk(250); }}),
+      el("span", {class: "small", text: unit, "data-cea": k, id: "cea_" + k + "_u"}));
+  };
   const grid = el("div", {class: "ceagrid"}, [el("span", {text: "Propellants"}),
-    el("span", {style: "font-weight:600", text: `${S.cea.v.oxidizer || "?"} / ${S.cea.v.fuel || "?"}`}), el("span", {class: "small", text: "from the stage"})]);
-  for (const [k, lab, unit, , f] of CEA_FIELDS) {
-    const v = S.cea.v[k];
-    grid.append(el("label", {for: "cea_" + k, text: lab}),
-      el("input", {type: "number", step: "any", id: "cea_" + k, value: isBlank(v) ? "" : String(+(v / f).toPrecision(8)),
-        oninput: e => { const x = e.target.value.trim(); S.cea.v[k] = x === "" ? null : Number(x) * f; ceaAsk(250); }}),
-      el("span", {class: "small", text: unit}));
+    el("span", {style: "font-weight:600", text: `${v.oxidizer || "?"} / ${v.fuel || "?"}`}), el("span", {class: "small", text: "from the stage"})]);
+  const known = (S.items.find(i => i.path === ceaPath("engine.cycle")) || {}).choices || [];
+  const sel = el("select", {id: "cea_cycle", onchange: e => { v.cycle = e.target.value; ceaShow(); ceaAsk(0); }},
+    [el("option", {value: "", text: "not stated"}), ...known.map(c => Array.isArray(c) ? c : [c.value, c.label]).map(([x, t]) => el("option", {value: x, text: t}))]);
+  sel.value = v.cycle;
+  grid.append(el("label", {for: "cea_cycle", text: "Power cycle"}), sel, el("span", {class: "small", text: "how the pumps are driven"}));
+  for (const [k, lab, unit, , f] of CEA_FIELDS) row(grid, k, lab, k === "thrust_vac_N" ? from : unit, f);
+  host.append(grid);
+  for (const [id, title, , fields] of CEA_MORE) {
+    const g = el("div", {class: "ceagrid"});
+    for (const [k, lab, unit] of fields) row(g, k, lab, unit, 1);
+    host.append(el("details", {id: "ceaMore_" + id}, [el("summary", {text: title}), g]));
   }
-  host.append(grid, el("div", {id: "ceaOut"}));
+  host.append(el("div", {id: "ceaOut"}));
+  ceaShow();
   $("#dlgCea").showModal();
   ceaAsk(0);
+}
+/* only the fields this power cycle uses */
+function ceaShow() {
+  const c = S.cea.v.cycle;
+  for (const [id, , cycles, fields] of CEA_MORE) {
+    $("#ceaMore_" + id).hidden = !!cycles && !cycles.includes(c);
+    for (const [k, , , only] of fields)
+      for (const n of document.querySelectorAll(`#dlgCea [data-cea="${k}"]`)) n.hidden = !!only && !only.includes(c);
+  }
 }
 function ceaAsk(wait) {
   clearTimeout(_ceaTimer);
@@ -1921,68 +2022,186 @@ function ceaAsk(wait) {
   _ceaTimer = setTimeout(async () => {
     if (!S.cea.r) $("#ceaOut").textContent = "Working it out…";
     let r = null, err = null;
-    try { r = await api("/api/cea", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(S.cea.v)}); }
+    const v = S.cea.v, body = {...v};
+    /* a blank efficiency is the one measured for this kind of cycle, as this design has it */
+    if (isBlank(body.efficiency)) body.efficiency = valueOf(v.cycle ? "mer.cea_chamber_efficiency" : "mer.cea_isp_efficiency") ?? null;
+    for (const [, , cycles, fields] of CEA_MORE) for (const [k, , , only] of fields)
+      if ((cycles && !cycles.includes(v.cycle)) || (only && !only.includes(v.cycle))) delete body[k];
+    try { r = await api("/api/cea", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)}); }
     catch (e) { err = e; }
     if (seq !== _ceaSeq) return;                 // a later change has asked again
     S.cea.r = r; S.cea.err = err; ceaRender();
   }, wait);
 }
+function ceaSet(k, x, f) { S.cea.v[k] = x; $("#cea_" + k).value = +(x / (f || 1)).toPrecision(6); ceaAsk(0); }
 function ceaRender() {
-  const out = $("#ceaOut"), r = S.cea.r, v = S.cea.v; out.textContent = "";
-  for (const [k] of CEA_FIELDS) $("#cea_" + k).style.outline = S.cea.err && S.cea.err.field === k ? "2px solid #c0392b" : "";
+  const out = $("#ceaOut"), r = S.cea.r, v = S.cea.v, err = S.cea.err;
+  const keep = $("#ceaSize") && $("#ceaSize").checked;
+  out.textContent = "";
+  for (const i of document.querySelectorAll("#dlgCea .ceagrid input, #dlgCea .ceagrid select"))
+    i.style.outline = err && err.field && i.id === "cea_" + err.field ? "2px solid #c0392b" : "";
+  for (const [id, , , fields] of CEA_MORE) if (err && fields.some(f => f[0] === err.field)) $("#ceaMore_" + id).open = true;
   $("#ceaGo").disabled = !r;
-  if (!r) { out.append(el("p", {class: "msg bad", text: S.cea.err.message})); return; }
-  if (isBlank(v.efficiency)) { v.efficiency = r.efficiency; $("#cea_efficiency").value = r.efficiency; }
-  const now = k => { const x = valueOf(ceaPath(k)); return isBlank(x) ? "–" : fmt(x, 1); };
+  if (!r) {
+    out.append(el("p", {class: "msg bad", text: err.message}));
+    const f = err.field, more = [].concat(...CEA_MORE.map(m => m[3])).some(x => x[0] === f);
+    if (more && !isBlank(v[f])) out.append(el("button", {text: "Put back the usual value", style: "margin-right:6px", onclick: () => { v[f] = null; $("#cea_" + f).value = ""; ceaAsk(0); }}));
+    if (v.cycle === "gas_generator" && ["turbine_temperature_K", "chamber_pressure_Pa"].includes(f)) out.append(el("button", {text: "Estimate without the power cycle", onclick: () => { $("#cea_cycle").value = v.cycle = ""; ceaShow(); ceaAsk(0); }}));
+    return;
+  }
+  $("#cea_efficiency").placeholder = r.efficiency;
+  $("#cea_efficiency_u").textContent = v.cycle ? "share of the ideal the thrust chamber delivers" : "share of the ideal the engine delivers";
+  for (const [k, x] of Object.entries(r.used)) if (x !== null && $("#cea_" + k)) $("#cea_" + k).placeholder = +Number(x).toPrecision(4);
+  if (r.lstar_range) $("#cea_lstar_m_u").textContent = `m; ${r.lstar_range} for these propellants`;
+  const gg = r.gas_generator, sep = r.separation, d = r.dimensions;
+  const now = (k, n) => { const x = valueOf(ceaPath(k)); return isBlank(x) ? "–" : fmt(x, n === undefined ? 1 : n); };
+  const noSl = sep.state === "separates" ? "none: the flow separates" : "none: the nozzle is too large for sea level";
   out.append(plainTable(["", "Ideal (CEA)", "Estimate", "In the design now"], [
-    ["Vacuum Isp [s]", fmt(r.ideal.isp_vac_s, 1), fmt(r.isp_vac_s, 1), now("engine.isp_vac_s")],
-    ["Sea-level Isp [s]", "–", r.isp_sl_s === null ? "none: the nozzle is too large for sea level" : fmt(r.isp_sl_s, 1), now("engine.isp_sl_s")],
-    ["Characteristic velocity c* [m/s]", fmt(r.cstar_mps, 0), "–", now("engine.cstar_mps")]], [1, 2, 3]));
+    ["Vacuum Isp [s]", fmt(r.ideal.isp_vac_s, 1), `<b>${fmt(r.isp_vac_s, 1)}</b>`, now("engine.isp_vac_s")],
+    ["Sea-level Isp [s]", "–", r.isp_sl_s === null ? noSl : `<b>${fmt(r.isp_sl_s, 1)}</b>`, now("engine.isp_sl_s")],
+    ["Characteristic velocity c* [m/s]", fmt(r.cstar_mps, 0), "–", now("engine.cstar_mps", 0)]], [1, 2, 3]));
   out.append(el("p", {class: "small", text: `Chamber ${fmt(r.ideal.Tc_K, 0)} K, molar mass ${fmt(r.ideal.mw_kg_kmol, 1)} kg/kmol, `
     + `nozzle exit at ${fmt(r.ideal.exit_pressure_Pa / 1e5, 2)} bar (sea level is 1.01). With the composition frozen at the throat the ideal is `
-    + `${fmt(r.ideal_frozen_isp_vac_s, 1)} s. Predicting each of 24 real engines from the others' efficiency is typically 4 s off and at worst 15 s.`}));
+    + `${fmt(r.ideal_frozen_isp_vac_s, 1)} s. Predicting each of 24 real engines from the others is typically 4 s off and at worst 16 s.`}));
   const db = valueOf(ceaPath("engine.from_database"));
   if (db) out.append(el("p", {class: "msg warn", text: `This stage flies the ${db}, whose own figures are in the design. Using the estimate replaces them.`}));
+
+  /* the nozzle at sea level: stage 1 fires there, an upper stage only on a test stand */
+  const bar = x => fmt(x / 1e5, 0), first = S.cea.stage === 0;
+  if (sep.state !== "full") {
+    const km = fmt(sep.full_from_altitude_m / 1e3, 1), full = sep.full_flow_expansion_ratio;
+    const txt = sep.state === "separates"
+      ? `At sea level the flow would leave the nozzle wall before the exit (flow separation)${sep.separated_isp_sl_s ? `, giving about ${fmt(sep.separated_isp_sl_s, 0)} s and shaking the nozzle` : ""}. It runs full from about ${km} km up.`
+      : `At sea level this nozzle is in the range where the flow may separate. Engines such as the Space Shuttle's and the Vulcain 2 do fire there, with nozzles shaped for it. By the separation rule it runs full from about ${km} km up.`;
+    const box = el("div", {class: "msg " + (first ? "warn" : "")}, [el("div", {text: txt + (first ? "" : " An upper stage fires far above that.")})]);
+    if (full && first) box.append(el("button", {id: "ceaFull", style: "margin-top:5px", text: `Use ${full}, the largest area ratio that runs full at sea level`, onclick: () => ceaSet("expansion_ratio", full)}));
+    out.append(box);
+  }
+
+  out.append(el("h4", {text: "Power cycle"}));
+  if (gg) {
+    out.append(plainTable(["", "Whole engine", "Thrust chamber", "Turbine"], [
+      ["Share of the propellant [%]", "100", fmt(100 * (1 - gg.turbine_share), 1), fmt(100 * gg.turbine_share, 1)],
+      ["Mixture ratio O/F", fmt(v.of_ratio, 2), fmt(gg.chamber_of, 2), fmt(gg.turbine_of, 2)],
+      ["Vacuum Isp [s]", fmt(r.isp_vac_s, 1), fmt(r.efficiency * r.ideal.isp_vac_s, 1), fmt(gg.exhaust_isp_vac_s, 0)]], [1, 2, 3]));
+    const loss = r.efficiency * r.ideal.isp_vac_s - r.isp_vac_s;
+    out.append(el("p", {class: "small", text: `Driving the pumps costs ${fmt(loss, 1)} s of vacuum Isp. The turbine burns fuel-rich to stay at ${fmt(gg.turbine_temperature_K, 0)} K, so the chamber runs richer in oxidizer than the tanks supply.`
+      + (r.pump_power_W ? ` The pumps need ${fmt(r.pump_power_W / 1e6, r.pump_power_W < 1e7 ? 2 : 1)} MW per engine.` : "")
+      + (gg.turbine_gas_basis === "nearest" ? " The turbine gas is taken as nitrogen tetroxide with UDMH, the nearest propellants with published data." : "")}));
+    if (gg.turbine_gas_basis === "equilibrium") out.append(el("p", {class: "msg warn", text: "There is no published turbine-gas data for these propellants, so CEA's equilibrium is used. For kerosene that gives two to three times too much turbine work, so the real turbine share may be well above this one."}));
+    const ps = r.pressure_sweep;
+    if (ps && ps.chamber_pressure_Pa.length > 3) {
+      const x = ps.chamber_pressure_Pa.map(p => p / 1e5), all = [...ps.isp_vac_s, ...ps.without_turbine_s], lo = Math.min(...all), hi = Math.max(...all);
+      const k = ps.isp_vac_s.indexOf(Math.max(...ps.isp_vac_s)), inside = k > 0 && k < x.length - 1;
+      out.append(el("div", {html: lineChart([{x, y: ps.isp_vac_s, color: "#2b5fa8", label: "This gas-generator engine"},
+        {x, y: ps.without_turbine_s, color: "#55657a", label: "The same chamber with nothing spent on a turbine"},
+        {x: [v.chamber_pressure_Pa / 1e5, v.chamber_pressure_Pa / 1e5], y: [lo, hi], color: "#b45309", label: `Now, ${bar(v.chamber_pressure_Pa)} bar`}],
+        "Chamber pressure [bar], with the nozzle growing to keep its exit pressure", "Vacuum Isp [s]", lo - 0.05 * (hi - lo))}));
+      out.append(el("p", {class: "small", text: inside ? `A higher chamber pressure allows a larger nozzle but needs more turbine flow: the Isp peaks near ${fmt(x[k], 0)} bar, with an area ratio of ${fmt(ps.expansion_ratio[k], 0)}. The curve is flat around the peak.`
+        : "A higher chamber pressure allows a larger nozzle but needs more turbine flow. Over this range the first effect wins."}));
+    }
+  } else {
+    out.append(el("p", {class: "small", text: v.cycle === "electric_pump"
+      ? "Batteries drive the pumps, so no propellant is lost" + (r.pump_power_W ? `: they need ${fmt(r.pump_power_W / 1e3, 0)} kW per engine at the shaft.` : ". Type a thrust to see the power they need.") + " The battery's mass is not added to the stage."
+      : CEA_CYCLE_NOTE[v.cycle] || ""}));
+    if (!v.cycle) out.append(el("button", {id: "ceaGG", text: "Work out a gas generator's turbine", onclick: () => { $("#cea_cycle").value = v.cycle = "gas_generator"; ceaShow(); ceaAsk(0); }}));
+  }
+
   const sw = r.sweep, top = sw.isp_vac_s;
   const lo = Math.min(...top), hi = Math.max(...top);
+  out.append(el("h4", {text: "Mixture ratio"}));
   out.append(el("div", {html: lineChart([{x: sw.of, y: top, color: "#2b5fa8", label: "Estimated vacuum Isp"},
     {x: [v.of_ratio, v.of_ratio], y: [lo, hi], color: "#b45309", label: `This stage, O/F ${fmt(v.of_ratio, 2)}`}],
-    "Mixture ratio O/F", "Vacuum Isp [s]", lo - 0.05 * (hi - lo))}));
+    "Mixture ratio O/F from the tanks", "Vacuum Isp [s]", lo - 0.05 * (hi - lo))}));
   out.append(el("div", {style: "display:flex;gap:10px;align-items:center"}, [
-    el("button", {text: `Use the best O/F, ${sw.best_of}`, id: "ceaBest", onclick: () => {
-      v.of_ratio = sw.best_of; $("#cea_of_ratio").value = sw.best_of; ceaAsk(0); }}),
+    el("button", {text: `Use the best O/F, ${sw.best_of}`, id: "ceaBest", onclick: () => ceaSet("of_ratio", sw.best_of)}),
     el("span", {class: "small", text: `Highest Isp, ${fmt(sw.best_isp_vac_s, 1)} s. Real engines often run off it, for cooling or for smaller tanks: hydrogen engines fly near 5.5 to 6.`})]));
+
+  out.append(el("h4", {text: "Chamber and nozzle"}));
+  if (!d) { out.append(el("p", {class: "small", text: "Type a vacuum thrust per engine above to see the size of the chamber and the nozzle."})); return; }
+  out.append(el("div", {html: ceaDrawing(d)}));
+  out.append(plainTable(["Inside dimensions [m]", "Estimate", "In the design now"], [
+    ["Throat diameter", fmt(d.throat_diameter_m, 3), "–"], ["Chamber diameter", fmt(d.chamber_diameter_m, 3), "–"],
+    ["Nozzle exit diameter", fmt(d.exit_diameter_m, 2), now("engine.exit_diameter_m", 2)],
+    ["Chamber length, to the throat", fmt(d.chamber_length_m, 2), "–"], ["Nozzle length", fmt(d.nozzle_length_m, 2), "–"],
+    ["Chamber and nozzle together", fmt(d.length_m, 2), now("engine.length_m", 2)]], [1, 2]));
+  const book = valueOf(ceaPath("engine.geometry_method")) === "book_mer";
+  out.append(el("p", {class: "small", text: `One thrust chamber at ${fmt(v.thrust_vac_N / 1e3, 0)} kN burning ${fmt(r.flow_kg_s, 1)} kg/s. On 13 real engines the exit diameter comes out within 8 % of the published one. The length leaves out the gimbal and pumps above the chamber.`}));
+  const can = ["engine.length_m", "engine.exit_diameter_m"].every(k => S.items.some(i => i.path === ceaPath(k)) && !isLocked(ceaPath(k)));
+  if (can) out.append(el("label", {class: "ceachk"}, [el("input", {type: "checkbox", id: "ceaSize", checked: keep ? "" : null}),
+    el("span", {text: "Also put this length and exit diameter into the design" + (book ? ". They replace the Edberg & Costa relations, and will not follow later thrust changes" : "")})]));
+  const chk = $("#ceaSize"); if (chk) chk.checked = !!keep;
+}
+/* the thrust chamber to scale, inside wall, lying on its side */
+function ceaDrawing(d) {
+  const W = 820, L0 = d.contour[0][0], L = d.contour[d.contour.length - 1][0] - L0, D = Math.max(d.exit_diameter_m, d.chamber_diameter_m);
+  const k = Math.min((W - 150) / L, 190 / D), H = D * k + 56, y0 = 22 + D * k / 2, x0 = (W - L * k) / 2;
+  const X = x => (x0 + (x - L0) * k).toFixed(1), Y = r => (y0 - r * k).toFixed(1);
+  const up = d.contour.map(([x, r]) => `${X(x)},${Y(r)}`), dn = d.contour.map(([x, r]) => `${X(x)},${Y(-r)}`).reverse();
+  const end = d.contour[d.contour.length - 1][0], yb = (y0 + D * k / 2 + 14).toFixed(1);
+  const dim = (a, b, t) => `<line x1="${X(a)}" x2="${X(b)}" y1="${yb}" y2="${yb}" stroke="#55657a"/><line x1="${X(a)}" x2="${X(a)}" y1="${yb - 4}" y2="${+yb + 4}" stroke="#55657a"/>`
+    + `<line x1="${X(b)}" x2="${X(b)}" y1="${yb - 4}" y2="${+yb + 4}" stroke="#55657a"/><text x="${(+X(a) + +X(b)) / 2}" y="${+yb + 15}" font-size="11" text-anchor="middle" fill="#1d2a38">${t}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H.toFixed(0)}" style="width:100%;max-width:${W}px" role="img" aria-label="Thrust chamber drawn to scale">`
+    + `<polygon points="${up.concat(dn).join(" ")}" fill="#dfe8f3" stroke="#2b5fa8" stroke-width="1.6"/>`
+    + `<line x1="${X(L0) - 12}" x2="${+X(end) + 12}" y1="${y0}" y2="${y0}" stroke="#55657a" stroke-dasharray="8 4 2 4"/>`
+    + `<text x="${X(L0) - 8}" y="${y0 - 5}" font-size="11" text-anchor="end" fill="#1d2a38">Ø ${fmt(d.chamber_diameter_m, 2)}</text>`
+    + `<text x="${+X(end) + 8}" y="${y0 - 5}" font-size="11" fill="#1d2a38">Ø ${fmt(d.exit_diameter_m, 2)} m</text>`
+    + dim(L0, 0, fmt(d.chamber_length_m, 2)) + dim(0, end, fmt(d.nozzle_length_m, 2) + " m") + `</svg>`;
 }
 function ceaApply() {
   const r = S.cea.r, v = S.cea.v;
   if (!r) return;
-  const src = {s: `Estimated with NASA CEA ${r.version || ""}: ${v.oxidizer}/${v.fuel}, O/F ${+Number(v.of_ratio).toFixed(3)}, `
-                + `${fmt(v.chamber_pressure_Pa / 1e5, 1)} bar, area ratio ${+Number(v.expansion_ratio).toFixed(2)}, ideal ${fmt(r.ideal.isp_vac_s, 1)} s x ${r.efficiency}`, t: "assumed"};
+  const gg = r.gas_generator, d = $("#ceaSize") && $("#ceaSize").checked ? r.dimensions : null;
+  const at = `Estimated with NASA CEA ${r.version || ""}: ${v.oxidizer}/${v.fuel}, O/F ${+Number(v.of_ratio).toFixed(3)}, `
+           + `${fmt(v.chamber_pressure_Pa / 1e5, 1)} bar, area ratio ${+Number(v.expansion_ratio).toFixed(2)}`;
+  const how = gg ? `${at}, gas generator taking ${fmt(100 * gg.turbine_share, 1)} % of the flow at ${fmt(gg.turbine_temperature_K, 0)} K, chamber O/F ${fmt(gg.chamber_of, 2)}, chamber ideal ${fmt(r.ideal.isp_vac_s, 1)} s x ${r.efficiency}`
+                 : `${at}, ideal ${fmt(r.ideal.isp_vac_s, 1)} s x ${r.efficiency}`;
+  const src = {s: how, t: "assumed"}, done = [];
+  const say = {mixture_ratio_OF: x => `O/F ${+x.toPrecision(4)}`, "engine.chamber_pressure_Pa": x => `chamber pressure ${fmt(x / 1e5, 1)} bar`,
+               "engine.expansion_ratio": x => `area ratio ${+x.toPrecision(4)}`, "engine.cycle": x => x ? `power cycle ${x.replace(/_/g, " ")}` : "no power cycle",
+               "engine.isp_vac_s": x => `vacuum Isp ${fmt(x, 1)} s`, "engine.isp_sl_s": x => x === null ? "no sea-level Isp" : `sea-level Isp ${fmt(x, 1)} s`,
+               "engine.isp_effective_mode": x => x === "vacuum" ? "sized on the vacuum Isp" : "sized on a weighted Isp",
+               "engine.geometry_method": () => "engine size given here", "engine.length_m": x => `engine length ${fmt(x, 2)} m`,
+               "engine.exit_diameter_m": x => `nozzle exit ${fmt(x, 2)} m`, "engine.cstar_mps": x => `c* ${fmt(x, 0)} m/s`};
   const put = (k, x, source) => {
     const p = ceaPath(k), it = S.items.find(i => i.path === p);
     if (!it || isLocked(p)) return false;
     setVal(p, x); if (source && p in S.overrides) S.overrideSources[p] = source;
+    done.push({path: p, value: x, text: say[k](x)});
     return true;
   };
   for (const [k, , , p] of CEA_FIELDS) if (p && Number(valueOf(ceaPath(p))) !== Number(v[k])) put(p, v[k]);
+  if ((valueOf(ceaPath("engine.cycle")) || "") !== v.cycle && valueOf(ceaPath("engine.feed_system")) !== "pressure_fed") put("engine.cycle", v.cycle || null);
   put("engine.isp_vac_s", Math.round(r.isp_vac_s * 10) / 10, src);
   /* sea-level Isp: stage 1 lifts off there; an upper stage that leaves it blank keeps it blank */
   let sl = "";
   const had = !isBlank(valueOf(ceaPath("engine.isp_sl_s")));
   if (r.isp_sl_s !== null && (S.cea.stage === 0 || had)) { if (put("engine.isp_sl_s", Math.round(r.isp_sl_s * 10) / 10, src)) sl = `, ${fmt(r.isp_sl_s, 1)} s at sea level`; }
-  else if (r.isp_sl_s === null && had) { if (put("engine.isp_sl_s", null)) sl = "; the sea-level Isp is cleared, as this nozzle is too large for sea level"; }
+  else if (r.isp_sl_s === null && had) { if (put("engine.isp_sl_s", null)) sl = "; the sea-level Isp is cleared, as this nozzle is too large for sea level"
+    + (S.cea.stage === 0 && r.separation.full_flow_expansion_ratio ? ` (at most ${r.separation.full_flow_expansion_ratio} runs full there)` : ""); }
   /* a stage sized on "my own figure" reads neither Isp: the estimate would change nothing, so it is set to read them */
   if (valueOf(ceaPath("engine.isp_effective_mode")) === "user") {
     const m = isBlank(valueOf(ceaPath("engine.isp_sl_s"))) ? "vacuum" : "weighted";
     put("engine.isp_effective_mode", m);
     S.rowNotes[ceaPath("engine.isp_effective_mode")] = "Changed from 'my own figure' by the CEA estimate, which that setting would have ignored.";
   }
-  // c* is read only by the book's engine-size relations
+  if (d) {
+    const s2 = {s: `${at}; chamber and bell sized for ${fmt(v.thrust_vac_N / 1e3, 1)} kN in vacuum, L* ${r.used.lstar_m} m, contraction ratio ${r.used.contraction_ratio}`, t: "assumed"};
+    if (valueOf(ceaPath("engine.geometry_method")) === "book_mer") put("engine.geometry_method", "user");
+    put("engine.length_m", Math.round(d.length_m * 1000) / 1000, s2);
+    put("engine.exit_diameter_m", Math.round(d.exit_diameter_m * 1000) / 1000, s2);
+    S.rowNotes[ceaPath("engine.length_m")] = "Estimated for the thrust in the dialog; it does not follow later thrust changes.";
+  }
+  // c* is read only by Edberg & Costa's engine-size relations
   if (valueOf(ceaPath("engine.geometry_method")) === "book_mer") put("engine.cstar_mps", Math.round(r.cstar_mps), src);
-  S.rowNotes[ceaPath("engine.isp_vac_s")] = `Estimated with NASA CEA: ${fmt(r.isp_vac_s, 1)} s in vacuum${sl}, ${r.efficiency} of the ideal ${fmt(r.ideal.isp_vac_s, 1)} s. `
-    + "It does not follow later changes to the mixture ratio, chamber pressure or area ratio: estimate again after one.";
+  S.rowNotes[ceaPath("engine.isp_vac_s")] = `Estimated with NASA CEA: ${fmt(r.isp_vac_s, 1)} s in vacuum${sl}`
+    + (gg ? `, with ${fmt(100 * gg.turbine_share, 1)} % of the propellant driving the turbine. ` : `, ${r.efficiency} of the ideal ${fmt(r.ideal.isp_vac_s, 1)} s. `)
+    + "It does not follow later changes to the mixture ratio, chamber pressure, area ratio or power cycle: estimate again after one.";
+  S.ceaDone[S.cea.stage] = done;
   $("#dlgCea").close();
-  renderInputs(); countOverrides(); gotoField(ceaPath("engine.isp_vac_s"));
+  renderInputs(); countOverrides();
+  const row = document.querySelector(`[data-estimate="${S.cea.stage}"]`);      // its summary of what was set
+  if (row) row.scrollIntoView({block: "center"}); else gotoField(ceaPath("engine.isp_vac_s"));
 }
 
 /* ------------------------------------------------------------------ configuration tabs
@@ -2122,9 +2341,15 @@ function renderInputs() {
   }
   const searching = !!f || only;
   const shapeHit = searching && !only && /stage|booster|strap/.test(f);
-  if (!secs.size && !shapeHit) { renderCfgTabs(secs, true); host.append(el("p", {class: "small", style: "padding:14px", text: "Nothing matches that."})); return; }
+  const estHit = searching && !only && /estim|\bcea\b|nasa/.test(f);      // a row with no input behind it, like the shape's
+  if (!secs.size && !shapeHit && !estHit) { renderCfgTabs(secs, true); host.append(el("p", {class: "small", style: "padding:14px", text: "Nothing matches that."})); return; }
   renderCfgTabs(secs, searching);
   if (searching) host.append(el("div", {class: "searchnote", text: "Showing matches from every tab. Clear the search to go back to the tabs."}));
+  if (estHit) {
+    const n = S.stageCount ? S.stageCount.n : 1, t = el("table", {class: "stagetable"}), all = [...Array(n).keys()];
+    t.append(el("tr", {}, [el("th", {text: "Parameter"}), el("th", {text: "Units"}), ...all.map(i => el("th", {text: `Stage ${i + 1}`}))]), estimateRow(all));
+    host.append(el("div", {class: "secblock"}, [t]));
+  }
   if (shapeHit) host.append(el("div", {class: "secblock"}, [el("div", {class: "cardgrid"}, [shapeCard()])]));
   else if (S.cfgTab === "Stages") { host.append(allStagesTable(secs, drag)); return; }
   /* A tab made of several small sections (Vehicle & fairing: the fairing, the staging, the limits - one panel each)
@@ -2237,6 +2462,8 @@ function allStagesTable(secs, drag) {
     const shown = [...m.entries()].filter(([, r]) => r.show);
     if (!shown.length) continue;
     t.append(el("tr", {}, [el("td", {class: "topic", colspan: String(stages.length + 2), text: topic})]));
+    const pick = "engine.from_database", est = topic === "Engine" ? estimateRow(stages.map(s => +s.slice(6) - 1)) : null;
+    if (est && !shown.some(([k]) => k === pick)) t.append(est);
     for (const [k, r] of shown) {
       const lbl = el("td", {title: r.description + "\n\n" + k}, [el("div", {text: r.label}),
                                        el("div", {class: "small", style: "color:var(--muted)", text: r.description})]);
@@ -2254,6 +2481,7 @@ function allStagesTable(secs, drag) {
                      [el("div", {class: "ctl"}, fieldControl(it)), ...fieldNotes(it)]));
       }
       t.append(tr);
+      if (est && k === pick) t.append(est);
     }
   }
   wrap.append(t);
@@ -2296,7 +2524,7 @@ async function loadDesign(path) {
     S.boosters = d.boosters || null;
     S.stageNote = ""; S.boostNote = "";
     S.writable = !!d.writable;
-    S.rowNotes = {};
+    S.rowNotes = {}; S.ceaDone = {};
     $("#name").value = S.meta.name || "";
     renderInputs(); countOverrides();
     S.res = null; S.sized = null; markStale(); renderTabs(); render();
@@ -2444,7 +2672,7 @@ function errorBox(e, lead) {
     const shown = it.value === null || it.value === undefined ? "empty" : (typeof it.value === "number" ? fmt(it.value, it.value < 100 ? 3 : 0) : String(it.value));
     act.append(el("button", {text: `Put back ${labelOf(f).replace(/^./, c => c.toLowerCase())} (${shown})`,
                              title: "the value in the design file",
-                             onclick: () => { delete S.overrides[f]; renderInputs(); countOverrides(); gotoField(f);
+                             onclick: () => { revertField(f); renderInputs(); countOverrides(); gotoField(f);
                                               busy(false, `${labelOf(f)} put back to the file's value. Press Size vehicle to try again.`); }}));
   }
   if (act.children.length) box.append(act);
@@ -2694,8 +2922,8 @@ function payloadEnvTab(v, ss) {
   v.append(el("p", {class: "small", text:
     "The steady part is this vehicle's own: axial from the flown ascent, lateral from the Chapter 9 flight load case. "
     + "The dynamic part is NOT computed - it needs a coupled-loads analysis with structural modes - and is filled from "
-    + "the two real guides the book prints (Ariane 5, Table 11.3; Atlas V, Table 11.4) as stand-ins. "
-    + (typ.axial ? `The book expects ${typ.axial[0]}-${typ.axial[1]} g axial and ${typ.lateral[0]}-${typ.lateral[1]} g `
+    + "the two real guides Edberg & Costa print (Ariane 5, Table 11.3; Atlas V, Table 11.4) as stand-ins. "
+    + (typ.axial ? `Edberg & Costa expect ${typ.axial[0]}-${typ.axial[1]} g axial and ${typ.lateral[0]}-${typ.lateral[1]} g `
       + `lateral for a preliminary design (p.691); this vehicle is ${wt.axial ? "inside" : "OUTSIDE"} that axially and `
       + `${wt.lateral ? "inside" : "OUTSIDE"} it laterally.` : "")}));
   v.append(el("h3", {class: "sect", text: "Fairing jettison and heating"}));
@@ -2713,7 +2941,7 @@ function payloadEnvTab(v, ss) {
     v.append(el("p", {class: "note", style: NOTE, text: "The fairing comes off before the heating has fallen to the "
       + "limit, so a real payload would see far more than a guide allows. When it comes off is an input (the stage at "
       + "whose start the fairing is jettisoned); a later stage, or a coast, moves it up."}));
-  v.append(el("p", {class: "small", text: "The flux is computed on the flight's own atmosphere model. The book's "
+  v.append(el("p", {class: "small", text: "The flux is computed on the flight's own atmosphere model. Edberg & Costa's "
     + "exponential model keeps one scale height all the way up, while the real atmosphere thins more slowly above about "
     + "90 km, so the altitude where the flux falls under the limit is probably later than a real launcher's. "
     + "The pressure fall is that of the outside air; the pressure under the fairing follows it through the vents "
@@ -2730,12 +2958,12 @@ function payloadEnvTab(v, ss) {
     v.append(table(heads, rows.map(r => [r[0], (r[1] >= 0 ? "+" : "") + g(r[1]), "±" + g(r[2]), "±" + g(r[3])]), [1, 2, 3]));
   };
   const det = el("details", {class: "fold"});
-  det.append(el("summary", {text: "The two real load tables the book prints, for comparison"}));
+  det.append(el("summary", {text: "The two real load tables Edberg & Costa print, for comparison"}));
   v.append(det);
   const hold = v; v = det;
-  qsl("Ariane 5 (book Table 11.3, ESA): negative is compression", ss.ariane5 || [],
+  qsl("Ariane 5 (Edberg & Costa Table 11.3, ESA): negative is compression", ss.ariane5 || [],
       ["Event", "Longitudinal static [g]", "Longitudinal dynamic [g]", "Lateral static + dynamic [g]"]);
-  qsl("Atlas V (book Table 11.4, ULA)", ss.atlas5 || [], ["Flight condition", "Axial [g]", "Axial dynamic [g]", "Lateral [g]"]);
+  qsl("Atlas V (Edberg & Costa Table 11.4, ULA)", ss.atlas5 || [], ["Flight condition", "Axial [g]", "Axial dynamic [g]", "Lateral [g]"]);
   v = hold;
 }
 /* ------------------------------------------------------------------ wind, on the Loads tab
@@ -2786,7 +3014,7 @@ function windBox(v) {
     api("/api/wind_profiles").then(j => { S.windProfiles = j.profiles; render(); }).catch(() => { S.windProfiles = []; });
   }
   const now = String(windValue("profile") || "book_amr_95");
-  const shipped = S.windProfiles || [{value: "book_amr_95", label: "Book: Atlantic Missile Range 95 % envelope (Fig. 9.35)"}];
+  const shipped = S.windProfiles || [{value: "book_amr_95", label: "Edberg & Costa: Atlantic Missile Range 95 % envelope (Fig. 9.35)"}];
   const own = !shipped.some(o => o.value === now) || S.windOwn;
   const pick = el("select", {style: "min-width:18rem", onchange: e => {
     if (e.target.value === "__own__") { S.windOwn = true; render(); return; }
@@ -2804,11 +3032,11 @@ function windBox(v) {
                             ["steady", "Steady wind (needs a gust increment)"]])
     kind.append(el("option", {value: val, text: lab}));
   kind.value = windValue("kind") || "gust_envelope";
-  // the book's curve is an envelope whatever is picked here, so the choice only means something for your own data
+  // Edberg & Costa's curve is an envelope whatever is picked here, so the choice only means something for your own data
   const book = /^(book_amr_95|book|default)?$/i.test(String(windValue("profile") || "").trim());
-  if (book) { kind.value = "gust_envelope"; kind.disabled = true; kind.title = "The book's curve is already a gust envelope"; }
+  if (book) { kind.value = "gust_envelope"; kind.disabled = true; kind.title = "Edberg & Costa's curve is already a gust envelope"; }
   const rows = [[el("span", {text: "Winds-aloft profile"}), prof, "",
-                 "The book's Eastern Test Range 95 % envelope (Fig. 9.35), one of the shipped examples (made-up data, "
+                 "Edberg & Costa's Eastern Test Range 95 % envelope (Fig. 9.35), one of the shipped examples (made-up data, "
                  + "for trying the tool out), or your own: a path, glob or several paths to CSV or Excel files with "
                  + "altitude and speed columns, each flown as its own load case, relative to the design's folder or the "
                  + "project folder."],
@@ -2816,7 +3044,7 @@ function windBox(v) {
   if (!book && kind.value === "steady")
     rows.push([el("span", {text: "Gust increment"}), el("input", {type: "number", step: "any", style: "width:80px",
       value: windValue("gust_increment_mps") ?? 0, onchange: e => windSet("gust_increment_mps", Number(e.target.value))}),
-      "m/s", "Added on top of a steady profile. Required, because the book gives no increment for an arbitrary site."]);
+      "m/s", "Added on top of a steady profile. Required, because Edberg & Costa give no increment for an arbitrary site."]);
   rows.push([el("span", {text: "Pad height above ground"}), el("input", {type: "number", step: "any", min: 0, style: "width:80px",
     value: windValue("pad_height_m") ?? 0, onchange: e => windSet("pad_height_m", Number(e.target.value))}), "m",
     "Raises the vehicle into the ground-wind profile for the pad and lift-off cases, which blows harder with height. "
@@ -2853,16 +3081,16 @@ function ballisticsTab(v, ss) {
   const items = [
     ["The grain", "A hollow cylinder: propellant cast against the casing wall with a round bore down the middle, filling "
       + "both domes. It burns outwards from the bore, and the bore's ends burn into the domes, so the burning surface "
-      + "grows as it goes. The book says such a grain \"will produce thrust levels that increase with time\" (p.233). "
-      + "Star, cog and finocyl grains flatten the thrust, but the book draws them without dimensions (Fig. 4.12), so "
+      + "grows as it goes. Edberg & Costa say such a grain \"will produce thrust levels that increase with time\" (p.233). "
+      + "Star, cog and finocyl grains flatten the thrust, but Edberg & Costa draw them without dimensions (Fig. 4.12), so "
       + "they are not modelled."],
     ["Kn", "The burning area over the nozzle throat area. Chamber pressure follows it: Pc = [ρ a c* Kn]^(1/(1-n)) "
       + "(Eqs. 4:32-4:33, Table 4.4). A range of Kn is a range of pressure, which is why a growing surface means a "
       + "rising pressure."],
-    ["n", "The burn-rate pressure exponent (b in the book), from the propellant library; the book puts it between "
+    ["n", "The burn-rate pressure exponent (b in Edberg & Costa), from the propellant library; Edberg & Costa put it between "
       + "0.4 and 0.7 but gives none for a named propellant. Below 1 the motor is stable: a pressure rise "
-      + "speeds the burn less than it speeds the nozzle flow, so it dies away (book p.231)."],
-    ["Calibration", "The book gives no burn-rate coefficient a for any propellant, so it is not invented: it is solved so "
+      + "speeds the burn less than it speeds the nozzle flow, so it dies away (Edberg & Costa p.231)."],
+    ["Calibration", "Edberg & Costa give no burn-rate coefficient a for any propellant, so it is not invented: it is solved so "
       + "that each motor reaches its design pressure at its burning area averaged over the propellant (each surface counted by what it burns). The curves are then a "
       + "statement about the grain's shape, not about a propellant MERLIN has no measured data for."],
     ["Web burnout", "When the bore's side reaches the casing wall (dotted line on the chart). After it only the dome "
@@ -2903,7 +3131,7 @@ function structureTab(v, ss) {
     "A <b>monocoque</b> shell is a plain wall that carries every load in its skin alone, with no rings, stringers, "
     + "sandwich core or machined grid to stiffen it. <b>Sized</b> means its thickness is the smallest that survives every "
     + "load case: the largest of what axial strength, hoop strength from pressure and liquid head, buckling and the "
-    + "minimum gauge each demand (book Chapter 10, Eqs. 10.43-10.46 and Table 10.2). The sized monocoque mass is that "
+    + "minimum gauge each demand (Edberg & Costa Chapter 10, Eqs. 10.43-10.46 and Table 10.2). The sized monocoque mass is that "
     + "thickness × the shell's area × the material's density."}));
   v.append(el("p", {class: "small", text:
     "The relationship mass beside it is what the sizing loop actually puts in the vehicle for the same pieces: the "
@@ -2926,7 +3154,7 @@ function stagingTab(v, ss, r) {
   const rows = [
     [opt && opt.applied ? "This design, as sized (the split was optimised before sizing)" : "This design, as sized",
      pct(own.map(x => x / tot)), fmt(r.glom_kg, 0)],
-    ["Analytical optimum (book Eqs. 5:30-5:33), re-sized in this tool", pct(ss.analytical_fractions),
+    ["Analytical optimum (Edberg & Costa Eqs. 5:30-5:33), re-sized in this tool", pct(ss.analytical_fractions),
      ss.analytical_glom_kg === null || ss.analytical_glom_kg === undefined ? "infeasible here" : fmt(ss.analytical_glom_kg, 0)],
     [`Numerical optimum (this tool's search, objective: ${ss.objective || "glom"})`, pct(ss.numerical_fractions),
      fmt(ss.numerical_glom_kg, 0)],
@@ -2953,7 +3181,7 @@ function stagingTab(v, ss, r) {
     v.append(el("p", {class: "small", text: "Stage 1's value is the lift-off T/W (sea-level thrust); an upper stage's is "
       + "its vacuum thrust over the weight at its ignition. Stages with a fixed thrust keep it. "
       + (valueOf("mission.losses.model") === "simulated" ? "The losses came from this vehicle's simulated flights."
-         : "The losses came from the book's regression, which sees the T/W only through the ascent time: the simulated losses give the meaningful answer.")}));
+         : "The losses came from Edberg & Costa's regression, which sees the T/W only through the ascent time: the simulated losses give the meaningful answer.")}));
   }
   if ((ss.active_constraints || []).length)
     v.append(el("p", {class: "small", text: "Pressed against at the numerical optimum: " + ss.active_constraints.join("; ")}));
@@ -2962,7 +3190,7 @@ function stagingNotes(v, ss) {
   v.append(el("h3", {class: "sect", text: "What the two optima are"}));
   const n = ss || {};
   v.append(el("p", {class: "small", html:
-    "<b>Analytical optimum.</b> The book's closed-form answer to optimum staging (Chapter 5, Eqs. 5:30-5:33, pp.287-288): "
+    "<b>Analytical optimum.</b> Edberg & Costa's closed-form answer to optimum staging (Chapter 5, Eqs. 5:30-5:33, pp.287-288): "
     + "for given exhaust speeds c<sub>i</sub> and structural ratios σ<sub>i</sub>, a Lagrange multiplier gives the stage "
     + "mass ratios that reach the required Δv with the least lift-off mass, μ<sub>i</sub> = (λc<sub>i</sub> − 1)/(λc<sub>i</sub>σ<sub>i</sub>), "
     + "with λ found so that Σ c<sub>i</sub> ln μ<sub>i</sub> equals the requirement. Here c<sub>i</sub> and σ<sub>i</sub> are "
@@ -3094,12 +3322,12 @@ function costTab(v, c) {
 
   v.append(el("h3", {class: "sect", text: "Cross-checks"}));
   const checks = [["This estimate", W(c.flight_wyr), M(c.flight_wyr)]];
-  if (c.trend_wyr !== null) checks.push(["Trend of real vehicles, +100 % / −50 % (fit of the book's Table 17.5)",
+  if (c.trend_wyr !== null) checks.push(["Trend of real vehicles, +100 % / −50 % (fit of Edberg & Costa's Table 17.5)",
     `${W(c.trend_wyr)} (${W(c.trend_band_wyr[0])} – ${W(c.trend_band_wyr[1])})`, `${M(c.trend_wyr)} (${M(c.trend_band_wyr[0])} – ${M(c.trend_band_wyr[1])})`]);
-  checks.push(["Rule of thumb, $5,000 per pound (book p.995)", "–", "$" + fmt(c.rule_usd / 1e6) + " M"]);
+  checks.push(["Rule of thumb, $5,000 per pound (Edberg & Costa p.995)", "–", "$" + fmt(c.rule_usd / 1e6) + " M"]);
   v.append(plainTable(["Basis", "Work-years per flight", "Dollars"], checks, [1, 2]));
   if (c.comparables.length)
-    v.append(table(["Real vehicle (book Table 17.5, ca. 2013)", "LEO payload [kg]", "Work-years per flight", "Price [M]", "Currency"],
+    v.append(table(["Real vehicle (Edberg & Costa Table 17.5, ca. 2013)", "LEO payload [kg]", "Work-years per flight", "Price [M]", "Currency"],
       c.comparables.map(x => [x.name, fmt(x.leo_kg), x.wyr_per_flight ? [...new Set(x.wyr_per_flight)].map(n => fmt(n)).join(" – ") : "–",
         [...new Set([x.price_low, x.price_high])].map(n => fmt(n / 1e6, n < 1e8 && n % 1e6 ? 1 : 0)).join(" – "), x.currency]), [1, 2, 3]));
   for (const t of c.notes) v.append(el("p", {class: "small", text: t}));
@@ -3173,7 +3401,7 @@ function dragTable(ss) {
   const box = el("div");
   box.append(el("h3", {text: "Drag coefficient, built up from this vehicle's geometry"}));
   box.append(el("p", {class: "small", text: "Lift-off shape - " + (ss.drag_shape || []).join("; ")
-    + ". Each Mach number is evaluated at the altitude this ascent reached it. The last column is the book's "
+    + ". Each Mach number is evaluated at the altitude this ascent reached it. The last column is Edberg & Costa's "
     + "Titan II curve (Fig. 6.13), which every design used to be flown on whatever its shape."}));
   const f3 = x => (x === null || x === undefined) ? "" : Number(x).toFixed(3);
   box.append(table(["Mach", "Altitude [km]", "Skin friction", "Nose and flares", "Boattail", "Base",
@@ -4161,7 +4389,7 @@ function render() {
       if (rel && rel.stages) {
         v.append(el("h3", {class: "sect", text: "Engine-out and cluster reliability"}));
         v.append(el("p", {class: "small", text:
-          `Per-engine reliability ${rel.r_engine.toFixed(5)} — ${rel.source}. Book Sec. 15.2.6.`}));
+          `Per-engine reliability ${rel.r_engine.toFixed(5)} — ${rel.source}. Edberg & Costa Sec. 15.2.6.`}));
         v.append(table(["Stage", "Engines", "T/W nominal", "T/W one out", "Engine-out",
                         "All must work", "One-out tolerant", "Credited"],
           rel.stages.map(s => [String(s.stage), String(s.n_engines), s.tw_nominal.toFixed(2),
@@ -4394,7 +4622,7 @@ $("#onlychanged").onchange = renderInputs;
 $("#libBtn").onclick = () => openLibrary(null, null).catch(showError);
 $("#libCancel").onclick = () => $("#dlgLibrary").close();
 $("#libGo").onclick = () => saveLibrary();
-$("#reset").onclick = () => { S.overrides = {}; S.overrideSources = {}; renderInputs(); countOverrides(); };
+$("#reset").onclick = () => { resetInputs(); renderInputs(); countOverrides(); };
 $("#open").onclick = () => { renderPick(); $("#dlgOpen").showModal(); };
 $("#openCancel").onclick = () => $("#dlgOpen").close();
 $("#pickFilter").oninput = renderPick;
@@ -4427,7 +4655,7 @@ async function writeDesign(body, onErr) {
 }
 
 $("#new").onclick = async () => {
-  /* A new design starts from the shipped default - that is where the structure, the units and the book's own
+  /* A new design starts from the shipped default - that is where the structure, the units and Edberg & Costa's own
      coefficients live - and then clears the brief: what you are launching, to where, from where, and how big
      a rocket. Nothing the METHOD owns is cleared, because a blank MER helps nobody. */
   await loadDesign("config/default_design.yaml");

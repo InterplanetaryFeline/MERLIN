@@ -1,16 +1,16 @@
-"""3-DoF ascent trajectory: the book's Table 6.1 equations of motion, integrated (book Sec. 6.3-6.6).
+"""3-DoF ascent trajectory: Edberg & Costa's Table 6.1 equations of motion, integrated (Edberg & Costa Sec. 6.3-6.6).
 
 `fly_design` flies a sized design to orbit with the solver in `ascent.py` (gravity turn, then linear tangent steering
 to a level arrival, engine cutoff, coast and second burn, on a turning Earth). This module holds what that shares with
 everything else: the vehicle as the integrator sees it, the result, the orbit check and the timeline. `integrate` and
-`shoot_for_altitude` below are the book's pure gravity turn and its shooting method (Fig. 6.18), kept because the drag
+`shoot_for_altitude` below are Edberg & Costa's pure gravity turn and its shooting method (Fig. 6.18), kept because the drag
 validation and the tests fly published pitch programmes with them.
 
 This is the module that stops the tool taking its losses on faith. Everywhere else, the delta-v requirement comes
 from a published regression fitted to historical launches; here the vehicle is actually flown, and the gravity,
-drag, propulsion and steering losses fall out of the integration as the book defines them (Eq. 6:58).
+drag, propulsion and steering losses fall out of the integration as Edberg & Costa define them (Eq. 6:58).
 
-The equations (book Table 6.1, p.364), in the pitch plane, with lift and side thrust neglected because the
+The equations (Edberg & Costa Table 6.1, p.364), in the pitch plane, with lift and side thrust neglected because the
 vehicle flies at essentially zero angle of attack (Sec. 6.3.3 assumptions):
 
     dv/dt     = (T - D)/m - g sin(gamma)                        Eq. 6:42
@@ -22,11 +22,11 @@ vehicle flies at essentially zero angle of attack (Sec. 6.3.3 assumptions):
     D         = Cd Sref rho v^2 / 2                              Eq. 6:49
     g(h)      = g0 / (1 + h/Rp)^2                                Eq. 6:31
 
-Guidance is the book's gravity turn (Sec. 6.4.7): the vehicle rises vertically, is given a pitch kick - a step
+Guidance is Edberg & Costa's gravity turn (Sec. 6.4.7): the vehicle rises vertically, is given a pitch kick - a step
 change in gamma - and then turns on its own, because dgamma/dt is zero only while gamma is exactly 90 deg. The
-kick angle is found by the book's own method of "shooting" (Fig. 6.18): burnout altitude falls monotonically as
+kick angle is found by Edberg & Costa's own method of "shooting" (Fig. 6.18): burnout altitude falls monotonically as
 the kick grows, so a bisection converges on the altitude the mission wants. Nothing here is optimised; a gravity
-turn is not the optimal ascent, it is the one the book describes and the one real vehicles approximate.
+turn is not the optimal ascent, it is the one Edberg & Costa describe and the one real vehicles approximate.
 
 The loss decomposition is Eq. 6:58:
 
@@ -66,7 +66,7 @@ class Burn:
     mdot_kgs: float = 0.0
     exit_area_m2: float = 0.0
     isp_vac_s: float = 0.0
-    startup_kg: float = 0.0           # consumed at ignition with no delta-v credit (book Eq. 8:2)
+    startup_kg: float = 0.0           # consumed at ignition with no delta-v credit (Edberg & Costa Eq. 8:2)
     jettison_kg: float = 0.0          # mass dropped at the END of this segment
     jettison_note: str = ""
     powered: bool = True
@@ -103,21 +103,21 @@ class AscentVehicle:
 # --------------------------------------------------------------------------- guidance
 @dataclass
 class Guidance:
-    """Ascent guidance: the book's gravity turn, with an optional terminal phase above the atmosphere.
+    """Ascent guidance: Edberg & Costa's gravity turn, with an optional terminal phase above the atmosphere.
 
     A pure gravity turn (Sec. 6.4.7) is free flight: thrust along the velocity vector, no steering loss, and the
     pitch rate entirely set by Eq. 6:43. It is the right model inside the atmosphere, where flying at any angle
-    of attack costs air loads, and it is what the book integrates. It is not, on its own, enough to put a
+    of attack costs air loads, and it is what Edberg & Costa integrate. It is not, on its own, enough to put a
     multistage vehicle in orbit: once the vehicle is level and still below orbital speed, g/v exceeds
     v/(Rp + h), so Eq. 6:43 keeps pitching it down and it flies into the ground. Real vehicles hand over to
-    closed-loop guidance above the atmosphere - the book's Sec. 6.4.8 "Other Methods of Guidance", and its
+    closed-loop guidance above the atmosphere - Edberg & Costa's Sec. 6.4.8 "Other Methods of Guidance", and its
     Shuttle example (Fig. 6.33) shows exactly this, the thrust no longer parallel to the velocity, "leading to a
     steering loss".
 
     `terminal_mode = "gamma_linear"` models that handover in the simplest honest way: above `terminal_start_h_m`
     the flight path angle is commanded to run linearly from wherever it is to `terminal_gamma_deg` at the end of
     the last burn. The thrust then sits at an angle alpha to the velocity vector, which the integrator solves for
-    from the normal equation (book Eq. 6:41) and charges as a steering loss through Eq. 6:58 - so the cost of the
+    from the normal equation (Edberg & Costa Eq. 6:41) and charges as a steering loss through Eq. 6:58 - so the cost of the
     manoeuvre is paid, not hidden. `alpha` is limited to `max_alpha_deg`; when the limit binds, the vehicle
     simply does not follow the commanded profile and the result says the angle-of-attack limit was reached.
     """
@@ -205,7 +205,7 @@ class TrajectoryResult:
 
 # --------------------------------------------------------------------------- the integrator
 def _steering_alpha(guidance, burn, t, t_total, v, gamma, h, m, thrust, g, r_planet, q_Pa=0.0):
-    """The angle between thrust and velocity demanded by the terminal guidance, from book Eq. 6:41.
+    """The angle between thrust and velocity demanded by the terminal guidance, from Edberg & Costa Eq. 6:41.
 
     Zero during the gravity turn, which is the whole point of a gravity turn. Above the handover altitude the
     flight path angle is commanded along a straight line to its terminal value, and the normal equation is solved
@@ -227,7 +227,7 @@ def _steering_alpha(guidance, burn, t, t_total, v, gamma, h, m, thrust, g, r_pla
 
 
 def _derivs(v, gamma, h, m, thrust_N, drag_N, g, r_planet, alpha=0.0):
-    """Book Eqs. 6:40 and 6:41 (which reduce to 6:42 and 6:43 when alpha = 0), and the Table 6.1 kinematics."""
+    """Edberg & Costa Eqs. 6:40 and 6:41 (which reduce to 6:42 and 6:43 when alpha = 0), and the Table 6.1 kinematics."""
     dv = (thrust_N * math.cos(alpha) - drag_N) / m - g * math.sin(gamma)
     if v < 1e-6:                     # at rest the pitch-rate equation is singular; the vehicle is still vertical
         dgamma = 0.0
@@ -242,7 +242,7 @@ def integrate(vehicle: AscentVehicle, guidance: Guidance, dt: float = 0.25,
               stop_altitude_m: float = 0.0, record_every: int = 4) -> TrajectoryResult:
     """Fly the vehicle. RK4 on (v, gamma, h, x) with mass and thrust held over each step.
 
-    The book's own example uses Euler integration with a 1 s step and says plainly that "Euler integration is
+    Edberg & Costa's own example uses Euler integration with a 1 s step and says plainly that "Euler integration is
     less accurate than higher-order methods such as the fourth-order Runge-Kutta" (p.374). RK4 at a quarter of a
     second is used here because the loss integrals are the output, and a first-order integrator puts a percent of
     error into them for nothing.
@@ -300,7 +300,7 @@ def integrate(vehicle: AscentVehicle, guidance: Guidance, dt: float = 0.25,
             if not kicked and t < guidance.vertical_rise_s < t + step_dt:
                 step_dt = guidance.vertical_rise_s - t
 
-            # --- guidance: the pitch kick (a step change in gamma, book p.376)
+            # --- guidance: the pitch kick (a step change in gamma, Edberg & Costa p.376)
             if (not kicked) and t >= guidance.vertical_rise_s:
                 gamma -= math.radians(guidance.kick_deg)
                 kicked = True
@@ -319,7 +319,7 @@ def integrate(vehicle: AscentVehicle, guidance: Guidance, dt: float = 0.25,
                                         g, vehicle.r_planet_m, st.dynamic_pressure_Pa(vv))
                 rates = _derivs(vv, gg, hh, mm, thrust, dN, g, vehicle.r_planet_m, alpha)
                 if not kicked:
-                    # The vertical rise is vertical: the turn starts at the pitch kick and not before (book
+                    # The vertical rise is vertical: the turn starts at the pitch kick and not before (Edberg & Costa
                     # p.369). Eq. 6:43 cannot be left to say so. Its pitch rate is -(g/v) cos(gamma), cos(pi/2)
                     # is 6e-17 in floating point rather than zero, and g/v is enormous in the first second, so
                     # rounding error was amplified into a real tilt before the kick: under a thousandth of a
@@ -434,9 +434,9 @@ def shoot_for_altitude(vehicle: AscentVehicle, target_altitude_m: float, vertica
                        kick_lo_deg: float = 0.002, kick_hi_deg: float = 30.0, tol_m: float = 2000.0,
                        max_iter: int = 48, dt: float = 0.25,
                        guidance: "Guidance | None" = None) -> TrajectoryResult:
-    """Find the pitch kick that puts burnout at the target altitude - the book's "shooting" (Fig. 6.18).
+    """Find the pitch kick that puts burnout at the target altitude - Edberg & Costa's "shooting" (Fig. 6.18).
 
-    The book describes the method as adjusting the kick "depending on whether the terminal state is too high or
+    Edberg & Costa describe the method as adjusting the kick "depending on whether the terminal state is too high or
     too low". Burnout altitude does fall as the kick grows, but only over the range where the vehicle actually
     flies a turn: nudge it too little and it goes ballistic and falls back (a *low* final altitude reached for
     the opposite reason), nudge it too much and it noses into the ground. Comparing raw burnout altitudes across
@@ -495,7 +495,7 @@ def shoot_for_altitude(vehicle: AscentVehicle, target_altitude_m: float, vertica
         out.converged = False
         out.status = "shooting failed: no kick angle produced a complete ascent"
         return out
-    best.notes.append(f"pitch kick {best.kick_deg:.4f} deg found by shooting (book Fig. 6.18) for a "
+    best.notes.append(f"pitch kick {best.kick_deg:.4f} deg found by shooting (Edberg & Costa Fig. 6.18) for a "
                       f"{target_altitude_m/1e3:.0f} km burnout altitude after a {vertical_rise_s:.0f} s "
                       f"vertical rise")
     if abs(best.burnout_h_m - target_altitude_m) > 5 * tol_m:
@@ -700,7 +700,7 @@ def insertion_orbit(res, traj, r_planet_m: float = 6378e3, last_ascent_stage: in
     A flight from `ascent.fly` carries its inertial horizontal and vertical speed, because it is integrated on a
     turning Earth. For any other state the integration is on a non-rotating Earth, its burnout speed is relative to
     the launch site, and the site's eastward speed is added back as the delta-v budget took it out (orbit.needed_speed,
-    book Example 3.9): V = v_site sin(beta) + sqrt((v cos gamma)^2 - (v_site cos beta)^2). The orbit then follows from
+    Edberg & Costa Example 3.9): V = v_site sin(beta) + sqrt((v cos gamma)^2 - (v_site cos beta)^2). The orbit then follows from
     two-body energy and angular momentum:
 
         eps = v^2/2 - mu/r,  a = -mu/(2 eps),  h = r v cos(gamma_i),  e = sqrt(1 + 2 eps h^2/mu^2)
@@ -909,7 +909,7 @@ def orbit_check(res, traj=None, root: str = "") -> dict | None:
 
     WHY. The sizing converges on the delta-v budget, and the budget's loss term is a regression unless the losses are
     simulated. A vehicle can close that budget and still not fly: reported 2026-12-11, the delta-v split optimiser
-    gave a three-stage vehicle a 38 s first stage on the book's loss regression, and the Summary said "Converged"
+    gave a three-stage vehicle a 38 s first stage on Edberg & Costa's loss regression, and the Summary said "Converged"
     over a vehicle whose stage 2 lit at a few kilometres at a thrust-to-weight of 1.0 and came back down. `traj` is
     the trajectory analysis's flight when it was run; otherwise the vehicle is flown here (about 2 s)."""
     if traj is None:

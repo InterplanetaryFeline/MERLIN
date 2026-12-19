@@ -1,6 +1,6 @@
 """Declared trade studies and multi-design comparison (R17 and R14).
 
-Neither is a method out of the book, so there is nothing published to check against. What there is to test is
+Neither is a method out of Edberg & Costa, so there is nothing published to check against. What there is to test is
 that the driver does what it says: every declared case is run, failures stay visible, an unknown parameter path
 is refused, and the outputs are the sizing loop's own rather than anything recomputed here.
 """

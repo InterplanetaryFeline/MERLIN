@@ -2,14 +2,14 @@
 
 Why this exists
 ---------------
-The book gives no method for estimating drag from a shape. Sec. 6.4.1 (p.358) lists wind-tunnel testing, a
+Edberg & Costa give no method for estimating drag from a shape. Sec. 6.4.1 (p.358) lists wind-tunnel testing, a
 literature search, "or ... a drag prediction program such as Missile DATCOM", and then prints curves for four
 particular vehicles (Figs. 6.9-6.13). Until this module the tool flew every vehicle on one of them, the Titan II
 curve of Fig. 6.13, whatever its shape. A 1.2 m solid smallsat launcher and a hammerhead heavy-lifter with four
 strap-ons do not have the same drag coefficient, and neither has Titan II's.
 
-So nothing here is a book method. It is the standard preliminary-design build-up, with every relation taken
-from a source that was read, and the result is measured against the book's own wind-tunnel figures in
+So nothing here is an Edberg & Costa method. It is the standard preliminary-design build-up, with every relation taken
+from a source that was read, and the result is measured against Edberg & Costa's own wind-tunnel figures in
 `docs/DRAG.md` rather than trusted.
 
 The build-up
@@ -60,7 +60,7 @@ What it leaves out, and what that costs
   separation at altitude. Fig. 6.11 shows both on the Saturn C-1, and this model has neither.
 * Clustered-tank and other non-circular cross-sections; angle of attack.
 * Reynolds-number effects on anything but friction, and laminar flow.
-The measured consequence is in `docs/DRAG.md`: against the book's wind-tunnel curves the build-up is close on
+The measured consequence is in `docs/DRAG.md`: against Edberg & Costa's wind-tunnel curves the build-up is close on
 slender single-body vehicles and low on a blunt, clustered, eight-engine one.
 """
 from __future__ import annotations

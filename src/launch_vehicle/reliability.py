@@ -1,24 +1,24 @@
-"""Engine-cluster reliability and the engine-out case (R24, book Sec. 15.2.6, pp. 934-937).
+"""Engine-cluster reliability and the engine-out case (R24, Edberg & Costa Sec. 15.2.6, pp. 934-937).
 
 The tool has always had `n_engines` as an input, and the default design's own comment says six engines
 "gives one-engine-out T/W margin" - but nothing ever checked what that buys or costs. This module does.
 
-THE BOOK'S METHOD, used as given
+Edberg & Costa'S METHOD, used as given
 For n identical components in parallel of which k must work, the reliability of the cluster is the upper
 tail of a binomial:
 
     R_s = sum(j = k..n) C(n,j) R^j (1-R)^(n-j)                                     (Sec. 15.2.6)
 
-The book works two examples and they are the implementation's acceptance test: a 3-of-5 cluster of 95%
+Edberg & Costa work two examples and they are the implementation's acceptance test: a 3-of-5 cluster of 95%
 engines gives 99.88%, and a 7-of-9 cluster of the same engines gives 99.164%. The second being WORSE than
-the first is the book's point and the one worth surfacing, because the tool's inputs quietly imply the
+the first is Edberg & Costa's point and the one worth surfacing, because the tool's inputs quietly imply the
 opposite: more engines looks like more redundancy, and it is only redundancy if the stage can actually fly
 with one shut down.
 
 WHERE THE PER-ENGINE NUMBERS COME FROM
 Table 15.4 (p.936) tabulates flight statistics for six real engines as fails/uses. They are carried here as
-the raw counts, not as the percentages the book prints, for one reason: two of the six rows have ZERO
-failures, and the book reports those as "100%". No finite number of successes demonstrates a reliability of
+the raw counts, not as the percentages Edberg & Costa print, for one reason: two of the six rows have ZERO
+failures, and Edberg & Costa report those as "100%". No finite number of successes demonstrates a reliability of
 1. What this module reports for a 0/207 record is the exact Clopper-Pearson lower confidence bound - 98.6%
 at 95% confidence - beside the 100% point estimate, so a cluster calculation built on the Rutherford row
 cannot silently assume perfection.
@@ -26,7 +26,7 @@ cannot silently assume perfection.
 WHAT THIS DOES NOT DO
 It is a cluster calculation over a single per-engine number. It says nothing about common-cause failures -
 a shared propellant feed, a shared controller, debris from the engine that failed - and those dominate real
-clusters. The independence assumption is the book's and it is stated wherever a result is reported. Nor is
+clusters. The independence assumption is Edberg & Costa's and it is stated wherever a result is reported. Nor is
 engine reliability fed back into sizing: nothing here changes a mass or a dimension.
 """
 from __future__ import annotations
@@ -45,7 +45,7 @@ def _comb(n: int, k: int) -> int:
 def k_of_n(n: int, k: int, r: float) -> float:
     """Reliability of a cluster of n identical units of which at least k must succeed.
 
-    R_s = sum(j = k..n) C(n,j) R^j (1-R)^(n-j)   - the book's Sec. 15.2.6 relation, unchanged.
+    R_s = sum(j = k..n) C(n,j) R^j (1-R)^(n-j)   - Edberg & Costa's Sec. 15.2.6 relation, unchanged.
     """
     if n <= 0:
         raise ValueError("a cluster needs at least one unit")
@@ -64,7 +64,7 @@ def _binom_cdf(x: int, n: int, q: float) -> float:
 def lower_confidence_bound(fails: int, uses: int, confidence: float = 0.95) -> float:
     """Exact (Clopper-Pearson) one-sided lower bound on per-unit reliability from a flight record.
 
-    The point estimate 1 - fails/uses is what the book prints. It is also 1.000 whenever a record happens to
+    The point estimate 1 - fails/uses is what Edberg & Costa print. It is also 1.000 whenever a record happens to
     contain no failures, which is not a statement anyone should design against: 0 failures in 207 uses is
     consistent with a true reliability of 98.6%. This returns the largest reliability the record would
     support at the stated confidence, which for the zero-failure case reduces to (1 - c)^(1/n).
@@ -99,14 +99,14 @@ class EngineRecord:
 
     @property
     def point(self) -> float:
-        """The book's own figure: 1 - fails/uses."""
+        """Edberg & Costa's own figure: 1 - fails/uses."""
         return 1.0 - self.fails / self.uses
 
     def bound(self, confidence: float = 0.95) -> float:
         return lower_confidence_bound(self.fails, self.uses, confidence)
 
 
-#: Book Table 15.4 (p.936), "Selected Liquid-Propellant Engine Reliability", carried as the raw counts.
+#: Edberg & Costa Table 15.4 (p.936), "Selected Liquid-Propellant Engine Reliability", carried as the raw counts.
 ENGINE_RECORDS = {
     "Merlin 1D": EngineRecord("Merlin 1D", "Falcon 9", 9, 1, 1278,
                               "as of 15 Jan 2022, 136 flights including three 27-engine Falcon Heavy flights"),
@@ -117,9 +117,9 @@ ENGINE_RECORDS = {
                                "'over 1,900' per Arianespace Sept 2019; the figure is for after year 2000"),
     "F-1": EngineRecord("F-1", "Saturn V", 5, 0, 65, ""),
 }
-TABLE_15_4 = "Book Table 15.4 (p.936), sources Everyday Astronaut March 2020 and Wikipedia"
+TABLE_15_4 = "Edberg & Costa Table 15.4 (p.936), sources Everyday Astronaut March 2020 and Wikipedia"
 
-#: What the book uses in its own two worked examples when it has no flight record.
+#: What Edberg & Costa use in their own two worked examples when it has no flight record.
 EXAMPLE_R = 0.95
 
 
@@ -169,10 +169,10 @@ def analyse(res, r_engine: float | None = None, record: str | None = None,
     """Engine-out and cluster reliability for every stage of a sized vehicle.
 
     `record` names a row of Table 15.4 to take the per-engine reliability from; `r_engine` overrides it
-    directly. With neither, the book's own example value of 0.95 is used and labelled as such, because
-    inventing a reliability for an engine that does not exist yet would be worse than borrowing the book's.
+    directly. With neither, Edberg & Costa's own example value of 0.95 is used and labelled as such, because
+    inventing a reliability for an engine that does not exist yet would be worse than borrowing Edberg & Costa's.
     """
-    src = f"assumed {EXAMPLE_R}, the value the book's own worked examples use (Sec. 15.2.6)"
+    src = f"assumed {EXAMPLE_R}, the value Edberg & Costa's own worked examples use (Sec. 15.2.6)"
     rec = None
     if record is not None:
         rec = ENGINE_RECORDS.get(record)
@@ -202,7 +202,7 @@ def analyse(res, r_engine: float | None = None, record: str | None = None,
     out = {"r_engine": r, "source": src, "confidence": confidence, "stages": stages,
            "propulsion_reliability": overall if stages else None,
            "independence_caveat": (
-               "Engines are treated as independent, which is the book's assumption and not a true one: a "
+               "Engines are treated as independent, which is Edberg & Costa's assumption and not a true one: a "
                "shared feed system, a shared controller or debris from the engine that failed are common-cause "
                "failures this does not model. Treat the result as an upper bound.")}
     if rec is not None:
@@ -213,7 +213,7 @@ def analyse(res, r_engine: float | None = None, record: str | None = None,
 
 
 def records_table(confidence: float = 0.95) -> list:
-    """Table 15.4 with the confidence bound the book does not print."""
+    """Table 15.4 with the confidence bound Edberg & Costa do not print."""
     rows = []
     for r in ENGINE_RECORDS.values():
         rows.append({"engine": r.name, "vehicle": r.vehicle, "n_per_vehicle": r.n_per_vehicle,
@@ -225,7 +225,7 @@ def records_table(confidence: float = 0.95) -> list:
 def more_engines_sweep(r: float, n_max: int = 12, tolerate: int = 1) -> list:
     """System reliability against engine count, for a cluster that tolerates `tolerate` failures.
 
-    This is the book's 3-of-5 versus 7-of-9 point generalised: adding engines adds failure opportunities as
+    This is Edberg & Costa's 3-of-5 versus 7-of-9 point generalised: adding engines adds failure opportunities as
     fast as it adds redundancy, so the curve is not monotonic in the way the word "redundancy" suggests.
     """
     out = []

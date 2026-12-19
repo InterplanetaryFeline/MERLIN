@@ -79,7 +79,7 @@ _STAGE = {
     "engine.thrust_vac_per_engine_N": "Vacuum thrust of one engine, when the thrust is given rather than sized from "
                                       "a T/W. Empty sizes the thrust from the T/W.",
     "engine.chamber_pressure_Pa": "Pressure in the combustion chamber. It feeds the gimbal mass relation and, when "
-                                  "the engine is sized from the book relations, the throat size.",
+                                  "the engine is sized from the Edberg & Costa relations, the throat size.",
     "engine.expansion_ratio": "Nozzle exit area divided by throat area. A larger ratio gives more vacuum Isp and a "
                               "bigger, heavier nozzle.",
     "engine.exit_diameter_m": "Diameter of the nozzle exit. It sets the engine's footprint in the aft skirt and the "
@@ -87,14 +87,14 @@ _STAGE = {
     "engine.length_m": "Overall length of the engine, chamber plus nozzle. Part of it sits inside the aft skirt.",
     "engine.embed_fraction": "Fraction of the engine's length that sits inside the aft skirt; the rest protrudes "
                              "below the stage.",
-    "engine.geometry_method": "Where the engine's length and exit diameter come from: values you give, or the book's "
+    "engine.geometry_method": "Where the engine's length and exit diameter come from: values you give, or Edberg & Costa's "
                               "relations (which need a chamber pressure and c*).",
     "engine.cstar_mps": "Characteristic velocity c* of the engine, a measure of combustion performance. Read only when "
-                        "the engine's size comes from the book relations, which size the throat from it.",
-    "engine.mass_method": "How the engine's dry mass is found: the book's engine mass relation, that relation "
+                        "the engine's size comes from the Edberg & Costa relations, which size the throat from it.",
+    "engine.mass_method": "How the engine's dry mass is found: Edberg & Costa's engine mass relation, that relation "
                           "corrected against real engines, or a mass you give.",
     "engine.mass_user_per_engine_kg": "Dry mass of one engine, used when the engine mass method is 'user'.",
-    "engine.gimbal_method": "How the gimbal (thrust-vector actuation) mass is found: the book's gimbal relation "
+    "engine.gimbal_method": "How the gimbal (thrust-vector actuation) mass is found: Edberg & Costa's gimbal relation "
                             "(needs a chamber pressure), a mass you give, or none.",
     "engine.gimbal_user_per_engine_kg": "Gimbal mass per engine, used when the gimbal method is 'user'.",
     "engine.throttle_min_fraction": "Lowest throttle setting the engine can run at, as a fraction of full thrust "
@@ -115,7 +115,9 @@ _STAGE = {
                                      "sea-level nozzle and Isp. The count is the multiple of stage 2's that comes "
                                      "closest to this stage's lift-off thrust-to-weight, and it replaces the engine "
                                      "count above; the Summary says what was chosen and why.",
-    "engine.cycle": "The engine's power cycle (gas generator, staged combustion, expander...). Recorded only.",
+    "engine.cycle": "The engine's power cycle (gas generator, staged combustion, expander...): how its pumps are driven. "
+                    "It changes no mass by itself. The Isp estimate uses it to work out what the turbine takes, and a "
+                    "check compares the chamber pressure with what engines of that cycle run at.",
     # --- the solid motor
     "motor.name": "A name for the motor, used in tables and reports.",
     "motor.from_database": "A real solid motor from the database. Picking one fills its propellant, Isp, thrust and "
@@ -138,15 +140,15 @@ _STAGE = {
     "motor.burn_time_s": "Time the motor burns, used when the thrust mode is burn time; otherwise it is a result.",
     "motor.chamber_pressure_Pa": "Average pressure in the motor case during the burn.",
     "motor.cstar_mps": "Characteristic velocity c* of the motor's propellant, a measure of combustion performance. "
-                       "It sizes the throat when the nozzle comes from the book relations.",
+                       "It sizes the throat when the nozzle comes from the Edberg & Costa relations.",
     "motor.expansion_ratio": "Nozzle exit area divided by throat area.",
-    "motor.exit_diameter_m": "Diameter of the nozzle exit. Computed when the nozzle comes from the book relations.",
-    "motor.nozzle_length_m": "Length of nozzle protruding below the casing. Computed when the nozzle comes from the "
-                             "book relations.",
-    "motor.nozzle_geometry_method": "Where the nozzle's length and exit diameter come from: the book's relations, or "
+    "motor.exit_diameter_m": "Diameter of the nozzle exit. Computed when the nozzle comes from the Edberg & Costa relations.",
+    "motor.nozzle_length_m": "Length of nozzle protruding below the casing. Computed when the nozzle comes from "
+                             "the Edberg & Costa relations.",
+    "motor.nozzle_geometry_method": "Where the nozzle's length and exit diameter come from: Edberg & Costa's relations, or "
                                     "values you give.",
     "motor.embed_fraction": "Fraction of the nozzle submerged inside the aft dome; the rest protrudes.",
-    "motor.casing_mass_method": "How the casing (inert) mass is found: one of the book's or published relations, a "
+    "motor.casing_mass_method": "How the casing (inert) mass is found: one of Edberg & Costa's or published relations, a "
                                 "fraction of the propellant, or a mass you give.",
     "motor.casing_mass_fraction": "Casing mass divided by propellant mass, used when the casing method is a mass "
                                   "fraction.",
@@ -229,7 +231,7 @@ _BOOSTER = {
     "isp_effective_mode": "Which Isp the delta-v calculation uses for the boosters: vacuum, a weighted mix of "
                           "sea-level and vacuum, or one you give.",
     "isp_sl_weight": "Weight given to the sea-level Isp in the weighted mix; the vacuum Isp gets the rest.",
-    "inert_mass_method": "How a booster's inert mass is found: the book's steel or composite casing relation, a "
+    "inert_mass_method": "How a booster's inert mass is found: Edberg & Costa's steel or composite casing relation, a "
                          "fraction of the propellant, or a mass you give.",
     "inert_mass_fraction": "Inert mass divided by propellant mass, used by the mass-fraction method.",
     "inert_mass_each_kg": "Inert mass of one booster, used when you give the mass.",

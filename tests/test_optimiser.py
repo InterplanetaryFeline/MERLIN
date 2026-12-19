@@ -269,7 +269,7 @@ def _small_payload(**more):
 
 def test_an_optimum_that_does_not_size_is_stepped_back_to_the_nearest_split_that_does():
     spec = _small_payload()
-    # with the book's losses at this payload, 38 % on stage 1 sizes and 40 % leaves stage 2's tanks too wide
+    # with Edberg & Costa's losses at this payload, 38 % on stage 1 sizes and 40 % leaves stage 2's tanks too wide
     assert opt._sized(spec, [0.38, 0.62]) is not None and opt._sized(spec, [0.42, 0.58]) is None
     out = dict(fractions=[0.42, 0.58], tw=None, objective="glom", baseline_glom_kg=None,
                candidates=[dict(fractions=[0.42, 0.58]), dict(fractions=[0.30, 0.70])])

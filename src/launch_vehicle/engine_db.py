@@ -9,7 +9,7 @@ are deliberately conservative:
   invented to make a row look complete;
 * every filled field enters the input register with `provenance: reference` and the row's own source string, so
   the report shows where each number came from and a reader can go and check it;
-* these are public figures, not book data. The database file says so at the top, and so does the report.
+* these are public figures, not Edberg & Costa data. The database file says so at the top, and so does the report.
 
 Cycles are the other half of R2: naming a cycle does not change any number, it adds a check. A chamber pressure
 far outside the band that cycle actually flies at is a modelling mistake worth a warning, not a silent result.
@@ -219,7 +219,7 @@ def expand_design(design: dict, reg: list, path: str | None = None) -> list:
 
 # ------------------------------------------------------------------ R20: is the engine mass MER any good?
 def mer_check(coeffs: dict | None = None) -> dict:
-    """Measure book Table 8.9 row 1 against every database engine that publishes a dry mass.
+    """Measure Edberg & Costa Table 8.9 row 1 against every database engine that publishes a dry mass.
 
     The MER is m = F_vac (a + b sqrt(eps)) + c, so it needs a VACUUM thrust and an expansion ratio. Several
     rows publish only a sea-level thrust; where the row also gives both specific impulses, the vacuum thrust
@@ -262,7 +262,7 @@ def mer_check(coeffs: dict | None = None) -> dict:
     rows.sort(key=lambda r: -r["thrust_vac_N"])
     errs = [r["error"] for r in rows]
     out = {"rows": rows, "excluded": excluded, "n": len(rows), "coeffs": c,
-           "source": "Book Table 8.9 row 1, p.495"}
+           "source": "Edberg & Costa Table 8.9 row 1, p.495"}
     if errs:
         out.update(mean=_st.mean(errs), median=_st.median(errs),
                    mean_abs=_st.mean(abs(x) for x in errs),
@@ -294,7 +294,7 @@ def mer_check(coeffs: dict | None = None) -> dict:
                 f"factor of {k:.2f} removes it for the TYPICAL engine (median "
                 f"{100 * out['calibrated']['median']:+.0f}%) but makes the two exceptional ones worse, because "
                 "no scale factor can fix a distribution with strong outliers on one side. It is therefore "
-                "offered as the opt-in method 'mer_calibrated' and the book's coefficients remain the "
+                "offered as the opt-in method 'mer_calibrated' and Edberg & Costa's coefficients remain the "
                 "default.")
         elif size_structured:
             out["verdict"] = ("STRUCTURED: the error depends on engine size by more than its own scatter, so "
@@ -302,6 +302,6 @@ def mer_check(coeffs: dict | None = None) -> dict:
         else:
             out["verdict"] = (
                 "SCATTERED: the spread between engines is larger than any size trend, so refitting this "
-                "relation on this sample would fit noise. The book's coefficients are kept and the scatter "
+                "relation on this sample would fit noise. Edberg & Costa's coefficients are kept and the scatter "
                 "is reported instead - which is what the uncertainty study already does with it.")
     return out

@@ -6,13 +6,13 @@ mission:
     v: 10000.0
     u: kg
     d: Payload mass delivered to the injection orbit (excludes adapter and fairing)
-    s: User requirement; matches size of book Example 1 (p.480) for comparison
+    s: User requirement; matches size of Edberg & Costa Example 1 (p.480) for comparison
     t: user
   payload_adapter_mass_kg:
     v: null
     u: kg
     d: Payload adapter / PAF mass; null = use MER 0.0755 m_PL + 50
-    s: Book Table 8.8 row 4 (p.495) when null
+    s: Edberg & Costa Table 8.8 row 4 (p.495) when null
     t: reference
   payload_envelope_diameter_m:
     v: 2.7
@@ -74,7 +74,7 @@ mission:
       v: 28.5
       u: deg
       d: Launch site geodetic latitude (spherical Earth assumed)
-      s: User (KSC-like latitude, book Example 3.9 p.185)
+      s: User (KSC-like latitude, Edberg & Costa Example 3.9 p.185)
       t: user
     longitude_deg:
       v: null
@@ -98,20 +98,20 @@ mission:
       v: true
       u: '-'
       d: "Include Earth's rotation, by subtracting the launch site's eastward speed from the delta-v the vehicle must supply (justified for a direct, eastward-type ascent from a fixed site)"
-      s: Book Example 3.9 (p.185) method
+      s: Edberg & Costa Example 3.9 (p.185) method
       t: reference
   losses:
     model:
       v: book_penalty
       u: '-'
-      d: 'Ascent-loss model: book_penalty (Book Eq. 3:36-3:38 regression, lumped gravity+drag+steering+propulsion) | user (explicit values below)'
-      s: Book pp.181-182 (RMS error ~260 m/s for LEO)
+      d: 'Ascent-loss model: book_penalty (Edberg & Costa Eq. 3:36-3:38 regression, lumped gravity+drag+steering+propulsion) | user (explicit values below)'
+      s: Edberg & Costa pp.181-182 (RMS error ~260 m/s for LEO)
       t: reference
     staging_delay_s:
       v: 3.0
       u: s
-      d: 'Ignition/staging delay added to ascent time per stage separation (book: delays ''should be considered'')'
-      s: Assumed; book p.181 says delays should be considered
+      d: 'Ignition/staging delay added to ascent time per stage separation (Edberg & Costa: delays ''should be considered'')'
+      s: Assumed; Edberg & Costa p.181 says delays should be considered
       t: assumed
     gravity_mps:
       v: 1200.0
@@ -140,8 +140,8 @@ mission:
     design_margin_fraction:
       v: 0.0
       u: '-'
-      d: 'Delta-v design margin as fraction of subtotal (applied once). Book regression RMS error is ~260 m/s (~3 %): consider 0.03'
-      s: Set to 0 so the book regression is reported unmodified; user may add margin
+      d: 'Delta-v design margin as fraction of subtotal (applied once). Edberg & Costa regression RMS error is ~260 m/s (~3 %): consider 0.03'
+      s: Set to 0 so the Edberg & Costa regression is reported unmodified; user may add margin
       t: assumed
 fairing:
   diameter_m:
@@ -154,7 +154,7 @@ fairing:
     v: 1.0
     u: '-'
     d: Conical nose length / diameter
-    s: Assumed; book Fig. 8.10 sizes the PLF at about 2 D total (p.479)
+    s: Assumed; Edberg & Costa Fig. 8.10 sizes the PLF at about 2 D total (p.479)
     t: assumed
   axial_clearance_m:
     v: 0.2
@@ -172,13 +172,13 @@ fairing:
     v: metal
     u: '-'
     d: metal | composite (selects areal mass MER)
-    s: Book Table 8.8 rows 1-2 (p.495)
+    s: Edberg & Costa Table 8.8 rows 1-2 (p.495)
     t: reference
   jettison_at_stage_start:
     v: 2
     u: '-'
     d: Fairing is jettisoned at the START of this stage's burn
-    s: Assumed; book Example 2 notes jettison shortly after stage-2 start (p.506)
+    s: Assumed; Edberg & Costa Example 2 notes jettison shortly after stage-2 start (p.506)
     t: assumed
   mass_override_kg:
     v: null
@@ -191,7 +191,7 @@ vehicle:
     v: 0.25
     u: '-'
     d: Payload attach fitting height / upper-stage diameter
-    s: Book Table 8.11 label 'PAF, h = D/4' (p.506)
+    s: Edberg & Costa Table 8.11 label 'PAF, h = D/4' (p.506)
     t: reference
   dv_allocation_mode:
     v: fractions
@@ -237,7 +237,7 @@ constraints:
     v: 1.15
     u: '-'
     d: Minimum liftoff thrust/weight (sea-level thrust)
-    s: Assumed engineering floor (T/W must exceed 1; book p.227)
+    s: Assumed engineering floor (T/W must exceed 1; Edberg & Costa p.227)
     t: assumed
   max_accel_g:
     v: 6.0
@@ -249,7 +249,7 @@ constraints:
     v: 0.4
     u: '-'
     d: Warn if upper-stage ignition T/W is below this
-    s: Assumed (book Example 1 uses 0.7 on stage 2, p.482)
+    s: Assumed (Edberg & Costa Example 1 uses 0.7 on stage 2, p.482)
     t: assumed
 stages:
 - name:
@@ -273,14 +273,14 @@ stages:
   mixture_ratio_OF:
     v: 2.5
     u: '-'
-    d: O/F = m_ox / m_fuel (book's f = m_fuel/m_ox = 1/OF)
-    s: Assumed; book Table 8.12 uses 2.47 for LOx/RP-1 (p.508)
+    d: O/F = m_ox / m_fuel (Edberg & Costa's f = m_fuel/m_ox = 1/OF)
+    s: Assumed; Edberg & Costa Table 8.12 uses 2.47 for LOx/RP-1 (p.508)
     t: assumed
   residual_fraction:
     v: 0.02
     u: '-'
     d: Residual propellant fraction of mission propellant (stays on board at burnout)
-    s: Book Table 8.3 (p.482)
+    s: Edberg & Costa Table 8.3 (p.482)
     t: reference
   loading_margin_fraction:
     v: 0.005
@@ -292,13 +292,13 @@ stages:
     v: 1.0
     u: s
     d: Engine start-up time at full mass flow (propellant consumed, no delta-v credit)
-    s: Book Table 8.3 (p.482)
+    s: Edberg & Costa Table 8.3 (p.482)
     t: reference
   diameter_m:
     v: 4.0
     u: m
     d: Stage external diameter
-    s: Book Example 1 uses 4 m / 3 m (p.484)
+    s: Edberg & Costa Example 1 uses 4 m / 3 m (p.484)
     t: reference
   structure_mode:
     v: bottom_up
@@ -309,8 +309,8 @@ stages:
   structural_factor_s:
     v: null
     u: '-'
-    d: Book-convention s = m_inert/(m_inert + m_p) for aggregate_s mode
-    s: Book Eq. 5:5a
+    d: Edberg & Costa convention s = m_inert/(m_inert + m_p) for aggregate_s mode
+    s: Edberg & Costa Eq. 5:5a
     t: reference
   feed_system_mass_per_engine_kg:
     v: 25.0
@@ -339,14 +339,14 @@ stages:
   structure_mass_factor:
     v: 1.0
     u: '-'
-    d: Multiplier on tank-structure and unpressurised-structure MERs (1 = metallic as in the book MERs; book p.498 suggests ~0.8 for composites)
-    s: Book p.498 (composite credit ~20 %); 1.0 = no credit
+    d: Multiplier on tank-structure and unpressurised-structure MERs (1 = metallic as in the Edberg & Costa MERs; Edberg & Costa p.498 suggests ~0.8 for composites)
+    s: Edberg & Costa p.498 (composite credit ~20 %); 1.0 = no credit
     t: reference
   inert_mass_margin_fraction:
     v: 0.1
     u: '-'
     d: Mass-growth margin on summed dry components (single margin, applied once)
-    s: Assumed (book Example 2 reports 22-25% positive margin, p.506)
+    s: Assumed (Edberg & Costa Example 2 reports 22-25% positive margin, p.506)
     t: assumed
   avionics_mass_override_kg:
     v: null
@@ -440,31 +440,31 @@ stages:
       v: 1.41421356
       u: '-'
       d: AR = R/h_dome (1 = hemisphere, sqrt2 = 2:1 ellipsoidal)
-      s: Book p.476 and Example 1 (p.484)
+      s: Edberg & Costa p.476 and Example 1 (p.484)
       t: reference
     ullage_fuel:
       v: 0.03
       u: '-'
       d: Ullage volume fraction (fuel tank)
-      s: Book Example 1 (p.483)
+      s: Edberg & Costa Example 1 (p.483)
       t: reference
     ullage_oxidizer:
       v: 0.03
       u: '-'
       d: Ullage volume fraction (oxidizer tank)
-      s: Book Example 1 (p.483)
+      s: Edberg & Costa Example 1 (p.483)
       t: reference
     mass_method_fuel:
       v: akin_propellant_mass
       u: '-'
       d: akin_propellant_mass | akin_volume | pressure_vessel | mass_fraction | user_mass
-      s: Book Table 8.6 (preferred when applicable)
+      s: Edberg & Costa Table 8.6 (preferred when applicable)
       t: reference
     mass_method_oxidizer:
       v: akin_propellant_mass
       u: '-'
       d: Tank mass method (oxidizer)
-      s: Book Table 8.6
+      s: Edberg & Costa Table 8.6
       t: reference
     wall_thickness_assumed_m:
       v: 0.004
@@ -500,26 +500,26 @@ stages:
       v: 293.0
       u: K
       d: Tank temperature at loading (cryogenic shrinkage dT)
-      s: Book Table 8.1 'Room Temp.' (p.473)
+      s: Edberg & Costa Table 8.1 'Room Temp.' (p.473)
       t: reference
     insulated_fuel:
       v: false
       u: '-'
       d: External insulation on fuel tank
-      s: Book Table 8.6 (none for RP-1)
+      s: Edberg & Costa Table 8.6 (none for RP-1)
       t: reference
     insulated_oxidizer:
       v: true
       u: '-'
       d: External insulation on oxidizer tank
-      s: Book Table 8.6 LOX insulation row
+      s: Edberg & Costa Table 8.6 LOX insulation row
       t: reference
   engine:
     geometry_method:
       v: user
       u: '-'
       d: How the engine envelope is sized - user (you give length and exit diameter) or book_mer (Eqs. 8:28/8:30, which needs a chamber pressure and c*)
-      s: Book Sec. 8.7.7
+      s: Edberg & Costa Sec. 8.7.7
       t: reference
     name:
       v: Generic LOX/RP-1 booster engine
@@ -530,14 +530,14 @@ stages:
     n_engines:
       v: 6
       u: '-'
-      d: Number of engines (6 gives one-engine-out T/W margin, book p.504)
-      s: Book Example 2 (p.504)
+      d: Number of engines (6 gives one-engine-out T/W margin, Edberg & Costa p.504)
+      s: Edberg & Costa Example 2 (p.504)
       t: reference
     thrust_to_weight_ignition:
       v: 1.3
       u: '-'
       d: 'Rubber-engine mode: sea-level T/W at ignition'
-      s: Book Table 8.3 (p.482)
+      s: Edberg & Costa Table 8.3 (p.482)
       t: reference
     thrust_vac_per_engine_N:
       v: null
@@ -561,13 +561,13 @@ stages:
       v: weighted
       u: '-'
       d: 'Isp used in rocket equation: vacuum | weighted | user (explicit assumption)'
-      s: Book Eq. 4:18 weighting (p.225)
+      s: Edberg & Costa Eq. 4:18 weighting (p.225)
       t: reference
     isp_sl_weight:
       v: 0.3333333333
       u: '-'
       d: Weight on sea-level Isp when mode = weighted
-      s: Book Eq. 4:18 (1/3 SL + 2/3 vac)
+      s: Edberg & Costa Eq. 4:18 (1/3 SL + 2/3 vac)
       t: reference
     isp_effective_user_s:
       v: null
@@ -579,13 +579,13 @@ stages:
       v: 20.0
       u: '-'
       d: Nozzle area expansion ratio
-      s: Book Example 2 (p.504)
+      s: Edberg & Costa Example 2 (p.504)
       t: reference
     chamber_pressure_Pa:
       v: 7093000.0
       u: Pa
       d: Chamber pressure (gimbal MER input)
-      s: Book p.505 example value
+      s: Edberg & Costa p.505 example value
       t: reference
     length_m:
       v: 2.8
@@ -609,7 +609,7 @@ stages:
       v: mer
       u: '-'
       d: mer | user
-      s: Book Table 8.9 row 1
+      s: Edberg & Costa Table 8.9 row 1
       t: reference
     mass_user_per_engine_kg:
       v: null
@@ -621,7 +621,7 @@ stages:
       v: mer
       u: '-'
       d: mer | user | none
-      s: Book Table 8.9 row 2
+      s: Edberg & Costa Table 8.9 row 2
       t: reference
     gimbal_user_per_engine_kg:
       v: null
@@ -663,7 +663,7 @@ stages:
     v: 0.02
     u: '-'
     d: Residual propellant fraction
-    s: Book Table 8.3 (p.482)
+    s: Edberg & Costa Table 8.3 (p.482)
     t: reference
   loading_margin_fraction:
     v: 0.005
@@ -675,13 +675,13 @@ stages:
     v: 1.0
     u: s
     d: Engine start-up time
-    s: Book Table 8.3 (p.482)
+    s: Edberg & Costa Table 8.3 (p.482)
     t: reference
   diameter_m:
     v: 3.5
     u: m
     d: Stage external diameter
-    s: Book Example 1 (p.484)
+    s: Edberg & Costa Example 1 (p.484)
     t: reference
   structure_mode:
     v: bottom_up
@@ -692,8 +692,8 @@ stages:
   structural_factor_s:
     v: null
     u: '-'
-    d: Book-convention s for aggregate_s mode
-    s: Book Eq. 5:5a
+    d: Edberg & Costa convention s for aggregate_s mode
+    s: Edberg & Costa Eq. 5:5a
     t: reference
   feed_system_mass_per_engine_kg:
     v: 25.0
@@ -722,8 +722,8 @@ stages:
   structure_mass_factor:
     v: 1.0
     u: '-'
-    d: Multiplier on tank-structure and unpressurised-structure MERs (1 = metallic as in the book MERs; book p.498 suggests ~0.8 for composites)
-    s: Book p.498 (composite credit ~20 %); 1.0 = no credit
+    d: Multiplier on tank-structure and unpressurised-structure MERs (1 = metallic as in the Edberg & Costa MERs; Edberg & Costa p.498 suggests ~0.8 for composites)
+    s: Edberg & Costa p.498 (composite credit ~20 %); 1.0 = no credit
     t: reference
   inert_mass_margin_fraction:
     v: 0.1
@@ -823,31 +823,31 @@ stages:
       v: 1.41421356
       u: '-'
       d: Dome AR
-      s: Book p.476/p.484
+      s: Edberg & Costa p.476/p.484
       t: reference
     ullage_fuel:
       v: 0.03
       u: '-'
       d: Ullage fraction (fuel)
-      s: Book p.483
+      s: Edberg & Costa p.483
       t: reference
     ullage_oxidizer:
       v: 0.03
       u: '-'
       d: Ullage fraction (oxidizer)
-      s: Book p.483
+      s: Edberg & Costa p.483
       t: reference
     mass_method_fuel:
       v: akin_propellant_mass
       u: '-'
       d: Tank mass method (fuel)
-      s: Book Table 8.6
+      s: Edberg & Costa Table 8.6
       t: reference
     mass_method_oxidizer:
       v: akin_propellant_mass
       u: '-'
       d: Tank mass method (oxidizer)
-      s: Book Table 8.6
+      s: Edberg & Costa Table 8.6
       t: reference
     wall_thickness_assumed_m:
       v: 0.003
@@ -883,26 +883,26 @@ stages:
       v: 293.0
       u: K
       d: Loading temperature
-      s: Book Table 8.1
+      s: Edberg & Costa Table 8.1
       t: reference
     insulated_fuel:
       v: false
       u: '-'
       d: Fuel tank insulation
-      s: Book Table 8.6
+      s: Edberg & Costa Table 8.6
       t: reference
     insulated_oxidizer:
       v: true
       u: '-'
       d: Oxidizer tank insulation
-      s: Book Table 8.6
+      s: Edberg & Costa Table 8.6
       t: reference
   engine:
     geometry_method:
       v: user
       u: '-'
       d: How the engine envelope is sized - user (you give length and exit diameter) or book_mer (Eqs. 8:28/8:30, which needs a chamber pressure and c*)
-      s: Book Sec. 8.7.7
+      s: Edberg & Costa Sec. 8.7.7
       t: reference
     name:
       v: Generic LOX/RP-1 mid-stage engine
@@ -914,13 +914,13 @@ stages:
       v: 2
       u: '-'
       d: Number of engines
-      s: Book Example 2 (p.504)
+      s: Edberg & Costa Example 2 (p.504)
       t: reference
     thrust_to_weight_ignition:
       v: 1.0
       u: '-'
       d: Vacuum T/W at ignition
-      s: Book Table 8.3 (p.482)
+      s: Edberg & Costa Table 8.3 (p.482)
       t: reference
     thrust_vac_per_engine_N:
       v: null
@@ -932,7 +932,7 @@ stages:
       v: 330.0
       u: s
       d: Vacuum Isp
-      s: Book Example 1 effective Isp2 (p.480)
+      s: Edberg & Costa Example 1 effective Isp2 (p.480)
       t: reference
     isp_sl_s:
       v: null
@@ -962,13 +962,13 @@ stages:
       v: 100.0
       u: '-'
       d: Nozzle expansion ratio
-      s: Book Example 2 (p.504)
+      s: Edberg & Costa Example 2 (p.504)
       t: reference
     chamber_pressure_Pa:
       v: 7093000.0
       u: Pa
       d: Chamber pressure
-      s: Book p.505
+      s: Edberg & Costa p.505
       t: reference
     length_m:
       v: 2.8
@@ -992,7 +992,7 @@ stages:
       v: mer
       u: '-'
       d: Engine mass method
-      s: Book Table 8.9
+      s: Edberg & Costa Table 8.9
       t: reference
     mass_user_per_engine_kg:
       v: null
@@ -1004,7 +1004,7 @@ stages:
       v: mer
       u: '-'
       d: Gimbal mass method
-      s: Book Table 8.9
+      s: Edberg & Costa Table 8.9
       t: reference
     gimbal_user_per_engine_kg:
       v: null
@@ -1046,7 +1046,7 @@ stages:
     v: 0.02
     u: '-'
     d: Residual propellant fraction
-    s: Book Table 8.3 (p.482)
+    s: Edberg & Costa Table 8.3 (p.482)
     t: reference
   loading_margin_fraction:
     v: 0.005
@@ -1058,13 +1058,13 @@ stages:
     v: 1.0
     u: s
     d: Engine start-up time
-    s: Book Table 8.3 (p.482)
+    s: Edberg & Costa Table 8.3 (p.482)
     t: reference
   diameter_m:
     v: 3.0
     u: m
     d: Stage external diameter
-    s: Book Example 1 (p.484)
+    s: Edberg & Costa Example 1 (p.484)
     t: reference
   structure_mode:
     v: bottom_up
@@ -1075,8 +1075,8 @@ stages:
   structural_factor_s:
     v: null
     u: '-'
-    d: Book-convention s for aggregate_s mode
-    s: Book Eq. 5:5a
+    d: Edberg & Costa convention s for aggregate_s mode
+    s: Edberg & Costa Eq. 5:5a
     t: reference
   feed_system_mass_per_engine_kg:
     v: 25.0
@@ -1105,8 +1105,8 @@ stages:
   structure_mass_factor:
     v: 1.0
     u: '-'
-    d: Multiplier on tank-structure and unpressurised-structure MERs (1 = metallic as in the book MERs; book p.498 suggests ~0.8 for composites)
-    s: Book p.498 (composite credit ~20 %); 1.0 = no credit
+    d: Multiplier on tank-structure and unpressurised-structure MERs (1 = metallic as in the Edberg & Costa MERs; Edberg & Costa p.498 suggests ~0.8 for composites)
+    s: Edberg & Costa p.498 (composite credit ~20 %); 1.0 = no credit
     t: reference
   inert_mass_margin_fraction:
     v: 0.1
@@ -1206,31 +1206,31 @@ stages:
       v: 1.41421356
       u: '-'
       d: Dome AR
-      s: Book p.476/p.484
+      s: Edberg & Costa p.476/p.484
       t: reference
     ullage_fuel:
       v: 0.03
       u: '-'
       d: Ullage fraction (fuel)
-      s: Book p.483
+      s: Edberg & Costa p.483
       t: reference
     ullage_oxidizer:
       v: 0.03
       u: '-'
       d: Ullage fraction (oxidizer)
-      s: Book p.483
+      s: Edberg & Costa p.483
       t: reference
     mass_method_fuel:
       v: akin_propellant_mass
       u: '-'
       d: Tank mass method (fuel)
-      s: Book Table 8.6
+      s: Edberg & Costa Table 8.6
       t: reference
     mass_method_oxidizer:
       v: akin_propellant_mass
       u: '-'
       d: Tank mass method (oxidizer)
-      s: Book Table 8.6
+      s: Edberg & Costa Table 8.6
       t: reference
     wall_thickness_assumed_m:
       v: 0.003
@@ -1266,26 +1266,26 @@ stages:
       v: 293.0
       u: K
       d: Loading temperature
-      s: Book Table 8.1
+      s: Edberg & Costa Table 8.1
       t: reference
     insulated_fuel:
       v: false
       u: '-'
       d: Fuel tank insulation
-      s: Book Table 8.6
+      s: Edberg & Costa Table 8.6
       t: reference
     insulated_oxidizer:
       v: true
       u: '-'
       d: Oxidizer tank insulation
-      s: Book Table 8.6
+      s: Edberg & Costa Table 8.6
       t: reference
   engine:
     geometry_method:
       v: user
       u: '-'
       d: How the engine envelope is sized - user (you give length and exit diameter) or book_mer (Eqs. 8:28/8:30, which needs a chamber pressure and c*)
-      s: Book Sec. 8.7.7
+      s: Edberg & Costa Sec. 8.7.7
       t: reference
     name:
       v: Generic LOX/RP-1 vacuum engine
@@ -1297,13 +1297,13 @@ stages:
       v: 1
       u: '-'
       d: Number of engines
-      s: Book Example 2 (p.504)
+      s: Edberg & Costa Example 2 (p.504)
       t: reference
     thrust_to_weight_ignition:
       v: 0.7
       u: '-'
       d: Vacuum T/W at ignition
-      s: Book Table 8.3 (p.482)
+      s: Edberg & Costa Table 8.3 (p.482)
       t: reference
     thrust_vac_per_engine_N:
       v: null
@@ -1315,7 +1315,7 @@ stages:
       v: 340.0
       u: s
       d: Vacuum Isp
-      s: Book Example 1 effective Isp2 (p.480)
+      s: Edberg & Costa Example 1 effective Isp2 (p.480)
       t: reference
     isp_sl_s:
       v: null
@@ -1345,13 +1345,13 @@ stages:
       v: 100.0
       u: '-'
       d: Nozzle expansion ratio
-      s: Book Example 2 (p.504)
+      s: Edberg & Costa Example 2 (p.504)
       t: reference
     chamber_pressure_Pa:
       v: 7093000.0
       u: Pa
       d: Chamber pressure
-      s: Book p.505
+      s: Edberg & Costa p.505
       t: reference
     length_m:
       v: 2.8
@@ -1375,7 +1375,7 @@ stages:
       v: mer
       u: '-'
       d: Engine mass method
-      s: Book Table 8.9
+      s: Edberg & Costa Table 8.9
       t: reference
     mass_user_per_engine_kg:
       v: null
@@ -1387,7 +1387,7 @@ stages:
       v: mer
       u: '-'
       d: Gimbal mass method
-      s: Book Table 8.9
+      s: Edberg & Costa Table 8.9
       t: reference
     gimbal_user_per_engine_kg:
       v: null

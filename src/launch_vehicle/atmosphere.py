@@ -1,18 +1,18 @@
-"""Atmosphere models for the ascent trajectory (book Sec. 6.4.3, Eqs. 6:50 and 6:53).
+"""Atmosphere models for the ascent trajectory (Edberg & Costa Sec. 6.4.3, Eqs. 6:50 and 6:53).
 
-The book uses a two-line exponential atmosphere and says so plainly: "it is expedient to use a simple exponential
+Edberg & Costa use a two-line exponential atmosphere and say so plainly: "it is expedient to use a simple exponential
 atmosphere density model" (p.362). Density and ambient pressure both fall as exp(-h/h0) with a scale height of
 7.64 km, which is all the trajectory needs for drag and for the pressure term of the thrust equation.
 
-It is not all a drag *coefficient* needs. The book's own Cd curves (Figs. 6.9-6.13) are functions of Mach number,
-and Mach needs a speed of sound, which needs a temperature - which the exponential model does not have. The book
-never closes that gap. This module closes it with the US Standard Atmosphere 1976 layer model, marked
-SUPPLEMENTARY throughout: it is a standard, not a book method.
+It is not all a drag *coefficient* needs. Edberg & Costa's own Cd curves (Figs. 6.9-6.13) are functions of Mach number,
+and Mach needs a speed of sound, which needs a temperature - which the exponential model does not have. Edberg & Costa
+never close that gap. This module closes it with the US Standard Atmosphere 1976 layer model, marked
+SUPPLEMENTARY throughout: it is a standard, not an Edberg & Costa method.
 
 So there are two models, and the choice is explicit:
 
     "book_exponential" (default)  density and pressure from Eqs. 6:50/6:53; temperature and speed of sound from
-                                  US76, because the book's Cd(M) cannot be evaluated without them.
+                                  US76, because Edberg & Costa's Cd(M) cannot be evaluated without them.
     "us76"                        every property from US Standard Atmosphere 1976, to 86 km geopotential.
 
 Above the top of either model the air is treated as absent (zero density and pressure): at 86 km the density is
@@ -23,13 +23,13 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-# ----------------------------------------------------------------------------- book exponential (Eqs. 6:50/6:53)
-RHO0_KG_M3 = 1.225           # book p.362: density at h = 0 on Earth
-P0_PA = 101325.0             # book p.363: surface pressure on Earth
-SCALE_HEIGHT_M = 7640.0      # book p.362: "approximately 7.64 km on Earth"
+# ----------------------------------------------------------------------------- Edberg & Costa exponential (Eqs. 6:50/6:53)
+RHO0_KG_M3 = 1.225           # Edberg & Costa p.362: density at h = 0 on Earth
+P0_PA = 101325.0             # Edberg & Costa p.363: surface pressure on Earth
+SCALE_HEIGHT_M = 7640.0      # Edberg & Costa p.362: "approximately 7.64 km on Earth"
 
 # ----------------------------------------------------------------------------- US Standard Atmosphere 1976
-# SUPPLEMENTARY: not a book model. Base of each layer: geopotential altitude [m], temperature [K], pressure [Pa],
+# SUPPLEMENTARY: not an Edberg & Costa model. Base of each layer: geopotential altitude [m], temperature [K], pressure [Pa],
 # lapse rate [K/m]. Values are the defining constants of the 1976 standard.
 R_AIR = 287.052874           # J/(kg K), specific gas constant for dry air
 GAMMA_AIR = 1.4              # ratio of specific heats
@@ -70,7 +70,7 @@ def geopotential_m(h_geometric_m: float) -> float:
 
 
 def us76(h_geometric_m: float) -> AirState:
-    """US Standard Atmosphere 1976 up to 86 km geometric. SUPPLEMENTARY - not a book model."""
+    """US Standard Atmosphere 1976 up to 86 km geometric. SUPPLEMENTARY - not an Edberg & Costa model."""
     h = geopotential_m(max(h_geometric_m, 0.0))
     if h >= TOP_GEOPOTENTIAL_M:
         return AirState(h_geometric_m, 0.0, 0.0, 186.87, math.sqrt(GAMMA_AIR * R_AIR * 186.87))
@@ -92,10 +92,10 @@ def us76(h_geometric_m: float) -> AirState:
 
 
 def book_exponential(h_geometric_m: float, rho0=RHO0_KG_M3, p0=P0_PA, h0=SCALE_HEIGHT_M) -> AirState:
-    """Book Eqs. 6:50 and 6:53: rho = rho0 exp(-h/h0), P = P0 exp(-h/h0), h0 = 7.64 km.
+    """Edberg & Costa Eqs. 6:50 and 6:53: rho = rho0 exp(-h/h0), P = P0 exp(-h/h0), h0 = 7.64 km.
 
     The temperature and speed of sound come from US76 (SUPPLEMENTARY), because the exponential model has none and
-    the book's own Cd curves are functions of Mach number.
+    Edberg & Costa's own Cd curves are functions of Mach number.
     """
     h = max(h_geometric_m, 0.0)
     std = us76(h)
@@ -115,14 +115,14 @@ def air(h_geometric_m: float, model: str = "book_exponential") -> AirState:
 
 
 def gravity_mps2(h_geometric_m: float, g0: float = 9.80665, r_planet_m: float = 6378e3) -> float:
-    """Book Eq. 6:31 / Table 6.1: g(h) = g0 / (1 + h/Rp)^2."""
+    """Edberg & Costa Eq. 6:31 / Table 6.1: g(h) = g0 / (1 + h/Rp)^2."""
     return g0 / (1.0 + h_geometric_m / r_planet_m) ** 2
 
 
 def scale_height_from_models(h_m: float = 10000.0) -> float:
     """The scale height that makes the exponential model match US76 density at `h_m`.
 
-    Reported, never used: it is how far the book's single 7.64 km scale height is from the standard atmosphere at
+    Reported, never used: it is how far Edberg & Costa's single 7.64 km scale height is from the standard atmosphere at
     the altitudes that matter for drag, and the trajectory report prints it so the reader can judge the
     approximation rather than take it on faith.
     """

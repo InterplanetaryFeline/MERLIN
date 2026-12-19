@@ -1,18 +1,18 @@
 """Motor-level solid inert: the STAR dataset and the relation fitted to it.
 
 Why this file exists. Every other solid relation in this tool predicts a STAGE - a motor plus its skirts,
-interstage, avionics and separation hardware. The book's own k_SRM (Eq. 8:18) does not: it is a MOTOR
+interstage, avionics and separation hardware. Edberg & Costa's own k_SRM (Eq. 8:18) does not: it is a MOTOR
 coefficient. Testing a motor coefficient against stage-level figures is what made the solid comparisons so
 hard to read, because the gap between the two is real hardware that varies enormously from vehicle to
 vehicle - on Scout's third stage it is 237 kg against a 98 kg motor.
 
 MOTOR_DATASET closes that hole: 55 STAR motors whose loaded and burnout masses are published together, so
 the difference is motor inert with no stage equipment in it. What it shows is that motor inert fraction is
-not constant - it falls from about 0.18 at 30 kg of propellant towards a floor near 0.06 - so the book's
+not constant - it falls from about 0.18 at 30 kg of propellant towards a floor near 0.06 - so Edberg & Costa's
 single k = 0.1154 crosses the real curve near 150-200 kg and is wrong in opposite directions either side.
 
 The tests below pin three things: that the data is internally consistent, that the stored fit constants are
-genuinely the least-squares answer rather than magic numbers, and that the relation beats the book on a
+genuinely the least-squares answer rather than magic numbers, and that the relation beats Edberg & Costa on a
 motor it has never seen.
 """
 import statistics
@@ -41,9 +41,9 @@ def test_every_motor_has_a_believable_inert_fraction():
 
 
 def test_the_dataset_spans_the_small_launch_vehicle_range():
-    """The whole point of it: the book's constant is least defensible exactly here."""
+    """The whole point of it: Edberg & Costa's constant is least defensible exactly here."""
     props = [m.m_prop_kg for m in si.MOTOR_DATASET]
-    assert min(props) < 50, "no motors small enough to show where the book's k goes low"
+    assert min(props) < 50, "no motors small enough to show where Edberg & Costa's k goes low"
     assert max(props) > 4000, "no motors large enough to show the floor"
 
 
@@ -119,7 +119,7 @@ def test_it_beats_the_book_on_a_motor_it_has_never_seen():
     """Star 31 (TE-M-762) is absent from MOTOR_DATASET and its figures come from Thiokol, not Wikipedia.
 
     Thiokol's 1989 catalogue: 2,835 lbm of propellant at a propellant mass fraction of 0.929, so the motor
-    inert is 2,835 lbm x 0.071/0.929. The book over-predicts it by about half; the fitted relation lands
+    inert is 2,835 lbm x 0.071/0.929. Edberg & Costa over-predict it by about half; the fitted relation lands
     within a few per cent.
     """
     m_prop = 2835.0 * LBM
@@ -127,7 +127,7 @@ def test_it_beats_the_book_on_a_motor_it_has_never_seen():
     book, _k, _s = casing_mass(m_prop, "book_composite")
     star, _k, _s = casing_mass(m_prop, "star_motor")
     assert abs(star - actual) / actual < 0.15, f"star_motor {star:.1f} kg vs actual {actual:.1f} kg"
-    assert (book - actual) / actual > 0.35, "the book used to over-predict Star 31 by about half"
+    assert (book - actual) / actual > 0.35, "Edberg & Costa used to over-predict Star 31 by about half"
     assert abs(star - actual) < abs(book - actual)
 
 
@@ -136,12 +136,12 @@ def test_the_book_constant_is_high_for_motors_and_the_relation_is_not():
     errs_book, errs_star = [], []
     for m in si.MOTOR_DATASET:
         if m.m_prop_kg < 200:
-            continue                                  # the band where the book runs low instead
+            continue                                  # the band where Edberg & Costa run low instead
         b, _k, _s = casing_mass(m.m_prop_kg, "book_composite")
         s, _k, _s2 = casing_mass(m.m_prop_kg, "star_motor")
         errs_book.append((b - m.m_inert_kg) / m.m_inert_kg)
         errs_star.append((s - m.m_inert_kg) / m.m_inert_kg)
     assert statistics.median(errs_book) > 0.25, (
-        f"the book's median error on motors above 200 kg is {statistics.median(errs_book):+.1%}; "
+        f"Edberg & Costa's median error on motors above 200 kg is {statistics.median(errs_book):+.1%}; "
         "it was +34% when this relation was added")
     assert abs(statistics.median(errs_star)) < 0.12

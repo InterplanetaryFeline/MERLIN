@@ -155,3 +155,24 @@ def test_the_app_has_its_own_icon():
     assert '"--icon", icon' in src and "merlin.ico" in src
     page = open(os.path.join(static, "index.html"), encoding="utf-8").read()
     assert '<link rel="icon" type="image/png" href="/favicon.png">' in page
+
+
+def test_a_build_spares_a_running_app_and_the_designs_saved_in_it():
+    """A build over an open MERLIN emptied its folder before failing on the locked exe (2026-12-19)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("build_app", os.path.join(ROOT, "tools", "build_app.py"))
+    b = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(b)
+    tmp = tempfile.mkdtemp()
+    app, work = os.path.join(tmp, "MERLIN"), os.path.join(tmp, "build")
+    os.makedirs(os.path.join(app, "designs"))
+    assert not b.in_use(app) and b.set_aside(app, work) is None
+    for name in ("README.txt", "mine.yaml"):
+        with open(os.path.join(app, "designs", name), "w", encoding="utf-8") as fh:
+            fh.write("x")
+    kept = b.set_aside(app, work)
+    assert os.path.exists(os.path.join(kept, "mine.yaml"))
+    with open(os.path.join(ROOT, "tools", "build_app.py"), encoding="utf-8") as fh:
+        src = fh.read()
+    assert src.index("if in_use(APP)") < src.index("mine = set_aside(") < src.index("subprocess.call(cmd)") < src.index("make_zip(APP") \
+        < src.index("shutil.copytree(mine")

@@ -3,7 +3,7 @@
 Each component has exactly one source of truth here. In 'aggregate_s' structure mode none of these are used
 (the aggregate inert mass replaces them) so nothing is counted twice. MER sources (printed page numbers):
 Table 8.8 (p.495) structures/avionics/wiring/PAF; Table 8.9 (p.495) engines & gimbals; Table 8.6/8.7 tanks (pp.494-495).
-MERs are statistical fits and are meaningful to ~3 significant digits at best (book p.493).
+MERs are statistical fits and are meaningful to ~3 significant digits at best (Edberg & Costa p.493).
 """
 from __future__ import annotations
 import math
@@ -62,7 +62,7 @@ def fairing_mass(spec, fairing_segs: list) -> float:
 
 
 def solid_stage_components(spec, stage, case, layout, avionics_kg, wiring_kg) -> dict:
-    """Bottom-up components of a SERIAL SOLID stage (book Sec. 8.5, p.490).
+    """Bottom-up components of a SERIAL SOLID stage (Edberg & Costa Sec. 8.5, p.490).
 
     The casing MER (Eq. 8:18) already contains the internal insulation, the nozzle, the thrust structure and the
     TVC, so no engine, thrust-structure, gimbal, feed-system or pressurant mass may be added here. Forward and aft
@@ -98,9 +98,9 @@ def solid_stage_components(spec, stage, case, layout, avionics_kg, wiring_kg) ->
 def build_booster(spec):
     """Size one strap-on booster and return (BoosterResult, BoosterGroup list ordered by ignition).
 
-    Solid boosters use the book's SRM relations (Eqs. 8:18/8:23/8:24). Liquid boosters are sized geometrically
+    Solid boosters use Edberg & Costa's SRM relations (Eqs. 8:18/8:23/8:24). Liquid boosters are sized geometrically
     from the propellant volumes (an equivalent bulk density) and need a user inert mass or mass fraction, because
-    the book gives no MER for a complete liquid booster.
+    Edberg & Costa give no MER for a complete liquid booster.
     """
     from . import solid_motor as sm, propulsion as prop
     from .boosters import BoosterGroup
@@ -211,7 +211,7 @@ def stage_components(spec, stage, tanks, layout, T_ref_total_N, F_vac_total_N, m
         eng_each = prop.engine_mass_mer(T_each_ref, e.expansion_ratio,
                                         dict(a=m["engine_a"], b=m["engine_b"], c=m["engine_c"]))
         if e.mass_method == "mer_calibrated":
-            # R20: measured against every database engine that publishes a dry mass, the book's relation is
+            # R20: measured against every database engine that publishes a dry mass, Edberg & Costa's relation is
             # biased LOW - 14 of 16 come out light, median -24 %. This factor removes that for the typical
             # engine and makes the two exceptional ones (Merlin 1D, RD-253) worse. Opt-in, never the default.
             eng_each *= m["engine_calibration_factor"]

@@ -251,7 +251,7 @@ def test_saving_writes_a_design_that_loads_and_keeps_its_annotations():
         raw = _yaml.load(open(path), Loader=_Loader)
         leaf = raw["stages"][0]["engine"]["isp_vac_s"]
         assert leaf["v"] == 321.0
-        assert leaf["t"] == "user", "a value a person typed must not keep the book's provenance"
+        assert leaf["t"] == "user", "a value a person typed must not keep Edberg & Costa's provenance"
         assert "GUI" in leaf["s"]
         assert leaf["u"] == "s" and leaf["d"], "units and description must survive the save"
         assert raw["meta"]["name"] == name

@@ -2,11 +2,11 @@
 
 References
 ----------
-Eq. 3:1 circular speed, Eq. 3:2 r = R + h, Eq. 3:3/3:4 vis-viva: book pp. 156-157 (verified).
-Launch-site rotation velocity and SEZ-vector treatment of 'needed' speed: book Example 3.9, p. 185
+Eq. 3:1 circular speed, Eq. 3:2 r = R + h, Eq. 3:3/3:4 vis-viva: Edberg & Costa pp. 156-157 (verified).
+Launch-site rotation velocity and SEZ-vector treatment of 'needed' speed: Edberg & Costa Example 3.9, p. 185
 (verified numerically: 0.4087 km/s at 28.5 deg latitude).
-Azimuth from inclination (sin(beta) = cos(i)/cos(lat)) is the standard spherical-trig result (the book
-treats the same geometry around pp. 188-190); implemented independently here (supplementary).
+Azimuth from inclination (sin(beta) = cos(i)/cos(lat)) is the standard spherical-trig result (Edberg & Costa
+treat the same geometry around pp. 188-190); implemented independently here (supplementary).
 SSO node-rate relation uses the J2 secular drift (supplementary).
 """
 from __future__ import annotations
@@ -131,13 +131,13 @@ def launch_azimuth_deg(inclination_deg: float, latitude_deg: float) -> float:
 
 
 def site_rotation_speed(earth: EarthModel, latitude_deg: float) -> float:
-    """Eastward launch-site speed from Earth rotation: omega R cos(lat) (book Example 3.9: 0.4087 km/s at 28.5 deg)."""
+    """Eastward launch-site speed from Earth rotation: omega R cos(lat) (Edberg & Costa Example 3.9: 0.4087 km/s at 28.5 deg)."""
     return earth.omega_rad_s * earth.radius_m * math.cos(math.radians(latitude_deg))
 
 
 def needed_speed(earth: EarthModel, v_inj: float, azimuth_deg: float, latitude_deg: float,
                  flight_path_angle_deg: float = 0.0, include_rotation: bool = True) -> tuple[float, float]:
-    """Magnitude of velocity the vehicle must add relative to the launch site (book Example 3.9 method).
+    """Magnitude of velocity the vehicle must add relative to the launch site (Edberg & Costa Example 3.9 method).
 
     Returns (v_needed, v_site_used): |v_injection - v_launch_site| with the site moving due East.
     """

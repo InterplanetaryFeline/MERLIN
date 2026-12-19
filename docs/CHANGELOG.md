@@ -6,24 +6,29 @@ was true of that version. [`ACCURACY.md`](ACCURACY.md) has the current measureme
 **What changed in v1.8.0 - Isp estimates from NASA CEA, a core that throttles, and launchers sized closer to the real ones**
 
 In short:
-- **Added:** an *estimate…* button beside each liquid stage's vacuum Isp, which works it out with NASA CEA and plots it
-  against mixture ratio ([`CEA.md`](CEA.md)); a core that throttles down while its strap-ons burn; a warning for an Isp
-  above what the propellants can ideally give.
+- **Added:** *Estimate the engine*, under *Pick a real engine* on the Stages tab, for an engine with no published
+  figures ([`CEA.md`](CEA.md)). It works out the Isp with NASA CEA and plots it against mixture ratio. It also shows what
+  a gas generator's turbine costs, whether the nozzle runs full at sea level, and the size of the chamber and nozzle.
+- **Added:** a core that throttles down while its strap-ons burn, and a warning for an Isp above what the propellants
+  can ideally give.
 - **Changed:** the real-vehicle check cases carry better-sourced inputs (Zhuque-2, Electron and Delta IV Heavy above
   all); the README and [`ACCURACY.md`](ACCURACY.md) give the accuracy of what the app itself sizes: a median error of
   12.3 % in lift-off mass over 24 real vehicles, 19 of which reach orbit.
+- **Changed:** what the app, its reports and the documents called "the book" is now named, *Edberg & Costa*, and the
+  README lists the sources. Setting names such as `book_mer` are unchanged, so saved designs still open.
 - **Fixed:** vehicles with a slow lift-off reported as having no ascent when one exists; a false warning that the
-  thrust-to-weight search is off.
+  thrust-to-weight search is off; *Reset* leaving an engine's notes, the diameter lock and the shared-engine setting behind.
 - **Removed:** the drop-zone study, hidden since v1.5, and three documents (the roadmap, external mass relations and
   errata compliance).
 
 Your own designs size as they did in v1.7.1, except where the corrected ascent search finds a flight it used to miss.
 
-New method: M116 (Isp from NASA CEA), SUPPLEMENTARY; M96-M99 (drop zones) are gone. Tests: 1,434 passed and 1 skipped
-under pytest, 1,414 passed under the project's own runner.
+New methods: M116 (Isp from NASA CEA), M117 (gas-generator cycle), M118 (flow separation) and M119 (chamber and nozzle
+size), all SUPPLEMENTARY; M96-M99 (drop zones) are gone. Tests: 1,448 passed and 1 skipped
+under pytest, 1,428 passed under the project's own runner.
 
-*Estimate an engine's Isp with NASA CEA* (asked for by a user). An *estimate…* button beside each liquid stage's vacuum
-Isp opens a dialog that works out the Isp from the propellants, mixture ratio, chamber pressure and nozzle area ratio:
+*Estimate an engine's Isp with NASA CEA* (asked for by a user). *Estimate the engine*, a row under *Pick a real engine* on
+the Stages tab, opens a dialog that works out the Isp from the propellants, mixture ratio, chamber pressure and nozzle area ratio:
 CEA's ideal times an efficiency of 0.94, the median over the 24 engines of the database that publish what CEA needs. It
 gives the vacuum and sea-level Isp and c*, plots Isp against mixture ratio and offers the best one. Predicting each of
 those engines from the others is typically 4 s off and at worst 15 s, so a published Isp stays better. The 19 real vehicles
@@ -33,10 +38,20 @@ above the ideal now raises a warning with the estimate as its fix; no shipped de
 result changes. The package (`cea`, Apache-2.0) is bundled in the app and optional from source. Method M116,
 SUPPLEMENTARY; [`CEA.md`](CEA.md).
 
+*The estimate knows the power cycle, the nozzle at sea level and the engine's size* (prompted by the
+engine-sizing scripts of [janstruzinski](https://github.com/janstruzinski); written afresh from the published equations). Every liquid stage has a *Power cycle* input. For a gas
+generator the dialog balances the turbine against the pumps and gives the propellant it takes, the chamber's own mixture
+ratio, and the Isp against chamber pressure. One efficiency, 0.95, then fits gas generators (0.954) and closed cycles
+(0.949) alike; the Isp itself is predicted about as well as before (median error 3.8 s, worst 15.6 s). Turbine gas comes from a
+published table, because CEA's equilibrium gives kerosene two to three times too much turbine work. A nozzle that would
+separate at sea level gets no sea-level Isp, and stage 1 is offered the largest area ratio that runs full. Given a thrust,
+the dialog draws and sizes the chamber and bell: over 13 real engines the exit diameter is within 8.2 %. Methods M117 to
+M119; [`CEA.md`](CEA.md).
+
 *The core can throttle down while the strap-ons burn.* Two new booster settings, *Core thrust while the boosters burn*
 and *Core throttles down at*, run a liquid core at a fraction of its full thrust from a time after lift-off until the
 last strap-on burns out, as Delta IV Heavy's does to outlast strap-ons of its own size. The parallel burn is split at
-that time (book Sec. 5.11, Eq. 5:66; the throttle itself is SUPPLEMENTARY), and the flight flies the core at that
+that time (Edberg & Costa Sec. 5.11, Eq. 5:66; the throttle itself is SUPPLEMENTARY), and the flight flies the core at that
 thrust. Before, a design had to give the core a burn-averaged thrust.
 
 *Validation inputs corrected against their sources.* The delta-v split of nine check cases is now derived from their
@@ -52,7 +67,7 @@ uses the sourced 92,670 kg stage 2 load (wevolver) instead of an unsourced 107.5
 ("TQ-12 Isp not found"); Wikipedia's TQ-12 page now publishes them: 284.5 s at sea level, 337 s for the vacuum engine,
 O/F 2.92, 10.1 MPa. Stage 1's vacuum Isp, 322.1 s, is derived from the same page's sea-level and vacuum thrust of the
 sea-level engine. The assumed Isp were 15-18 s too high, which is why the case came out 32 % light; with flight losses
-it now sizes at 188.5 t against 219 t (−14 %) and reaches orbit; with the book's losses at 175.7 t (−20 %).
+it now sizes at 188.5 t against 219 t (−14 %) and reaches orbit; with Edberg & Costa's losses at 175.7 t (−20 %).
 The 80 kN TQ-11 vernier on stage 2 is still not modelled.
 
 *Electron carries its user's guide's payload.* 200 kg to a 500 km sun-synchronous orbit, from Rocket Lab's payload

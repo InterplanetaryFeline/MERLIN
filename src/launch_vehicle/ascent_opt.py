@@ -1,6 +1,6 @@
-"""Ascent pitch-programme optimisation (book Sec. 6.7, conclusions Sec. 6.10).
+"""Ascent pitch-programme optimisation (Edberg & Costa Sec. 6.7, conclusions Sec. 6.10).
 
-What the book supplies and what it does not
+What Edberg & Costa supply and what they do not
 -------------------------------------------
 Section 6.7 defines the problem and the trade, and states the answer's shape: fly vertically and gravity loss
 grows; pitch over early and gravity loss falls but air loads, drag and heating grow; the optimum "for a vehicle
@@ -11,10 +11,10 @@ thing as two rules:
     "A shallow climb produces significant drag loss, higher aerodynamic loads, or even overheating, so don't go
      shallow or level off too soon."
 
-What the book does NOT supply is a method: "The mathematics behind the theory of optimization is relatively
+What Edberg & Costa do NOT supply is a method: "The mathematics behind the theory of optimization is relatively
 complicated and will not be presented here" (p.383). It names the codes the industry uses - OTIS, POST-II, SORT,
 GPOPS-II - and notes the first three are ITAR controlled. So the objective, the parameters and the constraints
-below are the book's; the search is this module's own and is marked SUPPLEMENTARY in the method register.
+below are Edberg & Costa's; the search is this module's own and is marked SUPPLEMENTARY in the method register.
 
 What is optimised
 -----------------
@@ -30,7 +30,7 @@ missing. What it is worth is found afterwards by flying the vehicle heavier unti
 Why the constraints decide the answer
 -------------------------------------
 Left alone, the objective improves as the vehicle is steered earlier, until it is carving through the lower atmosphere.
-That is the book's trajectory B, and the thing that stops it is not the objective but the vehicle: dynamic pressure, the
+That is Edberg & Costa's trajectory B, and the thing that stops it is not the objective but the vehicle: dynamic pressure, the
 product q*alpha that sets air loads, and axial acceleration. The limits are inputs, not discoveries; with none given,
 the result says plainly that the answer is the edge of the search box and means nothing.
 """
@@ -41,10 +41,10 @@ from dataclasses import dataclass, field, replace
 
 from . import ascent, trajectory as tj
 
-# Reference values from the book's own examples, for the config defaults. These are what real vehicles were
+# Reference values from Edberg & Costa's own examples, for the config defaults. These are what real vehicles were
 # measured at, NOT certified limits for any particular design:
 #   max-q   Fig. 9.36 generic LV 920 psf = 44.0 kPa; Saturn V 35.2 kPa (Sec. 9.2); Delta III Shuttle-profile
-#           695 psf = 33.3 kPa (p.405); Pegasus 66.9 kPa, which the book flags as high enough to cost 322 m/s
+#           695 psf = 33.3 kPa (p.405); Pegasus 66.9 kPa, which Edberg & Costa flag as high enough to cost 322 m/s
 #           of drag loss (p.414).
 #   q*alpha Fig. 9.36 generic LV (q alpha)max = 6,930 lbf deg/ft2 = 331.8 kPa deg.
 BOOK_TYPICAL_MAX_Q_PA = 44_000.0
@@ -78,7 +78,7 @@ class AscentLimits:
 
 
 def max_q_alpha(r) -> float:
-    """Peak of q times the angle between thrust and velocity, in Pa.deg - the book's air-load parameter
+    """Peak of q times the angle between thrust and velocity, in Pa.deg - Edberg & Costa's air-load parameter
     (Fig. 9.36). Alpha is recorded only where the vehicle steers; inside the gravity turn it is zero by construction,
     which is the whole point of flying one."""
     if not r.alpha_deg:
@@ -249,10 +249,10 @@ def _notes(base, best, binding, limits, gain) -> list:
     out = []
     if not any([limits.max_q_Pa, limits.max_q_alpha_Pa_deg, limits.max_axial_g]):
         out.append("No vehicle limits were given, so this is an UNCONSTRAINED optimum: the search will push the "
-                   "vehicle as far into the atmosphere as the box allows, which is the book's trajectory B and "
+                   "vehicle as far into the atmosphere as the box allows, which is Edberg & Costa's trajectory B and "
                    "is not a design. Set the dynamic pressure, q.alpha and axial acceleration limits.")
     else:
-        out.append(f"What stops it: {binding.get('detail', '')} (book Sec. 6.10: get horizontal early to save gravity "
+        out.append(f"What stops it: {binding.get('detail', '')} (Edberg & Costa Sec. 6.10: get horizontal early to save gravity "
                    f"loss, but not so early that drag, air loads and heating pay for it).")
     b, o = base.summary(), best.summary()
     def moved(key, label):

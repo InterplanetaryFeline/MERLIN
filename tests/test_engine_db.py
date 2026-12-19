@@ -44,7 +44,7 @@ def test_numbers_are_physically_sane():
         if r.get("thrust_sl_N") and r.get("thrust_vac_N"):
             assert r["thrust_sl_N"] < r["thrust_vac_N"], f"{r['name']}: sea-level thrust must be below vacuum"
         # A row must carry at least ONE specific impulse, and every one it carries must be physical. Requiring a
-        # VACUUM figure of every row would be requiring the database to invent: book Table 4.11 (p.241) gives the
+        # VACUUM figure of every row would be requiring the database to invent: Edberg & Costa Table 4.11 (p.241) gives the
         # F-1 a sea-level Isp of 263 s and no vacuum value, so that row's isp_vac_s is genuinely empty and the
         # engine database reports it as unsupplied rather than filling it with a figure the source does not give.
         isps = [r.get("isp_vac_s"), r.get("isp_sl_s")]
@@ -203,7 +203,7 @@ def test_a_vehicle_using_a_real_engine_still_sizes_and_the_row_moves_the_answer(
 
 # ---------------------------------------------------- R20: measuring the engine-mass MER, not trusting it
 def test_the_engine_mass_mer_is_measured_against_every_engine_that_publishes_a_mass():
-    """The book's Table 8.9 relation, run against real hardware instead of assumed to be right."""
+    """Edberg & Costa's Table 8.9 relation, run against real hardware instead of assumed to be right."""
     from launch_vehicle import engine_db
     d = engine_db.mer_check()
     assert d["n"] >= 10, f"only {d['n']} engines carry both a mass and the MER's inputs"
@@ -286,7 +286,7 @@ def test_the_measured_scatter_is_what_the_uncertainty_study_uses():
 
 
 def test_the_two_outliers_are_the_engines_the_book_itself_explains():
-    """The RS-68 is heavy for its thrust and the Merlin 1D is light; both are in the book's own text."""
+    """The RS-68 is heavy for its thrust and the Merlin 1D is light; both are in Edberg & Costa's own text."""
     from launch_vehicle import engine_db
     rows = {r["engine"]: r for r in engine_db.mer_check()["rows"]}
     assert rows["RS-68"]["error"] < -0.4, "the ablative nozzle makes the RS-68 much heavier than the MER"

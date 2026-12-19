@@ -169,14 +169,14 @@ def orbit(out):
     return f"{i['perigee_alt_m']/1e3:,.0f} x {i['apogee_alt_m']/1e3:,.0f}"
 
 
-#: Book Fig. 6.41 (p.397): the Pegasus flight to 648 km. Altitudes in km, times from the drop.
+#: Edberg & Costa Fig. 6.41 (p.397): the Pegasus flight to 648 km. Altitudes in km, times from the drop.
 PEGASUS_BOOK = [("First stage burnout", 75.68, 52.6), ("Second stage ignition", 91.40, 71.0),
                 ("Second stage burnout", 164.92, 187.0), ("Third stage ignition", 457.76, 621.0),
                 ("Third stage burnout", 526.16, 648.0)]
 
 
 def pegasus_figure(REF, CAP):
-    """The published-mass Pegasus flown to the 648 km of the book's figure, against the figure's events."""
+    """The published-mass Pegasus flown to the 648 km of Edberg & Costa's figure, against the figure's events."""
     veh, res = published_vehicle("pegasus_xl", REF["pegasus_xl"], (CAP.get("pegasus_xl") or {}).get("extra", 0.0))
     f = ascent.flight_for(res, veh)
     f.plan = ascent.make_plan(f.mu, f.R, 648e3, 648e3, stoppable=False)
@@ -235,23 +235,23 @@ def write_doc(rows, sized, peg, flown):
     L += ["", f"{len(ok)} of {len(rows)} ascents closed. Speed in hand: median {statistics.median(m):+.0f} m/s, mean "
           f"{statistics.mean(m):+.0f}, mean absolute {statistics.mean(abs(x) for x in m):.0f}; {in150} of {len(ok)} within "
           f"150 m/s of zero. (Vehicles with a published mass for every stage only.)", "",
-          "## 2. Against a published flight: Pegasus (book Fig. 6.41, p.397)", "",
-          "The book's figure is a flight to 648 km; the same is flown here with the published masses of the Pegasus XL. "
+          "## 2. Against a published flight: Pegasus (Edberg & Costa Fig. 6.41, p.397)", "",
+          "Edberg & Costa's figure is a flight to 648 km; the same is flown here with the published masses of the Pegasus XL. "
           "The figure's times run from the drop, 5 s before ignition, and are shifted to ignition here. The real first "
           "stage has a wing, which this model does not.", "",
-          "| Event | Book: time after ignition [s] | Flown [s] | Book: altitude [km] | Flown [km] |", "|---|---|---|---|---|"]
+          "| Event | Edberg & Costa: time after ignition [s] | Flown [s] | Edberg & Costa: altitude [km] | Flown [km] |", "|---|---|---|---|---|"]
     for (name, t, h), e in zip(PEGASUS_BOOK, flown):
         L.append(f"| {name} | {t - 5.0:,.1f} | {e['t_s']:,.1f} | {h:,.1f} | {e['h_m']/1e3:,.1f} |")
-    L += ["", f"Maximum dynamic pressure {peg.max_q_Pa/1e3:.1f} kPa flown, 66.9 kPa in the book (p.398, first mission). "
-          f"Largest flight path angle {max(peg.gamma_deg):.0f} deg flown, 34 deg in the book. Drag loss "
-          f"{peg.drag_loss_mps:,.0f} m/s flown, 322 m/s in the book: the wing and the tail are missing here.", ""]
+    L += ["", f"Maximum dynamic pressure {peg.max_q_Pa/1e3:.1f} kPa flown, 66.9 kPa in Edberg & Costa (p.398, first mission). "
+          f"Largest flight path angle {max(peg.gamma_deg):.0f} deg flown, 34 deg in Edberg & Costa. Drag loss "
+          f"{peg.drag_loss_mps:,.0f} m/s flown, 322 m/s in Edberg & Costa: the wing and the tail are missing here.", ""]
     sat = next((r for r in rows if r["key"] == "saturn5"), None)
     if sat:
         o = sat["out"]
         s2 = [a for t, a in zip(o.t_s, o.alpha_deg) if 190 <= t <= 540]
         s1 = next(e for e in o.events if e["name"] == "stage 1 burnout")
-        L += ["## 3. Saturn V (book pp.393-395)", "",
-              f"The book's Figs. 6.35 and 6.37 show a lofted ascent whose angle of attack rises to 10-14 deg in the S-II "
+        L += ["## 3. Saturn V (Edberg & Costa pp.393-395)", "",
+              f"Edberg & Costa's Figs. 6.35 and 6.37 show a lofted ascent whose angle of attack rises to 10-14 deg in the S-II "
               f"burn. Flown here: S-IC burnout at {s1['t_s']:.0f} s and {s1['h_m']/1e3:.0f} km, and an angle between thrust and "
               f"velocity of up to {max(s2):.0f} deg in the S-II burn. The real S-IC and S-II shut their centre engines down "
               f"early, which this model does not.", ""]

@@ -1,6 +1,6 @@
-"""Ground and flight loads (book Chapter 9).
+"""Ground and flight loads (Edberg & Costa Chapter 9).
 
-The strongest checks here are the book's own two worked Saturn V cases, reproduced from its published inputs:
+The strongest checks here are Edberg & Costa's own two worked Saturn V cases, reproduced from its published inputs:
 Table 9.5 (ground wind shear and moment, p.566), Table 9.8 (max-q air loads resolved into body axes, p.596),
 Sec. 9.2.5 (gimbal trim and the lateral load factor) and Table 9.11 (the max-q axial running total, p.603).
 Where this module disagrees with a printed number the cause is identified and asserted, so that a future change
@@ -9,7 +9,7 @@ that breaks the agreement for a different reason is caught.
 After that come the identities that must hold for any vehicle: on the ground the axial curve closes on the
 vehicle's weight and the shear on the total wind force; in flight the axial curve closes on the thrust, the
 shear closes to zero, and the bending moment is zero at both ends because the vehicle is a free-free beam
-(book p.606).
+(Edberg & Costa p.606).
 """
 import math
 import pytest
@@ -57,14 +57,14 @@ def test_winds_aloft_fit_reproduces_its_own_breakpoints():
     assert L.winds_aloft_mps(12_000.0) == pytest.approx(76.2)
     assert L.winds_aloft_mps(19_999.0) == pytest.approx(76.2 - 8.9474 * 5.999, rel=1e-6)
     assert L.winds_aloft_mps(30_000.0) == pytest.approx(24.384)
-    # the book's own fit is discontinuous at 20 km: the ramp ends at 22.5 m/s and the plateau above is
+    # Edberg & Costa's own fit is discontinuous at 20 km: the ramp ends at 22.5 m/s and the plateau above is
     # 24.384 m/s. It is reproduced as printed rather than smoothed.
     assert L.winds_aloft_mps(20_000.0) == pytest.approx(24.384)
     assert L.winds_aloft_mps(19_999.0) < L.winds_aloft_mps(20_000.0)
 
 
 def test_gust_angle_of_attack():
-    """alpha = atan(v_wind/v) (recipe step 4). The book's Saturn V case: 76.2 m/s against 504 m/s -> 8.6 deg."""
+    """alpha = atan(v_wind/v) (recipe step 4). Edberg & Costa's Saturn V case: 76.2 m/s against 504 m/s -> 8.6 deg."""
     a = math.atan(76.2 / 504.0)
     assert math.degrees(a) == pytest.approx(8.6, abs=0.05)
     assert math.degrees(L.gust_alpha_rad(504.0, 12_000.0)) == pytest.approx(8.6, abs=0.05)
@@ -85,7 +85,7 @@ def test_the_skirt_centroid_of_book_table_93_is_wrong_and_this_module_is_not():
     """Table 9.3's skirt entry, l(d1/d3 + 2)/(3(d1/d3 + 1)) above the bottom, contradicts its own cone entry.
 
     As the forward diameter d1 goes to zero a skirt becomes a cone, so the two expressions must agree there.
-    The book's gives 2l/3, its cone entry gives l/3, and l/3 is correct. The book's expression is the correct
+    Edberg & Costa's gives 2l/3, its cone entry gives l/3, and l/3 is correct. Edberg & Costa's expression is the correct
     one with the two diameters interchanged, which puts the centroid on the wrong side of mid-span.
     """
     l, d_aft, d_fwd = 8.76, 6.60, 3.91                        # Saturn V LM adapter, Table 9.5
@@ -102,7 +102,7 @@ def test_the_skirt_centroid_of_book_table_93_is_wrong_and_this_module_is_not():
 
 
 def test_cross_area_change_sign_reverses_for_a_boattail():
-    """A reverse taper's normal force changes sign (book p.579)."""
+    """A reverse taper's normal force changes sign (Edberg & Costa p.579)."""
     assert L.panel_cross_area_change_m2(6.60, 3.91) > 0        # widens going aft: flare
     assert L.panel_cross_area_change_m2(3.91, 6.60) < 0        # narrows going aft: boattail
     assert L.panel_cross_area_change_m2(3.91, 0.0) == pytest.approx(math.pi * 3.91 ** 2 / 4)
@@ -122,8 +122,8 @@ def test_cna_override_is_applied_by_panel_name():
     assert cna == pytest.approx(1.3) and "override" in src
 
 
-# ====================================================================== book Table 9.5: Saturn V ground wind
-#   (name, elevation of top, length, aft diameter, forward diameter, book side area, book drag kN)
+# ====================================================================== Edberg & Costa Table 9.5: Saturn V ground wind
+#   (name, elevation of top, length, aft diameter, forward diameter, Edberg & Costa side area, Edberg & Costa drag kN)
 SAT5_GROUND = [
     ("Launch escape tower", 110.98, 9.15, 0.66, 0.66, 6.0, 14.1),
     ("Apollo capsule", 101.83, 2.84, 3.91, 0.00, 5.55, 12.7),
@@ -174,18 +174,18 @@ def test_saturn5_ground_wind_shear_matches_the_book():
 
 
 def test_saturn5_ground_wind_moment_agrees_once_the_book_centroid_is_used():
-    """The moment column of Table 9.5 to 0.1% for the upper half of the vehicle, with the book's own centroid.
+    """The moment column of Table 9.5 to 0.1% for the upper half of the vehicle, with Edberg & Costa's own centroid.
 
     This isolates the marching from the centroid question: substituting Table 9.3's skirt centroid reproduces
-    the book's first four moments almost exactly, which shows the two calculations are the same calculation.
-    Two of the book's lower rows cannot be reproduced by anyone, including the book: their moment increment
+    Edberg & Costa's first four moments almost exactly, which shows the two calculations are the same calculation.
+    Two of Edberg & Costa's lower rows cannot be reproduced by anyone, including Edberg & Costa: their moment increment
     exceeds (V_above + F_segment) x L, the largest value the printed shear and force columns allow, which is
     asserted below so the claim stands on arithmetic rather than assertion.
     """
     pl = []
     for p, _, f in _sat5_ground_forces():
         z = p.z_centroid
-        if p.tapering and p.d_fwd > 0:                         # book Table 9.3 skirt entry
+        if p.tapering and p.d_fwd > 0:                         # Edberg & Costa Table 9.3 skirt entry
             x = p.d_fwd / p.d_aft
             z = p.z_aft + p.length * (x + 2) / (3 * (x + 1))
         pl.append(L.PointLoad(z, 0.0, f, p.name, ""))
@@ -202,7 +202,7 @@ def test_two_of_the_books_table_95_moment_rows_exceed_their_own_geometric_bound(
         d_moment = SAT5_GROUND_MOMENT_KNM[i + 1] - SAT5_GROUND_MOMENT_KNM[i]
         bound = (SAT5_GROUND_SHEAR_KN[i] + force_kn) * ln
         if name in ("S-II/S-IVB skirt", "S-IC aft and fairings"):
-            assert d_moment > bound, f"{name}: the book's {d_moment} kNm is meant to exceed {bound:.0f}"
+            assert d_moment > bound, f"{name}: Edberg & Costa's {d_moment} kNm is meant to exceed {bound:.0f}"
         else:
             assert d_moment <= bound * 1.001, f"{name}: {d_moment} kNm vs bound {bound:.0f}"
 
@@ -214,12 +214,12 @@ def test_saturn5_ground_wind_total_moment_is_within_two_percent():
     assert got.moment_Nm / 1e3 == pytest.approx(67860, rel=0.02)
 
 
-# ====================================================================== book Sec. 9.2: Saturn V at max-q
+# ====================================================================== Edberg & Costa Sec. 9.2: Saturn V at max-q
 SAT5_Q = 35.2e3
 SAT5_ALPHA = math.radians(8.6)
 SAT5_MASS = 1_814_668.0
 SAT5_THRUST = 38.55e6
-#   (name, z_aft, z_fwd, d_aft, d_fwd, CNa/rad read off Figs. 9.38/9.39, book L, D, V, A in kN)
+#   (name, z_aft, z_fwd, d_aft, d_fwd, CNa/rad read off Figs. 9.38/9.39, Edberg & Costa L, D, V, A in kN)
 SAT5_FLIGHT = [
     ("Apollo capsule", 98.99, 101.83, 3.91, 0.00, 0.05 * 180 / math.pi, 181.6, 289.0, 222.8, 258.6),
     ("LM adapter", 85.71, 94.47, 6.60, 3.91, 1.55, 181.8, 547.0, 261.6, 513.7),
@@ -229,12 +229,12 @@ SAT5_FLIGHT = [
 
 
 def test_saturn5_maxq_air_loads_match_book_table_98():
-    """Lift, drag and their rotation into body axes (Table 9.8), from the book's chart reads.
+    """Lift, drag and their rotation into body axes (Table 9.8), from Edberg & Costa's chart reads.
 
     Three of the four areas agree to better than 2.5%. The fourth, skirt 3, does not: Sec. 9.2.3 states
     CNa = 1.3/rad and then uses CN = 0.235, but 1.3/rad x 8.6 deg = 0.195. The 0.235 is skirt 2's CN value
-    carried down a line. The assertion below holds this module to the product of the book's own stated CNa and
-    alpha, and records what the book printed instead.
+    carried down a line. The assertion below holds this module to the product of Edberg & Costa's own stated CNa and
+    alpha, and records what Edberg & Costa printed instead.
     """
     ca, sa = math.cos(SAT5_ALPHA), math.sin(SAT5_ALPHA)
     for name, za, zf, da, df, cna, Lb, Db, Vb, Ab in SAT5_FLIGHT:
@@ -247,7 +247,7 @@ def test_saturn5_maxq_air_loads_match_book_table_98():
         if name == "S-II/S-IVB skirt":
             assert cna * SAT5_ALPHA == pytest.approx(0.195, abs=0.001)
             assert lift / 1e3 == pytest.approx(311.0, rel=0.01)
-            assert Lb / (lift / 1e3) == pytest.approx(0.235 / 0.195, rel=0.02), "the book's slip, exactly"
+            assert Lb / (lift / 1e3) == pytest.approx(0.235 / 0.195, rel=0.02), "Edberg & Costa's slip, exactly"
         else:
             assert lift / 1e3 == pytest.approx(Lb, rel=0.025), f"{name} lift"
             assert (lift * ca + drag * sa) / 1e3 == pytest.approx(Vb, rel=0.025), f"{name} body shear"
@@ -263,7 +263,7 @@ def test_saturn5_maxq_area_centroids_match_the_three_the_book_names():
         assert (p.z_centroid - p.z_aft) + (book - p.z_aft) == pytest.approx(p.length, abs=0.01)
     name, za, zf, da, df = SAT5_FLIGHT[0][:5]
     cap = L.Panel(name, "x", 1, za, zf, da, df)
-    assert cap.z_centroid == pytest.approx(99.95, abs=0.02), "the book's cone centroid is correct"
+    assert cap.z_centroid == pytest.approx(99.95, abs=0.02), "Edberg & Costa's cone centroid is correct"
 
 
 def test_saturn5_gimbal_trim_and_lateral_load_factor():
@@ -278,7 +278,7 @@ def test_saturn5_gimbal_trim_and_lateral_load_factor():
     assert math.degrees(math.asin(f_gimbal / 4 / (SAT5_THRUST / 5))) == pytest.approx(2.15, abs=0.05)
 
 
-#   Table 9.11: (station label, elevation, mass in tonnes, axial air load kN, book running total kN)
+#   Table 9.11: (station label, elevation, mass in tonnes, axial air load kN, Edberg & Costa running total kN)
 SAT5_AXIAL = [
     ("Esc tower bottom", 111.0, 4.0, 0, 83), ("Module top", 101.8, 0.0, 295.7, 379),
     ("LM adapter top", 94.5, 28.8, 0, 972), ("Adapter AC", 90.5, 0.0, 514, 1486),
@@ -293,7 +293,7 @@ SAT5_AXIAL = [
 
 
 def test_saturn5_maxq_axial_running_total_matches_book_table_911():
-    """All eighteen rows of Table 9.11 through loads.march(), at the book's n_x = 2.10."""
+    """All eighteen rows of Table 9.11 through loads.march(), at Edberg & Costa's n_x = 2.10."""
     pl = [L.PointLoad(elev, (mT * 1e3 * 2.10 * L.G0) + air_kn * 1e3, 0.0, label, "")
           for label, elev, mT, air_kn, _ in SAT5_AXIAL]
     got = L.march(pl, [(r[1], r[0]) for r in SAT5_AXIAL], 111.0)
@@ -304,7 +304,7 @@ def test_saturn5_maxq_axial_running_total_matches_book_table_911():
 def test_the_books_own_axial_load_factor_disagrees_with_its_own_air_load_total():
     """Sec. 9.2.2 computes n_x = 2.10 from a measured whole-vehicle axial force of 1,134 kN, while Table 9.11
     sums its own per-panel axial air loads to 2,843.7 kN - a factor of 2.5 on the same quantity, which is why
-    the book's axial running total misses zero by 3.8%. This module scales the per-panel loads to the drag the
+    Edberg & Costa's axial running total misses zero by 3.8%. This module scales the per-panel loads to the drag the
     trajectory flew with, so the two agree by construction."""
     measured = 0.263 * SAT5_Q * 122.5                         # CD q Sref, Sec. 9.2.2
     assert measured / 1e3 == pytest.approx(1134, rel=0.01)
@@ -331,7 +331,7 @@ def test_ground_case_is_fully_loaded_at_one_g():
 
 
 def test_ground_moment_and_shear_are_largest_at_the_hold_down_plane():
-    """Book p.606: on the ground both peak at the restrained base, and both are zero at the top."""
+    """Edberg & Costa p.606: on the ground both peak at the restrained base, and both are zero at the top."""
     c = cases()["ground_wind"]
     base = c.stations[-1]
     assert abs(base.moment_Nm) == pytest.approx(abs(c.max_moment_Nm), rel=1e-9)
@@ -341,7 +341,7 @@ def test_ground_moment_and_shear_are_largest_at_the_hold_down_plane():
 
 
 def test_flight_case_is_a_free_free_beam():
-    """Book p.606: the airborne moment curve must be zero at both ends."""
+    """Edberg & Costa p.606: the airborne moment curve must be zero at both ends."""
     for key in ("max_q", "max_q_alpha"):
         c = cases().get(key)
         if c is None:
@@ -377,7 +377,7 @@ def test_flight_state_is_taken_at_max_q():
 
 
 def test_max_q_alpha_is_a_separate_and_here_worse_condition():
-    """The book says which of max-q and max-q alpha governs cannot be known before a trajectory exists
+    """Edberg & Costa say which of max-q and max-q alpha governs cannot be known before a trajectory exists
     (p.572), so both are built. On this vehicle max-q alpha comes earlier and bends it harder."""
     cs = cases()
     if "max_q_alpha" not in cs:
@@ -397,7 +397,7 @@ def test_mass_at_max_q_is_the_flown_mass():
 
 
 def test_gimbal_angle_is_within_a_plausible_actuator_travel():
-    """Not a book limit, but a sanity bound: trimming max-q with more than ten degrees of engine deflection
+    """Not an Edberg & Costa limit, but a sanity bound: trimming max-q with more than ten degrees of engine deflection
     would mean the vehicle cannot be flown as drawn."""
     for key in ("max_q", "max_q_alpha"):
         c = cases().get(key)
@@ -406,7 +406,7 @@ def test_gimbal_angle_is_within_a_plausible_actuator_travel():
 
 
 def test_axial_load_is_applied_at_the_supporting_structure_not_the_item_cm():
-    """Book recipe step 10: apparent weights act at the lower junction of the support structure."""
+    """Edberg & Costa recipe step 10: apparent weights act at the lower junction of the support structure."""
     r, t = flown()
     panels = L.panels_from_geometry(r.geometry)
     tanks = [p for p in panels if p.kind == "tank"]
@@ -487,13 +487,13 @@ def test_pad_height_raises_the_wind_and_the_moment():
 
 # ====================================================================== normal force and centre of pressure
 def test_centre_of_pressure_is_the_normal_force_weighted_centroid():
-    """Checked against the book's own Saturn V force list (Fig. 9.65, p.598), which gives four body-axis side
+    """Checked against Edberg & Costa's own Saturn V force list (Fig. 9.65, p.598), which gives four body-axis side
     forces and their elevations. Their weighted centroid is the vehicle's centre of pressure."""
     from launch_vehicle import aerodynamics as A
     forces = [(223e3, 99.95), (262e3, 90.46), (537e3, 70.0), (554e3, 8.3)]
     z_cp = sum(f * z for f, z in forces) / sum(f for f, _ in forces)
     assert z_cp == pytest.approx(55.95, abs=0.05)
-    # the CM at max-q is 34.5 m, so the CP is forward of it: the vehicle is unstable, as the book says (p.357)
+    # the CM at max-q is 34.5 m, so the CP is forward of it: the vehicle is unstable, as Edberg & Costa say (p.357)
     assert z_cp > 34.5
     assert (34.5 - z_cp) / 10.06 == pytest.approx(-2.13, abs=0.02), "about two calibers unstable"
 
@@ -524,7 +524,7 @@ def test_buildup_adds_its_panels_and_places_the_cp_between_them():
 
 
 def test_a_reverse_taper_is_stabilising_in_front_of_the_cm_and_destabilising_behind_it():
-    """Book p.579, stated exactly: "the reverse tapered part in front of the center of mass produces a
+    """Edberg & Costa p.579, stated exactly: "the reverse tapered part in front of the center of mass produces a
     stabilizing force. If it were located at the rear of the rocket, its force would be destabilizing."
 
     The pitching-moment slope is the thing to test, not the centre of pressure: a negative contribution makes
@@ -600,7 +600,7 @@ def test_static_margin_sign_convention():
 
 def test_the_default_vehicle_is_unstable_throughout_the_atmospheric_ascent():
     """Expected, not a defect: "Most space launchers have no fins and are unstable, so some sort of
-    stabilizing system is required" (book p.357)."""
+    stabilizing system is required" (Edberg & Costa p.357)."""
     from launch_vehicle import aerodynamics as A
     r, t = flown()
     d = A.cp_over_trajectory(r, t, every=4)

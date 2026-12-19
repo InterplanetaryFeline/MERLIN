@@ -27,11 +27,11 @@ Every propellant load, empty mass, thrust and Isp is the published one, and so a
 
 15 of 16 ascents closed. Speed in hand: median +108 m/s, mean +185, mean absolute 289; 6 of 15 within 150 m/s of zero. (Vehicles with a published mass for every stage only.)
 
-## 2. Against a published flight: Pegasus (book Fig. 6.41, p.397)
+## 2. Against a published flight: Pegasus (Edberg & Costa Fig. 6.41, p.397)
 
-The book's figure is a flight to 648 km; the same is flown here with the published masses of the Pegasus XL. The figure's times run from the drop, 5 s before ignition, and are shifted to ignition here. The real first stage has a wing, which this model does not.
+Edberg & Costa's figure is a flight to 648 km; the same is flown here with the published masses of the Pegasus XL. The figure's times run from the drop, 5 s before ignition, and are shifted to ignition here. The real first stage has a wing, which this model does not.
 
-| Event | Book: time after ignition [s] | Flown [s] | Book: altitude [km] | Flown [km] |
+| Event | Edberg & Costa: time after ignition [s] | Flown [s] | Edberg & Costa: altitude [km] | Flown [km] |
 |---|---|---|---|---|
 | First stage burnout | 70.7 | 68.6 | 52.6 | 46.7 |
 | Second stage ignition | 86.4 | 71.6 | 71.0 | 50.9 |
@@ -39,11 +39,11 @@ The book's figure is a flight to 648 km; the same is flown here with the publish
 | Third stage ignition | 452.8 | 563.8 | 621.0 | 642.6 |
 | Third stage burnout | 521.2 | 632.3 | 648.0 | 648.0 |
 
-Maximum dynamic pressure 68.6 kPa flown, 66.9 kPa in the book (p.398, first mission). Largest flight path angle 30 deg flown, 34 deg in the book. Drag loss 127 m/s flown, 322 m/s in the book: the wing and the tail are missing here.
+Maximum dynamic pressure 68.6 kPa flown, 66.9 kPa in Edberg & Costa (p.398, first mission). Largest flight path angle 30 deg flown, 34 deg in Edberg & Costa. Drag loss 127 m/s flown, 322 m/s in Edberg & Costa: the wing and the tail are missing here.
 
-## 3. Saturn V (book pp.393-395)
+## 3. Saturn V (Edberg & Costa pp.393-395)
 
-The book's Figs. 6.35 and 6.37 show a lofted ascent whose angle of attack rises to 10-14 deg in the S-II burn. Flown here: S-IC burnout at 162 s and 64 km, and an angle between thrust and velocity of up to 17 deg in the S-II burn. The real S-IC and S-II shut their centre engines down early, which this model does not.
+Edberg & Costa's Figs. 6.35 and 6.37 show a lofted ascent whose angle of attack rises to 10-14 deg in the S-II burn. Flown here: S-IC burnout at 162 s and 64 km, and an angle between thrust and velocity of up to 17 deg in the S-II burn. The real S-IC and S-II shut their centre engines down early, which this model does not.
 
 ## 4. The 24 validation vehicles, as this tool sizes them
 

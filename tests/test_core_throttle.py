@@ -1,7 +1,7 @@
 """The core throttled while its strap-ons burn (boosters.core_throttle_fraction / core_throttle_after_s), added 2026-12-16.
 
 Delta IV Heavy's core runs at full thrust off the pad and throttles down partway through the strap-on burn so that it
-outlasts two strap-ons of its own size. The parallel burn (book Sec. 5.11, Eq. 5:66) is split at the throttle time, the
+outlasts two strap-ons of its own size. The parallel burn (Edberg & Costa Sec. 5.11, Eq. 5:66) is split at the throttle time, the
 core burns at the fraction from then until the last group burns out, and the flight scales the core's thrust with it.
 """
 import math

@@ -1,4 +1,4 @@
-"""Lift-off mass errors of the 24 validation vehicles, sized with the book's loss method and with simulated losses (M109).
+"""Lift-off mass errors of the 24 validation vehicles, sized with Edberg & Costa's loss method and with simulated losses (M109).
 
 Prints the Markdown table of docs/ASCENT.md section 5:  python tools/measure_simulated_losses.py [processes]
 """
@@ -18,8 +18,8 @@ from launch_vehicle.optimization import optimize_dv_split                       
 from launch_vehicle import trajectory as tj                                      # noqa: E402
 
 COLUMNS = ("own", "simulated", "own_opt", "simulated_opt")
-#: what each sized vehicle does when it is flown (trajectory.orbit_check). Added 2026-12-11: a split optimised on the
-#: book's loss regression can close the delta-v budget and still not reach orbit
+#: what each sized vehicle does when it is flown (trajectory.orbit_check). Added 2026-12-11: a split optimised on
+#: Edberg & Costa's loss regression can close the delta-v budget and still not reach orbit
 FLIES = {"reached": "yes", "short": "short", "suborbital": "no", "no_ascent": "no"}
 
 

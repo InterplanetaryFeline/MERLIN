@@ -1,15 +1,15 @@
 """Propellant volumes, tank geometry and tank mass models.
 
-Verified book equations
+Verified Edberg & Costa equations
 -----------------------
-Eq. 8:5a/b  fuel/oxidizer split with the book's f = m_fuel/m_ox         (p. 470)   [this tool uses OF = m_ox/m_fuel = 1/f]
+Eq. 8:5a/b  fuel/oxidizer split with Edberg & Costa's f = m_fuel/m_ox         (p. 470)   [this tool uses OF = m_ox/m_fuel = 1/f]
 Eq. 8:6     Vol = m/rho                                                  (p. 471)
 Eq. 8:8-8:10 ullage fraction and cryogenic shrinkage: Vol_all = Vol (1 + ullage + 3 alpha dT)  (pp. 471-472)
 Table 8.2   dome volume/area (AR = R/h_dome; hemisphere AR = 1)         (p. 477)
-Eq. 8:16    h_cyl = 4 Vol/(pi D^2) - 2 D/(3 AR)  (derived here for general AR; the book prints AR = sqrt2)  (p. 484)
+Eq. 8:16    h_cyl = 4 Vol/(pi D^2) - 2 D/(3 AR)  (derived here for general AR; Edberg & Costa print AR = sqrt2)  (p. 484)
 Table 8.6   tank MERs by propellant mass (LOX 0.0107, RP-1 0.0148, LH2 0.128)                (p. 494)
 Table 8.7   tank MERs by volume (12.16 kg/m^3; LH2 9.09 kg/m^3)                              (p. 495)
-Pressure-vessel thin-wall sizing is SUPPLEMENTARY (standard theory, not a book equation).
+Pressure-vessel thin-wall sizing is SUPPLEMENTARY (standard theory, not an Edberg & Costa equation).
 
 Dimensions: 'internal' = inside the pressure shell; 'external' = internal + wall thickness.
 """

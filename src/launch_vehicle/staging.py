@@ -1,11 +1,11 @@
 """Rocket equation, structural-factor conventions and stage-propellant solutions.
 
-PRIMARY CONVENTION (book Eq. 5:5a, p. 274):  s = m_s / (m_s + m_p)   (stage inert / stage inert + mission propellant,
+PRIMARY CONVENTION (Edberg & Costa Eq. 5:5a, p. 274):  s = m_s / (m_s + m_p)   (stage inert / stage inert + mission propellant,
 payload EXCLUDED). 'Inert' here = everything that is on the stage at burnout other than carried upper mass:
 dry hardware + residual propellant + loading margin. epsilon = m_s/m_p (Eq. 5:5b) is only used via the
 conversions Eq. 5:91a/b. No other structural-coefficient definition is used inside the engine.
 
-Verified book equations: 5:3 (rocket eq.), 5:4 (mass ratio), 5:13 (staging sum), 5:84-5:91 (sizing relations), pp. 274-322.
+Verified Edberg & Costa equations: 5:3 (rocket eq.), 5:4 (mass ratio), 5:13 (staging sum), 5:84-5:91 (sizing relations), pp. 274-322.
 """
 from __future__ import annotations
 import math

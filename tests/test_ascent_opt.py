@@ -1,7 +1,7 @@
-"""Ascent pitch-programme optimisation (book Sec. 6.7 / 6.10).
+"""Ascent pitch-programme optimisation (Edberg & Costa Sec. 6.7 / 6.10).
 
-The book gives no method here and says so, so there is no published answer to check against. What can be
-checked is that the search does what the book says the physics does: steering over earlier trades gravity loss
+Edberg & Costa give no method here and say so, so there is no published answer to check against. What can be
+checked is that the search does what Edberg & Costa say the physics does: steering over earlier trades gravity loss
 for steering loss and air loads, the optimum therefore sits on a limit rather than at a stationary point, and
 the result is never better than the constraints allow. Plus the usual mechanical properties of a search: it
 never returns an infeasible point, it never returns worse than its own starting point, and it is deterministic.
@@ -33,7 +33,7 @@ def run():
     return _C["opt"]
 
 
-# ------------------------------------------------------------------ the book's constants
+# ------------------------------------------------------------------ Edberg & Costa's constants
 def test_the_book_reference_values_are_the_figures_they_came_from():
     """Fig. 9.36: 920 lbf/ft2 of dynamic pressure and 6,930 lbf deg/ft2 of q.alpha, in SI."""
     assert ao.BOOK_TYPICAL_MAX_Q_PA == pytest.approx(920 * 47.8803, rel=0.005)
@@ -51,16 +51,16 @@ def test_q_alpha_is_the_peak_of_the_product_not_the_product_of_the_peaks():
 
 def test_a_pure_gravity_turn_has_no_q_alpha():
     """Inside the gravity turn the thrust is along the velocity by construction, which is the whole reason to
-    fly one: no steering loss and no air load from angle of attack (book Sec. 6.4.7)."""
+    fly one: no steering loss and no air load from angle of attack (Edberg & Costa Sec. 6.4.7)."""
     r, v, target = vehicle()
     g = tj.Guidance(vertical_rise_s=10.0, kick_deg=0.3, terminal_mode="none")
     out = tj.integrate(v, g, dt=0.5)
     assert ao.max_q_alpha(out) == pytest.approx(0.0, abs=1e-9)
 
 
-# ------------------------------------------------------------------ the physics the book describes
+# ------------------------------------------------------------------ the physics Edberg & Costa describe
 def test_steering_over_earlier_trades_gravity_loss_for_steering_loss():
-    """Book Sec. 6.10, both rules at once: "Climbing vertically produces gravity loss, so try to get
+    """Edberg & Costa Sec. 6.10, both rules at once: "Climbing vertically produces gravity loss, so try to get
     horizontal as soon as possible" and "a shallow climb produces significant drag loss, higher aerodynamic
     loads... so don't go shallow or level off too soon"."""
     r, v, target = vehicle()

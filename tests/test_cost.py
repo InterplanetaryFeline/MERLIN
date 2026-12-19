@@ -1,6 +1,6 @@
-"""Development, production and per-flight cost (book Chapter 17; Koelle, TRANSCOST 7.2).
+"""Development, production and per-flight cost (Edberg & Costa Chapter 17; Koelle, TRANSCOST 7.2).
 
-Koelle's Table 2-V (p.104) is the original of the book's Table 17.4: a worked Ariane 5 verification with reference
+Koelle's Table 2-V (p.104) is the original of Edberg & Costa's Table 17.4: a worked Ariane 5 verification with reference
 masses, CER work-years, every factor and the result. All five rows and the total reproduce. His production examples
 (S-II, pp.140; F-1, pp.140-141) do too. How MERLIN's own sized vehicles compare with real programmes is measured by
 tools/validate_cost.py and written to docs/COST_VALIDATION.md.
@@ -52,7 +52,7 @@ def test_all_five_ariane_5_rows_reproduce_koelles_table():
 
 
 def test_the_ariane_5_programme_is_the_sum_times_one_point_oh_four_cubed():
-    """The book prints f0 = 1.04 with a superscript 3. Read as 1.043 the total came out 7 % low."""
+    """Edberg & Costa print f0 = 1.04 with a superscript 3. Read as 1.043 the total came out 7 % low."""
     total = sum(C.element_effort_wyr(d["code"], d["mass_kg"], *factors(d))["wyr"] for d in C.ARIANE5_FACTORS.values())
     assert total == pytest.approx(36_292, rel=0.001)
     assert C.SYSTEM_ENGINEERING_F0 == 1.04
@@ -227,7 +227,7 @@ def test_the_comparables_are_from_table_17_5_in_their_own_currency():
         assert 0.5 * r.payload_mass_kg <= c["leo_kg"] <= 1.5 * r.payload_mass_kg
         assert c["currency"] == rows[c["name"]][4]
     assert rows["Ariane 5 ECA"][4] == "EUR" and rows["Vega"][4] == "EUR"
-    assert "Zenit 3SL" not in rows, "the book states only its GTO payload"
+    assert "Zenit 3SL" not in rows, "Edberg & Costa state only its GTO payload"
 
 
 def test_the_trend_is_the_fit_it_says_it_is():
@@ -257,7 +257,7 @@ def test_the_measurements_in_the_validation_document_are_current():
 
 
 def test_specific_transportation_cost_is_work_years_per_tonne():
-    """Sec. 17.6.4. Checked on the book's own Atlas V 401 row: 420-460 work-years for 9,600 kg."""
+    """Sec. 17.6.4. Checked on Edberg & Costa's own Atlas V 401 row: 420-460 work-years for 9,600 kg."""
     assert C.specific_transportation_cost_wyr_per_Mg(440.0, 9_600.0) == pytest.approx(45.8, abs=0.2)
     assert math.isnan(C.specific_transportation_cost_wyr_per_Mg(440.0, 0.0))
     # bigger vehicles are more efficient, which is the section's whole claim

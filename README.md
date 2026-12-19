@@ -70,10 +70,11 @@ python -m launch_vehicle.main family --help
   with its Isp carried to the first stage's own nozzle ([docs/SHARED_ENGINE.md](docs/SHARED_ENGINE.md)); mass ledger,
   centre of mass and moments of inertia at every flight event. A stage that already exists can be frozen at its own propellant,
   dry mass and thrust, and the others are sized around it.
-* **Mission:** LEO, SSO, GTO and GEO delta-v budgets, 30 launch sites, and ascent losses from the book's methods
+* **Mission:** LEO, SSO, GTO and GEO delta-v budgets, 30 launch sites, and ascent losses from Edberg & Costa's methods
   or the vehicle's own simulated flight.
 * **Libraries:** real engines and motors, propellants, propellant combinations and tank materials, and your own
-  entries beside them. For an engine with no published Isp, an estimate from NASA CEA ([docs/CEA.md](docs/CEA.md)).
+  entries beside them. For an engine with no published Isp, an estimate from NASA CEA of its Isp, the share of
+  the propellant its turbine takes, and its chamber and nozzle size ([docs/CEA.md](docs/CEA.md)).
 * **Trades:** optimum staging by lift-off mass, cost or payload, optionally with each stage's thrust-to-weight
   in the same search, holding the limits you tick: burnout acceleration, maximum dynamic pressure, q-alpha in the
   design's winds, and structure sized to the flight loads ([docs/OPTIMISATION.md](docs/OPTIMISATION.md)).
@@ -105,7 +106,7 @@ python -m launch_vehicle.main family --help
   need. The vehicle is not re-sized around the better ascent the trajectory optimiser finds, and no motor casing is
   re-sized for the chamber pressure its own grain reaches.
 * **Reusable vehicles** cannot be represented, and there is no reuse economics.
-* **The book's loss methods do not see the ascent.** They charge losses from the ascent time, the lift-off
+* **Edberg & Costa's loss methods do not see the ascent.** They charge losses from the ascent time, the lift-off
   acceleration and the mean Isp, so a closed mass budget does not mean the vehicle flies. Every sizing in the GUI is
   therefore flown once, and the Summary says when the vehicle does not reach its orbit; the stage-split optimiser flies
   its optimum and refuses one that cannot reach orbit. An optional loss method sizes the vehicle with the losses of its
@@ -131,13 +132,13 @@ given its mission, its published engine data, diameters and propellants, and MER
 
 | Loss model | Vehicles | Size | Reach orbit when flown | Median absolute error | Within 10 % | Within 20 % |
 |---|---|---|---|---|---|---|
-| The book's (default) | All 24 | 24 | 19 | 12.3 % | 9 | 21 |
+| Edberg & Costa's (default) | All 24 | 24 | 19 | 12.3 % | 9 | 21 |
 | | 17 with liquid core stages | 17 | 12 | 10.2 % | 8 | 16 |
 | | 7 with solid core stages | 7 | 7 | 17.6 % | 1 | 5 |
 | The vehicle's own simulated flight | All 24 | 19 | 19 | 13.9 % | 7 | 15 |
 
 So expect a liquid launcher within about 20 %, and treat an all-solid one with more caution: the worst cases are Vega and
-Vega C, 37 to 38 % heavy with the book's losses and within 5 % with simulated ones. The five vehicles that size without
+Vega C, 37 to 38 % heavy with Edberg & Costa's losses and within 5 % with simulated ones. The five vehicles that size without
 reaching orbit, and the five that do not size with simulated losses, are named with the rest in
 [`docs/ACCURACY.md`](docs/ACCURACY.md), which also attributes each error to its cause. No input was tuned to match a vehicle.
 
@@ -153,12 +154,39 @@ reaching orbit, and the five that do not size with simulated losses, are named w
 | [`docs/COST_VALIDATION.md`](docs/COST_VALIDATION.md) | the cost model against real programmes' work-years |
 | [`docs/KSP_EXPORT.md`](docs/KSP_EXPORT.md), [`docs/KSP_TRAJECTORY_CHECK.md`](docs/KSP_TRAJECTORY_CHECK.md) | the Kerbal Space Program export, and MERLIN's ascent against KSP's |
 | [`docs/MATLAB_EXPORT.md`](docs/MATLAB_EXPORT.md) | every field of the MATLAB export |
-| [`docs/CEA.md`](docs/CEA.md) | the Isp estimate from NASA CEA: how to use it, how it is built in, and how far it is from 24 real engines and 19 real vehicles |
+| [`docs/CEA.md`](docs/CEA.md) | the engine estimate from NASA CEA (Isp, power cycle, flow separation, chamber size): how to use it, how it is built in, and how far it is from 24 real engines and 19 real vehicles |
 | [`docs/SHARED_ENGINE.md`](docs/SHARED_ENGINE.md) | stage 1 on stage 2's engines: how its Isp is carried, checked against Merlin 1D and Merlin Vacuum |
 | [`docs/VEHICLE_POSTER.md`](docs/VEHICLE_POSTER.md) | the Vehicle Poster: where every value on it comes from, its options, the PDF |
 | [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | what changed in each version |
 | [`outputs/engineering_method_register.xlsx`](outputs/engineering_method_register.xlsx) | every method with its source, assumptions, limits and verification |
 | [`docs/VALIDATION_REPORT.md`](docs/VALIDATION_REPORT.md), [`docs/TECHNICAL_REPORT.md`](docs/TECHNICAL_REPORT.md) | earlier reports, kept for the record |
+
+## Sources
+
+Most methods come from one book, cited throughout as **Edberg & Costa** with the page and equation:
+
+> D. Edberg and W. Costa, *Design of Rockets and Space Launch Vehicles*, 2nd ed., AIAA, 2022.
+
+The others, and what they are used for:
+
+| Source | Used for |
+|---|---|
+| D. E. Koelle, *Handbook of Cost Engineering for Space Transportation Systems*, TRANSCOST 7.2 (2007) | cost, together with Edberg & Costa's cost chapter |
+| B. T. C. Zandbergen, *Simple Parametric Relations for Solid Rocket Stage Inert Mass Estimation* (TU Delft, 2026) | optional mass relations for solid stages, steel and composite |
+| Kibbey, *Small Launch Vehicle Sizing Analysis with Solid Rocket Examples* (NASA MSFC, NTRS 20190027424) | an optional mass relation for solid stages that changes with size |
+| [NASA CEA](https://github.com/nasa/cea), Chemical Equilibrium with Applications | the ideal Isp behind the engine estimate |
+| G. P. Sutton and O. Biblarz, *Rocket Propulsion Elements*, 9th ed. (Wiley) | the gas-generator power balance, chamber and nozzle size |
+| A. de Iaco Veris, *Fundamental Concepts of Liquid-Propellant Rocket Engines* (Springer, 2021) | turbine gas data and chamber proportions, after NASA SP-125 |
+| R. H. Schmucker, *Flow Processes in Overexpanded Chemical Rocket Nozzles* (NASA TM-77396) | flow separation in the nozzle |
+| E. L. Fleeman, *Tactical Missile Design* (AIAA, 2001), and the OpenRocket technical documentation (S. Niskanen) | drag from the vehicle's shape |
+| Arianespace, *Ariane 6 User's Manual*, Issue 2 (2021) | the heating limit for fairing jettison, and fairing venting |
+| US Standard Atmosphere 1976 | air temperature and speed of sound |
+
+This is not the whole list. The real engines, motors and vehicles MERLIN is checked against come from launch
+providers' user's guides (Ariane 6, Delta IV, Electron, Minotaur I), manufacturers' data, NASA reports, Wikipedia and
+spaceflight101. Propellant and material properties come from papers and mill datasheets. Every input states its own
+source beside it in the app, and the [method register](outputs/engineering_method_register.xlsx) gives the source of
+every method. A method marked *SUPPLEMENTARY* there is not from Edberg & Costa.
 
 ## Conventions
 

@@ -1,7 +1,7 @@
-"""Shell stress, buckling and required thickness (book Chapter 10).
+"""Shell stress, buckling and required thickness (Edberg & Costa Chapter 10).
 
-Chapter 10 works five numbered examples with every input and output printed, so almost all of this file is the
-book's own arithmetic re-run through the module: Example 1a (area, inertia, axial and bending stress, their
+Chapter 10 works five numbered examples with every input and output printed, so almost all of this file is
+Edberg & Costa's own arithmetic re-run through the module: Example 1a (area, inertia, axial and bending stress, their
 sum against two allowables), 1b (shear), 2 (unpressurised buckling for steel and aluminium), 3a and 3b (hoop
 and axial pressure stress, and the buckling benefit pressure buys), and 5 (required thickness for strength).
 
@@ -16,7 +16,7 @@ from launch_vehicle import structure as st, loads as L, trajectory as tj
 
 _C = {}
 
-# The book's example tank, used by Examples 1a through 5 (pp.630-653)
+# Edberg & Costa's example tank, used by Examples 1a through 5 (pp.630-653)
 R_EX, L_EX, T_EX = 1.25, 8.0, 0.001
 E_STEEL, E_AL = 207e9, 68.95e9
 SIG_STEEL, SIG_AL = 1034e6, 448e6          # 150 ksi and 65 ksi, "typical when one includes the strength loss
@@ -57,13 +57,13 @@ def test_example_1a_stress_against_both_allowables():
 
 def test_example_1b_shear_thickness_is_negligible():
     """p.633: 0.024 mm of steel and 0.056 mm of aluminium carry the shear, with the shear allowable at half
-    the compressive one - which is why the book drops shear from everything that follows."""
+    the compressive one - which is why Edberg & Costa drop shear from everything that follows."""
     assert st.SHEAR_ALLOWABLE_FRACTION == 0.5
     t_steel = st.t_required_shear_m(V_EX, R_EX, SIG_STEEL, 1.0)
     t_al = st.t_required_shear_m(V_EX, R_EX, SIG_AL, 1.0)
     assert t_steel * 1e3 == pytest.approx(0.024, abs=0.002)
     assert t_al * 1e3 == pytest.approx(0.056, abs=0.003)
-    assert max(t_steel, t_al) < st.MIN_GAUGE_SKIN_M, "both are under minimum gauge, as the book says"
+    assert max(t_steel, t_al) < st.MIN_GAUGE_SKIN_M, "both are under minimum gauge, as Edberg & Costa say"
 
 
 # ====================================================================== Example 2, pp.636-637
@@ -124,14 +124,14 @@ def test_example_5_required_hoop_thickness():
 
 
 def test_example_5_axial_requirement_is_cancelled_by_the_pressure():
-    """The same inputs give a NEGATIVE bracket in Eq. 10.43. The book reads that correctly - "the negative
+    """The same inputs give a NEGATIVE bracket in Eq. 10.43. Edberg & Costa read that correctly - "the negative
     thickness result for t_req-axial indicates that the internal pressure alone is more than enough to sustain
     the applied load" (p.653) - while the number printed just above it, 0.41 mm, is that negative value's
     magnitude. The magnitude is the wrong thing to use, so the module floors the requirement at zero."""
     p_h = st.hydrostatic_pressure_Pa(1141.0, 3.0, 8.0)
     bracket = (abs(P_EX) / (2 * math.pi * R_EX) + abs(M_EX) / (math.pi * R_EX ** 2)
                - 0.5 * R_EX * (345e3 + p_h))
-    assert bracket < 0, "the book's own example is pressure-dominated"
+    assert bracket < 0, "Edberg & Costa's own example is pressure-dominated"
     assert abs(FS_EX * bracket / SIG_AL) * 1e3 == pytest.approx(0.41, abs=0.02), "which is the printed 0.41 mm"
     assert st.t_required_axial_m(P_EX, M_EX, 345e3 + p_h, R_EX, SIG_AL, FS_EX) == 0.0
 
@@ -202,7 +202,7 @@ def test_the_fairing_is_not_run_through_an_aluminium_criterion():
 
 
 def test_ground_cases_carry_no_tank_pressure():
-    """Book p.650, and it is the rule that makes the pad case size the tanks."""
+    """Edberg & Costa p.650, and it is the rule that makes the pad case size the tanks."""
     r, out = analysed()
     for s in out["shells"]:
         for c in s.cases:
@@ -262,7 +262,7 @@ def test_monocoque_sizing_is_heavier_than_the_mass_relationships():
 
 
 def test_buckling_sizes_most_of_a_monocoque_launch_vehicle():
-    """The book's own example tanks buckle at 288-364 psi, orders of magnitude below their strength."""
+    """Edberg & Costa's own example tanks buckle at 288-364 psi, orders of magnitude below their strength."""
     r, out = analysed()
     drivers = [s.governing_driver for s in out["shells"]]
     assert drivers.count("buckling") > len(drivers) / 2

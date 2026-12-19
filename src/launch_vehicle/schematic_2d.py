@@ -103,7 +103,7 @@ def _draw_tank(ax, seg, fc, x0=0.0):
 
 
 def _draw_grain(ax, seg, x0=0.0):
-    """Hatched propellant grain with a central combustion bore (core burner, book Fig. 4.10 right)."""
+    """Hatched propellant grain with a central combustion bore (core burner, Edberg & Costa Fig. 4.10 right)."""
     g = seg.tank
     R, rb, hd = g.R_int, g.R_bore, g.h_dome
     z0 = seg.z0 + g.t_wall

@@ -125,7 +125,7 @@ def test_off_by_default_and_nothing_changes():
 
 
 def test_simulated_losses_size_with_the_option():
-    """With the book's first guess a fixed-thrust stage 1 ran out of flights before its loss settled; the candidates
+    """With Edberg & Costa's first guess a fixed-thrust stage 1 ran out of flights before its loss settled; the candidates
     now start from the loss the sizing at the target settled on."""
     r = _sized(DEFAULT, **{"mission.losses.model": "simulated"})
     assert r.converged and r.engine_match["n_engines"] >= 1

@@ -1,6 +1,6 @@
-"""Solid-motor internal ballistics (book Secs. 4.4.2-4.4.3).
+"""Solid-motor internal ballistics (Edberg & Costa Secs. 4.4.2-4.4.3).
 
-The book gives no worked internal-ballistics example, so there is no printed answer to reproduce. What there is:
+Edberg & Costa give no worked internal-ballistics example, so there is no printed answer to reproduce. What there is:
 three relations that must close into one another (Eqs. 4:32, 4:33 and Table 4.4), a stability statement about
 the exponent, and two grain shapes described in enough detail to implement - the end burner and the hollow
 cylinder - with a stated expectation for each one's thrust profile. All of that is testable.
@@ -54,7 +54,7 @@ def test_the_equilibrium_pressure_satisfies_all_three_book_relations():
 
 
 def test_an_unstable_exponent_is_refused_rather_than_solved():
-    """Book p.231: at n > 1 "a small decrease in chamber pressure could result in a catastrophic drop in burn
+    """Edberg & Costa p.231: at n > 1 "a small decrease in chamber pressure could result in a catastrophic drop in burn
     rate". There is no equilibrium to report, and the exponent 1/(1-n) changes sign through it."""
     with pytest.raises(ValueError, match="unstable"):
         sm.chamber_pressure_Pa(1740.0, 2e-5, 1577.0, 50.0, 0.085, 1.2)
@@ -181,7 +181,7 @@ def test_mass_flow_and_thrust_are_consistent_at_every_point():
 
 
 def test_a_propellant_without_ballistic_data_is_refused_not_guessed():
-    """n and c* are measured properties the book gives for neither; without them there is nothing to solve."""
+    """n and c* are measured properties Edberg & Costa give for neither; without them there is nothing to solve."""
     d = solid_case()
     out = sm.burn_profile(d["case"], d["prop"].density_kg_m3, 0.0, 0.35, d["A_t"], 6e6, 282.0)
     assert not out["ok"] and "inventing" in out["reason"]
@@ -195,12 +195,12 @@ def test_the_exponent_sits_in_the_books_stated_range_or_below_it():
     d = solid_case()
     n = d["prop"].burn_rate_exponent
     assert 0.0 < n < 1.0
-    assert d["prop"].c_star_mps == pytest.approx(1577.0), "book Table 4.7"
+    assert d["prop"].c_star_mps == pytest.approx(1577.0), "Edberg & Costa Table 4.7"
 
 
 def test_a_higher_exponent_makes_the_profile_more_extreme():
     """Pc ~ Kn^(1/(1-n)): the closer n gets to 1, the more violently pressure follows the burning area, which
-    is the sensitivity behind the book's stability warning."""
+    is the sensitivity behind Edberg & Costa's stability warning."""
     d = solid_case()
     args = (d["case"], d["prop"].density_kg_m3, d["prop"].c_star_mps)
     low = sm.burn_profile(*args, 0.2, d["A_t"], 6e6, 282.0)
@@ -210,7 +210,7 @@ def test_a_higher_exponent_makes_the_profile_more_extreme():
 
 def test_every_shipped_solid_propellant_can_be_flown():
     """Scout's first two stages burn PBAN, whose c* sat only in a text note, so they vanished from the tab. Every
-    propellant in the library carries the two numbers the burn needs: c* from the book, the exponent assumed."""
+    propellant in the library carries the two numbers the burn needs: c* from Edberg & Costa, the exponent assumed."""
     import yaml
     with open("config/engineering_assumptions.yaml", encoding="utf-8") as fh:
         lib = yaml.safe_load(fh)["solid_propellants"]

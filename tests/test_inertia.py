@@ -1,11 +1,11 @@
-"""Moments of inertia: shape formulas (book Tables 8.10/8.16/8.17), parallel-axis assembly (Eq. 8:37), book worked examples."""
+"""Moments of inertia: shape formulas (Edberg & Costa Tables 8.10/8.16/8.17), parallel-axis assembly (Eq. 8:37), Edberg & Costa worked examples."""
 import math
 import numpy as np
 import pytest
 from launch_vehicle import inertia as inr
 from launch_vehicle import mass_properties as mp
 
-# Book Table 8.22 (p.533-534): (name, mass kg, location above reference m, J0_pitch kg m^2). Residual & loaded propellant rows have J0 = 0.
+# Edberg & Costa Table 8.22 (p.533-534): (name, mass kg, location above reference m, J0_pitch kg m^2). Residual & loaded propellant rows have J0 = 0.
 TABLE_8_22 = [
  ("PLF", 388, 41.22, 993), ("Payload", 10000, 42.97, 10833), ("PAF", 805, 39.59, 5501), ("Fwd skirt 2", 258, 38.19, 382),
  ("Avionics 2", 280, 38.19, 315), ("Wiring 2", 25, 36.43, 648), ("Ox tank 2", 429, 35.27, 1566), ("Ox insulation 2", 66, 35.27, 151),
@@ -18,11 +18,11 @@ TABLE_8_22 = [
 
 
 def _items():
-    return [mp.MassItem(n, 1, "g", m, z, "book Table 8.22", "dry", J0_pitch=j) for n, m, z, j in TABLE_8_22]
+    return [mp.MassItem(n, 1, "g", m, z, "Edberg & Costa Table 8.22", "dry", J0_pitch=j) for n, m, z, j in TABLE_8_22]
 
 
 def test_assembly_reproduces_book_table_8_22_total_pitch_inertia():
-    # Basis: Book Table 8.22 bottom line: total pitch MoI = 3.16E+07 kg m^2; sum of J0 = 58,154 (0.18 % of total); CM ~18.8 m above reference.
+    # Basis: Edberg & Costa Table 8.22 bottom line: total pitch MoI = 3.16E+07 kg m^2; sum of J0 = 58,154 (0.18 % of total); CM ~18.8 m above reference.
     items = _items()
     m, zc = mp.cm_of(items)
     assert zc == pytest.approx(18.8, abs=0.1)
@@ -33,16 +33,16 @@ def test_assembly_reproduces_book_table_8_22_total_pitch_inertia():
 
 
 def test_frustum_book_example_7_interstage():
-    # Basis: Book Example 7 (p.530-531): m = 590 kg, R1 = 2 m, R2 = 1.5 m, h = 4 m -> Jpitch0 = 1,702 and Jroll = 1,842 kg m^2
+    # Basis: Edberg & Costa Example 7 (p.530-531): m = 590 kg, R1 = 2 m, R2 = 1.5 m, h = 4 m -> Jpitch0 = 1,702 and Jroll = 1,842 kg m^2
     jr, jp = inr.frustum_shell(590.0, 1.5, 2.0, 4.0)
     assert jp == pytest.approx(1702.0, rel=2e-3)
     assert jr == pytest.approx(1842.0, rel=2e-3)
-    # CM height of the frustum above its base = 1.90 m (book Example 4, p.522)
+    # CM height of the frustum above its base = 1.90 m (Edberg & Costa Example 4, p.522)
     assert mp._frustum_zc(4.0, 2.0, 1.5) == pytest.approx(1.90, abs=0.01)
 
 
 def test_book_example_5_and_6_sphere_rod_dumbbell():
-    # Sphere 2 kg r = 0.141 m on a 1 kg 1 m rod: Jpitch = 0.0992, Jroll = 0.0159;  dumbbell: 0.5913 and 0.0080 (book pp.527-529)
+    # Sphere 2 kg r = 0.141 m on a 1 kg 1 m rod: Jpitch = 0.0992, Jroll = 0.0159;  dumbbell: 0.5913 and 0.0080 (Edberg & Costa pp.527-529)
     sph = lambda m: inr.solid_sphere(m, 0.1)
     rod = inr.thin_bar(1.0, 1.0)
     jr, jp = inr.solid_sphere(2.0, 0.141)
@@ -106,7 +106,7 @@ def test_tank_liquid_inertia_sphere_case_from_tank_geometry():
 
 
 def test_vehicle_inertia_sanity_roll_much_smaller_than_pitch():
-    # Book p.526: for long slender vehicles J_roll << J_pitch (sanity check). Also J0 terms are small versus parallel-axis terms (p.532).
+    # Edberg & Costa p.526: for long slender vehicles J_roll << J_pitch (sanity check). Also J0 terms are small versus parallel-axis terms (p.532).
     from helpers import default_result
     r = default_result()
     for e in r.mass_properties["events"][:4]:
@@ -114,8 +114,8 @@ def test_vehicle_inertia_sanity_roll_much_smaller_than_pitch():
         assert e["J_pitch"] >= e["J_pitch_book_form"]
     lift = r.mass_properties["events"][0]
     its = [i for i in r.ledger if i.kind in ("dry", "prop_loaded", "payload", "paf", "fairing")]
-    # hardware self-inertia is small (book: 0.18-0.42 %); the liquid columns' own inertia is NOT negligible for 14 m tanks (~10 %),
-    # which the book's point-mass propellant treatment (Table 8.22) neglects. Both values are reported.
+    # hardware self-inertia is small (Edberg & Costa: 0.18-0.42 %); the liquid columns' own inertia is NOT negligible for 14 m tanks (~10 %),
+    # which Edberg & Costa's point-mass propellant treatment (Table 8.22) neglects. Both values are reported.
     assert sum(i.J0_pitch for i in its if not i.kind.startswith("prop")) / lift["J_pitch"] < 0.02
     share = sum(i.J0_pitch for i in its if i.kind.startswith("prop")) / lift["J_pitch"]
     assert 0.02 < share < 0.2

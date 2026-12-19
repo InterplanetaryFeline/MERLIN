@@ -2,11 +2,11 @@
 
 Where the numbers come from
 ---------------------------
-The default drag model is a build-up from the vehicle's own geometry (`drag_buildup.py`, SUPPLEMENTARY: the
-book has no such method and points to Missile DATCOM, p.358). It replaced the Titan II curve below as the
+The default drag model is a build-up from the vehicle's own geometry (`drag_buildup.py`, SUPPLEMENTARY:
+Edberg & Costa have no such method and point to Missile DATCOM, p.358). It replaced the Titan II curve below as the
 default because one vehicle's curve is wrong for every other shape; `docs/DRAG.md` measures both.
 
-The book's own model is still here, and it is the only one that is exact rather than read off a figure.
+Edberg & Costa's own model is still here, and it is the only one that is exact rather than read off a figure.
 Fig. 6.13 (p.361, after Linshue [10]) prints the Titan II drag coefficient as three analytic pieces:
 
     Cd = 0.29                 0   <= M <= 0.8
@@ -14,18 +14,18 @@ Fig. 6.13 (p.361, after Linshue [10]) prints the Titan II drag coefficient as th
     Cd = 0.091 + 0.5/M        M   >= 1.068
 
 They are continuous at both joins (0.29 and 0.5585), peak at M = 1.068, and decay like 1/M afterwards - the shape
-every launch-vehicle drag curve in the book has. The book also gives a rule of thumb on p.359: "the minimum drag
+every launch-vehicle drag curve in Edberg & Costa have. Edberg & Costa also give a rule of thumb on p.359: "the minimum drag
 coefficient tends to be around 0.2 for much of the flight envelope", which this curve satisfies above M ~ 4.
 
-Other sources the book shows (and this module does NOT invent numbers from): Fig. 6.9 V-2, Fig. 6.10 Vanguard,
+Other sources Edberg & Costa show (and this module does NOT invent numbers from): Fig. 6.9 V-2, Fig. 6.10 Vanguard,
 Fig. 6.11 Saturn C-1 power-on/power-off, Fig. 6.12 a generic curve peaking near Cd = 0.45. Those are plotted
 curves, not tabulated data; reading values off them would be guesswork dressed as a reference, so instead this
 module takes real data through `table`: your own Mach / Cd points.
 
 Power on vs power off
 ---------------------
-Fig. 6.11 shows the two differ: with the motor running the exhaust plume fills the base and base drag drops. The
-book prints the Saturn C-1 relation in that figure, D_power-on = 3,260 kg/(1 + 1,000 M^4) + Cd q A, which is a
+Fig. 6.11 shows the two differ: with the motor running the exhaust plume fills the base and base drag drops.
+Edberg & Costa print the Saturn C-1 relation in that figure, D_power-on = 3,260 kg/(1 + 1,000 M^4) + Cd q A, which is a
 *vehicle-specific force*, not a coefficient, so it cannot be transplanted to another vehicle. What this module
 offers instead is two coefficient curves, one for thrusting and one for coasting, with the thrusting one used
 whenever the engines are lit. With a single curve the same Cd is used for both and the report says so.
@@ -36,15 +36,15 @@ from bisect import bisect_right
 from dataclasses import dataclass, field
 
 
-# --------------------------------------------------------------------------- book Fig. 6.13 (Titan II)
+# --------------------------------------------------------------------------- Edberg & Costa Fig. 6.13 (Titan II)
 def cd_titan2(mach: float) -> float:
-    """Book Fig. 6.13, p.361: the Titan II drag coefficient, printed as analytic equations.
+    """Edberg & Costa Fig. 6.13, p.361: the Titan II drag coefficient, printed as analytic equations.
 
     Exact, not digitised, and used exactly as printed. The first join is exactly continuous (0.29 from both
-    sides). The second is continuous to the precision the book prints: the two branches actually cross at
+    sides). The second is continuous to the precision Edberg & Costa print: the two branches actually cross at
     M = 1.06882 (the root of M^2 - 0.601 M - 0.5), so the printed breakpoint of 1.068 leaves a step of 0.0012 in
     Cd - two parts in a thousand, which is rounding in the source rather than an error, and is left alone rather
-    than silently "corrected" into a curve the book does not print.
+    than silently "corrected" into a curve Edberg & Costa do not print.
     """
     m = max(mach, 0.0)
     if m <= 0.8:
@@ -54,7 +54,7 @@ def cd_titan2(mach: float) -> float:
     return 0.091 + 0.5 / m
 
 
-CD_TITAN2_EXACT_JOIN_MACH = 1.0688177  # where the two branches really cross; the book prints 1.068
+CD_TITAN2_EXACT_JOIN_MACH = 1.0688177  # where the two branches really cross; Edberg & Costa print 1.068
 CD_TITAN2_PEAK_MACH = 1.068
 CD_TITAN2_PEAK = cd_titan2(CD_TITAN2_PEAK_MACH)
 
@@ -85,12 +85,12 @@ class DragModel:
       "geometry"     a component build-up from the vehicle's own shape (the default; see drag_buildup.py).
                      It has to be bound to a sized vehicle before it can be evaluated, which
                      trajectory.ascent_vehicle_from_result does.
-      "book_titan2"  book Fig. 6.13 analytic form
+      "book_titan2"  Edberg & Costa Fig. 6.13 analytic form
       "constant"     a single Cd, for sensitivity work and for reproducing hand calculations
       "table"        user Mach/Cd points, linearly interpolated and clamped
     """
     kind: str = "book_titan2"
-    source: str = "Book Fig. 6.13, p.361 (Titan II, after Linshue [10]): analytic Cd(M)"
+    source: str = "Edberg & Costa Fig. 6.13, p.361 (Titan II, after Linshue [10]): analytic Cd(M)"
     constant_cd: float = 0.29
     mach_table: list = field(default_factory=list)
     cd_table: list = field(default_factory=list)
@@ -137,7 +137,7 @@ def geometry_model(configuration=None, options=None) -> DragModel:
 
 def constant_model(cd: float) -> DragModel:
     return DragModel(kind="constant", constant_cd=cd,
-                     source=f"Constant Cd = {cd:.3f} (user); the book's rule of thumb on p.359 is that the "
+                     source=f"Constant Cd = {cd:.3f} (user); Edberg & Costa's rule of thumb on p.359 is that the "
                             f"minimum drag coefficient of a missile tends to be around 0.2")
 
 
@@ -183,7 +183,7 @@ def model_from_config(cfg: dict | None, root: str = "") -> DragModel:
 # ===========================================================================================================
 # Panel decomposition and the normal-force build-up
 #
-# The outer mold line is cut into panels at every change of diameter. The book uses this decomposition twice:
+# The outer mold line is cut into panels at every change of diameter. Edberg & Costa use this decomposition twice:
 # in Chapter 9 to put air loads on a structure, and in Chapter 12 to locate the centre of pressure. It is
 # built here, in the aerodynamics module, and consumed by loads.py.
 #
@@ -191,12 +191,12 @@ def model_from_config(cfg: dict | None, root: str = "") -> DragModel:
 # normal force acts at the centroid of its own area change, which for a frustum is the same point as the
 # centroid of its projected side area.
 # ===========================================================================================================
-FLIGHT_SEGMENT_CD = 0.7            # axial force coefficient for a tapering segment (book p.577, recipe step 5)
-SLENDER_BODY_CNA_PER_RAD = 2.0     # dCN/dalpha of an area change in the slender-body limit; the book's
+FLIGHT_SEGMENT_CD = 0.7            # axial force coefficient for a tapering segment (Edberg & Costa p.577, recipe step 5)
+SLENDER_BODY_CNA_PER_RAD = 2.0     # dCN/dalpha of an area change in the slender-body limit; Edberg & Costa's
                                    # subsonic Table 9.7 gives exactly this (2/rad = 0.0349/deg)
 
 def panel_side_area_m2(length: float, d_aft: float, d_fwd: float) -> float:
-    """Projected side (planform) area of a segment - book Table 9.3: cone d*l/2, cylinder d*l,
+    """Projected side (planform) area of a segment - Edberg & Costa Table 9.3: cone d*l/2, cylinder d*l,
     skirt (d1+d3)*l/2. All three are the trapezoid, with d = 0 at the tip of a cone."""
     return 0.5 * (d_aft + d_fwd) * length
 
@@ -206,7 +206,7 @@ def panel_centroid_above_base(length: float, d_aft: float, d_fwd: float) -> floa
 
     The projected side area has width w(z) = d_aft + (d_fwd - d_aft) z / l, so
         zbar = int z w dz / int w dz = l (2 d_fwd + d_aft) / (3 (d_fwd + d_aft)).
-    Checks: d_fwd = 0 (cone, apex up) -> l/3, the book's Table 9.3 cone entry; d_fwd = d_aft (cylinder) -> l/2,
+    Checks: d_fwd = 0 (cone, apex up) -> l/3, Edberg & Costa's Table 9.3 cone entry; d_fwd = d_aft (cylinder) -> l/2,
     its cylinder entry. The same expression is the centroid of the normal-force distribution of a slender
     frustum, whose load per unit length also varies as the local radius, so one function serves both cases.
     """
@@ -218,7 +218,7 @@ def panel_centroid_above_base(length: float, d_aft: float, d_fwd: float) -> floa
 
 def panel_cross_area_change_m2(d_aft: float, d_fwd: float) -> float:
     """Signed change in cross-sectional area from the forward to the aft end of the segment: the reference
-    area of the book's normal-force charts, pi (D^2 - d^2)/4. Positive where the body widens going aft
+    area of Edberg & Costa's normal-force charts, pi (D^2 - d^2)/4. Positive where the body widens going aft
     (nose cones, flares); negative for a reverse taper or boattail, whose normal force changes sign (p.579)."""
     return math.pi * (d_aft * d_aft - d_fwd * d_fwd) / 4.0
 
@@ -272,9 +272,9 @@ def cna_per_rad(panel: Panel, mach: float, overrides: dict | None = None) -> tup
 
     Returns (CNa, source). Cylindrical panels carry no normal force to first order (p.577).
 
-    The default is the slender-body value of 2/rad, which is what the book's subsonic Table 9.7 gives for both
+    The default is the slender-body value of 2/rad, which is what Edberg & Costa's subsonic Table 9.7 gives for both
     a nose cone (2/rad = 0.0349/deg on pi D^2/4) and a skirt (2 (D2^2 - D1^2) / Dref^2, i.e. 2/rad on the
-    annulus). The book's supersonic charts, Figs. 9.38 and 9.39, are digitised plots of unknown provenance
+    annulus). Edberg & Costa's supersonic charts, Figs. 9.38 and 9.39, are digitised plots of unknown provenance
     ("Unfortunately, he doesn't know their origin", p.577) and are not reproduced here. On the Saturn V at
     M = 1.71 they read 0.05/deg = 2.87/rad for the capsule cone and 1.2-1.55/rad for the three skirts, so
     slender-body under-predicts a nose-cone-plus-afterbody by about 30% (the chart includes carry-over lift
@@ -282,12 +282,12 @@ def cna_per_rad(panel: Panel, mach: float, overrides: dict | None = None) -> tup
     `aerodynamics.cna_overrides` in the mission configuration, keyed by panel name, to use them instead.
     """
     if not panel.tapering:
-        return 0.0, "cylindrical panel, CNa ~ 0 to first order (book p.577)"
+        return 0.0, "cylindrical panel, CNa ~ 0 to first order (Edberg & Costa p.577)"
     if overrides:
         for key, val in overrides.items():
             if key.lower() in panel.name.lower():
                 return float(val), f"user override for '{key}' (chart read or test data)"
-    return SLENDER_BODY_CNA_PER_RAD, "slender-body 2/rad; book Table 9.7 subsonic value"
+    return SLENDER_BODY_CNA_PER_RAD, "slender-body 2/rad; Edberg & Costa Table 9.7 subsonic value"
 
 
 @dataclass
@@ -304,7 +304,7 @@ class PanelAero:
     def stabilising(self) -> bool:
         """A panel is stabilising when its normal force acts to turn the vehicle back into the wind. That
         depends on which side of the CM it sits, so it is only decidable with a CM in hand; what the panel
-        itself fixes is the SIGN of its force - negative for a reverse taper (book p.579)."""
+        itself fixes is the SIGN of its force - negative for a reverse taper (Edberg & Costa p.579)."""
         return self.cna_on_sref < 0.0
 
 
@@ -322,7 +322,7 @@ class NormalForceBuildup:
 
     def static_margin_calibers(self, z_cm_m: float, diameter_m: float) -> float:
         """(CM - CP) in body diameters. Positive means the CP is AFT of the CM: the vehicle is statically
-        stable, and a gust turns it back into the wind. Launch vehicles are usually negative (book p.357:
+        stable, and a gust turns it back into the wind. Launch vehicles are usually negative (Edberg & Costa p.357:
         "Most space launchers have no fins and are unstable, so some sort of stabilizing system is required").
 
         Read it together with `cma_per_rad`, and only when `cp_is_meaningful` is true. Static margin is a
@@ -344,7 +344,7 @@ class NormalForceBuildup:
         """Pitching-moment slope about the centre of mass, per radian, on Sref and the vehicle length.
 
         POSITIVE means a disturbance in angle of attack produces a moment that INCREASES it: the vehicle is
-        statically unstable, which is the book's own definition (p.357, "a disturbance from zero angle of
+        statically unstable, which is Edberg & Costa's own definition (p.357, "a disturbance from zero angle of
         attack produces a moment that tends to increase the AoA"). Unlike the static margin this is defined
         whatever the contributions do, because it never divides by their sum, so it is the measure to trust.
         """
@@ -360,7 +360,7 @@ def normal_force_buildup(geom, mach: float, sref_m2: float | None = None,
                          cna_overrides: dict | None = None) -> NormalForceBuildup:
     """Build the vehicle's normal-force slope and centre of pressure up from its panels.
 
-    Each tapering panel contributes CNa_i on its own reference area |pi (D^2 - d^2)/4| (book Fig. 9.39's
+    Each tapering panel contributes CNa_i on its own reference area |pi (D^2 - d^2)/4| (Edberg & Costa Fig. 9.39's
     convention), which is referred to the vehicle reference area so the contributions can be added:
 
         CNa_vehicle = sum_i CNa_i * A_ref,i / Sref
@@ -390,7 +390,7 @@ def normal_force_buildup(geom, mach: float, sref_m2: float | None = None,
     if abs(den) <= 1e-12:
         notes.append("The normal-force contributions cancel, so the vehicle has no single centre of pressure "
                      "at this Mach number; the body is as nearly neutral as this panel model can represent.")
-    notes.append(f"Reference area {sref:.2f} m2 (the largest cross-section, book p.358); "
+    notes.append(f"Reference area {sref:.2f} m2 (the largest cross-section, Edberg & Costa p.358); "
                  f"{len(out)} tapering panel(s) carry normal force, cylinders none to first order (p.577).")
     return NormalForceBuildup(mach, out, sref, geom.total_length, den, z_cp,
                               geom.total_length - z_cp, notes)
@@ -438,5 +438,5 @@ def cp_over_trajectory(res, traj, cna_overrides: dict | None = None, every: int 
             notes.append("The centre of pressure is ahead of the centre of mass for the whole atmospheric "
                          "ascent, so the vehicle is statically unstable throughout and depends entirely on "
                          "thrust vector control - which is the normal state for a finless launch vehicle "
-                         "(book p.357).")
+                         "(Edberg & Costa p.357).")
     return dict(rows=rows, sref_m2=sref, diameter_m=geom.max_diameter, notes=notes)

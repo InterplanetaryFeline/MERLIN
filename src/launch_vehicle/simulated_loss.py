@@ -1,6 +1,6 @@
 """Size a vehicle with the ascent losses of its own simulated flight (loss model `simulated`). SUPPLEMENTARY.
 
-The book's loss models are regressions: one number for every vehicle of a given burn time and lift-off acceleration.
+Edberg & Costa's loss models are regressions: one number for every vehicle of a given burn time and lift-off acceleration.
 This one sizes the vehicle with a first estimate, flies it (`ascent.py`), sizes it again with the losses that flight
 had, and repeats until the two agree. The losses barely depend on the size of a vehicle whose thrust-to-weight and
 split are fixed, so it settles in two or three flights.
@@ -57,7 +57,7 @@ def with_loss(spec, loss_mps: float):
 
 
 def first_guess(spec) -> float:
-    """The book regression's loss for this vehicle, or a typical one where it does not apply."""
+    """The Edberg & Costa regression's loss for this vehicle, or a typical one where it does not apply."""
     from .convergence import SizingError, size_vehicle
     from .validation import InputError
     if spec.mission.get("air_launch"):
@@ -88,7 +88,7 @@ def size(spec, keep_history: bool = True, memory: Memory | None = None, tol_mps:
                 "the simulated ascent of this vehicle does not close, so there are no losses to size it with: "
                 + (out.notes[-1] if out.notes else out.status),
                 field="mission.losses.model",
-                options=[{"label": "Use the book's loss regression instead", "path": "mission.losses.model",
+                options=[{"label": "Use Edberg & Costa's loss regression instead", "path": "mission.losses.model",
                           "value": "book_penalty",
                           "note": "the Trajectory analysis then says why the ascent of the sized vehicle fails"}])
         tried.append((loss, new))
@@ -112,7 +112,7 @@ def size(spec, keep_history: bool = True, memory: Memory | None = None, tol_mps:
             f"{tried[-1][1]:,.0f} m/s, after {len(tried)} flights. Usually a heavier vehicle on the same engines flies worse, so "
             f"each sizing makes the next loss larger: give it more thrust, or another stage split",
             field="mission.losses.model",
-            options=[{"label": "Use the book's loss regression instead", "path": "mission.losses.model",
+            options=[{"label": "Use Edberg & Costa's loss regression instead", "path": "mission.losses.model",
                       "value": "book_penalty"}])
     return res
 
@@ -214,8 +214,8 @@ class LossMap:
 
 
 def shell_thickness(res, traj) -> dict | None:
-    """{shell name: (stage, required thickness [m], relation mass [kg])} from the loads of a flown ascent - the
-    book's Chapter 10 shell sizing (structure.analyse) over the standard load cases. None if it cannot be done."""
+    """{shell name: (stage, required thickness [m], relation mass [kg])} from the loads of a flown ascent -
+    Edberg & Costa's Chapter 10 shell sizing (structure.analyse) over the standard load cases. None if it cannot be done."""
     from . import loads, structure, wind
     try:
         prof = wind.load(res.spec.mission.get("wind") or {})
@@ -245,8 +245,8 @@ def structure_factors(shells: dict, ref: dict, n_stages: int) -> dict:
 
 
 def wind_qalpha(spec, traj) -> float | None:
-    """The peak of q times the angle of attack a gust induces, atan(gust / v), along a flown ascent, in Pa deg - the
-    book's air-load parameter (its recipe, step 4, p.573, as the Loads analysis uses it), over every wind profile the design
+    """The peak of q times the angle of attack a gust induces, atan(gust / v), along a flown ascent, in Pa deg -
+    Edberg & Costa's air-load parameter (its recipe, step 4, p.573, as the Loads analysis uses it), over every wind profile the design
     names. None when the flight has no history or the winds cannot be read."""
     import math
     from . import loads, wind
@@ -336,7 +336,7 @@ def optimise_split(spec, optimise, rounds: int = 3, tw_idx=None, tw_bounds=None,
     if not any(v is not None for v in table.y):
         raise SizingError("none of the stage splits tried gives a vehicle that both sizes and flies, so there are no losses "
                           "to optimise with", field="mission.losses.model",
-                          options=[{"label": "Use the book's loss regression instead", "path": "mission.losses.model",
+                          options=[{"label": "Use Edberg & Costa's loss regression instead", "path": "mission.losses.model",
                                     "value": "book_penalty"}])
     out = None
     for _ in range(rounds):
