@@ -2,7 +2,7 @@
 
 Generated from `outputs/validation/validation_results.json` and `outputs/validation/error_attribution.json`
 (`tools/run_validation.py`, then `tools/attribute_error.py`), and the *reaches orbit* column from
-`tools/measure_simulated_losses.py`; all re-measured on 2026-12-18 against the working tree after v1.7.1. Sections that
+`tools/measure_simulated_losses.py`; all re-measured on 2026-12-18 for v1.8.0. Sections that
 record an analysis of an earlier version say which. **No parameter has been tuned to match a
 vehicle.** Every input in `validation/*.yaml` carries its own source in its `s:` field.
 

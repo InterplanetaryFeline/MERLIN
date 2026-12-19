@@ -3,7 +3,24 @@
 Newest first. Entries are kept as written at each release, so what they say about the tool's limits and numbers
 was true of that version. [`ACCURACY.md`](ACCURACY.md) has the current measurements.
 
-**Not yet released: launchers sized closer to the real ones, and an Isp estimate from NASA CEA**
+**What changed in v1.8.0 - Isp estimates from NASA CEA, a core that throttles, and launchers sized closer to the real ones**
+
+In short:
+- **Added:** an *estimate…* button beside each liquid stage's vacuum Isp, which works it out with NASA CEA and plots it
+  against mixture ratio ([`CEA.md`](CEA.md)); a core that throttles down while its strap-ons burn; a warning for an Isp
+  above what the propellants can ideally give.
+- **Changed:** the real-vehicle check cases carry better-sourced inputs (Zhuque-2, Electron and Delta IV Heavy above
+  all); the README and [`ACCURACY.md`](ACCURACY.md) give the accuracy of what the app itself sizes: a median error of
+  12.3 % in lift-off mass over 24 real vehicles, 19 of which reach orbit.
+- **Fixed:** vehicles with a slow lift-off reported as having no ascent when one exists; a false warning that the
+  thrust-to-weight search is off.
+- **Removed:** the drop-zone study, hidden since v1.5, and three documents (the roadmap, external mass relations and
+  errata compliance).
+
+Your own designs size as they did in v1.7.1, except where the corrected ascent search finds a flight it used to miss.
+
+New method: M116 (Isp from NASA CEA), SUPPLEMENTARY; M96-M99 (drop zones) are gone. Tests: 1,434 passed and 1 skipped
+under pytest, 1,414 passed under the project's own runner.
 
 *Estimate an engine's Isp with NASA CEA* (asked for by a user). An *estimate…* button beside each liquid stage's vacuum
 Isp opens a dialog that works out the Isp from the propellants, mixture ratio, chamber pressure and nozzle area ratio:
@@ -29,7 +46,7 @@ Atlas V now sizes within 7 % with either loss model and reaches orbit; Soyuz-2.1
 split; Scout G-1 from +41 % to -9 %. Ariane 5 and Delta II keep assumed splits, each with the reason in the case
 file. Delta IV Heavy is now flown to the 200 km, 28.7 deg orbit its 28,370 kg is published for (ULA), not an
 assumed 400 km; H-IIA 202 carries JAXA's 10,000 kg to 300 km instead of a secondary 11,000 kg. Falcon 9's delta-v check
-uses the sourced 92,670 kg stage 2 load (wevolver) instead of an unsourced 107.5 t estimate. `outputs/validation/app_vs_published.md` has the comparison.
+uses the sourced 92,670 kg stage 2 load (wevolver) instead of an unsourced 107.5 t estimate. [`ACCURACY.md`](ACCURACY.md) §1 has every vehicle.
 
 *Zhuque-2's engine data is sourced.* Its three Isp values, mixture ratio and chamber pressure were assumptions
 ("TQ-12 Isp not found"); Wikipedia's TQ-12 page now publishes them: 284.5 s at sea level, 337 s for the vacuum engine,
@@ -63,7 +80,7 @@ Older entries below still name them; `git show v1.7.1:docs/ROADMAP.md` (and like
 
 *Removed: drop zones.* The jettison drop-zone study, hidden since v1.5, is gone at the owner's request: its three modules
 (`debris`, `geodesy`, `hazard`), the `/api/hazard` and `/api/hazard_export` routes, the hidden tab, its KML and GeoJSON
-exports and its four register entries (M96-M99, so the register holds 110 methods). The launch-site longitude stays in
+exports and its four register entries (M96-M99). The launch-site longitude stays in
 the design files for the launch-site library and the MATLAB export; the sizing never used it.
 
 *Fixed: the ascent could not find the gravity turn of a slow lift-off.* At lift-off T/W near 1.1, the pitch kicks that
@@ -72,6 +89,10 @@ backwards, a larger one noses it into the ground. The search refined the grid on
 never looked between those two failures and reported "no ascent". It now refines between a backward and a forward
 failure too. Delta IV Heavy on its published masses now gets through the atmosphere, and its single steering arc
 brings the DCSS to about 7.5 of the 7.8 km/s it needs.
+
+*Fixed: the preview said the thrust-to-weight search was off when it was on.* The live preview holds the split as
+entered, and its own switch set off a warning about the design's. A one-click fix that sets a field to the value the
+file already has no longer marks the field as changed.
 
 **What changed in v1.7.1 - dark mode, and stage 1 on stage 2's engines takes their propellants and Isp**
 

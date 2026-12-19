@@ -1,2 +1,2 @@
 """MERLIN: Mass Estimation Relationships for Launch vehicle Initial sizing (conceptual-design fidelity)."""
-__version__ = "1.7.1"
+__version__ = "1.8.0"
