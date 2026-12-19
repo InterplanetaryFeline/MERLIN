@@ -1,4 +1,4 @@
-"""Declared trade studies and multi-design comparison (roadmap R17 and R14).
+"""Declared trade studies and multi-design comparison (R17 and R14).
 
 Neither of these is a method out of the book: they are ways of running the methods that already exist over more
 than one vehicle at a time, so that a question like "what does stage-1 diameter cost me" is answered by a table

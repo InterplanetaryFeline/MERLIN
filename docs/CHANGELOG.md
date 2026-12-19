@@ -41,11 +41,14 @@ other; the case keeps 200,400 kg and says so. A second steering arc was tried fi
 arc or two, gives the published-mass vehicle more than the equivalent of 7.53 of the 7.79 km/s it needs, so it was not
 built.
 
-*The documents carry the current numbers.* `ACCURACY.md`, `ASCENT.md`, `DRAG.md`, `ROADMAP.md`, the README and the user
+*The documents carry the current numbers.* `ACCURACY.md`, `ASCENT.md`, `DRAG.md`, the README and the user
 manual were re-measured on 2026-12-18 against this version, and `COST_VALIDATION.md` and `DRAG_VALIDATION_DATA.md`
 regenerated. `ACCURACY.md` §3, which still described the solid vehicles with figures from before v0.26, is rewritten; the
 analyses it keeps from earlier versions now say which version they were measured on. The user manual's claim that the
 shared-engine option picks nine first-stage engines on Electron and Falcon 9 was out of date: it picks 10 and 11.
+
+*Removed: three documents.* `ROADMAP.md`, `EXTERNAL_MERS.md` and `ERRATA_COMPLIANCE.md` are gone at the owner's request.
+Older entries below still name them; `git show v1.7.1:docs/ROADMAP.md` (and likewise for the others) reads them.
 
 *Removed: drop zones.* The jettison drop-zone study, hidden since v1.5, is gone at the owner's request: its three modules
 (`debris`, `geodesy`, `hazard`), the `/api/hazard` and `/api/hazard_export` routes, the hidden tab, its KML and GeoJSON

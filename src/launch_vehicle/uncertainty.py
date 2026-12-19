@@ -1,4 +1,4 @@
-"""Monte-Carlo over the mass-estimating relationships (roadmap R3).
+"""Monte-Carlo over the mass-estimating relationships (R3).
 
 Why this exists. The single biggest error in a conceptual mass estimate is not arithmetic, it is the MERs: they
 are fits to a historical population, and an individual vehicle sits somewhere in that population's scatter. This

@@ -455,7 +455,7 @@ def main(argv=None):
         p.add_argument("--cad", action="store_true",
                        help="export the layout for CAD: a layered DXF inboard profile and the outer "
                             "mould line as STL, OBJ and 3MF meshes, plus an isometric view; adds "
-                            "exact STEP solids when cadquery is installed (roadmap R15)")
+                            "exact STEP solids when cadquery is installed")
         p.add_argument("--cad-facets", type=int, default=cad_export.DEFAULT_FACETS, dest="cad_facets",
                        help=f"sides per revolution in the exported meshes "
                             f"(default {cad_export.DEFAULT_FACETS}; more is smoother and larger)")
@@ -468,7 +468,7 @@ def main(argv=None):
                             "the closed-form value) and write nothing; use it to confirm the STEP "
                             "route on a machine that has cadquery")
     ip = sub.add_parser("import-vehicles",
-                        help="turn a public-source data sheet into annotated design YAML (roadmap R16)")
+                        help="turn a public-source data sheet into annotated design YAML")
     ip.add_argument("--sheet", help="a .csv or .json vehicle sheet; omit with --template to write a blank one")
     ip.add_argument("--out", default="outputs/imported", help="directory to write the design files into")
     ip.add_argument("--base", default="config/default_design.yaml",
@@ -480,10 +480,10 @@ def main(argv=None):
                     help="write a blank sheet with every understood column to PATH and stop")
     ip.add_argument("--report", action="store_true",
                     help="print the full per-vehicle import report, not just the summary line")
-    tp = sub.add_parser("trade", help="run a trade study declared in YAML (roadmap R17)")
+    tp = sub.add_parser("trade", help="run a trade study declared in YAML")
     tp.add_argument("--study", required=True, help="a YAML file with a trade_study: block")
     tp.add_argument("--out", default="outputs/trade")
-    cp = sub.add_parser("compare", help="size several designs and put them side by side (roadmap R14)")
+    cp = sub.add_parser("compare", help="size several designs and put them side by side")
     cp.add_argument("--designs", nargs="+", required=True, help="two or more design YAML files")
     cp.add_argument("--assumptions", default="config/engineering_assumptions.yaml")
     cp.add_argument("--out", default="outputs/compare")

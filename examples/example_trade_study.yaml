@@ -1,4 +1,4 @@
-# A declared trade study (roadmap R17).
+# A declared trade study.
 #
 #   python -m launch_vehicle.main trade --study examples/example_trade_study.yaml --out outputs/trade
 #

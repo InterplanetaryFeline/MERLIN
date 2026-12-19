@@ -1,4 +1,4 @@
-"""Launch vehicle families (families.py, roadmap R37).
+"""Launch vehicle families (families.py, R37).
 
 A family is the one configuration where this tool's hardest limitation is checkable against published data,
 so these tests are in two halves. The first half is the manifest: it must refuse anything that would let a

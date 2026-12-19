@@ -19,7 +19,7 @@ engine envelopes are almost never published, and all of them stay at the base co
 assumed values. A typical import leaves far more fields assumed than referenced; the report says so
 per vehicle, and `write_design` writes the count into the file's header comment.
 
-On launchercalculator.com (named in the roadmap as a source): it is a calculator the user types
+On launchercalculator.com (once considered as a source): it is a calculator the user types
 parameters INTO, not a published dataset - there is no data download, endpoint or API on the site,
 and its repository is the calculator itself. Nothing to import. Wikipedia infoboxes are a real
 source but a partly ambiguous one, which `parse_infobox` handles by refusing to guess - see there.

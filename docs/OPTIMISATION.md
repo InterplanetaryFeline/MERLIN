@@ -98,7 +98,7 @@ well within 1 %.
   are flown at a spread of splits, interpolated between them, and flown again at each optimum found until the two agree
   within 10 m/s (M109).
 - **An optimiser exploits model error.** The monocoque structure sizing comes out at ~2.04× the MER mass on
-  the default design (roadmap R21) and is not fed back. That disagreement is harmless while nothing searches
+  the default design (R21 in `ACCURACY.md` §7) and is not fed back. That disagreement is harmless while nothing searches
   over the variables it affects — it is a reason to be careful about *widening* the search, not about the
   staging split.
 

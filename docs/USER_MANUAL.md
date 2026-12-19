@@ -2256,5 +2256,5 @@ Modules in `src/launch_vehicle/`: `aerodynamics` · `architecture` · `ascent` �
   relation here.
 * **Out of scope:** six-degree-of-freedom simulation, finite elements, CFD and flight software.
 
-There is also no Excel → YAML import, because the YAML is always the source of truth. `docs/ROADMAP.md` sets the
-gaps against the book chapter by chapter and puts them in priority order.
+There is also no Excel → YAML import, because the YAML is always the source of truth. `docs/ACCURACY.md` §7
+lists the changes that would improve the results most.

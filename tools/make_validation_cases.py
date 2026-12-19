@@ -1498,7 +1498,7 @@ r["boosters"] = boosters_block("P120C", 2, 2, "solid", propellant="HTPB_AP_AL20"
 # Making it size would need a narrower LLPM tank than the vehicle has, a narrower ULPM tank than the
 # vehicle has, AND a delta-v split chosen until the loop survives. That last one is tuning inputs until a
 # vehicle works, which is exactly what this project does not do, so the case is left disabled.
-# See docs/ACCURACY.md and docs/ROADMAP.md (R34).
+# See docs/ACCURACY.md, section 6b.4 (R34).
 newer["ariane62"] = (r, dict(name="VAL-Ariane-62",
                              description="Ariane 62 (2 x P120C + Vulcain 2.1 LLPM + Vinci ULPM), 7.2 t to a "
                                          "500 km SSO - the LARGE payload to a HIGH orbit the set "

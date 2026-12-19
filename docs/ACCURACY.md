@@ -210,7 +210,7 @@ assumption is badly short:
 * Scout stage 4: predicted 73 kg against 41 kg published, **but 36 kg of that is a forward adapter cone**
   that LTV books separately as the heatshield. Like-for-like the error is **−19 %**, not +77 %.
 
-This is the half of the solid problem that is still unmodelled (roadmap **R33**). It has been invisible
+This is the half of the solid problem that is still unmodelled (**R33** in §7). It has been invisible
 because it cancels against §4.1 — and that cancellation is accidental and size-dependent, so **fixing §4.1
 alone makes small notional upper stages come out light**. Naming a real motor fixes both at once, which is
 why §6 recommends it.
@@ -251,7 +251,7 @@ what that diameter can physically hold, and the run falls back to the as-publish
   out low (1.12 against ~1.8 for Ariane 5). A modelling choice, not an error, but it matters if you
   constrain on lift-off T/W.
 * **Liquid strap-ons are one bulk-density envelope** with no intertank, so the modelled Delta IV Common
-  Booster Core strap-on is 34.3 m against a real 40.8 m (roadmap R27).
+  Booster Core strap-on is 34.3 m against a real 40.8 m.
 * **An oversized design produces oversized hardware, and the tool says so.** Scout G-1 and M-V both raise
   `ENGFIT` on the as-published split: the nozzle is computed from the thrust the *sized* vehicle needs, and
   a nozzle for a 54 t Scout does not fit on a 1.14 m case. The error is a true statement about the design
@@ -631,16 +631,17 @@ is corrected. What the family machinery changes is that the measurement is now *
 gets the same two numbers for their own vehicle, with the published figures required to carry a source and to
 be marked `reference` so a family can never quietly grade itself against its own assumptions.
 
-**The experiment that would settle it** is now cheap and is R38: pin the core at the family's *real* published
+**The experiment that would settle it** is now cheap: pin the core at the family's *real* published
 propellant load instead of at the tool's own sizing, and re-run the pinned table. If the error collapses, the
-whole of §6b.5 is core sizing; whatever is left is the ascent-time effect of R36. Neither is guesswork once the
+whole of §6b.5 is core sizing; whatever is left is an ascent-time effect. Neither is guesswork once the
 family carries the real figure.
 
 ---
 
 ## 7. What would move the numbers most
 
-From the roadmap, ordered by measured payoff rather than by effort:
+Ordered by measured payoff rather than by effort. The R numbers are the development items that the changelog
+and the code comments refer to:
 
 | | what | worth |
 |---|---|---|

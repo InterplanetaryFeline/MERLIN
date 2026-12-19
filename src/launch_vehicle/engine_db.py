@@ -1,4 +1,4 @@
-"""Real engines and motors, and what a power cycle implies (roadmap R2).
+"""Real engines and motors, and what a power cycle implies (R2).
 
 A design that names an engine - `engine.from_database: "RD-180"` - stops being a rubber engine: thrust, Isp,
 chamber pressure, area ratio, mass and envelope come from published figures instead of a scaling law. The rules

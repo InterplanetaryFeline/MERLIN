@@ -145,7 +145,6 @@ stages).
 | [`docs/MATLAB_EXPORT.md`](docs/MATLAB_EXPORT.md) | every field of the MATLAB export |
 | [`docs/SHARED_ENGINE.md`](docs/SHARED_ENGINE.md) | stage 1 on stage 2's engines: how its Isp is carried, checked against Merlin 1D and Merlin Vacuum |
 | [`docs/VEHICLE_POSTER.md`](docs/VEHICLE_POSTER.md) | the Vehicle Poster: where every value on it comes from, its options, the PDF |
-| [`docs/ROADMAP.md`](docs/ROADMAP.md) | coverage of the book by chapter, and open work |
 | [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | what changed in each version |
 | [`outputs/engineering_method_register.xlsx`](outputs/engineering_method_register.xlsx) | every method with its source, assumptions, limits and verification |
 | [`docs/VALIDATION_REPORT.md`](docs/VALIDATION_REPORT.md), [`docs/TECHNICAL_REPORT.md`](docs/TECHNICAL_REPORT.md) | earlier reports, kept for the record |
