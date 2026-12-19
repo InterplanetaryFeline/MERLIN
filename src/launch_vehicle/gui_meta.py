@@ -506,6 +506,7 @@ LEAF_LABELS: dict = {
     "use_upper_stage_engine": "Use a multiple of the 2nd stage's engines",
     "construction": "Tank construction", "feed_system": "Propellant feed",
     "copv_kg_per_m3": "Pressurant bottle mass, per cubic metre held", "copv_fixed_kg": "Pressurant bottle, fixed mass", "engine_share_gamma": "Shared engine: ratio of specific heats of the exhaust",
+    "cea_isp_efficiency": "Estimated Isp: share of the ideal an engine delivers",
     "pressurant_bottle_pressure_Pa": "Pressurant bottle pressure", "pressurant_R_J_kgK": "Pressurant gas constant",
     "pressurant_gamma": "Pressurant ratio of specific heats", "pressurant_temperature_K": "Pressurant temperature",
     "geometry_method": "Engine dimensions from", "cstar_mps": "Characteristic velocity c* (delivered)",

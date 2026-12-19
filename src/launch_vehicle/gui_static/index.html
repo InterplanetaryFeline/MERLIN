@@ -41,6 +41,8 @@ button.ghost:hover:not(:disabled){background:#ffffff1f;border-color:#fff9}
 /* "+ own" beside a library dropdown (propellant combination, fuel, oxidiser, ...). It used the header's ghost style,
    white on transparent, so on the white input panels it was invisible and showed only in dark mode (reported
    2026-12-14). Blue on the panel's own background, dashed for "add your own", in either theme. */
+html[data-theme="dark"] #dlgCea svg{filter:invert(.9) hue-rotate(180deg)}
+.ceagrid{display:grid;grid-template-columns:auto 130px 1fr;gap:6px 10px;align-items:center;margin:8px 0 10px}
 button.addown{padding:1px 6px;font-size:11px;white-space:nowrap;background:transparent;border:1px dashed var(--accent2);
      color:var(--accent2)}
 button.addown:hover:not(:disabled){background:var(--user-bg);border-style:solid}
@@ -407,6 +409,13 @@ html[data-theme="dark"] #view iframe{filter:invert(.9) hue-rotate(180deg)}
      "(my library)". A design saved with it carries a copy, so it still opens on another computer.</p>
   <div id="libBody"></div>
 </div><div class="ft"><button id="libCancel">Close</button><button class="primary" id="libGo">Add to my library</button></div></dialog>
+
+<dialog id="dlgCea"><div class="bd">
+  <h3 id="ceaTitle">Estimate the Isp with NASA CEA</h3>
+  <p class="small">For an engine with no published Isp. CEA gives the ideal Isp of the propellants at these conditions;
+     the efficiency carries it to what a real engine delivers. A published Isp is better than this estimate.</p>
+  <div id="ceaBody"></div>
+</div><div class="ft"><button id="ceaCancel">Close</button><button class="primary" id="ceaGo">Use these values</button></div></dialog>
 
 <dialog id="dlgStudies"><div class="bd">
   <h3>Analyses to run</h3>
@@ -1843,7 +1852,10 @@ function needsValue(it) {
    note is the consequence of something the user just did. The card row and the Stages table cell both use it. */
 function fieldNotes(it) {
   const out = [];
-  if (S.rowNotes[it.path]) out.push(el("div", {class: "rownote", text: S.rowNotes[it.path]}));
+  // the estimate's note describes the value it wrote, so it goes once that value is changed or put back
+  const gone = (S.rowNotes[it.path] || "").startsWith("Estimated with NASA CEA")
+    && !(it.path in S.overrides && ((S.overrideSources[it.path] || {}).s || "").startsWith("Estimated with NASA CEA"));
+  if (S.rowNotes[it.path] && !gone) out.push(el("div", {class: "rownote", text: S.rowNotes[it.path]}));
   for (const c of (S.choiceState.conflicts || []).filter(c => c.field === it.path)) {
     const note = el("div", {class: "rownote" + (c.severity === "warning" ? "" : " bad"),
                             text: c.message + (c.severity === "warning" ? "" : " Change it before sizing.")});
@@ -1860,10 +1872,117 @@ function fieldControl(it) {
   const ctl = it.path === "vehicle.dv_fractions" ? dvSplitEditor(it) : control(it);
   if (isLocked(it.path))
     for (const c of ctl.querySelectorAll ? [ctl, ...ctl.querySelectorAll("input,select")] : [ctl]) if (c.tagName) c.disabled = true;
+  /* the Isp estimate sits beside the vacuum Isp it fills, and goes away while a lock holds the field */
+  const cm = CEA_RE.exec(it.path);
+  const est = cm && !isLocked(it.path) ? [el("button", {class: "addown", text: "estimate…",
+    title: "Estimate this engine's Isp from its propellants, mixture ratio, chamber pressure and area ratio (NASA CEA)",
+    onclick: ev => { ev.stopPropagation(); openCea(Number(cm[1])); }})] : [];
   return it.path in S.overrides
-    ? [ctl, el("button", {class: "revert", title: "Put this back to the file value",
+    ? [ctl, ...est, el("button", {class: "revert", title: "Put this back to the file value",
                           text: "↺", onclick: () => { delete S.overrides[it.path]; renderInputs(); countOverrides(); }})]
-    : [ctl];
+    : [ctl, ...est];
+}
+
+/* ------------------------------------------------------------------ the Isp estimate (NASA CEA, cea_engine.py)
+   A dialog that starts from the stage's own propellants, mixture ratio, chamber pressure and area ratio, answers after
+   each change, and writes into the inputs only what the user accepts. Every value it writes is tagged as an estimate,
+   so a saved design says where the Isp came from. */
+const CEA_RE = /^stages\[(\d+)\]\.engine\.isp_vac_s$/;
+const CEA_FIELDS = [["of_ratio", "Mixture ratio O/F", "", "mixture_ratio_OF", 1],
+                    ["chamber_pressure_Pa", "Chamber pressure", "bar", "engine.chamber_pressure_Pa", 1e5],
+                    ["expansion_ratio", "Nozzle area ratio", "", "engine.expansion_ratio", 1],
+                    ["efficiency", "Isp efficiency", "share of the ideal", null, 1]];
+let _ceaTimer = null, _ceaSeq = 0;
+function ceaPath(k) { return `stages[${S.cea.stage}].${k}`; }
+function openCea(stage) {
+  S.cea = {stage, v: {}, r: null, err: null};
+  for (const [k, , , p] of CEA_FIELDS) S.cea.v[k] = p ? valueOf(ceaPath(p)) : (valueOf("mer.cea_isp_efficiency") ?? null);
+  for (const k of ["oxidizer", "fuel"]) S.cea.v[k] = valueOf(ceaPath(k));
+  const nm = valueOf(ceaPath("name"));
+  $("#ceaTitle").textContent = `Estimate the Isp of stage ${stage + 1}${nm && nm !== `Stage ${stage + 1}` ? " (" + nm + ")" : ""} with NASA CEA`;
+  const host = $("#ceaBody"); host.textContent = "";
+  const grid = el("div", {class: "ceagrid"}, [el("span", {text: "Propellants"}),
+    el("span", {style: "font-weight:600", text: `${S.cea.v.oxidizer || "?"} / ${S.cea.v.fuel || "?"}`}), el("span", {class: "small", text: "from the stage"})]);
+  for (const [k, lab, unit, , f] of CEA_FIELDS) {
+    const v = S.cea.v[k];
+    grid.append(el("label", {for: "cea_" + k, text: lab}),
+      el("input", {type: "number", step: "any", id: "cea_" + k, value: isBlank(v) ? "" : String(+(v / f).toPrecision(8)),
+        oninput: e => { const x = e.target.value.trim(); S.cea.v[k] = x === "" ? null : Number(x) * f; ceaAsk(250); }}),
+      el("span", {class: "small", text: unit}));
+  }
+  host.append(grid, el("div", {id: "ceaOut"}));
+  $("#dlgCea").showModal();
+  ceaAsk(0);
+}
+function ceaAsk(wait) {
+  clearTimeout(_ceaTimer);
+  $("#ceaGo").disabled = true;                   // what is on screen no longer matches what is typed
+  const seq = ++_ceaSeq;
+  _ceaTimer = setTimeout(async () => {
+    if (!S.cea.r) $("#ceaOut").textContent = "Working it out…";
+    let r = null, err = null;
+    try { r = await api("/api/cea", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(S.cea.v)}); }
+    catch (e) { err = e; }
+    if (seq !== _ceaSeq) return;                 // a later change has asked again
+    S.cea.r = r; S.cea.err = err; ceaRender();
+  }, wait);
+}
+function ceaRender() {
+  const out = $("#ceaOut"), r = S.cea.r, v = S.cea.v; out.textContent = "";
+  for (const [k] of CEA_FIELDS) $("#cea_" + k).style.outline = S.cea.err && S.cea.err.field === k ? "2px solid #c0392b" : "";
+  $("#ceaGo").disabled = !r;
+  if (!r) { out.append(el("p", {class: "msg bad", text: S.cea.err.message})); return; }
+  if (isBlank(v.efficiency)) { v.efficiency = r.efficiency; $("#cea_efficiency").value = r.efficiency; }
+  const now = k => { const x = valueOf(ceaPath(k)); return isBlank(x) ? "–" : fmt(x, 1); };
+  out.append(plainTable(["", "Ideal (CEA)", "Estimate", "In the design now"], [
+    ["Vacuum Isp [s]", fmt(r.ideal.isp_vac_s, 1), fmt(r.isp_vac_s, 1), now("engine.isp_vac_s")],
+    ["Sea-level Isp [s]", "–", r.isp_sl_s === null ? "none: the nozzle is too large for sea level" : fmt(r.isp_sl_s, 1), now("engine.isp_sl_s")],
+    ["Characteristic velocity c* [m/s]", fmt(r.cstar_mps, 0), "–", now("engine.cstar_mps")]], [1, 2, 3]));
+  out.append(el("p", {class: "small", text: `Chamber ${fmt(r.ideal.Tc_K, 0)} K, molar mass ${fmt(r.ideal.mw_kg_kmol, 1)} kg/kmol, `
+    + `nozzle exit at ${fmt(r.ideal.exit_pressure_Pa / 1e5, 2)} bar (sea level is 1.01). With the composition frozen at the throat the ideal is `
+    + `${fmt(r.ideal_frozen_isp_vac_s, 1)} s. Predicting each of 24 real engines from the others' efficiency is typically 4 s off and at worst 15 s.`}));
+  const db = valueOf(ceaPath("engine.from_database"));
+  if (db) out.append(el("p", {class: "msg warn", text: `This stage flies the ${db}, whose own figures are in the design. Using the estimate replaces them.`}));
+  const sw = r.sweep, top = sw.isp_vac_s;
+  const lo = Math.min(...top), hi = Math.max(...top);
+  out.append(el("div", {html: lineChart([{x: sw.of, y: top, color: "#2b5fa8", label: "Estimated vacuum Isp"},
+    {x: [v.of_ratio, v.of_ratio], y: [lo, hi], color: "#b45309", label: `This stage, O/F ${fmt(v.of_ratio, 2)}`}],
+    "Mixture ratio O/F", "Vacuum Isp [s]", lo - 0.05 * (hi - lo))}));
+  out.append(el("div", {style: "display:flex;gap:10px;align-items:center"}, [
+    el("button", {text: `Use the best O/F, ${sw.best_of}`, id: "ceaBest", onclick: () => {
+      v.of_ratio = sw.best_of; $("#cea_of_ratio").value = sw.best_of; ceaAsk(0); }}),
+    el("span", {class: "small", text: `Highest Isp, ${fmt(sw.best_isp_vac_s, 1)} s. Real engines often run off it, for cooling or for smaller tanks: hydrogen engines fly near 5.5 to 6.`})]));
+}
+function ceaApply() {
+  const r = S.cea.r, v = S.cea.v;
+  if (!r) return;
+  const src = {s: `Estimated with NASA CEA ${r.version || ""}: ${v.oxidizer}/${v.fuel}, O/F ${+Number(v.of_ratio).toFixed(3)}, `
+                + `${fmt(v.chamber_pressure_Pa / 1e5, 1)} bar, area ratio ${+Number(v.expansion_ratio).toFixed(2)}, ideal ${fmt(r.ideal.isp_vac_s, 1)} s x ${r.efficiency}`, t: "assumed"};
+  const put = (k, x, source) => {
+    const p = ceaPath(k), it = S.items.find(i => i.path === p);
+    if (!it || isLocked(p)) return false;
+    setVal(p, x); if (source && p in S.overrides) S.overrideSources[p] = source;
+    return true;
+  };
+  for (const [k, , , p] of CEA_FIELDS) if (p && Number(valueOf(ceaPath(p))) !== Number(v[k])) put(p, v[k]);
+  put("engine.isp_vac_s", Math.round(r.isp_vac_s * 10) / 10, src);
+  /* sea-level Isp: stage 1 lifts off there; an upper stage that leaves it blank keeps it blank */
+  let sl = "";
+  const had = !isBlank(valueOf(ceaPath("engine.isp_sl_s")));
+  if (r.isp_sl_s !== null && (S.cea.stage === 0 || had)) { if (put("engine.isp_sl_s", Math.round(r.isp_sl_s * 10) / 10, src)) sl = `, ${fmt(r.isp_sl_s, 1)} s at sea level`; }
+  else if (r.isp_sl_s === null && had) { if (put("engine.isp_sl_s", null)) sl = "; the sea-level Isp is cleared, as this nozzle is too large for sea level"; }
+  /* a stage sized on "my own figure" reads neither Isp: the estimate would change nothing, so it is set to read them */
+  if (valueOf(ceaPath("engine.isp_effective_mode")) === "user") {
+    const m = isBlank(valueOf(ceaPath("engine.isp_sl_s"))) ? "vacuum" : "weighted";
+    put("engine.isp_effective_mode", m);
+    S.rowNotes[ceaPath("engine.isp_effective_mode")] = "Changed from 'my own figure' by the CEA estimate, which that setting would have ignored.";
+  }
+  // c* is read only by the book's engine-size relations
+  if (valueOf(ceaPath("engine.geometry_method")) === "book_mer") put("engine.cstar_mps", Math.round(r.cstar_mps), src);
+  S.rowNotes[ceaPath("engine.isp_vac_s")] = `Estimated with NASA CEA: ${fmt(r.isp_vac_s, 1)} s in vacuum${sl}, ${r.efficiency} of the ideal ${fmt(r.ideal.isp_vac_s, 1)} s. `
+    + "It does not follow later changes to the mixture ratio, chamber pressure or area ratio: estimate again after one.";
+  $("#dlgCea").close();
+  renderInputs(); countOverrides(); gotoField(ceaPath("engine.isp_vac_s"));
 }
 
 /* ------------------------------------------------------------------ configuration tabs
@@ -3414,11 +3533,12 @@ function renderCmpResult(v, c) {
 }
 
 /* small SVG charts, drawn here so the page needs no plotting library */
-function lineChart(series, xlabel, ylabel) {
+/* `ymin`: where the y axis starts; without it the axis takes in zero */
+function lineChart(series, xlabel, ylabel, ymin) {
   const W = 820, H = 280, L = 62, B = 38, T = 12, Rm = 12;
   const xs = [].concat(...series.map(s => s.x)), ys = [].concat(...series.map(s => s.y)).filter(v => isFinite(v));
   if (!xs.length || !ys.length) return "";
-  let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(0, ...ys), y1 = Math.max(...ys);
+  let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = ymin === undefined ? Math.min(0, ...ys) : ymin, y1 = Math.max(...ys);
   if (x1 === x0) x1 = x0 + 1; if (y1 === y0) y1 = y0 + 1;
   const X = x => L + (x - x0) / (x1 - x0) * (W - L - Rm), Y = y => H - B - (y - y0) / (y1 - y0) * (H - B - T);
   const tick = (a, b) => { const st = Math.pow(10, Math.floor(Math.log10((b - a) / 5))); const k = [1, 2, 5, 10].find(m => (b - a) / (st * m) <= 6); return st * k; };
@@ -4241,6 +4361,8 @@ async function init() {
 }
 
 $("#run").onclick = size;
+$("#ceaCancel").onclick = () => $("#dlgCea").close();
+$("#ceaGo").onclick = ceaApply;
 $("#wsCfg").onclick = () => setWs("config");
 $("#wsRes").onclick = () => { setWs("results"); render(); };
 /* the theme: a sun/moon button (asked for 2026-12-14) - the moon in light mode, the sun in dark. Until it is first

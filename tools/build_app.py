@@ -35,7 +35,7 @@ DATA_FILES = ["LICENSE", "README.md", "CITATION.cff", "docs", "outputs/README.tx
 EXCLUDE = ["tkinter", "PyQt5", "PyQt6", "PySide2", "PySide6", "cadquery", "OCP", "pytest", "IPython"]
 
 #: compiled libraries the engine cannot run without; PyInstaller puts each in a folder of its own
-REQUIRED_IN_BUNDLE = ["numpy", "scipy", "matplotlib", "openpyxl", "yaml", "webview"]
+REQUIRED_IN_BUNDLE = ["numpy", "scipy", "matplotlib", "openpyxl", "yaml", "webview", "cea"]
 
 #: matplotlib imports a file format's writer by name only when a figure is saved in that format, so PyInstaller's scan
 #: never sees them. The poster saves SVG (the preview) and PDF (the export), and every run writes PDF schematics; a
@@ -43,7 +43,7 @@ REQUIRED_IN_BUNDLE = ["numpy", "scipy", "matplotlib", "openpyxl", "yaml", "webvi
 HIDDEN = ["matplotlib.backends.backend_agg", "matplotlib.backends.backend_svg", "matplotlib.backends.backend_pdf"]
 
 #: packages whose licences require their notices to travel with a binary copy
-BUNDLED = ["numpy", "scipy", "matplotlib", "openpyxl", "PyYAML", "pywebview", "pythonnet", "clr_loader",
+BUNDLED = ["cea", "numpy", "scipy", "matplotlib", "openpyxl", "PyYAML", "pywebview", "pythonnet", "clr_loader",
            "pillow", "contourpy", "cycler", "fonttools", "kiwisolver", "packaging", "pyparsing",
            "python-dateutil", "six", "et_xmlfile", "proxy_tools", "bottle", "cffi", "pycparser",
            "typing_extensions", "pyinstaller"]
@@ -128,11 +128,11 @@ def main(argv=None) -> int:
                     help="also pack the app as <dist>/MERLIN-<version>-windows.zip, unpacking to MERLIN/MERLIN.exe")
     a = ap.parse_args(argv)
     DIST, APP = os.path.abspath(a.dist), os.path.join(os.path.abspath(a.dist), "MERLIN")
-    for mod in ("PyInstaller", "webview"):
+    for mod in ("PyInstaller", "webview", "cea"):
         try:
             __import__(mod)
         except ImportError:
-            print(f"missing {mod}: pip install pyinstaller pywebview")
+            print(f"missing {mod}: pip install pyinstaller pywebview cea")
             return 1
 
     # the rocket in the wizard's hat (tools/make_icon.py draws it): the exe's icon, which Windows also puts on the
@@ -148,6 +148,8 @@ def main(argv=None) -> int:
         cmd += ["--exclude-module", m]
     for m in HIDDEN:
         cmd += ["--hidden-import", m]
+    # NASA CEA (cea_engine): a compiled module plus its thermodynamic database, which an import scan does not see
+    cmd += ["--collect-all", "cea"]
     cmd.append(os.path.join(ROOT, "tools", "merlin_app.py"))
     print(" ".join(cmd))
     if subprocess.call(cmd):

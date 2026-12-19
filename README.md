@@ -21,9 +21,22 @@ reference is Edberg & Costa, *Design of Rockets and Space Launch Vehicles*, 2nd 
 > assumptions are self-consistent, not that a vehicle can fly the mission. Its errors are measured and published
 > below.
 
-## Install and run from source
+## Using it
 
-You need Python 3.10 or later. From the project folder:
+**The Windows app is the main way to use MERLIN.** Start `MERLIN.exe`, open a design or press *New*, and press
+*Size vehicle*. Everything runs on your computer and nothing is sent anywhere. It has two workspaces:
+
+* ***Configure*** has a tab per discipline (Mission, Vehicle & fairing, Stages, Boosters, Libraries, Model assumptions),
+  a search across all of them, and a to-scale preview of the vehicle that redraws a moment after each change.
+* ***Results*** has the Summary, with a flight that checks the vehicle reaches its orbit, and a tab for every analysis.
+
+The sun/moon button in the header switches between light and dark; until it is pressed the app follows Windows' own
+setting. The [user manual](docs/USER_MANUAL.md) has the details.
+
+## Running from source
+
+For Linux and macOS, for the command line, or to work on the code. You need Python 3.10 or later (3.11 or later for
+the Isp estimate). From the project folder:
 
 ```bash
 python -m venv .venv
@@ -37,12 +50,7 @@ pip install -e .
 python tools/gui.py
 ```
 
-The GUI opens on http://127.0.0.1:8000 and is the main way to use the tool. It runs locally and sends nothing
-anywhere. It has two workspaces. *Configure* has a tab per discipline (Mission, Vehicle & fairing, Stages,
-Boosters, Libraries, Model assumptions) with a search across all of them, and a to-scale preview of the vehicle that
-redraws a moment after each change. *Results* has the Summary and every analysis tab. The sun/moon button in the
-header switches between light and dark; until it is pressed the GUI follows Windows' own setting. The same work is
-available from the command line:
+That opens the same interface as the app, in your browser, on http://127.0.0.1:8000. The command line does the same work:
 
 ```bash
 python -m launch_vehicle.main run --design config/default_design.yaml --out outputs --all-studies
@@ -65,7 +73,7 @@ python -m launch_vehicle.main family --help
 * **Mission:** LEO, SSO, GTO and GEO delta-v budgets, 30 launch sites, and ascent losses from the book's methods
   or the vehicle's own simulated flight.
 * **Libraries:** real engines and motors, propellants, propellant combinations and tank materials, and your own
-  entries beside them.
+  entries beside them. For an engine with no published Isp, an estimate from NASA CEA ([docs/CEA.md](docs/CEA.md)).
 * **Trades:** optimum staging by lift-off mass, cost or payload, optionally with each stage's thrust-to-weight
   in the same search, holding the limits you tick: burnout acceleration, maximum dynamic pressure, q-alpha in the
   design's winds, and structure sized to the flight loads ([docs/OPTIMISATION.md](docs/OPTIMISATION.md)).
@@ -73,7 +81,7 @@ python -m launch_vehicle.main family --help
   *Compare designs*, which sets any designs side by side on any of 143 parameters, as tables, overlaid time
   histories and mass build-ups; and parameter sweeps. From the command line: launcher families, pinning a
   vehicle's stages to change its strap-on count, or re-sizing the core for a fixed booster set.
-* **Analysis:** 3-DoF ascent to orbit (linear tangent steering, engine cutoff, coast and restart, solids, air launch, on a
+* **Analysis:** 3-DoF ascent to orbit (linear tangent steering, engine cutoff, coast and restart, a core throttled while its boosters burn, solids, air launch, on a
   turning Earth) and its optimisation, with the drag coefficient built up from the vehicle's own geometry; ground and flight loads with your own winds-aloft
   profile; shell stress and buckling; aerodynamics and stability; solid internal ballistics; payload environments;
   development, production and per-flight cost in work-years and dollars; reliability; Monte-Carlo uncertainty.
@@ -109,8 +117,7 @@ python -m launch_vehicle.main family --help
   interference or plume effects, and it depends on the nose length, which most designs carry as an assumption.
   `docs/DRAG.md` has the measured error.
 * **Not modelled:** propellant crossfeed, more than one booster set or boosters on a stage other than the first,
-  a core that throttles to outlast its boosters (Falcon Heavy, Delta IV Heavy) or boosters that outlast the core
-  (GSLV Mk II), solid boosters lit before the core (Titan III/IV), several motors in one solid stage, stage-and-a-half
+  boosters that outlast the core (GSLV Mk II), solid boosters lit before the core (Titan III/IV), several motors in one solid stage, stage-and-a-half
   and drop tanks, electric-pump feed and hybrid motors, a fairing jettisoned during a stage's burn, engine shutdowns in
   flight, dog-leg ascents and plane changes, boil-off and chill-down mass, products of inertia, and acoustic or shock
   prediction. A motor below about one tonne of propellant is badly served by every mass
@@ -119,17 +126,20 @@ python -m launch_vehicle.main family --help
 
 ## How accurate it is
 
-Twenty-four real vehicles, sized from payload and orbit alone, against their published lift-off mass:
+Twenty-four real vehicles, sized as the app's *Size vehicle* does and compared with their published lift-off mass. Each is
+given its mission, its published engine data, diameters and propellants, and MERLIN works out the masses:
 
-| | Vehicles | Median absolute error |
-|---|---|---|
-| All-liquid | 17 | 13.2 % |
-| With serial solid stages | 7 | 11.5 % |
+| Loss model | Vehicles | Size | Reach orbit when flown | Median absolute error | Within 10 % | Within 20 % |
+|---|---|---|---|---|---|---|
+| The book's (default) | All 24 | 24 | 19 | 12.3 % | 9 | 21 |
+| | 17 with liquid core stages | 17 | 12 | 10.2 % | 8 | 16 |
+| | 7 with solid core stages | 7 | 7 | 17.6 % | 1 | 5 |
+| The vehicle's own simulated flight | All 24 | 19 | 19 | 13.9 % | 7 | 15 |
 
-No input was tuned to match a vehicle. With the split optimised on the book's loss regression, 11 of
-these 24 vehicles do not reach orbit when flown; over the 13 that do, the medians are 14.2 % (all-liquid) and 12.4 % (solid
-stages).
-[`docs/ACCURACY.md`](docs/ACCURACY.md) gives every vehicle, whether it flies, and attributes each error to its cause.
+So expect a liquid launcher within about 20 %, and treat an all-solid one with more caution: the worst cases are Vega and
+Vega C, 37 to 38 % heavy with the book's losses and within 5 % with simulated ones. The five vehicles that size without
+reaching orbit, and the five that do not size with simulated losses, are named with the rest in
+[`docs/ACCURACY.md`](docs/ACCURACY.md), which also attributes each error to its cause. No input was tuned to match a vehicle.
 
 ## Documentation
 
@@ -143,6 +153,7 @@ stages).
 | [`docs/COST_VALIDATION.md`](docs/COST_VALIDATION.md) | the cost model against real programmes' work-years |
 | [`docs/KSP_EXPORT.md`](docs/KSP_EXPORT.md), [`docs/KSP_TRAJECTORY_CHECK.md`](docs/KSP_TRAJECTORY_CHECK.md) | the Kerbal Space Program export, and MERLIN's ascent against KSP's |
 | [`docs/MATLAB_EXPORT.md`](docs/MATLAB_EXPORT.md) | every field of the MATLAB export |
+| [`docs/CEA.md`](docs/CEA.md) | the Isp estimate from NASA CEA: how to use it, how it is built in, and how far it is from 24 real engines and 19 real vehicles |
 | [`docs/SHARED_ENGINE.md`](docs/SHARED_ENGINE.md) | stage 1 on stage 2's engines: how its Isp is carried, checked against Merlin 1D and Merlin Vacuum |
 | [`docs/VEHICLE_POSTER.md`](docs/VEHICLE_POSTER.md) | the Vehicle Poster: where every value on it comes from, its options, the PDF |
 | [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | what changed in each version |

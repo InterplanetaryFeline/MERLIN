@@ -3,7 +3,18 @@
 Newest first. Entries are kept as written at each release, so what they say about the tool's limits and numbers
 was true of that version. [`ACCURACY.md`](ACCURACY.md) has the current measurements.
 
-**Not yet released: launchers sized closer to the real ones**
+**Not yet released: launchers sized closer to the real ones, and an Isp estimate from NASA CEA**
+
+*Estimate an engine's Isp with NASA CEA* (asked for by a user). An *estimate…* button beside each liquid stage's vacuum
+Isp opens a dialog that works out the Isp from the propellants, mixture ratio, chamber pressure and nozzle area ratio:
+CEA's ideal times an efficiency of 0.94, the median over the 24 engines of the database that publish what CEA needs. It
+gives the vacuum and sea-level Isp and c*, plots Isp against mixture ratio and offers the best one. Predicting each of
+those engines from the others is typically 4 s off and at worst 15 s, so a published Isp stays better. The 19 real vehicles
+with a liquid core stage size about as close to their published mass with it (median error 9.9 %) as with their own
+Isp (10.3 %), though Firefly Alpha and Zhuque-2 come out clearly worse. A vacuum Isp
+above the ideal now raises a warning with the estimate as its fix; no shipped design does. Sizing never calls CEA, so no
+result changes. The package (`cea`, Apache-2.0) is bundled in the app and optional from source. Method M116,
+SUPPLEMENTARY; [`CEA.md`](CEA.md).
 
 *The core can throttle down while the strap-ons burn.* Two new booster settings, *Core thrust while the boosters burn*
 and *Core throttles down at*, run a liquid core at a fraction of its full thrust from a time after lift-off until the

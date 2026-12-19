@@ -1637,6 +1637,30 @@ class Handler(BaseHTTPRequestHandler):
                 p = _safe_design_path(b.get("path") or "config/default_design.yaml")
                 ctx = _cr.Ctx.from_assumptions(assumptions_doc(DEFAULT_ASSUMPTIONS, p))
                 return self._send(200, _cr.options_state(b.get("values") or {}, ctx))
+            if u.path == "/api/cea":
+                # the Isp estimate beside an engine's vacuum Isp (cea_engine): it answers with numbers, and the page
+                # writes the ones the user accepts. Nothing here changes the design or is stored.
+                from . import cea_engine as _cea
+                st = _cea.status()
+                if not st["available"]:
+                    return self._send(400, {"error": st["reason"], "not_installed": True})
+                try:
+                    k = [b.get("oxidizer"), b.get("fuel"), b.get("of_ratio"), b.get("chamber_pressure_Pa"),
+                         b.get("expansion_ratio")]
+                    eta = b.get("efficiency")
+                    if eta in (None, ""):
+                        from .config_io import assumptions_doc
+                        leaf = (assumptions_doc(DEFAULT_ASSUMPTIONS).get("mer") or {}).get("cea_isp_efficiency") or {}
+                        eta = leaf.get("v") or _cea.DEFAULT_EFFICIENCY
+                    _cea.check_propellants(k[0], k[1])
+                    _cea._check(of_ratio=k[2], chamber_pressure_Pa=k[3], expansion_ratio=k[4], efficiency=eta)
+                    k[2:], eta = [float(x) for x in k[2:]], float(eta)
+                    out = _cea.estimate(*k, eta)
+                    out["sweep"] = _cea.of_sweep(k[0], k[1], k[3], k[4], eta, around=k[2])
+                    out["version"] = st["version"]
+                except _cea.CeaError as ex:
+                    return self._send(400, {"error": str(ex), "field": ex.field})
+                return self._send(200, _json_safe(out))
             if u.path == "/api/sensitivity":
                 # The one-at-a-time studies and the configuration comparison. They run in the CLI by
                 # default and reach the workbook, but had no way in from the browser at all - so the

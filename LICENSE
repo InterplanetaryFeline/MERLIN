@@ -42,10 +42,13 @@ THIRD-PARTY COMPONENTS
 
 The source code depends on, but does not include, the following packages, each under
 its own licence: NumPy, SciPy, matplotlib, openpyxl and PyYAML (BSD-style or MIT),
-and optionally CadQuery (Apache-2.0). Their licences govern their own code.
+and optionally CadQuery (Apache-2.0) and NASA CEA (Apache-2.0). Their licences govern
+their own code.
 
 The Windows desktop app built by tools/build_app.py does include those packages and
-their own dependencies, together with pywebview (BSD-3-Clause), pythonnet (MIT) and
+their own dependencies, together with NASA CEA (Apache-2.0, Copyright (c) 2025
+United States Government as represented by the Administrator of the National
+Aeronautics and Space Administration), pywebview (BSD-3-Clause), pythonnet (MIT) and
 the PyInstaller bootloader (GPL-2.0 with an exception that permits distribution). Their
 licence notices are in the app's third_party_licenses folder. The app uses, but does
 not include, Microsoft Edge WebView2.

@@ -63,6 +63,52 @@ for the four with serial solid stages (means 12.8 % and 10.8 %), against the 13.
 Vega's +0.5 % as the mass model being exact. The GUI's optimiser now flies its optimum and refuses one that does not reach
 orbit when the design's own split does. [`ASCENT.md`](ASCENT.md) §5 has the table with the simulated losses beside it.
 
+### As the app sizes them
+
+The figures above, and §2, come from the split optimiser on its own, which is what attributes the errors cleanly. The app
+does more: it flies the optimum and, when that does not reach orbit and the design's own split does, sizes the design's
+own split. This is what *Size vehicle* gives on the same 24 case files (measured 2026-12-17 and, for the 19 with a liquid
+core stage, again on 2026-12-19 with the same result), with the case's own losses and with the simulated ones:
+
+| Vehicle | Published [t] | Book losses [t] | Simulated losses [t] |
+|---|---|---|---|
+| Ariane 5 ECA (2 x EAP + EPC + ESC-A) | 780.0 | 802.8 (+2.9 %), no orbit | does not size |
+| Ariane 62 (2 x P120C + Vulcain 2.1 + Vinci) | 530.0 | 404.9 (-23.6 %) | does not size |
+| Ariane 64 (4 x P120C + Vulcain 2.1 + Vinci) | 860.0 | 771.1 (-10.3 %) | 724.9 (-15.7 %) |
+| Atlas V 551 (5 x AJ-60A + CCB + Centaur III) | 587.0 | 628.6 (+7.1 %) | 544.6 (-7.2 %) |
+| CASC/SAST Long March 12 (2 kerolox stages) | 433.0 | 349.5 (-19.3 %) | does not size |
+| Delta II 7920 (9 x GEM-40, 6 ground-lit + 3 air-lit) | 231.9 | 231.0 (-0.4 %), no orbit | does not size |
+| Delta IV Heavy (3 x Common Booster Core + DCSS) | 733.0 | 715.3 (-2.4 %), no orbit | does not size |
+| Epsilon (3 solid stages) | 95.4 | 76.5 (-19.8 %) | 71.9 (-24.6 %) |
+| Firefly Alpha (LOX/RP-1, composite) | 54.0 | 57.3 (+6.1 %) | 43.5 (-19.4 %) |
+| H-IIA 202 (2 x SRB-A + LE-7A core + LE-5B) | 285.0 | 289.6 (+1.6 %) | 253.5 (-11.0 %) |
+| JAXA/MHI H3-24L (4 x SRB-3 + 2 x LE-9 + LE-5B-3) | 575.0 | 538.3 (-6.4 %) | 473.7 (-17.6 %) |
+| LandSpace Zhuque-2 (LOX/CH4) | 219.0 | 175.7 (-19.8 %), no orbit | 188.5 (-13.9 %) |
+| M-V (3 solid stages) | 139.0 | 139.9 (+0.6 %) | 139.5 (+0.4 %) |
+| NASA SLS Block 1 (2 x five-segment SRB + 4 x RS-25 + ICPS) | 2,610.0 | 2,343.8 (-10.2 %) | 2,025.6 (-22.4 %) |
+| Orbital/Northrop Minotaur I (4 solid stages) | 36.2 | 31.3 (-13.4 %) | 30.8 (-14.9 %) |
+| Pegasus XL (3 solid stages, air-launched) | 23.1 | 19.1 (-17.6 %) | 17.0 (-26.5 %) |
+| Rocket Lab Electron (LOX/RP-1, composite) | 13.0 | 15.3 (+18.0 %) | 14.2 (+8.9 %) |
+| Saturn V (RP-1/LOX, LH2/LOX, LH2/LOX) to TLI | 2,894.0 | 2,511.3 (-13.2 %), no orbit | 2,941.8 (+1.7 %) |
+| Scout G-1 (4 solid stages) | 21.7 | 19.2 (-11.5 %) | 17.1 (-21.2 %) |
+| Soyuz-2.1b (4 tapered strap-ons + Blok A + Blok I) | 312.0 | 300.7 (-3.6 %) | 268.5 (-13.9 %) |
+| SpaceX Falcon 9 Block 5 (expendable, LOX/RP-1) | 549.1 | 627.1 (+14.2 %) | 577.3 (+5.1 %) |
+| Titan II GLV (N2O4/Aerozine-50) | 154.0 | 178.3 (+15.8 %) | 176.0 (+14.3 %) |
+| Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM) | 137.0 | 188.4 (+37.5 %) | 131.1 (-4.3 %) |
+| Vega C (3 solid stages + AVUM+) | 210.0 | 287.8 (+37.0 %) | 205.9 (-2.0 %) |
+
+| | Vehicles that size | Reach orbit | Median \|error\| | Mean \|error\| | Within 10 % | Within 20 % |
+|---|---|---|---|---|---|---|
+| Book losses, all | 24 | 19 | 12.3 % | 13.0 % | 9 | 21 |
+| — liquid core stages | 17 | 12 | 10.2 % | 10.3 % | 8 | 16 |
+| — solid core stages | 7 | 7 | 17.6 % | 19.6 % | 1 | 5 |
+| Simulated losses, all | 19 | 19 | 13.9 % | 12.9 % | 7 | 15 |
+| — liquid core stages | 12 | 12 | 13.9 % | 12.6 % | 4 | 11 |
+| — solid core stages | 7 | 7 | 14.9 % | 13.4 % | 3 | 4 |
+
+The solid group is worse here than in §1 because Vega and Vega C fly at their own split and not at the optimum: §1's +0.5 %
+for Vega is a vehicle that does not reach orbit, and the +37.5 % here is one that does.
+
 ---
 
 ## 2. Every vehicle, measured

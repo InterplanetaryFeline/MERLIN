@@ -417,6 +417,21 @@ def validate_spec(spec) -> list:
         if e.isp_vac_s <= 0:
             E("ISP", f"{p}: vacuum Isp must be positive", field=f"{fp}.engine.isp_vac_s",
               options=[_go("Pick a real engine (fills the Isp)", f"{fp}.engine.from_database")])
+        # an Isp above what the chemistry allows (NASA CEA, when it is installed): cea_engine.above_ideal
+        from . import cea_engine as _cea
+        hi = _cea.above_ideal(st, getattr(spec, "mer", None))
+        if hi is not None:
+            fix = {f"{fp}.engine.isp_vac_s": round(hi["isp_vac_s"], 1)}
+            if e.isp_sl_s is not None and hi["isp_sl_s"]:
+                fix[f"{fp}.engine.isp_sl_s"] = round(hi["isp_sl_s"], 1)
+            W("CEAISP", f"{p}: vacuum Isp {e.isp_vac_s:.1f} s is above the {hi['ideal']['isp_vac_s']:.1f} s that {st.oxidizer}/"
+                        f"{st.fuel} can ideally give at O/F {st.of_ratio:g}, {e.chamber_pressure_Pa / 1e5:.1f} bar and area "
+                        f"ratio {e.expansion_ratio:g} (NASA CEA, shifting equilibrium, no losses). Check the Isp, or the "
+                        f"mixture ratio, chamber pressure and area ratio beside it",
+              field=f"{fp}.engine.isp_vac_s",
+              options=[{"label": f"Use CEA's estimate: {hi['isp_vac_s']:.1f} s in vacuum"
+                                 + (f", {hi['isp_sl_s']:.1f} s at sea level" if len(fix) > 1 else ""), "set": fix,
+                        "note": f"{hi['efficiency']:.2f} of the ideal, as real engines deliver (docs/CEA.md)"}])
         if e.isp_sl_s is not None and e.isp_sl_s > e.isp_vac_s:
             why, where = "", "isp_vac_s"
             if getattr(e, "db_entry", None):
