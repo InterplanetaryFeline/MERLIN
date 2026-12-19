@@ -3,6 +3,7 @@ scipy>=1.13
 openpyxl>=3.1
 matplotlib>=3.7
 PyYAML>=6.0
+cea>=3.3.4; python_version >= "3.11"   # optional: NASA CEA, for the Isp estimate (docs/CEA.md); all else works without it
 pytest>=7.0        # optional: tools/run_tests.py falls back to a bundled shim without it
 
 # OPTIONAL, deliberately not installed by default: a geometry kernel for exact-solid CAD export

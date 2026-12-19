@@ -26,6 +26,7 @@ register (`outputs/engineering_method_register.xlsx`, also a sheet in every work
    * [7.2 The GUI](#72-the-gui)
    * [7.3 The optional studies](#73-the-optional-studies)
    * [7.4 Real engines: the database](#74-real-engines-the-database)
+   * [7.4b Estimating an engine's Isp with NASA CEA](#74b-estimating-an-engines-isp-with-nasa-cea)
    * [7.5 The ascent trajectory](#75-the-ascent-trajectory)
    * [7.6 Compare designs in the GUI](#76-compare-designs-in-the-gui)
    * [7.7 Sensitivity](#77-sensitivity)
@@ -53,7 +54,7 @@ register (`outputs/engineering_method_register.xlsx`, also a sheet in every work
 
 ## 1. Install and first run
 
-**On Windows, the app needs nothing installed.** Download `MERLIN-<version>-windows.zip` from the release page, unzip
+**On Windows, use the app: it is the main way to run MERLIN and needs nothing installed.** Download `MERLIN-<version>-windows.zip` from the release page, unzip
 it somewhere you can write to, and run `MERLIN/MERLIN.exe`. It is the GUI of §7.2 in its own window. The rest of this
 section is for running from source.
 
@@ -85,7 +86,7 @@ python -m launch_vehicle.main run --design config/default_design.yaml --out outp
 python -m launch_vehicle.main run --design config/default_design.yaml --out outputs --performance --staging
 python -m launch_vehicle.main run --design config/default_design.yaml --out outputs --uncertainty --mc-samples 500
 
-# the GUI (opens a browser on http://127.0.0.1:8000)
+# the app's interface, in a browser on http://127.0.0.1:8000
 python tools/gui.py
 
 # the worked examples
@@ -1102,6 +1103,30 @@ chamber-pressure band, used to flag a design sitting outside it — a flag, not 
 
 Worked example: `examples/example_engine_database.yaml` (RD-180 first stage, RL10C-1 upper stage).
 
+### 7.4b Estimating an engine's Isp with NASA CEA
+
+For an engine with no published Isp, press *estimate…* beside *Vacuum specific impulse* on the Stages tab (method M116,
+SUPPLEMENTARY). The dialog starts from the stage's propellants, mixture ratio, chamber pressure and nozzle area ratio,
+and recalculates as you change them. It shows:
+
+- the ideal vacuum Isp from NASA's CEA, the estimate (the ideal times an efficiency, 0.94 unless you change it), the
+  sea-level Isp and c*, beside what the design has now;
+- the estimated Isp against mixture ratio, with a button that takes the best one.
+
+*Use these values* writes the Isp, and any of the four conditions you changed, into the stage. The sea-level Isp is
+written for stage 1, and for an upper stage only if it already has one; c* only when the engine's size comes from the
+book relations, which read it. The values are tagged `assumed`, and their source records the conditions they were worked
+out at. They do not follow a later change of mixture ratio, chamber pressure or area ratio: estimate again.
+
+Expect about 4 s of error, and up to 15 s: that is what predicting each of 24 real engines from the others gives. A
+published Isp is better. [`CEA.md`](CEA.md) has the method and the measurements.
+
+Validation uses CEA once: a vacuum Isp above the ideal raises the warning `CEAISP`, with the estimate as a one-click fix.
+
+CEA is included in the Windows app. From source it comes with `requirements.txt` on Python 3.11 or newer
+(`pip install cea`); without it the button says so, the warning is not raised, and everything else works. It covers the
+shipped liquid propellants, not ones you add to your library, and not solids or strap-ons.
+
 ### 7.5 The ascent trajectory
 
 ```bash
@@ -2113,7 +2138,7 @@ Three levels appear on the dashboard and in the console:
 * **ERROR** — the design violates a constraint or a physical/accounting check (mass closure, delta-v sum,
   tank volume, engine fit, lift-off T/W, length limit, convergence). Treat the result as unusable.
 * **WARNING** — something is unusual or an assumption is doing a lot of work (high/low structural factor,
-  long burn time, vacuum Isp on an atmospheric stage, aggregate mode, overridden ascent time, air launch).
+  long burn time, vacuum Isp on an atmospheric stage, an Isp above the propellants' ideal, aggregate mode, overridden ascent time, air launch).
 * **INFO** — always includes the fidelity disclaimer.
 
 Input errors (missing documentation keys, bare values, an inclination below the launch-site latitude, both
