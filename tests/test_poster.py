@@ -293,3 +293,19 @@ def test_the_page_offers_the_tab_and_reaches_the_routes():
     for route in ("/api/poster", "/api/poster_info", "/api/poster_run"):
         assert route in page and f'u.path == "{route}"' in server
     assert matplotlib.get_backend()                                  # nothing switched the backend globally
+
+
+def test_lettering_is_measured_as_wide_as_it_is_printed():
+    """The layout check draws with the screen renderer. Hinted, matplotlib 3.11 widened a line by up to 7 % there and the
+    check called a page wrong that prints right, so the poster's settings switch hinting off."""
+    import matplotlib
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+    from launch_vehicle.poster.text import text_width_mm
+    with matplotlib.rc_context(export.RC):
+        fig = Figure(figsize=(8, 2))
+        r = FigureCanvasAgg(fig).get_renderer()
+        for size in (4.8, 5.7, 6.4, 6.9, 7.2):
+            s = "orbit inclined at 97.4°, launched from a"
+            drawn = fig.text(0, 0, s, fontsize=size).get_window_extent(r).width / fig.dpi * 25.4
+            assert 0.96 < drawn / text_width_mm(s, size) < 1.0, size

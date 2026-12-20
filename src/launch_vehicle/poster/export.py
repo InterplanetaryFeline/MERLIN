@@ -11,8 +11,10 @@ import re
 
 import matplotlib
 
+#: no hinting: check_layout measures the lettering with the screen renderer, which from matplotlib 3.11 rounds hinted glyphs
+#: to whole pixels, up to 7 % wider than the PDF and SVG print them (the v1.8.0 release build, 2026-12-20)
 RC = {"font.family": "DejaVu Sans", "pdf.fonttype": 42, "svg.fonttype": "path", "axes.unicode_minus": True,
-      "pdf.compression": 6, "svg.hashsalt": "merlin-poster"}
+      "pdf.compression": 6, "svg.hashsalt": "merlin-poster", "text.hinting": "none"}
 PT_PER_MM = 72.0 / 25.4
 
 

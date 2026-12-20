@@ -24,8 +24,8 @@ In short:
 Your own designs size as they did in v1.7.1, except where the corrected ascent search finds a flight it used to miss.
 
 New methods: M116 (Isp from NASA CEA), M117 (gas-generator cycle), M118 (flow separation) and M119 (chamber and nozzle
-size), all SUPPLEMENTARY; M96-M99 (drop zones) are gone. Tests: 1,448 passed and 1 skipped
-under pytest, 1,428 passed under the project's own runner.
+size), all SUPPLEMENTARY; M96-M99 (drop zones) are gone. Tests: 1,449 passed and 1 skipped
+under pytest, 1,429 passed under the project's own runner.
 
 *Estimate an engine's Isp with NASA CEA* (asked for by a user). *Estimate the engine*, a row under *Pick a real engine* on
 the Stages tab, opens a dialog that works out the Isp from the propellants, mixture ratio, chamber pressure and nozzle area ratio:
