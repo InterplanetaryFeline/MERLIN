@@ -1038,7 +1038,8 @@ numbers, and the full report. Any table with three or more rows sorts by a click
 words A to Z. Two tabs exist but are hidden at present: Architecture & families (§7.17c) and Model checks. The summary carries the KPI cards, **what governs this design** when the driver analyses have run, and
 the warnings. From there you can download the report, the workbook, and the CAD export as DXF, STL, OBJ or 3MF — plus STEP and BREP when a geometry kernel is installed (§11.4.1); the buttons for those are shown greyed with the reason when it is not.
 
-**Set as baseline** freezes a result; later runs then show the percentage change against it, which is what you
+**Set as baseline** freezes a result; later runs then show the percentage change against it, with the baseline's name
+above the figures and a *Clear baseline* button beside it, which is what you
 want when moving one input at a time.
 
 **Nothing is calculated in the browser.** The YAML files remain the source of truth; the GUI sends overrides on

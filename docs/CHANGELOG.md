@@ -48,6 +48,9 @@ stage's skin. Vega's AVUM has four spherical tanks, and comes out 1.80 m tall ag
 Both Vega check cases use it now. The skin around the tanks makes them about 1.5 % heavier at lift-off, so their mass
 error grows from 31 % to 33 % with Edberg & Costa's losses; with simulated losses Vega goes from 8 % to 12 % light and Vega C from 6 % to 3 %.
 
+*The baseline.* The percentages under the Summary's figures now say which result they compare with, and *Clear baseline*
+removes them. Before, nothing said where they came from.
+
 *On the drawing.* A stage that lands shows its folded legs and grid fins, in the preview and on the Drawings tab.
 
 *De-orbit.* Tick *Bring the last stage down* under *Mission*. On a Falcon 9-like vehicle in a 200 km orbit it takes 110 kg of propellant and 0.4 %

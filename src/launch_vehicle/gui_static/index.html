@@ -4328,6 +4328,13 @@ function render() {
         + `An analysis with nothing to report gets no tab - internal ballistics needs a solid motor, for `
         + `instance - so this is not an error, but it is not a result either.`}));
     }
+    /* the percentages under the figures compare with the result frozen by "Set as baseline": say which one, and let it go */
+    if (base && base.token !== r.token)
+      v.append(el("div", {id: "baselineNote", class: "note", style: NOTE + ";display:flex;gap:10px;align-items:center;flex-wrap:wrap"}, [
+        el("span", {html: `The percentages below compare with the baseline: <b>${svgEsc(base.name || "an earlier result")}</b>, `
+          + `${fmt(base.glom_kg)} kg at lift-off, set at ${S.baselineAt || "an earlier run"}.`}),
+        el("button", {text: "Clear baseline", title: "Stop comparing with it; the percentages go away",
+                      onclick: () => { S.baseline = null; S.baselineAt = null; render(); }})]));
     v.append(kpis([
       ["Lift-off mass", fmt(r.glom_kg) + " kg", base ? delta(r.glom_kg, base.glom_kg) : ""],
       ["Payload", fmt(r.payload_kg) + " kg", ""],
@@ -4376,8 +4383,11 @@ function render() {
         bad.map(i => ({cls: "lvl-" + i.level, cells: [i.level, i.code, i.message]}))));
     }
     v.append(el("div", {class: "row", style: "display:flex;gap:7px;flex-wrap:wrap;margin-top:6px"}, [
-      el("button", {text: "Set as baseline", title: "Freeze this result to compare later runs against",
-                    onclick: () => { S.baseline = r; render(); }}),
+      el("button", {text: base && base.token === r.token ? "This is the baseline" : "Set as baseline",
+                    disabled: base && base.token === r.token ? "disabled" : null,
+                    title: "Freeze this result: the Summary of every later run shows how far it is from this one",
+                    onclick: () => { S.baseline = r; S.baselineAt = new Date().toTimeString().slice(0, 5); render(); }}),
+      ...(base ? [el("button", {text: "Clear baseline", onclick: () => { S.baseline = null; S.baselineAt = null; render(); }})] : []),
       el("button", {text: "Download report", onclick: () => location.href = `/api/report?token=${r.token}&download=1`}),
       el("button", {text: "Download workbook", onclick: () => location.href = `/api/workbook?token=${r.token}`}),
       el("button", {text: "Export to MATLAB", title: "The whole vehicle - inputs, results and every analysis run - as one "
