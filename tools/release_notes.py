@@ -7,10 +7,14 @@ written twice. The download instructions go first, because the page is where peo
 """
 from __future__ import annotations
 import os
+import posixpath
 import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPO = "https://github.com/InterplanetaryFeline/MERLIN"
+#: a Markdown link that is neither a full address nor a place on the same page
+RELATIVE_LINK = re.compile(r"\]\((?![a-z][a-z0-9+.-]*:|[#/])([^)\s]+)\)")
 HEADING = re.compile(r"^\*\*What changed in v(\d+\.\d+\.\d+)\b.*\*\*\s*$")
 
 
@@ -38,13 +42,20 @@ def title(version: str, text: str) -> str:
     return ""
 
 
+def absolute_links(version: str, text: str) -> str:
+    """The changelog's links are relative to docs/, and lead nowhere from a release page: they become the same file on
+    GitHub, as it was in this version."""
+    return RELATIVE_LINK.sub(
+        lambda m: f"]({REPO}/blob/v{version}/{posixpath.normpath(posixpath.join('docs', m.group(1)))})", text)
+
+
 def notes(version: str, text: str) -> str:
     sub = title(version, text)
     head = (f"## MERLIN {version}" + (f": {sub}" if sub else "") + "\n\n"
             f"**Windows app:** download `MERLIN-{version}-windows.zip` below, unzip it and run `MERLIN/MERLIN.exe`. "
             f"No Python and no browser are needed. The two \"Source code\" archives do not contain the app.\n\n"
             f"### What changed\n\n")
-    return head + section(version, text)
+    return head + absolute_links(version, section(version, text))
 
 
 if __name__ == "__main__":

@@ -67,3 +67,22 @@ def test_the_release_page_is_made_from_this_versions_changelog_section():
     with open(os.path.join(ROOT, ".github", "workflows", "release.yml"), encoding="utf-8") as fh:
         wf = fh.read()
     assert "tools/release_notes.py" in wf and "--notes-file release_notes.md" in wf
+
+
+def test_the_release_page_links_open():
+    """Links in the changelog are relative to docs/, so on the release page they led nowhere (v1.7.1 and v1.8.0)."""
+    import importlib.util
+    import re
+    spec = importlib.util.spec_from_file_location("release_notes", os.path.join(ROOT, "tools", "release_notes.py"))
+    rn = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rn)
+    base = f"{rn.REPO}/blob/v9.9.9/"
+    assert rn.absolute_links("9.9.9", "[a](CEA.md), [b](DRAG.md#error), [c](../README.md)") \
+        == f"[a]({base}docs/CEA.md), [b]({base}docs/DRAG.md#error), [c]({base}README.md)"
+    for same in ("[a](https://github.com/x)", "[a](#here)", "`f(x)` (see [1])", "[a](mailto:x@y.z)"):
+        assert rn.absolute_links("9.9.9", same) == same
+    with open(os.path.join(ROOT, "docs", "CHANGELOG.md"), encoding="utf-8") as fh:
+        text = fh.read()
+    page = rn.notes("1.8.0", text)
+    assert f"]({rn.REPO}/blob/v1.8.0/docs/CEA.md)" in page
+    assert all(u.startswith("https://") for u in re.findall(r"\]\(([^)\s]+)\)", page))
