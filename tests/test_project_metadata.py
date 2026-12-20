@@ -86,3 +86,14 @@ def test_the_release_page_links_open():
     page = rn.notes("1.8.0", text)
     assert f"]({rn.REPO}/blob/v1.8.0/docs/CEA.md)" in page
     assert all(u.startswith("https://") for u in re.findall(r"\]\(([^)\s]+)\)", page))
+
+
+def test_every_push_runs_the_whole_suite():
+    """.github/workflows/tests.yml splits the test files over several machines: together they must run every one."""
+    import re
+    with open(os.path.join(ROOT, ".github", "workflows", "tests.yml"), encoding="utf-8") as fh:
+        wf = fh.read()
+    assert 'branches: ["**"]' in wf and "pull_request:" in wf and "requirements.txt" in wf
+    parts = [int(x) for x in re.search(r"part: \[([\d, ]+)\]", wf).group(1).split(",")]
+    n = int(re.search(r"NR % (\d+) == \$\{\{ matrix.part \}\} % (\d+)", wf).group(1))
+    assert sorted(p % n for p in parts) == list(range(n))

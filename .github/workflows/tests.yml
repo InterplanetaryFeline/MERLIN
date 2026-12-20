@@ -1,0 +1,47 @@
+# Runs the test suite on every push and pull request, with the newest versions of the libraries - the ones a
+# release would be built with. v1.8.0's first release build failed on a library newer than the one on the
+# developer's computer; this finds that on the push that causes it, not on release day.
+#
+# The suite takes about half an hour in one piece, so it is split by file over four machines.
+
+name: Tests
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# a newer push to the same branch replaces a run still going
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    name: Tests, part ${{ matrix.part }} of 4
+    runs-on: windows-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install
+        run: python -m pip install -r requirements.txt
+
+      - name: Which versions
+        run: python -m pip list
+
+      - name: Test
+        shell: bash
+        run: python -m pytest $(ls tests/test_*.py | awk "NR % 4 == ${{ matrix.part }} % 4") -q --no-header -p no:cacheprovider --durations=10
