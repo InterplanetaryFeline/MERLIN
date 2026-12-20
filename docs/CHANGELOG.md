@@ -20,7 +20,8 @@ In short:
 each other* under *Model assumptions*.
 
 New methods, all SUPPLEMENTARY: M120 (nested stacking), M121 (the flight down), M122 (sizing with recovery), M123 (cost of
-reuse), M124 (electric pumps) and M125 (de-orbit).
+reuse), M124 (electric pumps) and M125 (de-orbit). Tests: 1,491 passed and 1 skipped under pytest, 1,471 passed under the project's own
+runner.
 
 *A first stage that lands.* The propellant for the way down is found by flying the ascent, flying the stage down from where
 it is dropped (boostback, entry burn, fall and landing burn), and sizing again until the two agree. It can also be a
