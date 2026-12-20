@@ -186,11 +186,11 @@ STAGE = ("vehicle.stages(i)", "One element per serial stage, i = 1 .. n_stages i
       "(installed envelope), embed_fraction, cycle, database_entry; liquid: thrust_vac_per_engine_N (NaN when sized "
       "by T/W), tw_ignition_input, mass_method, gimbal_method, throttle_min; solid: thrust_mode, casing_mass_method, "
       "burn_time_input_s."),
-    F("tanks", "struct array", "-", "Liquid stages: one element per propellant tank; solid stages: one element, the "
+    F("tanks", "struct array", "-", "Liquid stages: one element per propellant (count: how many equal tanks it fills, more than 1 side by side; volumes, sizes and area are of one, masses of all); solid stages: one element, the "
       "motor casing. Fields: role (fuel | oxidizer | grain), propellant, mass_loaded_kg, volume_internal_m3, "
       "volume_liquid_m3, radius_internal_m, diameter_external_m, cylinder_length_m, dome_height_m, "
       "dome_aspect_ratio, wall_thickness_m, dome_thickness_m, length_external_m, area_external_m2, tank_mass_kg, "
-      "insulation_mass_kg, mass_method, bulkhead, z_bottom_m, z_top_m, and for a casing bore_radius_m and web_m "
+      "insulation_mass_kg, mass_method, count, bulkhead, z_bottom_m, z_top_m, and for a casing bore_radius_m and web_m "
       "(NaN for liquid tanks)."),
     F("tank_inputs", "struct", "-", "Liquid stages: the tank inputs (arrangement, order_bottom_to_top, "
       "dome_aspect_ratio, material, ullage, pressure_Pa, mass_method, insulated, load_temperature_K); [] for solid."),
@@ -419,7 +419,7 @@ def _tank(t, stage_index=None) -> dict:
         "dome_thickness_m": _num(_g(t, "t_dome")), "length_external_m": _num(_g(t, "L_ext")),
         "area_external_m2": _num(_g(t, "area_ext")), "tank_mass_kg": _num(_g(t, "mass_tank_kg")),
         "insulation_mass_kg": _num(_g(t, "mass_insulation_kg")), "mass_method": _txt(_g(t, "mass_method")),
-        "bulkhead": _txt(_g(t, "bulkhead")), "z_bottom_m": _num(_g(t, "z_bottom")), "z_top_m": _num(_g(t, "z_top")),
+        "count": _num(_g(t, "count", 1)), "bulkhead": _txt(_g(t, "bulkhead")), "z_bottom_m": _num(_g(t, "z_bottom")), "z_top_m": _num(_g(t, "z_top")),
         "bore_radius_m": _num(_g(t, "R_bore")), "web_m": _num(_g(t, "web_m")),
     }
 

@@ -509,8 +509,10 @@ S(s4, "other_equipment_mass_kg", 30.0, "Assumed (AVUM avionics bay carries the v
 for role in ("fuel", "oxidizer"):
     S(s4, f"tank.mass_method_{role}", "akin_volume", "Edberg & Costa Table 8.7 (no storable row in Table 8.6)", "reference")
     S(s4, f"tank.insulated_{role}", False, "Storable propellants", "assumed")
-s4["tank"]["diameter_m"] = L(0.7, "m", "Tank diameter inside the 1.9 m module", "ASSUMED: the real AVUM carries small tanks inside a 1.9 m bay; the tool ties tank size to this diameter", "assumed")
-S(s4, "tank.dome_aspect_ratio", 1.0, "Near-spherical small tanks", "assumed")
+AVUM_TANKS = ("European Spaceflight, 'The case of the missing Vega AVUM propellant tanks' (2023): four spherical tanks, in a stage 1.9 m wide "
+              "and 1.74 m tall, so they cannot stand on each other")
+S(s4, "tank.arrangement", "side_by_side", AVUM_TANKS, "reference")
+S(s4, "tank.dome_aspect_ratio", 1.0, AVUM_TANKS, "reference")
 stage_common(s4, "AVUM", 1.9, 1, F_vac=2450.0, isp_vac=315.5, mode="vacuum", eps=(100.0, "Assumed", "assumed"),
              pc=(1.0e6, "Assumed pressure-fed", "assumed"), L=1.0, de=0.5, emb=0.5,
              src=VG + ": AVUM 2.45 kN, Isp 315.5 s, propellant 550 kg, dry 131 kg (table)")
@@ -706,9 +708,8 @@ S(s4, "other_equipment_mass_kg", 30.0, "Assumed (AVUM+ avionics bay carries the 
 for role in ("fuel", "oxidizer"):
     S(s4, f"tank.mass_method_{role}", "akin_volume", "Edberg & Costa Table 8.7 (no storable row in Table 8.6)", "reference")
     S(s4, f"tank.insulated_{role}", False, "Storable propellants", "assumed")
-s4["tank"]["diameter_m"] = L(0.8, "m", "Tank diameter inside the 2.18 m module",
-                             "ASSUMED: AVUM+ carries small tanks inside a 2.18 m bay", "assumed")
-S(s4, "tank.dome_aspect_ratio", 1.0, "Near-spherical small tanks", "assumed")
+S(s4, "tank.arrangement", "side_by_side", "ASSUMED to be like the AVUM: " + AVUM_TANKS, "assumed")
+S(s4, "tank.dome_aspect_ratio", 1.0, "ASSUMED to be like the AVUM: " + AVUM_TANKS, "assumed")
 stage_common(s4, "AVUM+", 2.18, 1, F_vac=2420.0, isp_vac=315.8, mode="vacuum",
              eps=(100.0, "Assumed", "assumed"), pc=(1.0e6, "Assumed pressure-fed", "assumed"),
              L=1.0, de=0.5, emb=0.5,

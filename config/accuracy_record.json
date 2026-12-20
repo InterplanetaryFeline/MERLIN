@@ -6,6 +6,7 @@
   "sls_block1": {
    "title": "NASA SLS Block 1 (2 x five-segment SRB + 4 x RS-25 + ICPS)",
    "glom_t": 2610.0,
+   "length_m": 98.1,
    "formula": {
     "glom": -0.1049,
     "length": -0.0487,
@@ -29,6 +30,7 @@
   "h3_24l": {
    "title": "JAXA/MHI H3-24L (4 x SRB-3 + 2 x LE-9 + LE-5B-3)",
    "glom_t": 575.0,
+   "length_m": 63.0,
    "formula": {
     "glom": -0.0909,
     "length": -0.025,
@@ -52,6 +54,7 @@
   "ariane62": {
    "title": "Ariane 62 (2 x P120C + Vulcain 2.1 + Vinci)",
    "glom_t": 530.0,
+   "length_m": 63.0,
    "formula": {
     "glom": -0.2466,
     "length": -0.2439,
@@ -72,6 +75,7 @@
   "ariane64": {
    "title": "Ariane 64 (4 x P120C + Vulcain 2.1 + Vinci)",
    "glom_t": 860.0,
+   "length_m": 63.0,
    "formula": {
     "glom": -0.1126,
     "length": -0.0997,
@@ -95,6 +99,7 @@
   "minotaur1": {
    "title": "Orbital/Northrop Minotaur I (4 solid stages)",
    "glom_t": 36.2,
+   "length_m": 19.21,
    "formula": {
     "glom": -0.1387,
     "length": 0.16,
@@ -150,6 +155,7 @@
   "cz12": {
    "title": "CASC/SAST Long March 12 (2 kerolox stages)",
    "glom_t": 433.0,
+   "length_m": 62.0,
    "formula": {
     "glom": -0.1984,
     "length": -0.1303,
@@ -170,6 +176,7 @@
   "electron": {
    "title": "Rocket Lab Electron (LOX/RP-1, composite)",
    "glom_t": 13.0,
+   "length_m": 18.0,
    "formula": {
     "glom": 0.1763,
     "length": 0.0913,
@@ -211,6 +218,7 @@
   "falcon9": {
    "title": "SpaceX Falcon 9 Block 5 (expendable, LOX/RP-1)",
    "glom_t": 549.054,
+   "length_m": 70.0,
    "formula": {
     "glom": 0.1414,
     "length": 0.1506,
@@ -252,6 +260,7 @@
   "titan2": {
    "title": "Titan II GLV (N2O4/Aerozine-50)",
    "glom_t": 154.0,
+   "length_m": 33.2,
    "formula": {
     "glom": 0.1547,
     "length": 0.1618,
@@ -293,6 +302,7 @@
   "saturn5": {
    "title": "Saturn V (RP-1/LOX, LH2/LOX, LH2/LOX) to TLI",
    "glom_t": 2894.0,
+   "length_m": 110.6,
    "formula": {
     "glom": -0.1455,
     "length": 0.1754,
@@ -343,6 +353,7 @@
   "zhuque2": {
    "title": "LandSpace Zhuque-2 (LOX/CH4)",
    "glom_t": 219.0,
+   "length_m": 49.5,
    "formula": {
     "glom": -0.2003,
     "length": -0.126,
@@ -366,6 +377,7 @@
   "pegasus_xl": {
    "title": "Pegasus XL (3 solid stages, air-launched)",
    "glom_t": 23.13,
+   "length_m": 17.6,
    "formula": {
     "glom": -0.1793,
     "length": 0.0175,
@@ -413,25 +425,26 @@
   "vega": {
    "title": "Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM)",
    "glom_t": 137.0,
+   "length_m": 30.0,
    "formula": {
-    "glom": 0.311,
-    "length": 0.4371,
+    "glom": 0.3305,
+    "length": 0.4026,
     "stages": {
      "1": {
-      "prop": 0.3465,
-      "dry": 0.3452
+      "prop": 0.3665,
+      "dry": 0.3652
      },
      "2": {
-      "prop": 0.2908,
-      "dry": 0.3252
+      "prop": 0.31,
+      "dry": 0.3448
      },
      "3": {
-      "prop": 0.2293,
-      "dry": 0.1869
+      "prop": 0.2476,
+      "dry": 0.2044
      },
      "4": {
-      "prop": 0.0376,
-      "dry": 3.8223
+      "prop": 0.0556,
+      "dry": 4.1158
      }
     },
     "reaches": true
@@ -444,24 +457,24 @@
     ]
    },
    "simulated": {
-    "glom": -0.0836,
-    "length": 0.2076,
+    "glom": -0.1203,
+    "length": 0.1163,
     "stages": {
      "1": {
-      "prop": -0.1001,
-      "dry": -0.0997
+      "prop": -0.0826,
+      "dry": -0.0823
      },
      "2": {
-      "prop": -0.0451,
-      "dry": -0.0172
+      "prop": -0.2372,
+      "dry": -0.2132
      },
      "3": {
-      "prop": 0.004,
-      "dry": -0.0278
+      "prop": -0.1929,
+      "dry": -0.2157
      },
      "4": {
-      "prop": -0.051,
-      "dry": 3.7968
+      "prop": 0.7768,
+      "dry": 4.4148
      }
     },
     "reaches": true
@@ -470,6 +483,7 @@
   "epsilon": {
    "title": "Epsilon (3 solid stages)",
    "glom_t": 95.4,
+   "length_m": 26.0,
    "formula": {
     "glom": -0.2023,
     "length": 0.0332,
@@ -499,6 +513,7 @@
   "scout_g1": {
    "title": "Scout G-1 (4 solid stages)",
    "glom_t": 21.708,
+   "length_m": 22.9,
    "formula": {
     "glom": -0.121,
     "length": 0.0735,
@@ -555,25 +570,26 @@
   "vega_c": {
    "title": "Vega C (3 solid stages + AVUM+)",
    "glom_t": 210.0,
+   "length_m": 34.8,
    "formula": {
-    "glom": 0.3107,
-    "length": 0.4146,
+    "glom": 0.3277,
+    "length": 0.3789,
     "stages": {
      "1": {
-      "prop": 0.3317,
-      "dry": 0.394
+      "prop": 0.3489,
+      "dry": 0.412
      },
      "2": {
-      "prop": 0.3037,
-      "dry": 0.2169
+      "prop": 0.3206,
+      "dry": 0.2325
      },
      "3": {
-      "prop": 0.308,
-      "dry": 0.2508
+      "prop": 0.3249,
+      "dry": 0.2667
      },
      "4": {
-      "prop": 0.149,
-      "dry": 0.1554
+      "prop": 0.1664,
+      "dry": 0.228
      }
     },
     "reaches": true
@@ -586,32 +602,34 @@
     ]
    },
    "simulated": {
-    "glom": -0.0592,
-    "length": 0.2205,
+    "glom": -0.0284,
+    "length": 0.1852,
     "stages": {
      "1": {
-      "prop": -0.0226,
-      "dry": 0.0239
+      "prop": -0.049,
+      "dry": -0.0037
      },
      "2": {
-      "prop": -0.2816,
-      "dry": -0.3268
+      "prop": 0.0276,
+      "dry": -0.0395
      },
      "3": {
-      "prop": 0.2454,
-      "dry": 0.1916
+      "prop": 0.134,
+      "dry": 0.0864
      },
      "4": {
-      "prop": 0.5768,
-      "dry": 0.1862
+      "prop": 0.0785,
+      "dry": 0.2185
      }
     },
+    "fails_check": "liftoff T/W 1.17 below minimum 1.2",
     "reaches": true
    }
   },
   "m_v": {
    "title": "M-V (3 solid stages)",
    "glom_t": 139.0,
+   "length_m": 30.8,
    "formula": {
     "glom": -0.0012,
     "length": 0.0957,
@@ -659,6 +677,7 @@
   "firefly_alpha": {
    "title": "Firefly Alpha (LOX/RP-1, composite)",
    "glom_t": 54.0,
+   "length_m": 29.0,
    "formula": {
     "glom": 0.0575,
     "length": 0.1312,
@@ -682,6 +701,7 @@
   "delta2_7920": {
    "title": "Delta II 7920 (9 x GEM-40, 6 ground-lit + 3 air-lit)",
    "glom_t": 231.87,
+   "length_m": 38.9,
    "formula": {
     "glom": -0.0162,
     "length": 0.3739,
@@ -712,6 +732,7 @@
   "atlas5_551": {
    "title": "Atlas V 551 (5 x AJ-60A + CCB + Centaur III)",
    "glom_t": 587.0,
+   "length_m": 58.3,
    "formula": {
     "glom": 0.0684,
     "length": 0.2181,
@@ -754,6 +775,7 @@
   "ariane5_eca": {
    "title": "Ariane 5 ECA (2 x EAP + EPC + ESC-A)",
    "glom_t": 780.0,
+   "length_m": 52.0,
    "formula": {
     "glom": 0.009,
     "length": 0.4387,
@@ -783,6 +805,7 @@
   "h2a_202": {
    "title": "H-IIA 202 (2 x SRB-A + LE-7A core + LE-5B)",
    "glom_t": 285.0,
+   "length_m": 53.0,
    "formula": {
     "glom": 0.0027,
     "length": 0.0951,
@@ -824,6 +847,7 @@
   "soyuz2_1b": {
    "title": "Soyuz-2.1b (4 tapered strap-ons + Blok A + Blok I)",
    "glom_t": 312.0,
+   "length_m": 46.1,
    "formula": {
     "glom": -0.0438,
     "length": -0.0643,
@@ -865,6 +889,7 @@
   "delta4_heavy": {
    "title": "Delta IV Heavy (3 x Common Booster Core + DCSS)",
    "glom_t": 733.0,
+   "length_m": 70.7,
    "formula": {
     "glom": -0.0291,
     "length": -0.0108,

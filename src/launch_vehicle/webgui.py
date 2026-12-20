@@ -23,6 +23,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
+from .geometry import bay_view
 from .config_io import load_design, load_yaml_annotated, ConfigError
 from .convergence import size_vehicle, SizingError
 from .validation import InputError
@@ -356,6 +357,7 @@ def design_inputs(design_path, assump_path, describe: bool = False):
             continue
         ix = s.index - 1
         for key, val, after in (("tank.construction", _construction(s), ("tank.diameter_m", "tank.arrangement")),
+                                ("tank.tanks_per_propellant", int(s.tank.each or 2), ("tank.arrangement",)),
                                 ("engine.feed_system", getattr(s.engine, "feed_system", "pump") or "pump",
                                  ("engine.use_upper_stage_engine", "engine.n_engines")),
                                 ("engine.cycle", None, ("engine.feed_system",))):
@@ -365,7 +367,8 @@ def design_inputs(design_path, assump_path, describe: bool = False):
             meta = _creatable_meta(key.split("."))
             row = {"path": path, "value": val, "units": "-", "description": meta["d"],
                    "source": "Not stated in the design file" + ("" if val is None else ": what this stage is sized as"),
-                   "provenance": "user", "group": _group_of(path), "type": "null" if val is None else "text", "required": False}
+                   "provenance": "user", "group": _group_of(path),
+                   "type": "null" if val is None else "number" if isinstance(val, int) else "text", "required": False}
             at = next((i for a in after for i, it in enumerate(items) if it["path"] == f"stages[{ix}].{a}"), None)
             items.insert(at + 1, row) if at is not None else items.append(row)
     for s in spec.stages:
@@ -804,7 +807,9 @@ def preview_geometry(design_path, overrides, assump_path=None) -> dict:
                 "fields": getattr(ex, "fields", None) or None, "options": getattr(ex, "options", None) or None}
     g = res.geometry
     seg = lambda s: {"stage": s.stage, "kind": s.kind, "name": s.name, "z0": s.z0, "z1": s.z1,   # noqa: E731
-                     "d_bot": s.d_bot, "d_top": s.d_top, "skin_d": getattr(s, "skin_d", 0.0)}
+                     "d_bot": s.d_bot, "d_top": s.d_top, "skin_d": getattr(s, "skin_d", 0.0),
+                     "tanks": [{"x": x, "z0": t.z0, "z1": t.z1, "d": t.d_bot, "dome": t.tank.h_dome + t.tank.t_wall, "role": t.tank.role,
+                                "count": t.tank.count} for x, t in bay_view(s)] if s.kind == "tank_bay" else None}
     stages = []
     for sr, st in zip(res.stages, spec.stages):
         env = sr.envelope
@@ -819,7 +824,7 @@ def preview_geometry(design_path, overrides, assump_path=None) -> dict:
         b = {"n": res.boosters.n_total, "x_m": g.booster_x_m, "segments": [seg(s) for s in g.booster_segments],
              "exit_diameter_m": bs.exit_diameter_m, "nozzle_length_m": bs.nozzle_length_m,
              "diameter_m": res.boosters.diameter_m}
-    return {"ok": True, "converged": res.converged, "segments": [seg(s) for s in g.segments], "stages": stages,
+    return {"ok": True, "converged": res.converged, "recovery": recovery.drawn(res), "segments": [seg(s) for s in g.segments], "stages": stages,
             "boosters": b, "total_length_m": g.total_length, "max_diameter_m": g.max_diameter,
             "max_span_m": g.max_span_m, "glom_kg": res.glom_kg, "liftoff_tw": res.liftoff_tw,
             "errors": [i.message for i in res.issues if i.level == "ERROR"],
@@ -1347,6 +1352,28 @@ class Handler(BaseHTTPRequestHandler):
                 kdir = given or kx.find_ksp()
                 return self._send(200, {"check": ex["check"], "ship": ex["ship"], "target": kx.KSP_TARGET,
                                         "ksp": kx.ksp_status(kdir)})
+            if u.path in ("/api/gmat", "/api/gmat_info"):
+                # the orbit the simulated ascent ends on, as a GMAT script (gmat_export): what it will hold, or the file
+                st = self._state(q)
+                from . import gmat_export as gx
+                one = lambda k: ((q.get(k) or [""])[0]).strip()                            # noqa: E731
+                try:
+                    if st.get("gmat_flight") is None:                                      # flown once per result
+                        st["gmat_flight"] = gx.flight(st["res"], (st.get("extras") or {}).get("trajectory"),
+                                                      os.path.dirname(os.path.abspath(st["design"])))
+                    try:
+                        lon = float(one("longitude").replace(",", ".")) if one("longitude") else None
+                        days = float(one("days").replace(",", ".")) if one("days") else 7.0
+                    except ValueError:
+                        raise gx.GmatExportError("the longitude and the number of days must be numbers") from None
+                    text, info = gx.script(st["res"], st["gmat_flight"], one("launch"), lon, days)
+                except gx.GmatExportError as err:
+                    return self._send(200 if u.path == "/api/gmat_info" else 409, {"error": str(err)})
+                if u.path == "/api/gmat_info":
+                    return self._send(200, dict(info, tested_with=gx.TESTED_WITH))
+                stem = _re.sub(r"[^A-Za-z0-9_-]+", "_", st["res"].spec.name or "design").strip("_") or "design"
+                return self._send(200, text, "text/plain; charset=utf-8",
+                                  {"Content-Disposition": f'attachment; filename="{stem}_GMAT.script"'})
             if u.path == "/api/model_checks":
                 # Everything v0.15-v0.16 measured about the model itself, in one place: how reliable this
                 # vehicle's engine clusters are (R24), how well the engine-mass relation does against real

@@ -122,13 +122,14 @@ CREATABLE_LEAVES = {("engine", "use_upper_stage_engine"): dict(u="-", d="Stage 1
                                                     "diameter, which carries the loads; the skin's mass is added), or exposed "
                                                     "(a tank narrower than the stage with no skin over it: the stage necks in). "
                                                     "Empty: structural at the stage diameter, exposed when the tank is narrower"),
-                    ("engine", "feed_system"): dict(u="-", d="How the propellant reaches the engines: electric (motor-driven pumps and batteries), pump (turbopump, "
+                    ("engine", "feed_system"): dict(u="-", d="How the propellant reaches the engines: pump (turbopump, "
                                                     "low tank pressure) or pressure_fed (the tanks push it in, so they hold more "
                                                     "than the chamber pressure: their walls are sized from that pressure, and "
                                                     "the helium and its bottle replace the pressurant fraction)"),
                     ("recovery", "mode"): dict(u="-", d="What happens to the stage after separation: expendable (thrown away), "
                                                "ship (lands on a ship downrange) or rtls (flies back and lands at the launch site). A stage "
-                                               "that comes back carries legs, fins and the propellant to land with, and costs payload"),
+                                               "that comes back carries legs, fins and the propellant to land with. Your payload stays the same, so the whole vehicle "
+                                               "gets bigger; the Recovery tab shows how much more it could lift if the stage were thrown away"),
                     ("recovery", "propellant_method"): dict(u="-", d="Where the descent propellant comes from: simulated (the ascent "
                                                "and the landing are both flown), fraction (a share of the ascent propellant) or user "
                                                "(a load you give)"),
@@ -151,7 +152,8 @@ CREATABLE_LEAVES = {("engine", "use_upper_stage_engine"): dict(u="-", d="Stage 1
                                                              "the engine dimensions come from the Edberg & Costa relations"),
                     ("mission", "deorbit_last_stage"): dict(u="-", d="Bring the last stage down after it has released the payload: it keeps the "
                                                             "propellant for one burn at apogee that drops its perigee into the "
-                                                            "atmosphere. Costs payload"),
+                                                            "atmosphere. Your payload stays the same: the vehicle is sized a little "
+                                                            "bigger to carry that propellant"),
                     ("mission", "deorbit_perigee_m"): dict(u="m", d="Perigee the de-orbit burn aims for. 50 km brings the stage in on "
                                                            "that same orbit; higher needs less propellant and leaves more to chance"),
                     ("mission", "ascent_profile"): dict(u="-", d="How the vehicle goes to orbit in the simulated ascent: "
@@ -159,6 +161,9 @@ CREATABLE_LEAVES = {("engine", "use_upper_stage_engine"): dict(u="-", d="Stage 1
                                                         "low and a second burn at the top), direct, or parking"),
                     ("mission", "parking_altitude_m"): dict(u="m", d="Altitude of the first insertion when the simulated "
                                                             "ascent raises its orbit afterwards"),
+                    ("tank", "tanks_per_propellant"): dict(u="-", d="Side-by-side tanks: how many equal tanks each propellant is split "
+                                                           "over. 2 gives four tanks in a ring, as on Vega's AVUM. They alternate "
+                                                           "around the ring, so the stage stays balanced"),
                     ("vehicle", "optimise_thrust_to_weight"): dict(u="-", d="Let the search also choose the thrust-to-weight of every stage whose thrust follows from a T/W (a stage with a real engine or a fixed thrust keeps its own). More thrust means heavier engines; less means longer burns and larger losses. Needs the split optimisation on. With Edberg & Costa's loss regression the T/W reaches the losses only through the ascent time, so the simulated loss model gives the meaningful answer (and takes longer)"),
                     ("vehicle", "tw_liftoff_range"): dict(u="-", d="Range the search may choose stage 1's lift-off thrust-to-weight from, [lowest, highest]; never below the minimum lift-off T/W"),
                     ("vehicle", "tw_bind_acceleration"): dict(u="-", d="Hold the burnout acceleration limit (Limits to respect) in the thrust-to-weight search. Off: it is only a warning, as in a sizing without the search"),
@@ -448,7 +453,7 @@ def build_spec(design: dict, assump: dict, reg: list | None = None, name: str = 
                                   t_min_structural_m=mat.get("t_min_structural_m", 0.0005)),
             load_temperature_K=_need(tk, "load_temperature_K", ctx + ".tank"),
             insulated=dict(fuel=_need(tk, "insulated_fuel", ctx + ".tank"), oxidizer=_need(tk, "insulated_oxidizer", ctx + ".tank")),
-            diameter_m=tk.get("diameter_m"), construction=tk.get("construction"))
+            diameter_m=tk.get("diameter_m"), construction=tk.get("construction"), each=tk.get("tanks_per_propellant"))
         e = _need(sd, "engine", ctx)
         eng = EngineSpec(
             name=_need(e, "name", ctx + ".engine"), n_engines=int(_need(e, "n_engines", ctx + ".engine")),

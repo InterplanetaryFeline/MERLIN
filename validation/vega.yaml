@@ -1455,11 +1455,11 @@ stages:
       t: assumed
   tank:
     diameter_m:
-      v: 0.7
+      v: null
       u: m
-      d: Tank diameter inside the 1.9 m module
-      s: 'ASSUMED: the real AVUM carries small tanks inside a 1.9 m bay; the tool ties tank size to this diameter'
-      t: assumed
+      d: Tank external diameter; null = fill the stage diameter. Lower it when the end caps alone would hold more than the tank needs - a stage whose tanks do not fill its envelope is normal
+      s: User
+      t: user
     user_mass_fuel_kg:
       v: null
       u: kg
@@ -1479,11 +1479,11 @@ stages:
       s: User
       t: user
     arrangement:
-      v: separate
+      v: side_by_side
       u: '-'
       d: separate | common_bulkhead
-      s: User
-      t: user
+      s: 'European Spaceflight, ''The case of the missing Vega AVUM propellant tanks'' (2023): four spherical tanks, in a stage 1.9 m wide and 1.74 m tall, so they cannot stand on each other'
+      t: reference
     order_bottom_to_top:
       v:
       - fuel
@@ -1496,8 +1496,8 @@ stages:
       v: 1.0
       u: '-'
       d: Dome AR
-      s: Near-spherical small tanks
-      t: assumed
+      s: 'European Spaceflight, ''The case of the missing Vega AVUM propellant tanks'' (2023): four spherical tanks, in a stage 1.9 m wide and 1.74 m tall, so they cannot stand on each other'
+      t: reference
     ullage_fuel:
       v: 0.03
       u: '-'

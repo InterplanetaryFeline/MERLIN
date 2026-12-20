@@ -34,7 +34,7 @@ class TankMaterial:
 
 @dataclass
 class TankSpec:
-    arrangement: str                      # 'separate' | 'common_bulkhead'
+    arrangement: str                      # 'separate' | 'common_bulkhead' | 'side_by_side'
     order_bottom_to_top: list             # e.g. ['oxidizer', 'fuel']
     dome_AR: float
     ullage_fraction: dict                 # {'fuel':..,'oxidizer':..}
@@ -50,6 +50,7 @@ class TankSpec:
     #                                       tanks inside a wider skirt); None = equal to the stage diameter
     construction: Optional[str] = None    # structural | skinned | exposed; None = as the file implies (see
     #                                       tank_sizing.construction): structural at the stage diameter, exposed if narrower
+    each: Optional[int] = None            # side_by_side: equal tanks per propellant (None = 2)
 
 
 @dataclass

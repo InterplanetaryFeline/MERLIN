@@ -544,7 +544,21 @@ def validate_spec(spec) -> list:
         if st.structure_mode == "aggregate_s" and not (st.structural_factor_s and 0 < st.structural_factor_s < 1):
             E("STRUCT", f"{p}: aggregate_s mode needs 0 < structural_factor_s < 1", field=f"{fp}.structural_factor_s",
               options=[_set("Build the structure up from components instead", f"{fp}.structure_mode", "bottom_up")])
-        if st.tank.arrangement not in ("separate", "common_bulkhead"):
+        if st.tank.arrangement == "side_by_side":
+            each = st.tank.each if st.tank.each is not None else 2
+            if each != int(each) or not 2 <= each <= 6:
+                E("TANKARR", f"{p}: side-by-side tanks need 2 to 6 tanks per propellant (a single one would leave the stage "
+                             "unbalanced)", field=f"{fp}.tank.tanks_per_propellant",
+                  options=[_set("Two per propellant", f"{fp}.tank.tanks_per_propellant", 2)])
+            else:
+                from .tank_sizing import ring_tank_radius
+                widest = 2 * ring_tank_radius(st.diameter_m / 2, 2 * int(each))
+                if st.tank.diameter_m and st.tank.diameter_m > widest + 1e-9:
+                    E("TANKARR", f"{p}: {2 * int(each)} tanks of {st.tank.diameter_m:g} m do not fit side by side in a "
+                                 f"{st.diameter_m:g} m stage; the widest that do are {widest:.2f} m", field=f"{fp}.tank.diameter_m",
+                      options=[_set("As wide as fits", f"{fp}.tank.diameter_m", None),
+                               _set("Stack the tanks instead", f"{fp}.tank.arrangement", "separate")])
+        elif st.tank.arrangement not in ("separate", "common_bulkhead"):
             E("TANKARR", f"{p}: unknown tank arrangement", field=f"{fp}.tank.arrangement",
               options=[_set("Separate tanks", f"{fp}.tank.arrangement", "separate")])
 
@@ -566,20 +580,9 @@ def validate_spec(spec) -> list:
                        {"label": "Leave the tank exposed (no skin over it)", "path": f"{fp}.tank.construction",
                         "value": "exposed", "note": "the stage necks in at the tank, as Delta II's second stage does"}])
         feed = getattr(e, "feed_system", "pump")
-        if feed not in ("pump", "electric", "pressure_fed"):
-            E("FEED", f"{p}: feed system must be pump, electric or pressure_fed, not {feed!r}", field=f"{fp}.engine.feed_system",
+        if feed not in ("pump", "pressure_fed"):
+            E("FEED", f"{p}: feed system must be pump or pressure_fed, not {feed!r}", field=f"{fp}.engine.feed_system",
               options=[_set("Pump-fed", f"{fp}.engine.feed_system", "pump")])
-        elif feed == "electric":
-            if not e.chamber_pressure_Pa:
-                band0 = _cycle_band("electric_pump")
-                E("FEED", f"{p}: electric pumps need the chamber pressure, which sets their power and so the mass of their batteries",
-                  field=f"{fp}.engine.chamber_pressure_Pa",
-                  options=([_set(f"Use {sum(band0) / 2e5:,.0f} bar, the middle of the usual range", f"{fp}.engine.chamber_pressure_Pa",
-                                 sum(band0) / 2, f"electrically pumped engines fly at {band0[0] / 1e5:,.0f}-{band0[1] / 1e5:,.0f} bar")]
-                           if band0 else []) + [_set("Pump-fed instead", f"{fp}.engine.feed_system", "pump")])
-        elif feed == "pump" and e.cycle == "electric_pump":
-            W("FEED", f"{p}: its engine has electric pumps, but no batteries are sized because the stage is set to turbopumps",
-              field=f"{fp}.engine.feed_system", options=[_set("Size the batteries", f"{fp}.engine.feed_system", "electric")])
         elif feed == "pressure_fed":
             wrong = [r for r in ("fuel", "oxidizer") if st.tank.mass_method[r] != "pressure_vessel"]
             if wrong:

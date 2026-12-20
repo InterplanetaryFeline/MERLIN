@@ -337,9 +337,10 @@ def write_workbook(res, path, figures: dict | None = None, sens_rows=None, comp_
                 shrink = 0.0 if ps.boiling_K is None else 3 * st.tank.material.alpha_per_K * abs(st.tank.load_temperature_K - ps.boiling_K)
                 vf = 1.0
                 extra = dict(bore=None, web=None, Vp=t.V_liquid)
-            rows.append(dict(stage=s.index, role=t.role, prop=t.propellant, m=t.m_liquid_loaded, rho=ps_rho, ull=ull, shr=shrink, vf=vf,
+            n_t = getattr(t, "count", 1)             # side by side: the sheet is per tank, the masses too, so its volume check holds
+            rows.append(dict(stage=s.index, role=t.role if n_t == 1 else f"{t.role} (each of {n_t})", prop=t.propellant, m=t.m_liquid_loaded / n_t, rho=ps_rho, ull=ull, shr=shrink, vf=vf,
                              V_py=t.V_int, R=t.R_int, AR=t.AR, hc=t.h_cyl, hd=t.h_dome, tw=t.t_wall, Lint=t.L_int, Lext=t.L_ext, Dext=t.D_ext, A=t.area_ext,
-                             mt=t.mass_tank_kg, mi=t.mass_insulation_kg, meth=t.mass_method, arr=t.bulkhead, **extra))
+                             mt=t.mass_tank_kg / n_t, mi=t.mass_insulation_kg / n_t, meth=t.mass_method, arr=t.bulkhead, **extra))
     br = res.boosters
     if br is not None:
         t = br.case

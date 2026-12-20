@@ -94,27 +94,29 @@ with the case's own losses and with the simulated ones:
 | Soyuz-2.1b (4 tapered strap-ons + Blok A + Blok I) | 312.0 | 298.3 (-4.4 %) | 267.0 (-14.4 %) |
 | SpaceX Falcon 9 Block 5 (expendable, LOX/RP-1) | 549.1 | 626.7 (+14.1 %) | 576.6 (+5.0 %) |
 | Titan II GLV (N2O4/Aerozine-50) | 154.0 | 177.8 (+15.5 %) | 175.5 (+14.0 %) |
-| Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM) | 137.0 | 179.6 (+31.1 %) | 125.5 (-8.4 %) |
-| Vega C (3 solid stages + AVUM+) | 210.0 | 275.2 (+31.1 %) | 197.6 (-5.9 %) |
+| Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM) | 137.0 | 182.3 (+33.1 %) | 120.5 (-12.0 %) |
+| Vega C (3 solid stages + AVUM+) | 210.0 | 278.8 (+32.8 %) | 204.0 (-2.8 %) |
 
 | | Vehicles that size | Reach orbit | Median \|error\| | Mean \|error\| | Within 10 % | Within 20 % |
 |---|---|---|---|---|---|---|
-| Edberg & Costa losses, all | 24 | 19 | 13.0 % | 12.8 % | 9 | 19 |
+| Edberg & Costa losses, all | 24 | 19 | 13.0 % | 12.9 % | 9 | 19 |
 | — liquid core stages | 17 | 12 | 10.5 % | 10.6 % | 8 | 15 |
-| — solid core stages | 7 | 7 | 17.9 % | 18.1 % | 1 | 4 |
-| Simulated losses, all | 19 | 19 | 14.2 % | 13.5 % | 7 | 15 |
+| — solid core stages | 7 | 7 | 17.9 % | 18.6 % | 1 | 4 |
+| Simulated losses, all | 19 | 19 | 14.2 % | 13.5 % | 6 | 15 |
 | — liquid core stages | 12 | 12 | 14.1 % | 12.9 % | 4 | 11 |
-| — solid core stages | 7 | 7 | 14.8 % | 14.6 % | 3 | 4 |
+| — solid core stages | 7 | 7 | 14.8 % | 14.7 % | 2 | 4 |
 
 This table is from v1.9 (`tools/measure_accuracy_record.py`, 2026-12-20; `config/accuracy_record.json` holds it for the Summary's
 *How far to trust this*). Stages standing inside each other (method M120) made most vehicles a per cent or two lighter than in
 v1.8.0. Those already too light got worse, and the ones too heavy better, so the median went from 12.3 % to 13.0 % while the
-mean went from 13.0 % to 12.8 %. Lengths gained: with the masses taken as published, the median length error fell from 15 %
+mean went from 13.0 % to 12.9 %. The upper stages of Vega and Vega C now have their four tanks side by side (M124), as the real
+ones do: those stages come out 1.8 and 1.9 m tall (1.7 and 2.0 m published, 3.1 and 3.3 m stacked), but the skin around the
+tanks adds 1.5 % to lift-off mass. Lengths gained: with the masses taken as published, the median length error fell from 15 %
 to 10 % ([`LENGTH_VALIDATION.md`](LENGTH_VALIDATION.md)). As the app sizes them, lengths are off by 12.8 % at the median with Edberg &
 Costa's losses and 9.8 % with simulated ones. §2 and later sections are still v1.8.0's.
 
 The solid group is worse here than in §1 because Vega and Vega C fly at their own split and not at the optimum: §1's +0.5 %
-for Vega is a vehicle that does not reach orbit, and the +31.1 % here is one that does.
+for Vega is a vehicle that does not reach orbit, and the +33.1 % here is one that does.
 
 ---
 

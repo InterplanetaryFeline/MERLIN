@@ -107,7 +107,6 @@ _STAGE = {
                          "at the same mass per square metre as the skirts. Exposed: the tank is narrower than the stage with nothing over it, so "
                          "the stage necks in. Narrowing a structural tank switches it to a separate skin.",
     "engine.feed_system": "How the propellant reaches the engines. Pump-fed: turbopumps, tanks at a few bar. "
-                          "Electric: motors drive the pumps from batteries, whose mass is added; needs the chamber pressure. "
                           "Pressure-fed: the tanks push it in, so they must hold more than the chamber pressure; their "
                           "walls are sized from that pressure, and the helium and its bottle replace the pressurant "
                           "fraction. Used on upper stages.",
@@ -165,11 +164,13 @@ _STAGE = {
     "motor.tvc_mass_kg": "Thrust-vector-control mass carried in addition to the casing. Zero when the casing relation "
                          "already includes it.",
     # --- tanks
-    "tank.arrangement": "Separate tanks joined by an intertank, or one tank split by a common bulkhead (shorter and "
-                        "lighter).",
+    "tank.arrangement": "Separate tanks joined by an intertank, one tank split by a common bulkhead (shorter and "
+                        "lighter), or several small tanks side by side in a ring inside the stage's skin (shortest, for "
+                        "small upper stages such as Vega's AVUM).",
     "tank.order_bottom_to_top": "Which tank sits nearer the engines.",
     "tank.diameter_m": "Outer diameter of the tanks. Empty fills the stage diameter; set it lower when the tank end "
-                       "caps alone would hold more than the stage needs.",
+                       "caps alone would hold more than the stage needs. For tanks side by side it is the widest one tank may "
+                       "be; empty makes each as wide as the ring allows.",
     "tank.material": "The tank wall material, chosen from the material library. It sets the cryogenic shrinkage and "
                      "matters for the pressure-vessel mass method and the structural checks.",
     "tank.dome_aspect_ratio": "Shape of the tank end domes: dome radius divided by dome height (1 = hemisphere, "

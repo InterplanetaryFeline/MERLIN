@@ -1609,7 +1609,7 @@ def _geometry(res):
     tr = []
     for s in res.stages:
         for t in (s.tanks or []):
-            tr.append([f"{s.index}", _e(t.role), _e(t.propellant), _f(t.V_int, 3), _f(t.V_liquid, 3),
+            tr.append([f"{s.index}", _e(t.role if getattr(t, "count", 1) == 1 else f"{t.role}, {t.count} tanks (size of one, mass of all)"), _e(t.propellant), _f(t.V_int, 3), _f(t.V_liquid, 3),
                        _f(2 * t.R_int, 3), _f(t.AR, 3), _f(t.h_cyl, 3), _f(t.h_dome, 3), _f(t.L_ext, 3),
                        _f(t.area_ext, 2), _f(t.mass_tank_kg, 1), _f(t.mass_insulation_kg, 1),
                        _e(t.mass_method), _e(t.bulkhead)])

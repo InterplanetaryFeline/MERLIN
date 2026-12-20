@@ -186,8 +186,8 @@ def build_parts(res, tag: str) -> tuple[list, dict]:
             casing.resources[rn] = casing.resources.get(rn, 0.0) + usable / rho * 1000.0
             continue
         for role, prop in (("fuel", sp.fuel), ("oxidizer", sp.oxidizer)):
-            tank = next((p for s, p in by_stage[st.index] if s.kind == "tank" and s.tank is not None
-                         and s.tank.role == role), None)
+            tank = next((p for s, p in by_stage[st.index] if s.kind == "tank_bay"          # side by side: one part, both propellants
+                         or (s.kind == "tank" and s.tank is not None and s.tank.role == role)), None)
             if tank is None:
                 raise KSPExportError(f"stage {st.index} has no {role} tank segment to put its propellant in")
             resid = next((i for i in ledger if i.stage == st.index and i.kind == "prop_resid"

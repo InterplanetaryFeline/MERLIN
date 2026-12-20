@@ -218,7 +218,7 @@ Overrides on the command line and in code use dotted paths into the *unwrapped* 
 | `losses.staging_delay_s` | Added to the ascent time per separation. |
 | `losses.ascent_time_override_s` | **Use when a stage burns after a long coast** (see section 9). Replaces the summed burn times in the loss regression. |
 | `losses.design_margin_fraction` | Delta-v margin, applied once to the subtotal. |
-| `deorbit_last_stage`, `deorbit_perigee_m` | Optional (*After the mission*). Keeps the propellant for one burn at apogee that brings the last stage down to this perigee, 50 km by default, once the payload has left (method M125). A liquid last stage only. |
+| `deorbit_last_stage`, `deorbit_perigee_m` | Optional (*After the mission*). Keeps the propellant for one burn at apogee that brings the last stage down to this perigee, 50 km by default, once the payload has left (method M125). The payload you ask for is kept; the vehicle gets a little bigger. A liquid last stage only. |
 | `cost.*`, `cost_year` | Optional. The Cost tab's settings (§7.15). |
 | `air_launch.release_speed_mps`, `release_altitude_m`, `flight_path_angle_deg` | Optional. Credits the horizontal component of the carrier's release speed. Requires `losses.model: user`. |
 
@@ -263,11 +263,12 @@ it moved (§7.2); editing the YAML by hand, you move them yourself and validatio
 | `avionics_mass_override_kg`, `max_length_m` | Optional. |
 | `layout.aft_skirt_over_D`, `intertank_over_D`, `fwd_skirt_over_D` | Structure lengths as multiples of the diameter. |
 | `layout.interstage_min_length_m`, `interstage_clearance_m`, `interstage_half_angle_deg` | Interstage sizing and diameter transitions. |
-| `tank.arrangement` | `separate` or `common_bulkhead`. |
+| `tank.arrangement` | `separate`, `common_bulkhead` or `side_by_side`: several small tanks in a ring inside the stage's skin (§5.3, method M124). |
+| `tank.tanks_per_propellant` | **Optional**, side by side only: how many equal tanks each propellant fills, 2 to 6. Defaults to 2, so four tanks. |
 | `tank.order_bottom_to_top` | e.g. `[fuel, oxidizer]`. |
-| `tank.diameter_m` | **Optional**: tanks narrower than the stage (upper stages with tanks inside a wider skirt). Defaults to the stage diameter. |
+| `tank.diameter_m` | **Optional**: tanks narrower than the stage (upper stages with tanks inside a wider skirt). Defaults to the stage diameter. Side by side it is the widest one tank may be; empty, each is as wide as the ring allows. |
 | `tank.construction` | **Optional** (*Tank construction*): `structural` - the tank wall is the stage's outer skin and carries the loads, so it has the stage's diameter; `skinned` - the tank sits inside a separate skin at the stage diameter, which carries the loads, and the skin's mass is added (Edberg & Costa Table 8.8 line 1, 13.3 kg/m², method M112); `exposed` - a tank narrower than the stage with nothing over it, so the stage necks in (Delta II's second stage, Vega's AVUM). Not stated: structural at the stage diameter, exposed when narrower, which is how every design was sized before the choice existed. |
-| `engine.feed_system` | **Optional** (*Propellant feed*): `pump` (turbopump; the default), `electric` (batteries and motors, method M124; needs the chamber pressure) or `pressure_fed` (method M113). Pressure-fed tanks must hold more than the chamber pressure, so they use the `pressure_vessel` method, and the helium and its COPV bottle (Edberg & Costa Table 8.7) replace the pressurant fraction. |
+| `engine.feed_system` | **Optional** (*Propellant feed*): `pump` (turbopump; the default) or `pressure_fed` (method M113). Pressure-fed tanks must hold more than the chamber pressure, so they use the `pressure_vessel` method, and the helium and its COPV bottle (Edberg & Costa Table 8.7) replace the pressurant fraction. |
 | `recovery.*` | **Optional**, stage 1 only (*Recovery and landing*, §7.5b): whether the stage lands on a ship or flies back to the launch site, and what it carries for it. |
 | `tank.dome_aspect_ratio` | R/h (1 = hemisphere, √2 = 2:1 ellipsoid). |
 | `tank.ullage_fuel`, `ullage_oxidizer` | Ullage volume fractions (Edberg & Costa Eq. 8:8). |
@@ -599,6 +600,13 @@ stage 1 engines. With the split as entered it picks 10 on Electron and 11 on Fal
 nine on both until v1.7.1 carried stage 2's Isp down to stage 1's nozzle, which lowered Electron's, and Falcon 9's split
 was then derived from its published masses. Nothing was tuned for either result. The method is SUPPLEMENTARY: Edberg & Costa size each stage's thrust on its own (`engine_match.py`).
 
+**Tanks side by side** (*Tank arrangement: side by side, in a ring*, method M124). Small storable upper stages do not
+stack their tanks: Vega's AVUM keeps its propellant in four spheres. MERLIN splits each propellant over two or more equal
+tanks, stands them in a ring inside the stage's skin with the propellants alternating, and makes each as wide as the ring
+allows, or narrower when two end caps alone would already hold its share. The stage is then as long as its tallest tank,
+and the skin around the tanks is added. With this the AVUM comes out 1.80 m tall (published: 1.74 m) instead of 3.06 m.
+The frames that hold the tanks are not modelled, and the engine does not reach up between them.
+
 **Pressure-fed upper stages** (*Propellant feed: pressure-fed*, method M113). Without pumps, the tanks push the
 propellant into the chamber, so they must hold more than the chamber pressure. Edberg & Costa say such tanks need thicker
 walls (p.236), and that the helium is kept in a composite-overwrapped bottle (COPV) at about 350 bar (Sec. 4.7.5,
@@ -612,15 +620,8 @@ p.254). So:
 The tank pressure is yours to set above the chamber pressure, with your injector and line losses; it is refused if it
 is not above it. Edberg & Costa have no mass relation for a pressure-fed engine, so the pump-fed one (Table 8.9) is kept and
 a warning says so. On the three-stage example, with its split as entered, a pressure-fed third stage at a 10 bar
-chamber pressure and 15 bar tanks weighs 5.1 t dry against 2.1 t pump-fed. 
-
-**Electric pumps** (*Propellant feed: electric pumps*, method M124). Motors drive the pumps from batteries. The power
-follows from the chamber pressure and the flow, and the batteries must hold it for the whole burn: their mass is whichever
-is larger of power over 6,950 W/kg and energy over 198.5 Wh/kg, plus 20 %. Edberg & Costa describe the cycle (Sec. 4.7.4)
-without masses, so these come from Casalino et al. (2019); all five numbers are under *Model assumptions*. Motors are added
-only when the engine's mass comes from a relation, because a real engine's mass includes them. Batteries stay aboard to the
-end of the burn; Electron drops two of its second stage's three. Batteries are heavy: the Electron check case, 21 % too heavy
-on its own split without them, becomes 54 % too heavy with them at 50 bar, so the case is left as it was.
+chamber pressure and 15 bar tanks weighs 5.1 t dry against 2.1 t pump-fed. Electric pumps are not modelled: Edberg & Costa describe them (Sec. 4.7.4)
+but give no battery or motor masses.
 
 **Which limits the search holds is yours to choose.** Under *Optimise thrust-to-weight too*, four tick boxes, all on:
 the acceleration limit, the dynamic-pressure limit, the q-alpha limit, and *Structure follows the flight loads*. An
@@ -1260,11 +1261,18 @@ in flight, and propellant lost between two burns. One kick and one linear tangen
 and is not an optimal-control solution. A liquid last stage is assumed able to restart once; use `direct` for one that
 cannot.
 
+### 7.5c What happens in orbit: GMAT
+
+*Export to GMAT*, at the bottom of the Summary, writes the orbit the simulated ascent ends on as a script for NASA's GMAT, with the
+payload and the last stage as two spacecraft and the de-orbit burn if the design has one. It asks for the lift-off date and
+time. [`GMAT.md`](GMAT.md) has what is in the file and how it was checked.
+
 ### 7.5b A first stage that lands
 
 Set **After separation, the stage** in the *Recovery and landing* fold of stage 1 to *Lands on a ship downrange* or *Flies back
 to the launch site*. MERLIN flies the ascent, flies the stage down from where it is dropped, and sizes the vehicle again
-until it carries the propellant its landing burns, 14 % in reserve, and its legs and grid fins. The **Recovery** tab shows the burns,
+until it carries the propellant its landing burns, 14 % in reserve, and its legs and grid fins. The preview and the drawings show the legs and fins
+folded; the fins are the size MERLIN weighs, the legs' shape is only for show, and neither adds drag on the way up. The **Recovery** tab shows the burns,
 the flight down, the loads and what recovery costs in payload. The **Cost** tab spreads the stage over the flights it
 makes. [`RECOVERY.md`](RECOVERY.md) has the method, its sources and how it compares with Falcon 9 and the RETALT1 study.
 
@@ -2292,7 +2300,7 @@ res = size_vehicle(spec)
 print(res.glom_kg, res.status, [s.structural_factor_s for s in res.stages])
 ```
 
-Modules in `src/launch_vehicle/`: `aerodynamics` · `architecture` · `ascent` · `ascent_opt` · `atmosphere` · `boosters` · `cad_export` · `cad_kernel` · `charts` · `config_io` · `control` · `convergence` · `cost` · `delta_v` · `deorbit` · `descent` · `desktop` · `drag_buildup` · `electric_feed` · `engine_db` · `engine_geometry` · `families` · `geometry` · `gui_meta` · `inertia` · `launch_sites` · `loads` · `main` · `mass_budget` · `mass_properties` · `method_register` · `models` · `optimization` · `orbit` · `paths` · `payload_env` · `performance` · `propellant_db` · `propulsion` · `recovery` · `reliability` · `report` · `reporting` · `schematic_2d` · `sensitivity` · `solid_inert` · `solid_motor` · `stage_count` · `stage_type` · `staging` · `strap_ons` · `structure` · `studies` · `tank_sizing` · `trajectory` · `trust` · `uncertainty` · `units` · `user_library` · `validation` · `vehicle_import` · `webgui` · `wind`.
+Modules in `src/launch_vehicle/`: `aerodynamics` · `architecture` · `ascent` · `ascent_opt` · `atmosphere` · `boosters` · `cad_export` · `cad_kernel` · `charts` · `config_io` · `control` · `convergence` · `cost` · `delta_v` · `deorbit` · `descent` · `desktop` · `drag_buildup` · `engine_db` · `engine_geometry` · `families` · `geometry` · `gmat_export` · `gui_meta` · `inertia` · `launch_sites` · `loads` · `main` · `mass_budget` · `mass_properties` · `method_register` · `models` · `optimization` · `orbit` · `paths` · `payload_env` · `performance` · `propellant_db` · `propulsion` · `recovery` · `reliability` · `report` · `reporting` · `schematic_2d` · `sensitivity` · `solid_inert` · `solid_motor` · `stage_count` · `stage_type` · `staging` · `strap_ons` · `structure` · `studies` · `tank_sizing` · `trajectory` · `trust` · `uncertainty` · `units` · `user_library` · `validation` · `vehicle_import` · `webgui` · `wind`.
 
 **What it does not do:**
 

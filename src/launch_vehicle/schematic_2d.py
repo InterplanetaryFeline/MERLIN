@@ -22,11 +22,13 @@ import matplotlib.pyplot as plt
 from matplotlib.gridspec import GridSpec
 from matplotlib.patches import Polygon, Rectangle, Arc, Ellipse, Patch
 from . import propulsion as prop
+from .geometry import bay_view
+from .recovery import drawn
 
 COL = {"aft_skirt": "#d9dee5", "tank_fuel": "#f6d7a7", "tank_oxidizer": "#a9d3f0", "tank_grain": "#d8c3a5",
        "intertank": "#e6e6e6", "fwd_skirt": "#d9dee5", "interstage": "#cfd6df", "fwd_adapter": "#cfd6df",
        "paf": "#bbbbbb", "fairing_cyl": "#f2f2f2", "fairing_nose": "#f2f2f2", "booster_case": "#e3d3c0",
-       "booster_nose": "#eeeeee", "engine": "#8c8c8c"}
+       "booster_nose": "#eeeeee", "tank_bay": "#ffffff", "leg": "#5b6672", "engine": "#8c8c8c"}
 DIM = "#1a3d7c"          # dimension colour
 RED = "#aa3333"
 GREEN = "#117733"
@@ -75,7 +77,15 @@ def _dim_h(ax, z, x0, x1, label, tick, fs=FS_DIM, color=DIM, lw=0.7, label_above
 
 
 # --------------------------------------------------------------------------------------- components
-def _draw_tank(ax, seg, fc, x0=0.0):
+def _draw_tank(ax, seg, fc, x0=0.0, layer=None):
+    """`layer`: for tanks side by side, lifts a nearer tank - its fill as well as its outline - over the ones behind it."""
+    if layer is not None:
+        g = seg.tank
+        R, hd = g.R_int + g.t_wall, g.h_dome + g.t_wall
+        th = np.linspace(0.0, math.pi, 61)
+        _poly(ax, [(x0 + R * math.cos(a), seg.z1 - hd + hd * math.sin(a)) for a in th]
+              + [(x0 - R * math.cos(a), seg.z0 + hd - hd * math.sin(a)) for a in th], fc, z=2 + layer)
+        return
     g = seg.tank
     R = g.R_int + g.t_wall
     hd = g.h_dome + g.t_wall
@@ -140,6 +150,11 @@ def _draw_segments(ax, segs, x0=0.0):
         if s.kind in ("tank", "booster_case"):
             fc = COL["tank_" + s.tank.role] if s.kind == "tank" else COL["booster_case"]
             _draw_tank(ax, s, fc, x0)
+        elif s.kind == "tank_bay":
+            _poly(ax, [(x0 - s.d_bot / 2, s.z0), (x0 + s.d_bot / 2, s.z0), (x0 + s.d_top / 2, s.z1), (x0 - s.d_top / 2, s.z1)],
+                  COL["tank_bay"], z=0.5)
+            for k, (x, t) in enumerate(bay_view(s)):
+                _draw_tank(ax, t, COL["tank_" + t.tank.role], x0 + x, layer=0.1 * k)
         elif s.kind in ("fairing_nose", "booster_nose"):
             _poly(ax, [(x0 - s.d_bot / 2, s.z0), (x0 + s.d_bot / 2, s.z0), (x0, s.z1)], COL[s.kind])
         else:
@@ -162,6 +177,27 @@ def _draw_segments(ax, segs, x0=0.0):
         if D > s.d_bot + 1e-3:
             ax.plot([x0 - D / 2, x0 - D / 2, x0 + D / 2, x0 + D / 2, x0 - D / 2], [s.z0, s.z1, s.z1, s.z0, s.z0],
                     ls=(0, (4, 2.5)), lw=0.7, color="#33475b", zorder=3)
+
+
+def draw_recovery(ax, res):
+    """The folded landing legs and grid fins of a first stage that lands: one facing the viewer, one at each side."""
+    r = drawn(res)
+    if not r:
+        return
+    R = r["D"] / 2
+    for what, p in (("legs", r["legs"]), ("fins", r["fins"])):
+        if not p:
+            continue
+        z0, z1, w, t = p["z0"], p["z1"], p["width"] / 2, p["depth"]
+        if what == "legs":
+            h = z1 - z0
+            _poly(ax, [(-w, z0), (w, z0), (w, z0 + 0.10 * h), (0.45 * w, z1), (-0.45 * w, z1), (-w, z0 + 0.10 * h)], COL["leg"], lw=0.7, z=5)
+            for s in (-1, 1):
+                _poly(ax, [(s * R, z0), (s * (R + t), z0), (s * (R + t), z0 + 0.10 * h), (s * R, z1)], COL["leg"], lw=0.7, z=5)
+        else:
+            _poly(ax, [(-w, z0), (w, z0), (w, z1), (-w, z1)], "white", lw=0.7, z=5, hatch="xxxx", alpha=0.95)
+            for s in (-1, 1):
+                _poly(ax, [(s * R, z0), (s * (R + t), z0), (s * (R + t), z1), (s * R, z1)], COL["leg"], lw=0.7, z=5)
 
 
 def _draw_boosters(ax, res):
@@ -190,6 +226,7 @@ def draw_hardware(ax, res, envelope=True):
     _draw_segments(ax, geom.segments)
     for sr in res.stages:
         _draw_engines(ax, res, sr)
+    draw_recovery(ax, res)
     Dt = spec.fairing.diameter_m
     ax.add_patch(Rectangle((-Dt / 2 + 0.15 * Dt, geom.paf_z0), Dt - 0.3 * Dt, geom.paf_z1 - geom.paf_z0,
                            fc=COL["paf"], ec="k", lw=0.6, zorder=3))
@@ -296,7 +333,7 @@ def _vehicle_on_ax(ax, res, scale=1.0, overall=True, xlim=None, callouts=False):
     tick = 0.012 * L
     for sr in res.stages:
         st = spec.stages[sr.index - 1]
-        tanks = [x for x in geom.stage_segments(sr.index) if x.kind == "tank"]
+        tanks = [x for x in geom.stage_segments(sr.index) if x.kind in ("tank", "tank_bay")]
         seg = max(tanks, key=lambda s: s.length) if tanks else geom.stage_segments(sr.index)[0]
         # on a solid stage the grain bore label sits at mid-height, so the diameter is dimensioned lower down
         z_dim = seg.z0 + (0.15 if sr.is_solid else 0.30) * seg.length
@@ -391,6 +428,9 @@ def _drawing_key(res):
                Patch(fc="none", ec=RED, ls="--", label="payload envelope")]
     if res.boosters is not None:
         handles.append(Patch(fc=COL["booster_case"], ec="k", label="strap-on booster"))
+    r = drawn(res)
+    if r and (r["legs"] or r["fins"]):
+        handles.append(Patch(fc=COL["leg"], ec="k", label=" and ".join(w for w, k in (("landing legs", "legs"), ("grid fins", "fins")) if r[k]) + " (folded)"))
     return handles
 
 
@@ -564,6 +604,9 @@ def _stage_on_ax(ax, res, idx, scale=1.0, overall=True, callouts=True, xlim=None
     D = st.diameter_m
     _draw_segments(ax, segs)
     _draw_engines(ax, res, sr)
+    r_ = drawn(res)
+    if r_ and r_["stage"] == idx:
+        draw_recovery(ax, res)
     x_len = -1.5 * D / 2
     short = 0.055 * max(Lh, 1e-9)        # labels of short neighbouring segments would print on top of each other
     stagger = 0
@@ -588,17 +631,17 @@ def _stage_on_ax(ax, res, idx, scale=1.0, overall=True, callouts=True, xlim=None
     if overall:
         _dim_v(ax, -2.15 * D / 2, zb, zt, f"stage incl. nozzle  {Lh:.2f} m", body_x=x_len, fs=7.5 * scale, lw=0.9)
     _dim_h(ax, zt + 0.02 * Lh, -D / 2, D / 2, f"Ø {D:.2f} m", 0.02 * Lh, fs=FS_DIM * scale)
-    for s in (segs if callouts else []):
-        if s.kind != "tank":
-            continue
+    from .geometry import tank_segments
+    beside = any(s.kind == "tank_bay" for s in segs)
+    for k, s in enumerate(tank_segments(segs) if callouts else []):
         g = s.tank
         if getattr(g, "R_bore", 0.0) > 0:
             txt = (f"{g.propellant}\ngrain {g.V_prop:.2f} m3 | {g.m_liquid_loaded:,.0f} kg\n"
                    f"casing {g.V_int:.2f} m3 (x{g.volume_factor:.2f})\nweb {g.web_m:.3f} m, bore R {g.R_bore:.3f} m")
         else:
-            txt = (f"{g.propellant}\nV_int {g.V_int:.2f} m3 | {g.m_liquid_loaded:,.0f} kg\n"
+            txt = (f"{g.propellant}" + (f", {g.count} tanks, each" if g.count > 1 else "") + f"\nV_int {g.V_int:.2f} m3 | {g.m_liquid_loaded / g.count:,.0f} kg\n"
                    f"barrel {g.h_cyl:.2f} m, dome h {g.h_dome:.2f} m\nD_int {2*g.R_int:.3f} / D_ext {g.D_ext:.3f} m")
-        ax.text(D * 0.62, s.z_mid, txt, ha="left", va="center", fontsize=6.5 * scale, zorder=9,
+        ax.text(D * 0.62, s.z_mid + (0.14 * Lh * (k - 0.5) if beside else 0.0), txt, ha="left", va="center", fontsize=6.5 * scale, zorder=9,
                 bbox=dict(fc="white", ec="0.7", lw=0.5, pad=0.3))
     env = sr.envelope
     if env is not None and callouts:

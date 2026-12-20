@@ -13,7 +13,7 @@ from .tank_sizing import InfeasibleGeometry
 
 @dataclass
 class Segment:
-    kind: str              # aft_skirt | tank | intertank | fwd_skirt | interstage | paf | fairing_cyl | fairing_nose
+    kind: str              # aft_skirt | tank | tank_bay (tanks side by side) | intertank | fwd_skirt | interstage | paf | fairing_cyl | fairing_nose
     name: str
     length: float
     d_bot: float
@@ -25,6 +25,8 @@ class Segment:
     skin_d: float = 0.0    # a tank inside a separate skin (tank.construction 'skinned'): the skin's diameter. d_bot/d_top
     #                        stay the tank's own, so everything that sizes or draws the tank is unchanged; the outer
     #                        mold line (aerodynamics, drag, outline) is outer_d_bot/outer_d_top
+
+    tanks: list = field(default_factory=list)          # a tank_bay's tanks: each TankGeometry stands for `count` in the ring
 
     @property
     def outer_d_bot(self) -> float:
@@ -86,6 +88,33 @@ def adapter_cone_length(stage, fairing_diameter_m) -> float:
     return (fairing_diameter_m - stage.diameter_m) / 2.0 / math.tan(math.radians(stage.interstage_half_angle_deg))
 
 
+def tank_segments(segments) -> list:
+    """The tanks among these segments, one Segment per TankGeometry: a bay of side-by-side tanks gives each propellant's,
+    halfway up the bay. Use it wherever the tank matters rather than the outline."""
+    out = []
+    for s in segments:
+        if s.kind == "tank_bay":
+            for t in s.tanks:
+                z0 = s.z0 + 0.5 * (s.length - t.L_ext)
+                out.append(Segment("tank", f"{t.role.capitalize()} tanks {s.stage}", t.L_ext, t.D_ext, t.D_ext, s.stage, tank=t,
+                                   z0=z0, z1=z0 + t.L_ext))
+        elif s.kind == "tank":
+            out.append(s)
+    return out
+
+
+def bay_view(bay) -> list:
+    """[(x, tank segment)] of a bay cut lengthwise through its first tank, the far ones first: what a drawing shows."""
+    ring = tank_segments([bay])
+    n = sum(s.tank.count for s in ring)
+    seen = []
+    for k in range(n):
+        s, a = ring[k % len(ring)], 2.0 * math.pi * k / n
+        if math.sin(a) > -1e-9:                                  # the near half is cut away
+            seen.append((-math.sin(a), s.tank.ring_r * math.cos(a), s))
+    return [(x, s) for _d, x, s in sorted(seen, key=lambda t: t[0])]
+
+
 def build_layout(stage, tanks: list, next_stage=None, env=None, next_env=None, fairing_diameter_m=None, nest=False) -> list:
     """Local (stage) segment list, bottom -> top. Lengths only; z filled in by assemble().
 
@@ -96,7 +125,9 @@ def build_layout(stage, tanks: list, next_stage=None, env=None, next_env=None, f
     D_len = D                                       # what the skirts' length fractions are of
     if nest and not stage.is_solid:
         from .tank_sizing import construction as _con
-        if _con(stage) == "exposed":
+        if stage.tank.arrangement == "side_by_side":
+            D_len = min(D, max(t.D_ext for t in tanks))      # the skirts stand over the domes of the small tanks
+        elif _con(stage) == "exposed":
             D_len = min(D, stage.tank.diameter_m or D)
     fwd = stage.fwd_skirt_over_D * D_len
     segs = []
@@ -106,6 +137,8 @@ def build_layout(stage, tanks: list, next_stage=None, env=None, next_env=None, f
     if stage.is_solid:
         g = tanks[0]
         segs.append(Segment("tank", f"Motor casing {stage.index}", g.L_ext, g.D_ext, g.D_ext, stage.index, tank=g))
+    elif stage.tank.arrangement == "side_by_side":
+        segs.append(Segment("tank_bay", f"Tank bay {stage.index}", max(t.L_ext for t in tanks), D, D, stage.index, tanks=tanks))
     else:
         from .tank_sizing import construction
         skin = D if construction(stage) == "skinned" else 0.0

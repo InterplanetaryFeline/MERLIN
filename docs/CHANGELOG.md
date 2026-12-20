@@ -10,7 +10,9 @@ In short:
   MERLIN flies it down to find the propellant it needs, and shows what recovery costs in payload and what reuse does to the
   cost per flight. Two examples to open: a Falcon 9 that lands, and RETALT1.
 - **Added:** *How far to trust this* on the Summary: what the same calculation got wrong on real vehicles like yours.
-- **Added:** electric pumps with their batteries, and propellant to bring the last stage down after the mission.
+- **Added:** tanks side by side in a ring, for small upper stages such as Vega's AVUM.
+- **Added:** propellant to bring the last stage down after the mission.
+- **Added:** *Export to GMAT*: the orbit the simulated ascent ends on, for NASA's mission analysis tool.
 - **Changed:** stages stand inside each other as they do on real vehicles, so lengths are closer: a median error of 10 %
   instead of 15 % over 16 vehicles at their published propellant loads. Lift-off masses drop by a per cent or two, which
   makes the median error over the 24 check vehicles slightly worse, 13.0 % instead of 12.3 %.
@@ -20,8 +22,8 @@ In short:
 each other* under *Model assumptions*.
 
 New methods, all SUPPLEMENTARY: M120 (nested stacking), M121 (the flight down), M122 (sizing with recovery), M123 (cost of
-reuse), M124 (electric pumps) and M125 (de-orbit). Tests: 1,491 passed and 1 skipped under pytest, 1,471 passed under the project's own
-runner.
+reuse), M124 (tanks side by side), M125 (de-orbit) and M126 (GMAT export). Tests: 1,503 passed and 1 skipped under pytest; 1,482 passed and 1 failed under the project's own runner (a test that
+asked for pytest's temporary folder, which that runner does not give). The test was fixed and its file passes in both.
 
 *A first stage that lands.* The propellant for the way down is found by flying the ascent, flying the stage down from where
 it is dropped (boostback, entry burn, fall and landing burn), and sizing again until the two agree. It can also be a
@@ -41,12 +43,20 @@ are kept with the app. The Summary picks the ones of your vehicle's kind, shows 
 stage masses were off, and says what your design has that none of them did. It is a record of measured errors, not a
 prediction.
 
-*Electric pumps.* A third *Propellant feed*: the batteries follow from the pump power and the burn, with constants from a
-2019 paper. They are kept to burnout, though Electron drops some in flight. The Electron check case is not switched to them,
-because its chamber pressure is an assumption and the batteries depend on it directly.
+*Tanks side by side.* A third *Tank arrangement*: each propellant in two or more equal tanks, standing in a ring inside the
+stage's skin. Vega's AVUM has four spherical tanks, and comes out 1.80 m tall against 1.74 m published; stacked it was 3.06 m.
+Both Vega check cases use it now. The skin around the tanks makes them about 1.5 % heavier at lift-off, so their mass
+error grows from 31 % to 33 % with Edberg & Costa's losses; with simulated losses Vega goes from 8 % to 12 % light and Vega C from 6 % to 3 %.
+
+*On the drawing.* A stage that lands shows its folded legs and grid fins, in the preview and on the Drawings tab.
 
 *De-orbit.* Tick *Bring the last stage down* under *Mission*. On a Falcon 9-like vehicle in a 200 km orbit it takes 110 kg of propellant and 0.4 %
-more lift-off mass; on a small launcher at 500 km, 2.6 %.
+more lift-off mass, with the payload unchanged; on a small launcher at 500 km, 2.6 %.
+
+*Export to GMAT.* A button on the Summary writes a GMAT script with the orbit, the payload, the last stage with its engine and
+leftover propellant, and the de-orbit burn. Run in GMAT R2026a on four vehicles: the orbit is the one MERLIN ends on, and the de-orbit burn
+brings the perigee to 49 to 55 km where 50 is planned. [`GMAT.md`](GMAT.md). `tools/validate_gmat_ascent.py` flies MERLIN's ascent again in GMAT, with
+MERLIN's thrust and drag: on the same Earth the flights agree within 4 m and 0.012 m/s at the last cutoff, for four vehicles.
 
 **What changed in v1.8.0 - Isp estimates from NASA CEA, a core that throttles, and launchers sized closer to the real ones**
 

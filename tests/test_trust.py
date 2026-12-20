@@ -22,7 +22,7 @@ def test_the_record_covers_every_validation_case():
     assert len(rec["vehicles"]) == 24
     for k, v in rec["vehicles"].items():
         assert f'"{k}": dict(title=' in src
-        assert v["kind"]["kind"] in trust.KINDS
+        assert v["kind"]["kind"] in trust.KINDS and v["glom_t"] > 1 and v["length_m"] > 5
         for m in ("formula", "simulated"):
             assert "failed" in v[m] or {"glom", "length", "reaches"} <= set(v[m])
     assert sum("glom" in v["formula"] for v in rec["vehicles"].values()) >= 20
@@ -35,6 +35,7 @@ def test_assessment_reads_the_errors_back():
     same = {k: v for k, v in rec.items() if v["kind"]["kind"] == "liquid" and k != "falcon9" and "glom" in v["formula"]}
     assert t["alike"] and len(t["vehicles"]) == len(same)
     assert not any("Falcon 9" in v["title"] for v in t["vehicles"]), "a vehicle is not evidence about itself"
+    assert all(v["glom_t"] > 1 and v["length_m"] > 5 for v in t["vehicles"]), "the real figures stand beside the errors"
     g = t["rows"][0]
     errs = sorted(v["formula"]["glom"] for v in same.values())
     assert g["label"] == "Lift-off mass" and (g["low"], g["high"]) == (errs[0], errs[-1])

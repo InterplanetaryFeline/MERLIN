@@ -17,6 +17,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 import numpy as np
+from .geometry import tank_segments
 from . import inertia as inr
 from . import propulsion as prop
 
@@ -40,6 +41,12 @@ class MassItem:
 def _tank_z_internal_bottom(seg) -> float:
     g = seg.tank
     return seg.z0 + (0.0 if g.bulkhead == "upper_user" else g.t_wall)
+
+
+def _ring(g, m) -> tuple:
+    """(roll, pitch) that standing off the axis adds, for tanks side by side: m r^2, and half of it about either side axis."""
+    r = getattr(g, "ring_r", 0.0)
+    return m * r ** 2, m * r ** 2 / 2
 
 
 def _frustum_zc(h, r_bot, r_top):
@@ -107,7 +114,7 @@ def build_ledger(res) -> list:
         n_e = 1 if st.is_solid else st.engine.n_engines
         rho_e = prop.engine_ring_radius(n_e, env.exit_diameter_m if env else 0.0)
         ring_ext = lambda m: (m * rho_e ** 2, m * rho_e ** 2 / 2) if n_e > 1 else (0.0, 0.0)
-        tank_by_role = {x.tank.role: x for x in by.get("tank", [])}
+        tank_by_role = {x.tank.role: x for x in tank_segments(segs)}
         if st.structure_mode == "aggregate_s":
             L = z_top - z_base
             add("Aggregate dry mass (smeared over stage)", sr.index, "Aggregate", sr.m_dry_kg, 0.5 * (z_base + z_top),
@@ -139,9 +146,13 @@ def build_ledger(res) -> list:
                     g = sg.tank
                     zo, jr, jp = inr.shell_of_revolution(m, *inr.tank_outline(g.D_ext / 2, g.h_dome + g.t_wall, g.h_cyl))
                     z, src, grp = sg.z0 + zo if g.bulkhead == "none" else sg.z_mid, "tank method per tank spec; shell CM from outline integration", "Tanks"
-                    J, shape = (jr, jp), "thin shell of revolution (numerical)"
+                    J, ext, shape = (jr, jp), _ring(g, m), "thin shell of revolution (numerical)"
                 elif name in ("Aft skirt", "Intertank", "Forward skirt"):
                     sg = {"Aft skirt": aft, "Intertank": by.get("intertank", [None])[0], "Forward skirt": fwd}[name]
+                    z, src, grp = sg.z_mid, "13.3 kg/m^2 x area (Table 8.8); thin cylinder (Table 8.10)", "Structure"
+                    J, shape = inr.cyl_shell(m, R, sg.length), "thin cylinder (Table 8.10)"
+                elif name == "Skin over the tanks" and by.get("tank_bay"):
+                    sg = by["tank_bay"][0]
                     z, src, grp = sg.z_mid, "13.3 kg/m^2 x area (Table 8.8); thin cylinder (Table 8.10)", "Structure"
                     J, shape = inr.cyl_shell(m, R, sg.length), "thin cylinder (Table 8.10)"
                 elif name in ("Interstage", "Forward adapter cone"):
@@ -192,11 +203,12 @@ def build_ledger(res) -> list:
                 ps = spec.propellants[g.propellant]
                 zl, jr, jp = _liquid_inertia(g, g.V_liquid, g.m_liquid_loaded)
                 add(f"Propellant loaded ({role}, {g.propellant})", sr.index, "Propellant", g.m_liquid_loaded, zb + zl,
-                    "liquid column centroid, full load", "prop_loaded", "liquid solid of revolution (numerical)", (jr, jp))
+                    "liquid column centroid, full load", "prop_loaded", "liquid solid of revolution (numerical)", (jr, jp),
+                    _ring(g, g.m_liquid_loaded))
                 m_r = (sr.m_residual_kg + sr.m_margin_prop_kg) * frac[role]
-                zr, jr, jp = _liquid_inertia(g, m_r / ps.density_kg_m3, m_r)
+                zr, jr, jp = _liquid_inertia(g, m_r / ps.density_kg_m3 / g.count, m_r)
                 add(f"Residual + margin propellant ({role})", sr.index, "Propellant", m_r, zb + zr,
-                    "liquid at tank bottom at burnout", "prop_resid", "liquid solid of revolution (numerical)", (jr, jp))
+                    "liquid at tank bottom at burnout", "prop_resid", "liquid solid of revolution (numerical)", (jr, jp), _ring(g, m_r))
 
     # ---- strap-on boosters ----------------------------------------------------------------
     br = res.boosters
@@ -259,7 +271,7 @@ def partial_core_prop_items(res, stage_index: int, consumed_kg: float) -> list:
     spec, geom = res.spec, res.geometry
     sr = res.stages[stage_index - 1]
     st = spec.stages[stage_index - 1]
-    segs = {s.tank.role: s for s in geom.stage_segments(stage_index) if s.kind == "tank"}
+    segs = {s.tank.role: s for s in tank_segments(geom.stage_segments(stage_index))}
     out = []
     if st.is_solid:
         sg = segs["grain"]
@@ -276,11 +288,11 @@ def partial_core_prop_items(res, stage_index: int, consumed_kg: float) -> list:
         g = sg.tank
         ps = spec.propellants[g.propellant]
         m_left = max(g.m_liquid_loaded - consumed_kg * frac[role], 0.0)
-        V_left = m_left / ps.density_kg_m3
+        V_left = m_left / ps.density_kg_m3 / g.count
         zl, jr, jp = _liquid_inertia(g, max(V_left, 1e-9), max(m_left, 1e-9))
         out.append(MassItem(f"Propellant remaining ({role}, {g.propellant})", stage_index, "Propellant", m_left,
                             _tank_z_internal_bottom(sg) + zl, "liquid column at this instant", "prop_partial",
-                            jr, jp, 0.0, 0.0, "liquid solid of revolution (numerical)"))
+                            jr, jp, *_ring(g, m_left), "liquid solid of revolution (numerical)"))
     return out
 
 

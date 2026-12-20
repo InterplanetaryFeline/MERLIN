@@ -159,6 +159,34 @@ DESCENT_ATMOSPHERE = "us76"
 HARDWARE = ("Landing legs", "Grid fins", "Other recovery hardware")
 
 
+#: a folded leg's length in stage diameters. Only for the drawing (ASSUMED): the sizing knows the legs' mass, not their shape
+LEG_LENGTH_OVER_D = 2.4
+FIN_LENGTH_OVER_D, FIN_WIDTH_OVER_D = 0.4, 0.4 * 9 / 11          # as fin_mass_kg
+
+
+def drawn(res) -> dict | None:
+    """Where the folded legs and grid fins go on a side view, or None for a vehicle that does not land. Markings only:
+    their mass is in the sizing, their drag on the way up is not."""
+    st = recovered(res.spec)
+    if st is None or not getattr(res, "geometry", None):
+        return None
+    D, segs = st.diameter_m, res.geometry.stage_segments(st.index)
+    z0 = res.geometry.stage_base_z[st.index]
+    out = {"stage": st.index, "D": D, "legs": None, "fins": None}
+    if st.recovery["legs_fraction"] > 0:
+        top = next(s.z0 for s in segs if s.kind == "fwd_skirt")
+        out["legs"] = {"z0": z0, "z1": z0 + min(LEG_LENGTH_OVER_D * D, 0.6 * (top - z0)), "width": 0.30 * D, "depth": 0.09 * D}
+    if int(st.recovery["grid_fins"] or 0):
+        side = FIN_LENGTH_OVER_D * D
+        home = next((s for s in reversed(segs) if s.kind in ("interstage", "fwd_skirt") and s.length >= side), None)
+        zt = home.z1 if home else res.geometry.stage_top_z[st.index]
+        if home is not None and abs(home.d_top - home.d_bot) > 1e-9:          # on a taper: just under it
+            zt = home.z0
+        out["fins"] = {"n": int(st.recovery["grid_fins"]), "z0": zt - 1.15 * side, "z1": zt - 0.15 * side, "width": FIN_WIDTH_OVER_D * D,
+                       "depth": FIN_DEPTH_M}
+    return out
+
+
 def hardware_kg(stage_result, stage) -> float:
     m = sum(v for k, v in stage_result.components.items() if k in HARDWARE)
     return m * (1 + stage.inert_margin_fraction)

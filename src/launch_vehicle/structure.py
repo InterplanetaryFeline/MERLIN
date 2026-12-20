@@ -346,7 +346,7 @@ def _station_envelope(stations, z_lo: float, z_hi: float) -> tuple:
 # The ledger name each kind of segment's mass is reported under, so the sized mass can be put beside the
 # mass-estimating relationship's answer for the same piece of hardware.
 _LEDGER_NAME = {"aft_skirt": "Aft skirt", "intertank": "Intertank", "fwd_skirt": "Forward skirt",
-                "interstage": "Interstage"}
+                "interstage": "Interstage", "tank_bay": "Skin over the tanks"}
 
 
 def _model_mass_kg(res, seg) -> float:
@@ -421,7 +421,8 @@ def analyse(res, cases: dict, material: "Material | None" = None, fs: float = 1.
             "aluminium (Edberg & Costa Example 2)", 69.0e9, DEFAULT_POISSON, 2840.0, 250.0e6)
 
     skipped, casings, internal = [], [], []
-    for seg in sorted(geom.segments, key=lambda s: -s.z0):
+    bay_tanks = geo.tank_segments([s for s in geom.segments if s.kind == "tank_bay"])
+    for seg in sorted(list(geom.segments) + bay_tanks, key=lambda s: -s.z0):
         R = 0.25 * (seg.d_bot + seg.d_top) if seg.d_top > 0 else 0.5 * seg.d_bot
         if R <= 0:
             continue
@@ -473,7 +474,7 @@ def analyse(res, cases: dict, material: "Material | None" = None, fs: float = 1.
             case_loads.append(dict(case=c.name, P_N=P, M_Nm=M, V_N=V, p_Pa=p, p_hydro_Pa=p_h, n_x=n_x))
 
         # Edberg & Costa p.654: a skirt's area is its side wall, a tank's is the cylinder plus its two domes
-        area = getattr(tank, "area_ext", 0.0) or geo.segment_area(seg) if tank is not None else geo.segment_area(seg)
+        area = getattr(tank, "area_ext", 0.0) * getattr(tank, "count", 1) or geo.segment_area(seg) if tank is not None else geo.segment_area(seg)
         sh = analyse_shell(seg.name, seg.kind, seg.stage, R, seg.length, r_small, area,
                            t_installed, mat, pressurised, case_loads, fs)
         sh.mass_model_kg = ((component_masses or {}).get(seg.name)

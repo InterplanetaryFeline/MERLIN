@@ -46,7 +46,7 @@ def pressurant(tanks, pressure_Pa: dict, mer: dict) -> dict:
     gam = _mer(mer, "pressurant_gamma")
     p0 = _mer(mer, "pressurant_bottle_pressure_Pa")
     T0 = _mer(mer, "pressurant_temperature_K")
-    pV = sum(float(pressure_Pa.get(t.role, 0.0)) * t.V_int for t in tanks)
+    pV = sum(float(pressure_Pa.get(t.role, 0.0)) * t.V_int * t.count for t in tanks)
     p_t = max(float(pressure_Pa.get(t.role, 0.0)) for t in tanks)
     if p_t <= 0 or pV <= 0:
         return dict(helium_kg=0.0, bottle_volume_m3=0.0, bottle_kg=0.0)

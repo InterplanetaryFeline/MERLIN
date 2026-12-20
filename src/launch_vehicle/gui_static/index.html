@@ -463,7 +463,7 @@ const S = {items: [], meta: {}, overrides: {}, res: null, baseline: null, tab: "
               split the optimiser chose, for instance. Saved alongside the overrides so the file records
               what actually decided the number instead of crediting the user with a search's answer. */
            overrideSources: {},
-           study: null, meta_trades: [], sens: null, ksp: null};
+           study: null, meta_trades: [], sens: null, ksp: null, gmat: null};
 
 /* ------------------------------------------------------------------- CAD downloads */
 /* One button per format the server says it can write. The exact-solid formats need a geometry
@@ -571,6 +571,56 @@ function kspPanel(r) {
   return box;
 }
 
+/* ------------------------------------------------------- GMAT export */
+/* Where the simulated ascent ends, as a script for NASA's GMAT (gmat_export). MERLIN has no lift-off date, so the panel asks. */
+async function gmatOpen(r) {
+  const K = S.gmat && S.gmat.token === r.token ? S.gmat : {launch: `${new Date().toISOString().slice(0, 10)}T12:00`, longitude: "", days: "7"};
+  S.gmat = Object.assign({}, K, {token: r.token, loading: true}); render();
+  let info;
+  try { info = await api(`/api/gmat_info?${gmatQuery(S.gmat)}`); } catch (e) { info = {error: e.message}; }
+  if (!S.gmat || S.gmat.token !== r.token) return;
+  S.gmat.info = info; S.gmat.loading = false;
+  if (S.gmat.longitude === "" && info.longitude_known) S.gmat.longitude = String(info.longitude_deg);
+  render();
+}
+const gmatQuery = K => `token=${K.token}&launch=${encodeURIComponent(K.launch)}&longitude=${encodeURIComponent(K.longitude)}&days=${encodeURIComponent(K.days)}`;
+function gmatPanel(r) {
+  const K = S.gmat;
+  if (!K || K.token !== r.token) return el("span");
+  const box = el("div", {id: "gmatPanel", style: "margin-top:10px;padding:8px 10px;border:1px solid var(--line);border-radius:6px"});
+  box.append(el("h3", {class: "sect", text: "Export to GMAT"}));
+  if (!K.info) { box.append(el("p", {class: "small", text: "Flying the ascent to orbit…"})); return box; }
+  const i = K.info;
+  box.append(el("p", {class: "small", text: "GMAT is NASA's free tool for what happens in orbit. The file starts where MERLIN's simulated ascent ends, with the payload "
+    + "and the last stage as two spacecraft. Open it in GMAT and press Run."}));
+  if (i.error) box.append(el("p", {class: "lvl-ERROR", text: "Cannot be exported: " + i.error}));
+  const field = (label, key, attrs) => {
+    const f = el("input", Object.assign({value: K[key], style: "width:" + (key === "launch" ? "200px" : "90px")}, attrs));
+    f.addEventListener("change", () => { K[key] = f.value.trim(); gmatOpen(r); });
+    return el("label", {class: "small", style: "display:flex;gap:6px;align-items:center"}, [el("span", {text: label}), f]);
+  };
+  box.append(el("div", {style: "display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:6px 0"}, [
+    field("Lift-off (UTC)", "launch", {type: "datetime-local"}),
+    field("Launch site longitude (deg, east positive)", "longitude", {type: "text"}),
+    field("Follow the payload for (days)", "days", {type: "text"})]));
+  if (i.error) return box;
+  if (!i.longitude_known && K.longitude === "")
+    box.append(el("p", {class: "lvl-WARNING small", text: "This design gives no longitude, so 0° is used. The orbit's shape stays right, but not where it passes over the Earth."}));
+  const rows = [
+    ["Orbit", `${fmt(i.perigee_m / 1e3, 1)} × ${fmt(i.apogee_m / 1e3, 1)} km at ${fmt(i.inc_deg, 2)}°`],
+    ["Orbit reached", `${i.insertion} UTC, ${fmt(i.t_s)} s after lift-off`],
+    ["Payload", `${fmt(i.payload_kg)} kg, ${fmt(i.payload_area_m2, 1)} m² of drag area`],
+    [`Stage ${i.stage}, empty, with the adapter and residuals`, `${fmt(i.stage_dry_kg)} kg, ${fmt(i.stage_area_m2, 1)} m² of drag area`]];
+  if (i.tank_kg > 0) rows.push([`Stage ${i.stage}, usable propellant left`, `${fmt(i.tank_kg)} kg`], ["Its engines", `${fmt(i.thrust_N / 1e3, 1)} kN in vacuum, Isp ${fmt(i.isp_s, 1)} s`]);
+  if (i.deorbit_kg > 0) rows.push(["De-orbit burn", `${fmt(i.brake_mps, 1)} m/s, ${fmt(i.brake_kg)} kg in ${fmt(i.brake_s, 1)} s, at the first top of the orbit`]);
+  box.append(table(["In the file", "Value"], rows, []));
+  box.append(el("p", {class: "small", text: "Assumed: a drag coefficient of 2.2, and the average shadow of a tumbling cylinder the size of each body."
+    + (i.deorbit_kg > 0 ? "" : " To see the last stage come down, tick Bring the last stage down under Mission and size again.")
+    + ` Checked with GMAT ${i.tested_with}.`}));
+  box.append(el("button", {text: "Download GMAT script", onclick: () => location.href = `/api/gmat?${gmatQuery(K)}`}));
+  return box;
+}
+
 /* ------------------------------------------------------------------ values */
 function parseVal(raw, item) {
   if (raw === "") return null;
@@ -640,7 +690,7 @@ function requestPreview() {
 }
 
 const PV_FILL = {tank: "#cfe0f3", casing: "#ead9c6", fairing_cyl: "#ffffff", fairing_nose: "#ffffff", paf: "#d9dde3",
-                 booster_case: "#ead9c6", booster_nose: "#f4ece2", booster_tank: "#cfe0f3"};
+                 booster_case: "#ead9c6", booster_nose: "#f4ece2", booster_tank: "#cfe0f3", tank_bay: "#ffffff"};
 function svgEsc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
 function previewSvg(pv) {
   const L = pv.total_length_m, span = Math.max(pv.max_span_m || 0, pv.max_diameter_m || 1);
@@ -668,7 +718,13 @@ function previewSvg(pv) {
       if (b.exit_diameter_m && b.nozzle_length_m) bell(dx, Math.max(zb - b.nozzle_length_m, 0), zb, Math.min(b.exit_diameter_m, b.diameter_m));
     }
   }
-  for (const sg of pv.segments) seg(sg, 0);
+  /* tanks side by side: the far ones first, so a nearer one covers them (geometry.bay_view) */
+  const ringTank = (sg, t) => {
+    const r = t.d / 2, a = t.x - r, b = t.x + r, lo = y(t.z0 + t.dome), hi = y(t.z1 - t.dome), q = v => v.toFixed(3);
+    parts.push(`<path d="M${q(a)} ${q(lo)} L${q(a)} ${q(hi)} A${q(r)} ${q(t.dome)} 0 0 1 ${q(b)} ${q(hi)} L${q(b)} ${q(lo)} A${q(r)} ${q(t.dome)} 0 0 1 ${q(a)} ${q(lo)} Z" `
+      + `fill="${t.role === "fuel" ? "#f6d7a7" : "#cfe0f3"}" stroke="#33475b" stroke-width="1" vector-effect="non-scaling-stroke"><title>${t.role === "fuel" ? "Fuel" : "Oxidiser"}: ${t.count} tanks side by side, each ${t.d.toFixed(2)} m across and ${(t.z1 - t.z0).toFixed(2)} m tall</title></path>`);
+  };
+  for (const sg of pv.segments) { seg(sg, 0); for (const t of sg.tanks || []) ringTank(sg, t); }
   /* A tank narrower than its stage (a design choice when the end caps alone would hold more than the stage needs)
      left the stage's own diameter visible only at the skirts, so the drawing read as a thin rocket with collars.
      The stage diameter is drawn dashed over those tanks. It is an outline only: the model has no skin there, so it
@@ -696,6 +752,26 @@ function previewSvg(pv) {
       bell(cx, st.exit_z, top, de);
     }
   }
+  // a first stage that lands: its folded legs and grid fins, one facing you and one at each side (recovery.drawn)
+  if (pv.recovery) {
+    const q = pv.recovery, R = q.D / 2, dark = "#5b6672";
+    const P = (pts, fill, t) => poly(pts.map(p => [p[0], y(p[1])]), fill, ` ><title>${t}</title></polygon`);
+    if (q.legs) {
+      const g = q.legs, w = g.width / 2, k = g.z0 + 0.1 * (g.z1 - g.z0), t = "Landing legs, folded. Their mass is in the sizing; their size here is for show";
+      P([[-w, g.z0], [w, g.z0], [w, k], [0.45 * w, g.z1], [-0.45 * w, g.z1], [-w, k]], dark, t);
+      for (const s of [-1, 1]) P([[s * R, g.z0], [s * (R + g.depth), g.z0], [s * (R + g.depth), k], [s * R, g.z1]], dark, t);
+    }
+    if (q.fins) {
+      const g = q.fins, w = g.width / 2, t = `${g.n} grid fins, folded, each ${g.width.toFixed(2)} m across`;
+      P([[-w, g.z0], [w, g.z0], [w, g.z1], [-w, g.z1]], "#ffffff", t);
+      for (let i = 1; i < 5; i++) {
+        const u = -w + i * g.width / 5, v = g.z0 + i * (g.z1 - g.z0) / 5;
+        for (const l of [[u, g.z0, u, g.z1], [-w, v, w, v]])
+          parts.push(`<line x1="${l[0].toFixed(3)}" y1="${y(l[1]).toFixed(3)}" x2="${l[2].toFixed(3)}" y2="${y(l[3]).toFixed(3)}" stroke="${dark}" stroke-width="1" vector-effect="non-scaling-stroke"/>`);
+      }
+      for (const s of [-1, 1]) P([[s * R, g.z0], [s * (R + g.depth), g.z0], [s * (R + g.depth), g.z1], [s * R, g.z1]], dark, t);
+    }
+  }
   // stage boundaries and labels
   for (const st of pv.stages) {
     if (st.z1 === null || st.z0 === null) continue;
@@ -708,6 +784,13 @@ function previewSvg(pv) {
     if (narrow.length)
       parts.push(`<text x="${(half + L * 0.03).toFixed(3)}" y="${(y(zm) + fs * 2.2).toFixed(3)}" font-size="${(fs * 0.85).toFixed(3)}" fill="#55657a">tanks ⌀ ${narrow.join(", ")} m `
         + `${pv.segments.some(sg => sg.stage === st.index && sg.skin_d) ? "inside a skin" : "(dashed: stage)"}</text>`);
+    const bay = pv.segments.find(sg => sg.stage === st.index && sg.tanks);
+    if (bay) {
+      const each = [...new Map(bay.tanks.map(t => [t.role, t])).values()], n = each.reduce((a, t) => a + t.count, 0);
+      parts.push(`<text x="${(half + L * 0.03).toFixed(3)}" y="${(y(zm) + fs * 2.2).toFixed(3)}" font-size="${(fs * 0.85).toFixed(3)}" fill="#55657a">${n} tanks side by side</text>`);
+    }
+    if (pv.recovery && pv.recovery.stage === st.index)
+      parts.push(`<text x="${(half + L * 0.03).toFixed(3)}" y="${(y(zm) + fs * (narrow.length || bay ? 3.25 : 2.2)).toFixed(3)}" font-size="${(fs * 0.85).toFixed(3)}" fill="#55657a">legs and grid fins, folded</text>`);
   }
   // overall length
   const xl = -half - L * 0.06;
@@ -1005,7 +1088,7 @@ function tankRules() {
     if (!S.items.some(it => it.path === cp)) continue;
     const D = Number(valueOf(`${pre}.diameter_m`)), Dt = valueOf(tp), con = valueOf(cp), feed = valueOf(fp);
     const was = prev[i] || {Dt, con, feed};
-    const narrow = Dt !== null && Dt !== undefined && Dt !== "" && Number(Dt) < D - 1e-9;
+    const narrow = valueOf(`${pre}.tank.arrangement`) !== "side_by_side" && Dt !== null && Dt !== undefined && Dt !== "" && Number(Dt) < D - 1e-9;
     if (narrow && con === "structural" && was.Dt !== Dt) {
       setVal(cp, "skinned"); changed = true;
       S.rowNotes[cp] = `Set to a separate skin because the tank (${Number(Dt).toFixed(2)} m) is now narrower than its stage `
@@ -1978,8 +2061,7 @@ function openCea(stage) {
   for (const [k, , , p] of CEA_FIELDS) v[k] = p ? valueOf(ceaPath(p)) : null;
   for (const k of ["oxidizer", "fuel"]) v[k] = valueOf(ceaPath(k));
   const [F, from] = ceaThrust(stage); v.thrust_vac_N = F;
-  v.cycle = valueOf(ceaPath("engine.feed_system")) === "pressure_fed" ? "pressure_fed"
-    : valueOf(ceaPath("engine.feed_system")) === "electric" ? "electric_pump" : valueOf(ceaPath("engine.cycle")) || "";
+  v.cycle = valueOf(ceaPath("engine.feed_system")) === "pressure_fed" ? "pressure_fed" : valueOf(ceaPath("engine.cycle")) || "";
   const nm = valueOf(ceaPath("name"));
   $("#ceaTitle").textContent = `Estimate the engine of stage ${stage + 1}${nm && nm !== `Stage ${stage + 1}` ? " (" + nm + ")" : ""} with NASA CEA`;
   const host = $("#ceaBody"); host.textContent = "";
@@ -3222,11 +3304,11 @@ function stagingNotes(v, ss) {
 function trustBox(t) {
   const box = el("div", {id: "trust"});
   box.append(el("h3", {class: "sect", text: "How far to trust this"}));
-  const pc = x => `${x > 0 ? "+" : ""}${fmt(100 * x, 0)} %`;
+  const pc = x => { const p = Math.round(100 * x) || 0; return `${p > 0 ? "+" : ""}${p} %`; };
   const n = t.vehicles.length;
   box.append(el("p", {class: "small", text: `MERLIN has sized ${n} real vehicles ` + (t.alike ? `of this kind (${t.kind})` : `(too few have ${t.kind}, so all kinds are counted)`)
     + `, the same way as this one${t.model === "simulated" ? ", with losses from the simulated flight" : ""}. `
-    + `${t.within} of them came out within 10 % of their real lift-off mass. The table shows what it got wrong on them.`}));
+    + `${t.within} of them came out within 10 % of their real lift-off mass. The table shows how far those results were from the real vehicles, and what that could mean for yours.`}));
   for (const o of t.outside.length ? [t.outside] : [])
     box.append(el("p", {class: "note", style: NOTE, text: "Trust this one less: " + o.join("; ") + "."}));
   const top = Math.max(0.2, ...t.rows.map(r => Math.max(Math.abs(r.low), Math.abs(r.high))));
@@ -3241,8 +3323,12 @@ function trustBox(t) {
                      bar(r), `${num(r.real_low, r.unit)} to ${num(r.real_high, r.unit)} ${r.unit}`]), [1, 2]));
   const more = el("details", {class: "fold"});
   more.append(el("summary", {text: "Which vehicles"}));
-  more.append(table(["Vehicle", "Lift-off mass", "Length", "Reaches orbit when flown"],
-    t.vehicles.map(x => [x.title, pc(x.glom), pc(x.length), x.reaches ? "yes" : "no"]), [1, 2]));
+  more.append(el("p", {class: "small", html: "Each line compares a real vehicle with <b>MERLIN's own sizing of that same vehicle</b>. Nothing here is compared with your "
+    + "design: +6 % means MERLIN made that vehicle 6 % heavier than it really is."}));
+  more.append(table(["Vehicle", "Real lift-off mass", "MERLIN's result for it", "Off by", "Real length", "MERLIN's result for it", "Off by", "Reaches orbit when flown"],
+    t.vehicles.map(x => [x.title, `${num(x.glom_t, "t")} t`, `${num(x.glom_t * (1 + x.glom), "t")} t`, pc(x.glom),
+                         x.length_m ? `${num(x.length_m, "m")} m` : "–", x.length_m ? `${num(x.length_m * (1 + x.length), "m")} m` : "–", pc(x.length),
+                         x.reaches ? "yes" : "no"]), [1, 2, 3, 4, 5, 6]));
   if (t.failed.length) more.append(el("p", {class: "small", text: "Not sized at all with these settings, so not counted: " + t.failed.join("; ") + "."}));
   more.append(el("p", {class: "small", text: `Measured ${t.measured}. Nothing in MERLIN is adjusted to make these agree; docs/ACCURACY.md explains the errors one by one. `
     + "A few vehicles are a small sample, and the stage figures also carry the difference between their delta-v split and MERLIN's."}));
@@ -4230,7 +4316,7 @@ function render() {
       v.append(el("p", {class: "note", style: NOTE, text: "Engines shared with stage 2: "
         + r.engine_match.why.charAt(0).toUpperCase() + r.engine_match.why.slice(1) + "."}));
     if (r.deorbit) v.append(el("p", {class: "note", style: NOTE, text: `Stage ${r.deorbit.stage} is brought down after the mission: it keeps `
-      + `${fmt(r.deorbit.propellant_kg)} kg of propellant for a ${fmt(r.deorbit.dv_mps)} m/s burn that lowers its perigee to ${fmt(r.deorbit.perigee_m / 1e3)} km.`}));
+      + `${fmt(r.deorbit.propellant_kg)} kg of propellant for a ${fmt(r.deorbit.dv_mps)} m/s burn that lowers its perigee to ${fmt(r.deorbit.perigee_m / 1e3)} km. The payload is not reduced for it: the vehicle is sized bigger instead.`}));
     if (r.recovery) v.append(el("p", {class: "note", style: NOTE, text: recoveryLine(r.recovery)}));
     // An analysis that ran and had nothing to say gets no tab. Saying so beats leaving the user to wonder
     // whether their tick was ignored.
@@ -4301,9 +4387,12 @@ function render() {
       el("button", {text: "Export to Kerbal Space Program", id: "kspBtn",
                     title: "Generate this vehicle as KSP parts and a craft file, with MERLIN's masses, thrust and Isp",
                     onclick: () => kspOpen(r)}),
+      el("button", {text: "Export to GMAT", id: "gmatBtn", title: "The orbit the simulated ascent ends on, with the payload and the last stage, "
+                    + "as a script for NASA's General Mission Analysis Tool", onclick: () => gmatOpen(r)}),
     ]));
     v.append(cadNote());
     v.append(kspPanel(r));
+    v.append(gmatPanel(r));
   }
   else if (S.tab === "budget") {
     v.append(el("h2", {class: "sect", text: "Velocity budget"}));

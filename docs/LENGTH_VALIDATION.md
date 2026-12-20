@@ -6,8 +6,8 @@ Every stage holds its published propellant, so this is the error of the layout a
 
 | | |
 |---|---|
-| Whole vehicle, 16 vehicles | median error 10 % (bias +10 %), RMS 13 %, 9 within 10 % |
-| One stage with its engine, 30 stages | median error 15 % (bias +14 %) |
+| Whole vehicle, 16 vehicles | median error 10 % (bias +10 %), RMS 12 %, 9 within 10 % |
+| One stage with its engine, 30 stages | median error 14 % (bias +11 %) |
 
 | Vehicle | Published [m] | Layout [m] | Error | Stages: layout / published [m] |
 |---|---|---|---|---|
@@ -17,9 +17,9 @@ Every stage holds its published propellant, so this is the error of the layout a
 | Titan II GLV (N2O4/Aerozine-50) | 33.2 | 36.4 | +10 % | 1: 19.7 / -, 2: 9.4 / - |
 | Saturn V (RP-1/LOX, LH2/LOX, LH2/LOX) to TLI | 110.6 | 118.0 | +7 % | 1: 45.7 / 42.1, 2: 28.8 / 24.7, 3: 17.4 / 17.7 |
 | Pegasus XL (3 solid stages, air-launched) | 17.6 | 19.0 | +8 % | 1: 9.0 / 10.3, 2: 3.8 / 3.1, 3: 1.7 / 1.3 |
-| Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM) | 30.0 | 38.1 | +27 % | 1: 12.2 / 11.7, 2: 9.0 / 8.4, 3: 5.4 / 4.1, 4: 3.1 / 1.7 |
+| Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM) | 30.0 | 36.8 | +23 % | 1: 12.3 / 11.7, 2: 9.0 / 8.4, 3: 5.5 / 4.1, 4: 1.8 / 1.7 |
 | Scout G-1 (4 solid stages) | 22.9 | 25.5 | +11 % | 1: 9.9 / -, 2: 6.8 / -, 3: 3.4 / -, 4: 1.7 / - |
-| Vega C (3 solid stages + AVUM+) | 34.8 | 43.3 | +25 % | 1: 14.7 / 13.4, 2: 9.2 / 8.1, 3: 5.5 / 4.1, 4: 3.3 / 2.0 |
+| Vega C (3 solid stages + AVUM+) | 34.8 | 42.0 | +21 % | 1: 14.8 / 13.4, 2: 9.3 / 8.1, 3: 5.5 / 4.1, 4: 1.9 / 2.0 |
 | M-V (3 solid stages) | 30.8 | 33.8 | +10 % | 1: 13.2 / -, 2: 8.8 / -, 3: 5.4 / - |
 | Delta II 7920 (9 x GEM-40, 6 ground-lit + 3 air-lit) | 38.9 | 42.6 | +9 % | 1: 27.1 / 26.1, 2: 6.7 / 6.0 |
 | Atlas V 551 (5 x AJ-60A + CCB + Centaur III) | 58.3 | 66.3 | +14 % | 1: 32.6 / 32.5, 2: 14.4 / 12.7 |

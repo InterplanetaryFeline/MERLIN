@@ -57,7 +57,7 @@ def main(only=()):
     for key, ref in reference_tables()[0].items():
         if only and key not in only:
             continue
-        row = {"title": ref["title"], "glom_t": ref["glom"][0] / 1e3}
+        row = {"title": ref["title"], "glom_t": ref["glom"][0] / 1e3, "length_m": ref["length"][0]}
         for lab, model in (("formula", None), ("simulated", "simulated")):
             t = time.time()
             try:

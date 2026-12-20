@@ -33,6 +33,7 @@ import math
 import struct
 from dataclasses import dataclass, field
 
+from .geometry import bay_view
 from . import propulsion as prop
 
 EPS = 1e-9
@@ -577,6 +578,9 @@ def write_dxf(res, path, labels: bool = True) -> str:
         d.line("LV_STATION", -0.5 * s.d_bot, s.z0, 0.5 * s.d_bot, s.z0)
         if s.kind == "tank" and s.tank is not None:
             _dxf_tank(d, s, 0.0)
+        elif s.kind == "tank_bay":
+            for x, ts_ in bay_view(s):
+                _dxf_tank(d, ts_, x)
         if labels:
             d.text("LV_TEXT", 0.52 * max(s.d_bot, s.d_top), s.z_mid - 0.4 * h, h, s.name)
     top = geom.segments[-1]

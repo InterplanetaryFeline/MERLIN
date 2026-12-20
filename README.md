@@ -65,7 +65,7 @@ python -m launch_vehicle.main family --help
 ## What it does
 
 * **Sizing:** serial liquid and solid stages and strap-on boosters, with the number of stages and boosters as
-  inputs; tank and motor-case geometry, with structural, skinned or exposed tanks; stages fed by turbopumps, electric pumps or tank pressure;
+  inputs; tank and motor-case geometry, with structural, skinned or exposed tanks, stacked or side by side; stages fed by turbopumps or tank pressure;
   engine and nozzle dimensions, and a first stage on a multiple of the second stage's engines, burning its propellants
   with its Isp carried to the first stage's own nozzle ([docs/SHARED_ENGINE.md](docs/SHARED_ENGINE.md)); mass ledger,
   centre of mass and moments of inertia at every flight event. A stage that already exists can be frozen at its own propellant,
@@ -100,6 +100,8 @@ python -m launch_vehicle.main family --help
   `tools/ksp_trajectory_check.py` flies the same vehicle from KSP's pad to the same orbit in both MERLIN and KSP
   and compares delta-v, the ascent, the loads and the orbit
   ([docs/KSP_TRAJECTORY_CHECK.md](docs/KSP_TRAJECTORY_CHECK.md)).
+* **GMAT export:** the orbit the simulated ascent ends on, with the payload and the last stage, as a script for NASA's General
+  Mission Analysis Tool ([docs/GMAT.md](docs/GMAT.md)).
 
 ## What it does not do
 
@@ -122,7 +124,7 @@ python -m launch_vehicle.main family --help
   `docs/DRAG.md` has the measured error.
 * **Not modelled:** propellant crossfeed, more than one booster set or boosters on a stage other than the first,
   boosters that outlast the core (GSLV Mk II), solid boosters lit before the core (Titan III/IV), several motors in one solid stage, stage-and-a-half
-  and drop tanks, batteries dropped in flight, hybrid motors, a fairing jettisoned during a stage's burn, engine shutdowns in
+  and drop tanks, electric-pump feed, hybrid motors, a fairing jettisoned during a stage's burn, engine shutdowns in
   flight, dog-leg ascents and plane changes, boil-off and chill-down mass, products of inertia, and acoustic or shock
   prediction. A motor below about one tonne of propellant is badly served by every mass
   relation here.
@@ -138,10 +140,10 @@ given its mission, its published engine data, diameters and propellants, and MER
 | Edberg & Costa's (default) | All 24 | 24 | 19 | 13.0 % | 9 | 19 |
 | | 17 with liquid core stages | 17 | 12 | 10.5 % | 8 | 15 |
 | | 7 with solid core stages | 7 | 7 | 17.9 % | 1 | 4 |
-| The vehicle's own simulated flight | All 24 | 19 | 19 | 14.2 % | 7 | 15 |
+| The vehicle's own simulated flight | All 24 | 19 | 19 | 14.2 % | 6 | 15 |
 
 So expect a liquid launcher within about 20 %, and treat an all-solid one with more caution: the worst cases are Vega and
-Vega C, 31 % heavy with Edberg & Costa's losses and within 9 % with simulated ones. The Summary shows these errors beside
+Vega C, 33 % heavy with Edberg & Costa's losses, and 12 % and 3 % light with simulated ones. The Summary shows these errors beside
 every result, for the vehicles most like yours. The five vehicles that size without
 reaching orbit, and the five that do not size with simulated losses, are named with the rest in
 [`docs/ACCURACY.md`](docs/ACCURACY.md), which also attributes each error to its cause. No input was tuned to match a vehicle.
@@ -156,6 +158,7 @@ reaching orbit, and the five that do not size with simulated losses, are named w
 | [`docs/DRAG.md`](docs/DRAG.md) | how drag is estimated from the geometry, and how far that is from published data |
 | [`docs/OPTIMISATION.md`](docs/OPTIMISATION.md) | the staging objectives, and what the search does not promise |
 | [`docs/COST_VALIDATION.md`](docs/COST_VALIDATION.md) | the cost model against real programmes' work-years |
+| [`docs/GMAT.md`](docs/GMAT.md) | the GMAT export: what is in the file, and what GMAT made of it |
 | [`docs/KSP_EXPORT.md`](docs/KSP_EXPORT.md), [`docs/KSP_TRAJECTORY_CHECK.md`](docs/KSP_TRAJECTORY_CHECK.md) | the Kerbal Space Program export, and MERLIN's ascent against KSP's |
 | [`docs/MATLAB_EXPORT.md`](docs/MATLAB_EXPORT.md) | every field of the MATLAB export |
 | [`docs/CEA.md`](docs/CEA.md) | the engine estimate from NASA CEA (Isp, power cycle, flow separation, chamber size): how to use it, how it is built in, and how far it is from 24 real engines and 19 real vehicles |
@@ -187,7 +190,8 @@ The others, and what they are used for:
 | E. L. Fleeman, *Tactical Missile Design* (AIAA, 2001), and the OpenRocket technical documentation (S. Niskanen) | drag from the vehicle's shape |
 | Arianespace, *Ariane 6 User's Manual*, Issue 2 (2021) | the heating limit for fairing jettison, and fairing venting |
 | P. Goldyn et al., *Preliminary Design of Expendable and Reusable Mixed-Staged Launch Vehicles* (J. Spacecraft and Rockets, 2025), with two RETALT papers of the FAR 2022 conference | landing a first stage: the descent, its legs, fins and reserve |
-| L. Casalino, F. Masseni and D. Pastrone, *Viability of an Electrically Driven Pump-Fed Hybrid Rocket* (Aerospace, 2019) | batteries and motors of electric pumps |
+| European Spaceflight, *The case of the missing Vega AVUM propellant tanks* (2023) | the four side-by-side tanks of Vega's upper stage |
+| [GMAT](https://sourceforge.net/projects/gmat/) R2026a and its help files (NASA) | the GMAT export and its check |
 | US Standard Atmosphere 1976 | air temperature and speed of sound |
 
 This is not the whole list. The real engines, motors and vehicles MERLIN is checked against come from launch

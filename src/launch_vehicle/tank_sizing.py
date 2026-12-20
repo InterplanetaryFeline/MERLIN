@@ -202,6 +202,8 @@ class TankGeometry:
     mass_insulation_kg: float = 0.0
     mass_method: str = ""
     t_dome: float = 0.0
+    count: int = 1               # side by side: this many equal tanks. Dimensions, volumes and area are of ONE; masses of all
+    ring_r: float = 0.0          # side by side: distance of each tank's axis from the stage's
     z_bottom: float = 0.0        # filled by geometry assembly (vehicle coordinates)
     z_top: float = 0.0
     notes: list = field(default_factory=list)
@@ -324,6 +326,44 @@ def size_tank_stack(D_ext: float, tanks: list, AR: float, wall_t: dict, arrangem
     return out
 
 
+# ---------- tanks side by side (method register M124) ------------------------------------------
+TANKS_EACH = 2
+
+
+def ring_tank_radius(R_stage: float, n: int) -> float:
+    """Largest outer radius of n equal round tanks standing in a ring inside a stage of radius R_stage.
+
+    Neighbours touch: (R_stage - r) sin(pi/n) = r."""
+    s = math.sin(math.pi / n)
+    return R_stage * s / (1.0 + s)
+
+
+def size_tank_ring(D_stage: float, tanks: list, AR: float, wall_t: dict, each: int, D_limit: float | None = None) -> list:
+    """Size `each` equal tanks per propellant standing in one ring, the propellants alternating.
+
+    Every tank is as wide as the ring allows, or as `D_limit` does. One that would then hold too much with its two end caps
+    alone is made narrower until it is just the two caps, so this never fails for want of propellant."""
+    n = each * len(tanks)
+    r_ext = ring_tank_radius(D_stage / 2.0, n)
+    if D_limit:
+        r_ext = min(r_ext, D_limit / 2.0)
+    out = []
+    for t in tanks:
+        tw, V = wall_t[t["role"]], t["V_int"] / each
+        if r_ext <= tw:
+            raise InfeasibleGeometry("tank wall thickness exceeds the radius of a side-by-side tank")
+        R_caps = max_feasible_radius(V, AR)
+        R = min(r_ext - tw, R_caps)
+        h = 0.0 if R >= R_caps else max((V - 2.0 * dome_volume(R, AR)) / (math.pi * R ** 2), 0.0)
+        g = TankGeometry(t["role"], t["propellant"], R, AR, h, dome_height(R, AR), tw, V, t["V_liquid"] / each, t["m_liquid"],
+                         count=each, ring_r=D_stage / 2.0 - R - tw)
+        g.L_int = g.L_prof = h + 2 * g.h_dome
+        g.L_ext = g.L_int + 2 * tw
+        g.area_ext = 2 * math.pi * (R + tw) * h + 2 * dome_area(R + tw, AR)
+        out.append(g)
+    return out
+
+
 # ---------- tank structural mass --------------------------------------------------------------
 def pressure_vessel_thickness(R_int: float, AR: float, p_Pa: float, sigma_allow_Pa: float,
                               joint_eff: float, safety_factor: float, corrosion_m: float,
@@ -360,6 +400,8 @@ def construction(stage) -> str:
     Not stated: structural when the tank fills the stage, exposed when it is narrower - which is how every design was
     sized before the choice existed, so no design file changes its answer by being read again."""
     tk = stage.tank
+    if getattr(tk, "arrangement", None) == "side_by_side":
+        return "skinned"                        # round tanks in a ring cannot be the stage's skin
     c = getattr(tk, "construction", None)
     if c:
         return c
@@ -405,7 +447,10 @@ def _size_stage_tanks(stage, m_loaded_total: float, props: dict, mer: dict) -> l
     if D_tank > stage.diameter_m + 1e-9:
         raise ValueError(f"stage {stage.index}: tank diameter {D_tank} m exceeds the stage diameter {stage.diameter_m} m")
     for _ in range(60):
-        tanks = size_tank_stack(D_tank, tanks_in, tk.dome_AR, wall, tk.arrangement)
+        if tk.arrangement == "side_by_side":
+            tanks = size_tank_ring(stage.diameter_m, tanks_in, tk.dome_AR, wall, int(tk.each or TANKS_EACH), tk.diameter_m)
+        else:
+            tanks = size_tank_stack(D_tank, tanks_in, tk.dome_AR, wall, tk.arrangement)
         changed = False
         for g in tanks:
             if tk.mass_method[g.role] == "pressure_vessel":
@@ -435,11 +480,11 @@ def _size_stage_tanks(stage, m_loaded_total: float, props: dict, mer: dict) -> l
             g.mass_tank_kg = ps.tank_mer_per_kg * g.m_liquid_loaded
         elif method == "akin_volume":
             k = mer["tank_vol_mer_lh2_kg_m3"] if g.propellant == "LH2" else mer["tank_vol_mer_kg_m3"]
-            g.mass_tank_kg = k * g.V_int
+            g.mass_tank_kg = k * g.V_int * g.count
         elif method == "pressure_vessel":
             tc, td = pv_t[g.role]
             g.t_dome = td
-            g.mass_tank_kg = pressure_vessel_mass(g, tk.material.rho_kg_m3, tc, td)
+            g.mass_tank_kg = g.count * pressure_vessel_mass(g, tk.material.rho_kg_m3, tc, td)
             g.notes.append("thin-wall membrane sizing only; no buckling/axial/bending loads")
         elif method == "mass_fraction":
             g.mass_tank_kg = tk.mass_fraction[g.role] * g.m_liquid_loaded
@@ -448,5 +493,5 @@ def _size_stage_tanks(stage, m_loaded_total: float, props: dict, mer: dict) -> l
         else:
             raise ValueError(f"unknown tank mass method '{method}'")
         if tk.insulated[g.role]:
-            g.mass_insulation_kg = ps.insulation_kg_m2 * g.area_ext
+            g.mass_insulation_kg = ps.insulation_kg_m2 * g.area_ext * g.count
     return tanks

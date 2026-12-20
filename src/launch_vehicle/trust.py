@@ -71,7 +71,7 @@ def assess(res, design_key: str = "") -> dict | None:
             if sp and (i == 1 or n > 1):
                 rows.append(dict(label=f"{name}: {lab}", unit="t", **sp))
     rows = [r for r in rows if "typical" in r]
-    listed = sorted(({"title": v["title"], "glom": v[model]["glom"], "length": v[model]["length"], "reaches": v[model]["reaches"]}
+    listed = sorted(({"title": v["title"], "glom_t": v["glom_t"], "length_m": v.get("length_m"), "glom": v[model]["glom"], "length": v[model]["length"], "reaches": v[model]["reaches"]}
                      for v in use.values()), key=lambda r: abs(r["glom"]))
     failed = [v["title"] for k, v in rec["vehicles"].items() if k != design_key and "glom" not in v[model]
               and (not alike or v["kind"]["kind"] == me["kind"])]
