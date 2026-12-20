@@ -2,6 +2,7 @@
 adds, that the sizing settles on what the landing burns, the refusals and their fixes, the cost and the page."""
 import math
 import os
+from unittest import mock
 
 import pytest
 from helpers import *                                        # noqa: F401,F403
@@ -142,11 +143,11 @@ def test_refusals_name_the_input():
     assert "cannot be recovered" in str(e.value)
 
 
-def test_preview_does_not_fly(monkeypatch):
+def test_preview_does_not_fly():
     def no(*a, **k):
         raise AssertionError("the preview flew a vehicle")
-    monkeypatch.setattr(rc, "separation", no)
-    g = webgui.preview_geometry("validation/falcon9.yaml", {**BASE, R + "mode": "ship"})
+    with mock.patch.object(rc, "separation", no):
+        g = webgui.preview_geometry("validation/falcon9.yaml", {**BASE, R + "mode": "ship"})
     assert g["ok"], g
     assert g["glom_kg"] > webgui.preview_geometry("validation/falcon9.yaml", dict(BASE))["glom_kg"]
 

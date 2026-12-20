@@ -1,6 +1,7 @@
 """How far to trust a result (trust.py): the record of measured errors, and what the Summary makes of it."""
 import json
 import os
+from unittest import mock
 
 import pytest
 from helpers import *                                        # noqa: F401,F403
@@ -57,6 +58,7 @@ def test_a_design_outside_the_record_is_told_so():
     assert any("lands" in o for o in trust.assess(land)["outside"])
 
 
-def test_no_record_no_claim(monkeypatch):
-    monkeypatch.setattr(trust, "record", lambda: None)
-    assert trust.assess(_sized("validation/falcon9.yaml")) is None
+def test_no_record_no_claim():
+    r = _sized("validation/falcon9.yaml")
+    with mock.patch.object(trust, "record", lambda: None):
+        assert trust.assess(r) is None
