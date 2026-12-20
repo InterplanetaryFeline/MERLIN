@@ -3,7 +3,7 @@
 Newest first. Entries are kept as written at each release, so what they say about the tool's limits and numbers
 was true of that version. [`ACCURACY.md`](ACCURACY.md) has the current measurements.
 
-**What changed in v1.9.0 (in preparation) - first stages that land, lengths closer to the real ones, and how far to trust a result**
+**What changed in v1.9.0 - first stages that land, a GMAT export, lengths closer to the real ones, and how far to trust a result**
 
 In short:
 - **Added:** a first stage that lands on a ship or flies back to the launch site (*Recovery and landing*, on the Stages tab).
@@ -17,6 +17,7 @@ In short:
   instead of 15 % over 16 vehicles at their published propellant loads. Lift-off masses drop by a per cent or two, which
   makes the median error over the 24 check vehicles slightly worse, 13.0 % instead of 12.3 %.
 - **Changed:** the tests run on GitHub on every push.
+- **Fixed:** a named launch site's latitude showed empty, and the Summary's percentages did not say what they compared with.
 
 **Your own designs come out a little shorter and lighter than in v1.8.0.** To get the old layout back, untick *Let stages stand inside
 each other* under *Model assumptions*.

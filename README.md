@@ -1,4 +1,4 @@
-# MERLIN (v1.8.0)
+# MERLIN (v1.9.0)
 
 **Mass Estimation Relationships for Launch vehicle Initial sizing**, by Szymon Błażejewicz.
 
@@ -12,8 +12,8 @@ The app is not signed, so Windows may warn before its first start.
 
 ## About
 
-Conceptual-design sizing for **expendable multistage launch vehicles with liquid stages, solid motor stages and
-strap-on boosters**. You state a mission, and it closes the mass budget and then analyses the resulting vehicle.
+Conceptual-design sizing for **multistage launch vehicles with liquid stages, solid motor stages and strap-on
+boosters**, thrown away or with a first stage that lands. You state a mission, and it closes the mass budget and then analyses the resulting vehicle.
 Every input carries its units, source and provenance, and every method cites where it comes from. The primary
 reference is Edberg & Costa, *Design of Rockets and Space Launch Vehicles*, 2nd ed. (AIAA, 2022).
 
@@ -101,7 +101,8 @@ python -m launch_vehicle.main family --help
   and compares delta-v, the ascent, the loads and the orbit
   ([docs/KSP_TRAJECTORY_CHECK.md](docs/KSP_TRAJECTORY_CHECK.md)).
 * **GMAT export:** the orbit the simulated ascent ends on, with the payload and the last stage, as a script for NASA's General
-  Mission Analysis Tool ([docs/GMAT.md](docs/GMAT.md)).
+  Mission Analysis Tool, and `tools/validate_gmat_ascent.py`, which flies MERLIN's ascent again in GMAT and compares the two
+  ([docs/GMAT.md](docs/GMAT.md)).
 
 ## What it does not do
 
@@ -224,8 +225,8 @@ Releases are built automatically. Push a version tag that matches `pyproject.tom
 `MERLIN-<version>-windows.zip` to the release that the download link above points at:
 
 ```bash
-git tag v1.8.0
-git push origin v1.8.0
+git tag v1.9.0
+git push origin v1.9.0
 ```
 
 To build it on your own machine instead, from a clean virtual environment:
