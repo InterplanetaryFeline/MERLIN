@@ -126,6 +126,11 @@ def max_feasible_radius(V_int: float, AR: float, n_domes_volume: float = 2.0) ->
     return (V_int / unit) ** (1.0 / 3.0) if unit > 0 else 0.0
 
 
+#: the share of a tank two end caps may hold beyond what it needs and still be accepted, as a little more ullage. H3's
+#: second-stage oxygen tank fell 1.8 % short and the whole vehicle was refused for a centimetre of radius (2026-12-20)
+SPARE_VOLUME = 0.05
+
+
 def barrel_length(V_int: float, R: float, AR: float, n_domes_volume: float = 2.0) -> float:
     """Cylinder length for given internal volume: V = pi R^2 h + n_dome * V_dome.  Raises if negative."""
     h = (V_int - n_domes_volume * dome_volume(R, AR)) / (math.pi * R ** 2)
@@ -134,6 +139,8 @@ def barrel_length(V_int: float, R: float, AR: float, n_domes_volume: float = 2.0
         # more than its contents, which is an oversized tank rather than an impossible one. The converged
         # design is re-checked outside this tolerance by size_vehicle.
         return 0.0
+    if h < 0 and V_int >= (1.0 - SPARE_VOLUME) * n_domes_volume * dome_volume(R, AR):
+        return 0.0                              # two end caps with slightly more gas over the liquid: buildable
     if h < 0:
         r_max = max_feasible_radius(V_int, AR, n_domes_volume)
         # Both settable remedies are exact, so solve for them and hand them over as values a user interface
@@ -306,6 +313,9 @@ def size_tank_stack(D_ext: float, tanks: list, AR: float, wall_t: dict, arrangem
     else:
         for g in out:
             g.h_cyl = barrel_length(g.V_int, g.R_int, AR)
+            caps = 2.0 * dome_volume(g.R_int, AR)
+            if g.h_cyl == 0.0 and caps * (1.0 - SPARE_VOLUME) <= g.V_int < caps:
+                g.V_int = caps                  # what it really holds; the difference is ullage
             g.L_int = g.h_cyl + 2 * g.h_dome
     for g in out:
         g.L_prof = g.L_int + (g.h_dome if g.bulkhead == "lower_owner" else 0.0)

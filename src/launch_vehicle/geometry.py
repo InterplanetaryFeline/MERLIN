@@ -65,15 +65,43 @@ def engine_protrusion(stage, env=None) -> float:
     return e.length_m * (1.0 - e.embed_fraction)
 
 
-def build_layout(stage, tanks: list, next_stage=None, env=None, next_env=None, fairing_diameter_m=None) -> list:
+def nested(spec) -> bool:
+    """Whether parts may stand inside each other (mer.nested_stacking, M120): the next stage's nozzle in the forward skirt
+    below it, the payload adapter in the cone under a wider fairing, and the skirts of a stage whose bare tanks are
+    narrower than it as long as THOSE tanks ask. False stacks everything end to end, as versions before 1.9 did."""
+    return bool((getattr(spec, "mer", None) or {}).get("nested_stacking", False))
+
+
+def seat_nozzle(stage, env) -> None:
+    """A solid motor's nozzle starts at the casing, so the aft skirt around it is length it does not add: nested, as much
+    of it as the skirt is long counts as inside."""
+    if stage.is_solid and env.length_m > 0:
+        env.embed_fraction = max(env.embed_fraction, min(1.0, stage.aft_skirt_over_D * stage.diameter_m / env.length_m))
+
+
+def adapter_cone_length(stage, fairing_diameter_m) -> float:
+    """The conical transition from the last stage up to a wider fairing (Edberg & Costa Fig. 8.15, p.490)."""
+    if fairing_diameter_m is None or fairing_diameter_m <= stage.diameter_m + 1e-12:
+        return 0.0
+    return (fairing_diameter_m - stage.diameter_m) / 2.0 / math.tan(math.radians(stage.interstage_half_angle_deg))
+
+
+def build_layout(stage, tanks: list, next_stage=None, env=None, next_env=None, fairing_diameter_m=None, nest=False) -> list:
     """Local (stage) segment list, bottom -> top. Lengths only; z filled in by assemble().
 
     A solid stage carries a single motor casing instead of tanks and has no intertank (Edberg & Costa p.486).
+    `nest`: see nested().
     """
     D = stage.diameter_m
+    D_len = D                                       # what the skirts' length fractions are of
+    if nest and not stage.is_solid:
+        from .tank_sizing import construction as _con
+        if _con(stage) == "exposed":
+            D_len = min(D, stage.tank.diameter_m or D)
+    fwd = stage.fwd_skirt_over_D * D_len
     segs = []
     emb = (env.length_m * env.embed_fraction) if env is not None else stage.engine.length_m * stage.engine.embed_fraction
-    segs.append(Segment("aft_skirt", f"Aft skirt / engine section {stage.index}", max(stage.aft_skirt_over_D * D, emb),
+    segs.append(Segment("aft_skirt", f"Aft skirt / engine section {stage.index}", max(stage.aft_skirt_over_D * D_len, emb),
                         D, D, stage.index))
     if stage.is_solid:
         g = tanks[0]
@@ -83,20 +111,22 @@ def build_layout(stage, tanks: list, next_stage=None, env=None, next_env=None, f
         skin = D if construction(stage) == "skinned" else 0.0
         for k, t in enumerate(tanks):
             if k == 1 and stage.tank.arrangement == "separate":
-                segs.append(Segment("intertank", f"Intertank {stage.index}", stage.intertank_over_D * D, D, D, stage.index))
+                segs.append(Segment("intertank", f"Intertank {stage.index}", stage.intertank_over_D * D_len, D, D, stage.index))
             segs.append(Segment("tank", f"{t.role.capitalize()} tank {stage.index}", t.L_ext, t.D_ext, t.D_ext, stage.index,
                                 tank=t, skin_d=skin))
-    segs.append(Segment("fwd_skirt", f"Forward skirt {stage.index}", stage.fwd_skirt_over_D * D, D, D, stage.index))
+    segs.append(Segment("fwd_skirt", f"Forward skirt {stage.index}", fwd, D, D, stage.index))
     if next_stage is not None:
         Dn = next_stage.diameter_m
         taper = abs(D - Dn) / 2.0 / math.tan(math.radians(stage.interstage_half_angle_deg)) if abs(D - Dn) > 1e-12 else 0.0
-        L = max(stage.interstage_min_length_m, engine_protrusion(next_stage, next_env) + stage.interstage_clearance_m, taper)
+        # the nozzle above needs its own length and a clearance over this stage's dome; the forward skirt already stands
+        # over that dome with nothing in it, so nested, the interstage only adds what the skirt does not give
+        room = engine_protrusion(next_stage, next_env) + stage.interstage_clearance_m - (fwd if nest else 0.0)
+        L = max(stage.interstage_min_length_m, room, taper)
         segs.append(Segment("interstage", f"Interstage {stage.index}-{stage.index+1}", L, D, Dn, stage.index))
     elif fairing_diameter_m is not None and fairing_diameter_m > D + 1e-12:
         # upper step narrower than the payload fairing (Edberg & Costa Fig. 8.15, p.490): conical transition skirt
-        taper = (fairing_diameter_m - D) / 2.0 / math.tan(math.radians(stage.interstage_half_angle_deg))
-        segs.append(Segment("fwd_adapter", f"Forward adapter cone {stage.index}-fairing", taper, D, fairing_diameter_m,
-                            stage.index))
+        segs.append(Segment("fwd_adapter", f"Forward adapter cone {stage.index}-fairing",
+                            adapter_cone_length(stage, fairing_diameter_m), D, fairing_diameter_m, stage.index))
     return segs
 
 
@@ -113,9 +143,14 @@ def booster_segments(spec, case, env_exit_d: float, nozzle_len: float) -> list:
                     z0=nozzle_len + case.L_ext, z1=nozzle_len + case.L_ext + L_nose)]
 
 
+def paf_in_cone(spec, paf_length: float) -> float:
+    """How much of the payload adapter stands inside the cone below the fairing [m]: nothing without one, or not nested."""
+    return min(paf_length, adapter_cone_length(spec.stages[-1], spec.fairing.diameter_m)) if nested(spec) else 0.0
+
+
 def fairing_segments(spec, paf_length: float) -> list:
     f = spec.fairing
-    L_cyl = paf_length + f.envelope_length_m + f.axial_clearance_m
+    L_cyl = paf_length - paf_in_cone(spec, paf_length) + f.envelope_length_m + f.axial_clearance_m
     L_nose = f.nose_length_over_D * f.diameter_m
     n = len(spec.stages)
     return [Segment("fairing_cyl", "Fairing cylinder", L_cyl, f.diameter_m, f.diameter_m, 0),
@@ -160,7 +195,8 @@ def assemble(spec, stage_layouts: dict, paf_length: float, envs: dict | None = N
             g.segments.append(seg)
         g.stage_top_z[st.index] = z
     g.fairing_base_z = z
-    g.paf_z0, g.paf_z1 = z, z + paf_length
+    z_paf = z - paf_in_cone(spec, paf_length)
+    g.paf_z0, g.paf_z1 = z_paf, z_paf + paf_length
     g.payload_z0 = g.paf_z1
     g.payload_z1 = g.payload_z0 + spec.fairing.envelope_length_m
     for seg in fairing_segments(spec, paf_length):

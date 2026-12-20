@@ -288,4 +288,12 @@ REGISTER = [
    "One thrust chamber, inside dimensions, the gas path only: no gimbal, turbopump or pipes. Edberg & Costa's own chamber relation (Eqs. 8:31-8:32, M45) is unchanged",
    "Written to the design only when ticked; the values do not follow later thrust changes", "engine_cycle.dimensions; webgui /api/cea; the Stages tab's estimate button",
    "tests/test_engine_cycle.py: an 80 % bell's length at area ratio 25 against Sutton Table 3-3; chamber volume. tools/validate_cea.py: exit diameter of 13 engines, median error 1.9 %, worst 8.2 %. Chamber sizes are not checked against real ones"),
+ R("M120", "Nested stacking of the stages (mer.nested_stacking)",
+   "interstage = max(minimum, nozzle protrusion + clearance - forward skirt below, taper); the payload adapter stands min(its height, cone) inside the cone under a wider fairing; skirts and intertank of a stage with bare tanks narrower than it are fractions of the TANK diameter; a solid motor's nozzle starts at its casing, inside the aft skirt",
+   "the stage layout inputs, nozzle and adapter lengths", "interstage, adapter, fairing and skirt lengths [m]; vehicle length",
+   "Follows Edberg & Costa Fig. 8.10 and p.479, where the space between two steps runs from the lower tank to the upper aft skirt with no forward skirt of its own; the other three rules are geometry",
+   "SUPPLEMENTARY",
+   "The forward skirt over a dome is empty; a nozzle keeps its clearance over that dome. Off (end to end) is how versions before 1.9 stacked",
+   "Tanks are still stacked, never side by side, so small storable upper stages (AVUM) stay too long; a fairing that swallows the upper stage (Atlas V 5 m) is not represented",
+   "geometry.nested / build_layout / fairing_segments / seat_nozzle", "tests/test_nested_stacking.py; tools/validate_lengths.py: 16 vehicles holding their published propellant, median length error 10 % (15 % end to end), 9 within 10 % (5)"),
 ]

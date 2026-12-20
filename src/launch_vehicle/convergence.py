@@ -339,6 +339,8 @@ def _stage_pass(spec, st, dv, U, dry_prev, wiring_kg, avionics_kg, next_stage, n
     F_sl = mdot * G0 * isp_sl if isp_sl else None
     loaded = mp + res_p + mar_p + startup
     env = prop.envelope(st, F_vac / (1 if st.is_solid else p.n_engines))
+    if geo.nested(spec):
+        geo.seat_nozzle(st, env)
     isp_sl_next = None
     if st.index == 1 and p.isp_sl_s is None and not spec.mission.get("air_launch"):
         back = env.n * 0.25 * math.pi * env.exit_diameter_m ** 2 * P0_PA
@@ -348,7 +350,7 @@ def _stage_pass(spec, st, dv, U, dry_prev, wiring_kg, avionics_kg, next_stage, n
     else:
         tanks = ts.size_stage_tanks(st, loaded, spec.propellants, spec.mer)
     layout = geo.build_layout(st, tanks, next_stage, env, next_env,
-                              None if next_stage is not None else spec.fairing.diameter_m)
+                              None if next_stage is not None else spec.fairing.diameter_m, geo.nested(spec))
     stage_len = sum(sg.length for sg in layout)
     eng_each = gim_each = 0.0
     if st.structure_mode == "bottom_up":
