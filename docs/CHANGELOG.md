@@ -3,6 +3,50 @@
 Newest first. Entries are kept as written at each release, so what they say about the tool's limits and numbers
 was true of that version. [`ACCURACY.md`](ACCURACY.md) has the current measurements.
 
+**What changed in v1.9.0 (in preparation) - first stages that land, lengths closer to the real ones, and how far to trust a result**
+
+In short:
+- **Added:** a first stage that lands on a ship or flies back to the launch site (*Recovery and landing*, on the Stages tab).
+  MERLIN flies it down to find the propellant it needs, and shows what recovery costs in payload and what reuse does to the
+  cost per flight. Two examples to open: a Falcon 9 that lands, and RETALT1.
+- **Added:** *How far to trust this* on the Summary: what the same calculation got wrong on real vehicles like yours.
+- **Added:** electric pumps with their batteries, and propellant to bring the last stage down after the mission.
+- **Changed:** stages stand inside each other as they do on real vehicles, so lengths are closer: a median error of 10 %
+  instead of 15 % over 16 vehicles at their published propellant loads. Lift-off masses drop by a per cent or two, which
+  makes the median error over the 24 check vehicles slightly worse, 13.0 % instead of 12.3 %.
+- **Changed:** the tests run on GitHub on every push.
+
+**Your own designs come out a little shorter and lighter than in v1.8.0.** To get the old layout back, untick *Let stages stand inside
+each other* under *Model assumptions*.
+
+New methods, all SUPPLEMENTARY: M120 (nested stacking), M121 (the flight down), M122 (sizing with recovery), M123 (cost of
+reuse), M124 (electric pumps) and M125 (de-orbit).
+
+*A first stage that lands.* The propellant for the way down is found by flying the ascent, flying the stage down from where
+it is dropped (boostback, entry burn, fall and landing burn), and sizing again until the two agree. It can also be a
+share of the ascent propellant or a mass you give. Legs, four grid fins and a 14 % reserve are added. The split optimiser
+takes the landing into account: for Falcon 9 it drops the stage at 2,100 m/s to land on a ship and at 1,660 m/s to fly back. The
+descent propellant is within 2 % of a published trajectory tool at the usual 100 kPa limit and up to 43 % off at others. Falcon 9 with 18.5 t and
+its first stage landing sizes at 544 t against 549 t, though with a first stage 38 % too light when dry; RETALT1 comes
+out 17 % light. [`RECOVERY.md`](RECOVERY.md) has all of it.
+
+*Lengths.* An upper stage's nozzle now stands in the empty skirt below it, the payload adapter inside the cone under a wider
+fairing, and the skirts of a stage with narrow bare tanks follow the tanks. 9 of 16 vehicles come within 10 %, where 5
+did. [`LENGTH_VALIDATION.md`](LENGTH_VALIDATION.md). A tank up to 5 % bigger than its propellant needs is now accepted as extra
+ullage instead of refused.
+
+*How far to trust this.* All 24 check vehicles were sized the way *Size vehicle* does it, with both loss models, and their errors
+are kept with the app. The Summary picks the ones of your vehicle's kind, shows how far lift-off mass, length and
+stage masses were off, and says what your design has that none of them did. It is a record of measured errors, not a
+prediction.
+
+*Electric pumps.* A third *Propellant feed*: the batteries follow from the pump power and the burn, with constants from a
+2019 paper. They are kept to burnout, though Electron drops some in flight. The Electron check case is not switched to them,
+because its chamber pressure is an assumption and the batteries depend on it directly.
+
+*De-orbit.* Tick *Bring the last stage down* under *Mission*. On a Falcon 9-like vehicle in a 200 km orbit it takes 110 kg of propellant and 0.4 %
+more lift-off mass; on a small launcher at 500 km, 2.6 %.
+
 **What changed in v1.8.0 - Isp estimates from NASA CEA, a core that throttles, and launchers sized closer to the real ones**
 
 In short:

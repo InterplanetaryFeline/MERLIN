@@ -86,6 +86,7 @@ STATIC_CHOICES: dict = {
                                    ("skinned", "Inside a separate skin at the stage diameter"),
                                    ("exposed", "Exposed: narrower than the stage, no skin over it")],
     "stages.*.engine.feed_system": [("pump", "Pump-fed (turbopump)"),
+                                    ("electric", "Electric pumps (batteries and motors)"),
                                     ("pressure_fed", "Pressure-fed (the tanks push the propellant in)")],
     "stages.*.recovery.mode": [("expendable", "Expendable: thrown away"), ("ship", "Lands on a ship downrange"),
                                ("rtls", "Flies back to the launch site")],
@@ -443,6 +444,7 @@ LEAF_LABELS: dict = {
     "design_margin_fraction": "Delta-v margin (fraction of the total)", "model": "Ascent loss method",
     "pad_height_m": "Pad height above ground", "profile": "Wind profile",
     "atmosphere_model": "Atmosphere model", "vertical_rise_s": "Vertical rise before the pitch kick",
+    "deorbit_last_stage": "Bring the last stage down", "deorbit_perigee_m": "Perigee the de-orbit burn aims for",
     "ascent_profile": "Way to orbit", "parking_altitude_m": "Altitude of the first insertion",
     "last_ascent_stage": "Last stage flown in the ascent (blank = all)", "drag_model": "Drag model",
     "constant_cd": "Fixed drag coefficient",
@@ -510,6 +512,9 @@ LEAF_LABELS: dict = {
     "use_upper_stage_engine": "Use a multiple of the 2nd stage's engines",
     "construction": "Tank construction", "feed_system": "Propellant feed",
     "copv_kg_per_m3": "Pressurant bottle mass, per cubic metre held", "copv_fixed_kg": "Pressurant bottle, fixed mass", "engine_share_gamma": "Shared engine: ratio of specific heats of the exhaust",
+    "electric_efficiency": "Electric pumps: battery to propellant efficiency",
+    "battery_power_W_kg": "Pump battery: power per kilogram", "battery_energy_Wh_kg": "Pump battery: energy per kilogram",
+    "electric_motor_W_kg": "Electric pumps: power per kilogram of motor and pump", "battery_margin": "Pump battery: mass margin (factor)",
     "nested_stacking": "Let stages stand inside each other (nozzles in skirts, adapter in its cone)",
     "cea_isp_efficiency": "Estimated Isp: share of the ideal an engine delivers",
     "cea_chamber_efficiency": "Estimated Isp: share of the ideal a thrust chamber delivers (power cycle stated)",
@@ -642,7 +647,7 @@ def label_for(path: str) -> str:
 _DISPLAY_BY_LEAF = {
     "chamber_pressure_Pa": ("bar", 1.0e5), "pressure_fuel_Pa": ("bar", 1.0e5),
     "pressure_oxidizer_Pa": ("bar", 1.0e5),
-    "max_dynamic_pressure_Pa": ("kPa", 1.0e3), "q_limit_Pa": ("kPa", 1.0e3), "max_q_alpha_Pa_deg": ("kPa deg", 1.0e3),
+    "max_dynamic_pressure_Pa": ("kPa", 1.0e3), "q_limit_Pa": ("kPa", 1.0e3), "deorbit_perigee_m": ("km", 1.0e3), "max_q_alpha_Pa_deg": ("kPa deg", 1.0e3),
     "sigma_allow_Pa": ("MPa", 1.0e6), "yield_min_Pa": ("MPa", 1.0e6), "E_Pa": ("GPa", 1.0e9),
     "thrust_vac_per_engine_N": ("kN", 1.0e3), "thrust_vac_total_N": ("kN", 1.0e3), "thrust_vac_N": ("kN", 1.0e3),
     "wall_thickness_assumed_m": ("mm", 1.0e-3), "wall_t_assumed_m": ("mm", 1.0e-3),
@@ -697,6 +702,8 @@ def place(path: str) -> tuple:
                 return "Mission", topic
         if rest in _TRAJECTORY_KEYS:
             return "Mission", "Trajectory model"
+        if rest.startswith("deorbit_"):
+            return "Mission", "After the mission"
         if rest == "pad_height_m":
             return "Mission", "Winds aloft"          # it raises the vehicle into the ground-wind profile
         if rest == "cost_year" or rest.startswith("cost."):
@@ -870,6 +877,7 @@ SHOWN_WHEN: dict = {
     "stages.*.motor.thrust_to_weight_ignition": ("thrust_mode", ("tw_ignition",), True),
     "stages.*.motor.thrust_vac_total_N": ("thrust_mode", ("fixed_thrust",), True),
     "stages.*.motor.burn_time_s": ("thrust_mode", ("burn_time",), True),
+    "mission.deorbit_perigee_m": ("deorbit_last_stage", (True,), False),
     "stages.*.recovery.propellant_method": ("mode", ("ship", "rtls"), False),
     "stages.*.recovery.propellant_fraction": ("propellant_method", ("fraction",), False),
     "stages.*.recovery.propellant_kg": ("propellant_method", ("user",), True),
@@ -921,7 +929,7 @@ PROMOTE_WHEN: dict = {
     "stages.*.tank.pressure_oxidizer_Pa": (("tank.mass_method_oxidizer", ("pressure_vessel",)),
                                            ("engine.feed_system", ("pressure_fed",))),
     "stages.*.engine.chamber_pressure_Pa": (("engine.gimbal_method", ("mer",)), ("engine.geometry_method", ("book_mer",)),
-                                            ("engine.feed_system", ("pressure_fed",))),
+                                            ("engine.feed_system", ("pressure_fed", "electric"))),
     # ISP refuses a weighted Isp without the sea-level Isp (Eq. 4:18). Reported 2026-12-11: on a stage whose file
     # gave the sea-level Isp it was tagged assumed and folded, so a weighted stage 1 could not be edited.
     "stages.*.engine.isp_sl_s": (("engine.isp_effective_mode", ("weighted",)),),

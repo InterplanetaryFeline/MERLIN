@@ -116,7 +116,10 @@ def test_a_stage_too_fast_to_fly_back_is_refused_with_ways_out():
     labels = [o["label"] for o in e.value.options]
     assert "Make the stage expendable" in labels and any("split" in x for x in labels) and any("ship" in x for x in labels)
     for o in e.value.options:
-        load_design(F9, ASSUMP, {**BASE, R + "mode": "rtls", o["path"]: o["value"]})
+        s = load_design(F9, ASSUMP, {**BASE, R + "mode": "rtls", **(o.get("set") or {o["path"]: o["value"]})})
+        if "% of the delta-v" in o["label"]:
+            assert sum(s.dv_fractions) == pytest.approx(1.0, abs=2e-3)
+            assert size_vehicle(s, keep_history=False).recovery["mode"] == "rtls", "the offered split lands"
 
 
 def test_refusals_name_the_input():

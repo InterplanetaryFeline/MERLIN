@@ -218,6 +218,7 @@ Overrides on the command line and in code use dotted paths into the *unwrapped* 
 | `losses.staging_delay_s` | Added to the ascent time per separation. |
 | `losses.ascent_time_override_s` | **Use when a stage burns after a long coast** (see section 9). Replaces the summed burn times in the loss regression. |
 | `losses.design_margin_fraction` | Delta-v margin, applied once to the subtotal. |
+| `deorbit_last_stage`, `deorbit_perigee_m` | Optional (*After the mission*). Keeps the propellant for one burn at apogee that brings the last stage down to this perigee, 50 km by default, once the payload has left (method M125). A liquid last stage only. |
 | `cost.*`, `cost_year` | Optional. The Cost tab's settings (§7.15). |
 | `air_launch.release_speed_mps`, `release_altitude_m`, `flight_path_angle_deg` | Optional. Credits the horizontal component of the carrier's release speed. Requires `losses.model: user`. |
 
@@ -266,7 +267,8 @@ it moved (§7.2); editing the YAML by hand, you move them yourself and validatio
 | `tank.order_bottom_to_top` | e.g. `[fuel, oxidizer]`. |
 | `tank.diameter_m` | **Optional**: tanks narrower than the stage (upper stages with tanks inside a wider skirt). Defaults to the stage diameter. |
 | `tank.construction` | **Optional** (*Tank construction*): `structural` - the tank wall is the stage's outer skin and carries the loads, so it has the stage's diameter; `skinned` - the tank sits inside a separate skin at the stage diameter, which carries the loads, and the skin's mass is added (Edberg & Costa Table 8.8 line 1, 13.3 kg/m², method M112); `exposed` - a tank narrower than the stage with nothing over it, so the stage necks in (Delta II's second stage, Vega's AVUM). Not stated: structural at the stage diameter, exposed when narrower, which is how every design was sized before the choice existed. |
-| `engine.feed_system` | **Optional** (*Propellant feed*): `pump` (turbopump; the default) or `pressure_fed` (method M113). Pressure-fed tanks must hold more than the chamber pressure, so they use the `pressure_vessel` method, and the helium and its COPV bottle (Edberg & Costa Table 8.7) replace the pressurant fraction. |
+| `engine.feed_system` | **Optional** (*Propellant feed*): `pump` (turbopump; the default), `electric` (batteries and motors, method M124; needs the chamber pressure) or `pressure_fed` (method M113). Pressure-fed tanks must hold more than the chamber pressure, so they use the `pressure_vessel` method, and the helium and its COPV bottle (Edberg & Costa Table 8.7) replace the pressurant fraction. |
+| `recovery.*` | **Optional**, stage 1 only (*Recovery and landing*, §7.5b): whether the stage lands on a ship or flies back to the launch site, and what it carries for it. |
 | `tank.dome_aspect_ratio` | R/h (1 = hemisphere, √2 = 2:1 ellipsoid). |
 | `tank.ullage_fuel`, `ullage_oxidizer` | Ullage volume fractions (Edberg & Costa Eq. 8:8). |
 | `tank.mass_method_fuel`, `mass_method_oxidizer` | `akin_propellant_mass` (Table 8.6), `akin_volume` (Table 8.7), `pressure_vessel` (thin-wall membrane, supplementary), `mass_fraction`, `user_mass`. |
@@ -610,8 +612,15 @@ p.254). So:
 The tank pressure is yours to set above the chamber pressure, with your injector and line losses; it is refused if it
 is not above it. Edberg & Costa have no mass relation for a pressure-fed engine, so the pump-fed one (Table 8.9) is kept and
 a warning says so. On the three-stage example, with its split as entered, a pressure-fed third stage at a 10 bar
-chamber pressure and 15 bar tanks weighs 5.1 t dry against 2.1 t pump-fed. Electric pumps are not modelled: Edberg & Costa describe them (Sec. 4.7.4)
-but gives no battery or motor masses.
+chamber pressure and 15 bar tanks weighs 5.1 t dry against 2.1 t pump-fed. 
+
+**Electric pumps** (*Propellant feed: electric pumps*, method M124). Motors drive the pumps from batteries. The power
+follows from the chamber pressure and the flow, and the batteries must hold it for the whole burn: their mass is whichever
+is larger of power over 6,950 W/kg and energy over 198.5 Wh/kg, plus 20 %. Edberg & Costa describe the cycle (Sec. 4.7.4)
+without masses, so these come from Casalino et al. (2019); all five numbers are under *Model assumptions*. Motors are added
+only when the engine's mass comes from a relation, because a real engine's mass includes them. Batteries stay aboard to the
+end of the burn; Electron drops two of its second stage's three. Batteries are heavy: the Electron check case, 21 % too heavy
+on its own split without them, becomes 54 % too heavy with them at 50 bar, so the case is left as it was.
 
 **Which limits the search holds is yours to choose.** Under *Optimise thrust-to-weight too*, four tick boxes, all on:
 the acceleration limit, the dynamic-pressure limit, the q-alpha limit, and *Structure follows the flight loads*. An
@@ -775,7 +784,8 @@ interface. It is the way to drive this tool: nobody should be typing a nine-hund
 | **Size vehicle** | Runs the same Python model the CLI runs. |
 
 **Two workspaces, each the whole window.** *Configure* is where the vehicle is set up; *Results* holds the analysis
-tabs. Pressing *Size vehicle* takes you to Results, and the *Configure* tab, or any "Go to" button on an error, takes
+tabs. The Summary says *How far to trust this*: what the same
+calculation got wrong on real vehicles of the same kind, and what this design has that none of them did. Pressing *Size vehicle* takes you to Results, and the *Configure* tab, or any "Go to" button on an error, takes
 you back to the input concerned.
 
 **Light or dark.** The sun/moon button in the header switches between light and dark (the moon in light mode, the sun in
@@ -1250,6 +1260,20 @@ in flight, and propellant lost between two burns. One kick and one linear tangen
 and is not an optimal-control solution. A liquid last stage is assumed able to restart once; use `direct` for one that
 cannot.
 
+### 7.5b A first stage that lands
+
+Set **After separation, the stage** in the *Recovery and landing* fold of stage 1 to *Lands on a ship downrange* or *Flies back
+to the launch site*. MERLIN flies the ascent, flies the stage down from where it is dropped, and sizes the vehicle again
+until it carries the propellant its landing burns, 14 % in reserve, and its legs and grid fins. The **Recovery** tab shows the burns,
+the flight down, the loads and what recovery costs in payload. The **Cost** tab spreads the stage over the flights it
+makes. [`RECOVERY.md`](RECOVERY.md) has the method, its sources and how it compares with Falcon 9 and the RETALT1 study.
+
+* Let the optimiser choose the split, with losses from the simulated flight: an expendable vehicle's best split drops
+  stage 1 too fast to land.
+* To skip the simulation, set *Descent propellant from* to a share of the ascent propellant (8.5 % is advised for a ship) or
+  to a mass you give.
+* The live preview does not fly: it uses the last landing found for the design, or a Falcon 9-like guess.
+
 ### 7.6 Compare designs in the GUI
 
 The **Compare designs** tab (on the Results side) puts any designs side by side on any parameters MERLIN calculates,
@@ -1600,7 +1624,8 @@ between 34 % low and 100 % high. Hover over a box for his guidance. f2 of a liqu
 fraction; clear the box to go back to that.
 
 **Cost per flight** is one vehicle's production averaged over the programme, plus ground and mission operations, plus
-11.5 % indirect. It is a cost under conventional methods and not a price.
+11.5 % indirect. It is a cost under conventional methods and not a price. When the first stage lands, three more settings
+appear: the flights each stage makes (10, assumed) and its refurbishment per flight (the Space Shuttle's shares by default).
 
 **How good is it?** [`COST_VALIDATION.md`](COST_VALIDATION.md), written by `tools/validate_cost.py`: the relations
 reproduce Koelle's worked examples; Saturn V and Ariane 5 development come out within 6 % with single parts up to 41 % off;
@@ -2267,14 +2292,15 @@ res = size_vehicle(spec)
 print(res.glom_kg, res.status, [s.structural_factor_s for s in res.stages])
 ```
 
-Modules in `src/launch_vehicle/`: `aerodynamics` · `architecture` · `ascent` · `ascent_opt` · `atmosphere` · `boosters` · `cad_export` · `cad_kernel` · `charts` · `config_io` · `control` · `convergence` · `cost` · `delta_v` · `desktop` · `drag_buildup` · `engine_db` · `engine_geometry` · `families` · `geometry` · `gui_meta` · `inertia` · `launch_sites` · `loads` · `main` · `mass_budget` · `mass_properties` · `method_register` · `models` · `optimization` · `orbit` · `paths` · `payload_env` · `performance` · `propellant_db` · `propulsion` · `reliability` · `report` · `reporting` · `schematic_2d` · `sensitivity` · `solid_inert` · `solid_motor` · `stage_count` · `stage_type` · `staging` · `strap_ons` · `structure` · `studies` · `tank_sizing` · `trajectory` · `uncertainty` · `units` · `user_library` · `validation` · `vehicle_import` · `webgui` · `wind`.
+Modules in `src/launch_vehicle/`: `aerodynamics` · `architecture` · `ascent` · `ascent_opt` · `atmosphere` · `boosters` · `cad_export` · `cad_kernel` · `charts` · `config_io` · `control` · `convergence` · `cost` · `delta_v` · `deorbit` · `descent` · `desktop` · `drag_buildup` · `electric_feed` · `engine_db` · `engine_geometry` · `families` · `geometry` · `gui_meta` · `inertia` · `launch_sites` · `loads` · `main` · `mass_budget` · `mass_properties` · `method_register` · `models` · `optimization` · `orbit` · `paths` · `payload_env` · `performance` · `propellant_db` · `propulsion` · `recovery` · `reliability` · `report` · `reporting` · `schematic_2d` · `sensitivity` · `solid_inert` · `solid_motor` · `stage_count` · `stage_type` · `staging` · `strap_ons` · `structure` · `studies` · `tank_sizing` · `trajectory` · `trust` · `uncertainty` · `units` · `user_library` · `validation` · `vehicle_import` · `webgui` · `wind`.
 
 **What it does not do:**
 
 * **Nothing is fed back.** The structure is not re-sized to carry the loads it is shown to need, the vehicle is
   not re-sized around the better ascent the optimiser finds, and no motor casing is re-sized for the chamber
   pressure its own grain reaches.
-* **Reusable vehicles** cannot be represented, and there is no reuse economics.
+* **Only a first stage can come back**, landing on its engines: no winged, parachute or upper-stage recovery, and no
+  recovered boosters ([`RECOVERY.md`](RECOVERY.md)).
 * **The lightest vehicle may not be one that flies well.** With Edberg & Costa's loss methods the split search does not see the
   ascent. The Trajectory tab shows the result; the simulated loss method (§7.5) puts it in the search.
 * **Drag is an estimate** from the outside shape ([`DRAG.md`](DRAG.md)).

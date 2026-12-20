@@ -18,7 +18,7 @@ stages above it):
 from __future__ import annotations
 import math
 from . import delta_v as dvmod, staging, propulsion as prop, tank_sizing as ts, geometry as geo, mass_budget as mb
-from . import solid_motor as sm, boosters as bst, recovery
+from . import solid_motor as sm, boosters as bst, deorbit, recovery
 from .units import EARTH_MODELS, G0
 from .atmosphere import P0_PA
 from .models import StageResult, VehicleResult
@@ -257,7 +257,9 @@ def _stage_pass(spec, st, dv, U, dry_prev, wiring_kg, avionics_kg, next_stage, n
     isp_eff = prop.effective_isp(p.isp_vac_s, p.isp_sl_s, p.isp_mode, p.isp_weight_sl, p.isp_user_s)
     mu = staging.mass_ratio_from_dv(dv, isp_eff)
     f_un = st.residual_fraction + st.loading_margin_fraction
-    ra, rb, rc = recovery.shares(st, dv)     # a stage that comes back keeps ra x dry + rb x propellant + rc to land with
+    # a stage that comes back, and a last stage that is brought down, keep ra x dry + rb x propellant + rc for it
+    down = deorbit.shares(spec, st, U)
+    ra, rb, rc = down if any(down) else recovery.shares(st, dv)
     core_thr = core_throttle(spec) if groups else None
     # A first stage with no sea-level Isp still lifts off at sea level: its thrust there follows from the vacuum
     # thrust and the nozzle exit area (Edberg & Costa Eq. 6:52), carried from one pass of the sizing loop to the next. Taking
@@ -385,7 +387,7 @@ def _stage_pass(spec, st, dv, U, dry_prev, wiring_kg, avionics_kg, next_stage, n
                 dry_new=dry_new, M0=M0, T_ref=T_ref, cond=cond, mdot=mdot, F_vac=F_vac, F_sl=F_sl, tanks=tanks,
                 layout=layout, len=stage_len, comps=comps, eng_each=eng_each, ox_fuel=ox_fuel, env=env, phases=phases,
                 isp_sl_next=isp_sl_next, burn_s=burn_s, accel_g=accel_g, throttled=burn_s > mp / mdot + 1e-6 if mdot else False,
-                dv_ach=dv_ach, landing_prop=land_p)
+                dv_ach=dv_ach, landing_prop=0.0 if any(down) else land_p, deorbit_prop=land_p if any(down) else 0.0)
 
 
 def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
@@ -720,7 +722,7 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
             tw_burnout=p["F_vac"] / (m_bo * G0), accel_max_g=p["accel_g"], engine_mass_each_kg=p["eng_each"],
             prop_masses=dict(oxidizer=p["ox_fuel"][0], fuel=p["ox_fuel"][1]), components=p["comps"], tanks=p["tanks"],
             layout=p["layout"], length_m=p["len"], stage_type=st.stage_type, phases=p["phases"],
-            nozzle_dims=p["env"].dims, m_recovery_prop_kg=p["landing_prop"])
+            nozzle_dims=p["env"].dims, m_recovery_prop_kg=p["landing_prop"], m_deorbit_prop_kg=p["deorbit_prop"])
         sr.envelope = p["env"]
         if st.is_solid:
             g = p["tanks"][0]
@@ -755,5 +757,7 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
     res.mass_properties = event_table(res)
     if recovery.recovered(spec):
         res.recovery = recovery.summary(res)
+    if deorbit.wanted(spec):
+        res.deorbit = deorbit.summary(res)
     res.issues = [Issue("WARNING", "INPUT", str(w)) if not isinstance(w, Issue) else w for w in warns] + check_result(res)
     return res

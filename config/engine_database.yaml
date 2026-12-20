@@ -47,7 +47,7 @@ cycles:
   electric_pump:
     chamber_pressure_bar: [10, 60]
     isp_note: "Pump power from batteries; battery mass grows with burn time"
-    source: "Rutherford is the flown example; Edberg & Costa do not cover this cycle"
+    source: "Rutherford is the flown example. Edberg & Costa describe the cycle (Sec. 4.7.4) and say it can reach 1,500 to 2,900 psi (103 to 200 bar), which nothing in this database has flown"
   gas_generator:
     chamber_pressure_bar: [30, 130]
     isp_note: "Open cycle: a few per cent of flow bypasses the chamber, costing some Isp"

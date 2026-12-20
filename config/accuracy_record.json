@@ -1,0 +1,896 @@
+{
+ "measured": "2026-12-20",
+ "version": "1.8.0",
+ "how": "tools/measure_accuracy_record.py: every validation case sized as the Size button sizes it; (MERLIN - published) / published",
+ "vehicles": {
+  "sls_block1": {
+   "title": "NASA SLS Block 1 (2 x five-segment SRB + 4 x RS-25 + ICPS)",
+   "glom_t": 2610.0,
+   "formula": {
+    "glom": -0.1049,
+    "length": -0.0487,
+    "stages": {},
+    "reaches": true
+   },
+   "kind": {
+    "kind": "boosted",
+    "stages": 2,
+    "fuels": [
+     "LH2"
+    ]
+   },
+   "simulated": {
+    "glom": -0.2254,
+    "length": -0.1542,
+    "stages": {},
+    "reaches": true
+   }
+  },
+  "h3_24l": {
+   "title": "JAXA/MHI H3-24L (4 x SRB-3 + 2 x LE-9 + LE-5B-3)",
+   "glom_t": 575.0,
+   "formula": {
+    "glom": -0.0909,
+    "length": -0.025,
+    "stages": {},
+    "reaches": true
+   },
+   "kind": {
+    "kind": "boosted",
+    "stages": 2,
+    "fuels": [
+     "LH2"
+    ]
+   },
+   "simulated": {
+    "glom": -0.187,
+    "length": -0.1522,
+    "stages": {},
+    "reaches": true
+   }
+  },
+  "ariane62": {
+   "title": "Ariane 62 (2 x P120C + Vulcain 2.1 + Vinci)",
+   "glom_t": 530.0,
+   "formula": {
+    "glom": -0.2466,
+    "length": -0.2439,
+    "stages": {},
+    "reaches": true
+   },
+   "kind": {
+    "kind": "boosted",
+    "stages": 2,
+    "fuels": [
+     "LH2"
+    ]
+   },
+   "simulated": {
+    "failed": "infeasible design at iteration 1: stage 1: the boosters give this stage more than its delta-v share. The core burns 323 kg/s alongside them for 134 s, so it needs at least 43,333 kg of propellant, and"
+   }
+  },
+  "ariane64": {
+   "title": "Ariane 64 (4 x P120C + Vulcain 2.1 + Vinci)",
+   "glom_t": 860.0,
+   "formula": {
+    "glom": -0.1126,
+    "length": -0.0997,
+    "stages": {},
+    "reaches": true
+   },
+   "kind": {
+    "kind": "boosted",
+    "stages": 2,
+    "fuels": [
+     "LH2"
+    ]
+   },
+   "simulated": {
+    "glom": -0.1614,
+    "length": -0.239,
+    "stages": {},
+    "reaches": true
+   }
+  },
+  "minotaur1": {
+   "title": "Orbital/Northrop Minotaur I (4 solid stages)",
+   "glom_t": 36.2,
+   "formula": {
+    "glom": -0.1387,
+    "length": 0.16,
+    "stages": {
+     "1": {
+      "prop": -0.3181,
+      "dry": 0.0032
+     },
+     "2": {
+      "prop": -0.0493,
+      "dry": 0.3177
+     },
+     "3": {
+      "prop": 0.2517,
+      "dry": 0.0113
+     },
+     "4": {
+      "prop": 0.9051,
+      "dry": 0.042
+     }
+    },
+    "reaches": true
+   },
+   "kind": {
+    "kind": "solid",
+    "stages": 4,
+    "fuels": []
+   },
+   "simulated": {
+    "glom": -0.1483,
+    "length": 0.1343,
+    "stages": {
+     "1": {
+      "prop": -0.3129,
+      "dry": 0.0129
+     },
+     "2": {
+      "prop": 0.1121,
+      "dry": 0.4938
+     },
+     "3": {
+      "prop": -0.0996,
+      "dry": -0.266
+     },
+     "4": {
+      "prop": 0.7509,
+      "dry": -0.038
+     }
+    },
+    "reaches": true
+   }
+  },
+  "cz12": {
+   "title": "CASC/SAST Long March 12 (2 kerolox stages)",
+   "glom_t": 433.0,
+   "formula": {
+    "glom": -0.1984,
+    "length": -0.1303,
+    "stages": {},
+    "reaches": true
+   },
+   "kind": {
+    "kind": "liquid",
+    "stages": 2,
+    "fuels": [
+     "RP-1"
+    ]
+   },
+   "simulated": {
+    "failed": "the simulated ascent of this vehicle does not close, so there are no losses to size it with: why it did not close: stage 2 ignites at a thrust-to-weight of 0.28 and burns for 17 minutes. It falls fast"
+   }
+  },
+  "electron": {
+   "title": "Rocket Lab Electron (LOX/RP-1, composite)",
+   "glom_t": 13.0,
+   "formula": {
+    "glom": 0.1763,
+    "length": 0.0913,
+    "stages": {
+     "1": {
+      "prop": 0.1392,
+      "dry": -0.0449
+     },
+     "2": {
+      "prop": 0.7283,
+      "dry": 0.3525
+     }
+    },
+    "reaches": true
+   },
+   "kind": {
+    "kind": "liquid",
+    "stages": 2,
+    "fuels": [
+     "RP-1"
+    ]
+   },
+   "simulated": {
+    "glom": 0.0849,
+    "length": 0.0334,
+    "stages": {
+     "1": {
+      "prop": 0.1244,
+      "dry": -0.0559
+     },
+     "2": {
+      "prop": 0.2286,
+      "dry": 0.1738
+     }
+    },
+    "reaches": true
+   }
+  },
+  "falcon9": {
+   "title": "SpaceX Falcon 9 Block 5 (expendable, LOX/RP-1)",
+   "glom_t": 549.054,
+   "formula": {
+    "glom": 0.1414,
+    "length": 0.1506,
+    "stages": {
+     "1": {
+      "prop": 0.0161,
+      "dry": -0.0172
+     },
+     "2": {
+      "prop": 0.922,
+      "dry": 1.3786
+     }
+    },
+    "reaches": true
+   },
+   "kind": {
+    "kind": "liquid",
+    "stages": 2,
+    "fuels": [
+     "RP-1"
+    ]
+   },
+   "simulated": {
+    "glom": 0.0501,
+    "length": 0.0844,
+    "stages": {
+     "1": {
+      "prop": 0.1189,
+      "dry": 0.0401
+     },
+     "2": {
+      "prop": -0.0454,
+      "dry": 0.3966
+     }
+    },
+    "reaches": true
+   }
+  },
+  "titan2": {
+   "title": "Titan II GLV (N2O4/Aerozine-50)",
+   "glom_t": 154.0,
+   "formula": {
+    "glom": 0.1547,
+    "length": 0.1618,
+    "stages": {
+     "1": {
+      "prop": 0.1261,
+      "dry": 0.3311
+     },
+     "2": {
+      "prop": 0.1274,
+      "dry": 0.1912
+     }
+    },
+    "reaches": true
+   },
+   "kind": {
+    "kind": "liquid",
+    "stages": 2,
+    "fuels": [
+     "A-50"
+    ]
+   },
+   "simulated": {
+    "glom": 0.1397,
+    "length": 0.1542,
+    "stages": {
+     "1": {
+      "prop": 0.1623,
+      "dry": 0.35
+     },
+     "2": {
+      "prop": -0.0938,
+      "dry": 0.0396
+     }
+    },
+    "reaches": true
+   }
+  },
+  "saturn5": {
+   "title": "Saturn V (RP-1/LOX, LH2/LOX, LH2/LOX) to TLI",
+   "glom_t": 2894.0,
+   "formula": {
+    "glom": -0.1455,
+    "length": 0.1754,
+    "stages": {
+     "1": {
+      "prop": -0.4309,
+      "dry": -0.2823
+     },
+     "2": {
+      "prop": 0.9509,
+      "dry": 1.3358
+     },
+     "3": {
+      "prop": 0.6236,
+      "dry": 0.3359
+     }
+    },
+    "reaches": false
+   },
+   "kind": {
+    "kind": "liquid",
+    "stages": 3,
+    "fuels": [
+     "LH2",
+     "RP-1"
+    ]
+   },
+   "simulated": {
+    "glom": 0.0156,
+    "length": 0.1171,
+    "stages": {
+     "1": {
+      "prop": -0.0395,
+      "dry": 0.0235
+     },
+     "2": {
+      "prop": 0.2111,
+      "dry": 0.5548
+     },
+     "3": {
+      "prop": 0.2704,
+      "dry": 0.0982
+     }
+    },
+    "reaches": true
+   }
+  },
+  "zhuque2": {
+   "title": "LandSpace Zhuque-2 (LOX/CH4)",
+   "glom_t": 219.0,
+   "formula": {
+    "glom": -0.2003,
+    "length": -0.126,
+    "stages": {},
+    "reaches": false
+   },
+   "kind": {
+    "kind": "liquid",
+    "stages": 2,
+    "fuels": [
+     "LCH4"
+    ]
+   },
+   "simulated": {
+    "glom": -0.1422,
+    "length": -0.0885,
+    "stages": {},
+    "reaches": true
+   }
+  },
+  "pegasus_xl": {
+   "title": "Pegasus XL (3 solid stages, air-launched)",
+   "glom_t": 23.13,
+   "formula": {
+    "glom": -0.1793,
+    "length": 0.0175,
+    "stages": {
+     "1": {
+      "prop": -0.2168,
+      "dry": -0.2764
+     },
+     "2": {
+      "prop": -0.0221,
+      "dry": -0.2048
+     },
+     "3": {
+      "prop": 0.7137,
+      "dry": -0.0573
+     }
+    },
+    "reaches": true
+   },
+   "kind": {
+    "kind": "solid",
+    "stages": 3,
+    "fuels": []
+   },
+   "simulated": {
+    "glom": -0.263,
+    "length": -0.045,
+    "stages": {
+     "1": {
+      "prop": -0.2882,
+      "dry": -0.3415
+     },
+     "2": {
+      "prop": -0.1843,
+      "dry": -0.3331
+     },
+     "3": {
+      "prop": 0.6122,
+      "dry": -0.1101
+     }
+    },
+    "reaches": true
+   }
+  },
+  "vega": {
+   "title": "Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM)",
+   "glom_t": 137.0,
+   "formula": {
+    "glom": 0.311,
+    "length": 0.4371,
+    "stages": {
+     "1": {
+      "prop": 0.3465,
+      "dry": 0.3452
+     },
+     "2": {
+      "prop": 0.2908,
+      "dry": 0.3252
+     },
+     "3": {
+      "prop": 0.2293,
+      "dry": 0.1869
+     },
+     "4": {
+      "prop": 0.0376,
+      "dry": 3.8223
+     }
+    },
+    "reaches": true
+   },
+   "kind": {
+    "kind": "solid",
+    "stages": 4,
+    "fuels": [
+     "UDMH"
+    ]
+   },
+   "simulated": {
+    "glom": -0.0836,
+    "length": 0.2076,
+    "stages": {
+     "1": {
+      "prop": -0.1001,
+      "dry": -0.0997
+     },
+     "2": {
+      "prop": -0.0451,
+      "dry": -0.0172
+     },
+     "3": {
+      "prop": 0.004,
+      "dry": -0.0278
+     },
+     "4": {
+      "prop": -0.051,
+      "dry": 3.7968
+     }
+    },
+    "reaches": true
+   }
+  },
+  "epsilon": {
+   "title": "Epsilon (3 solid stages)",
+   "glom_t": 95.4,
+   "formula": {
+    "glom": -0.2023,
+    "length": 0.0332,
+    "stages": {
+     "1": {
+      "prop": -0.1432
+     }
+    },
+    "reaches": true
+   },
+   "kind": {
+    "kind": "solid",
+    "stages": 3,
+    "fuels": []
+   },
+   "simulated": {
+    "glom": -0.2497,
+    "length": 0.0177,
+    "stages": {
+     "1": {
+      "prop": -0.2362
+     }
+    },
+    "reaches": true
+   }
+  },
+  "scout_g1": {
+   "title": "Scout G-1 (4 solid stages)",
+   "glom_t": 21.708,
+   "formula": {
+    "glom": -0.121,
+    "length": 0.0735,
+    "stages": {
+     "1": {
+      "prop": -0.1287,
+      "dry": -0.0574
+     },
+     "2": {
+      "prop": -0.0707,
+      "dry": -0.2998
+     },
+     "3": {
+      "prop": -0.2417,
+      "dry": -0.7306
+     },
+     "4": {
+      "prop": 1.0939,
+      "dry": 0.0749
+     }
+    },
+    "reaches": true
+   },
+   "kind": {
+    "kind": "solid",
+    "stages": 4,
+    "fuels": []
+   },
+   "simulated": {
+    "glom": -0.214,
+    "length": -0.0087,
+    "stages": {
+     "1": {
+      "prop": -0.2128,
+      "dry": -0.1425
+     },
+     "2": {
+      "prop": -0.2435,
+      "dry": -0.3933
+     },
+     "3": {
+      "prop": -0.239,
+      "dry": -0.7297
+     },
+     "4": {
+      "prop": 0.9703,
+      "dry": 0.018
+     }
+    },
+    "fails_check": "stage 3: 1 engine(s) of exit diameter 0.79 m do not fit a single ring in 0.79 m (interstage diameter)",
+    "reaches": true
+   }
+  },
+  "vega_c": {
+   "title": "Vega C (3 solid stages + AVUM+)",
+   "glom_t": 210.0,
+   "formula": {
+    "glom": 0.3107,
+    "length": 0.4146,
+    "stages": {
+     "1": {
+      "prop": 0.3317,
+      "dry": 0.394
+     },
+     "2": {
+      "prop": 0.3037,
+      "dry": 0.2169
+     },
+     "3": {
+      "prop": 0.308,
+      "dry": 0.2508
+     },
+     "4": {
+      "prop": 0.149,
+      "dry": 0.1554
+     }
+    },
+    "reaches": true
+   },
+   "kind": {
+    "kind": "solid",
+    "stages": 4,
+    "fuels": [
+     "UDMH"
+    ]
+   },
+   "simulated": {
+    "glom": -0.0592,
+    "length": 0.2205,
+    "stages": {
+     "1": {
+      "prop": -0.0226,
+      "dry": 0.0239
+     },
+     "2": {
+      "prop": -0.2816,
+      "dry": -0.3268
+     },
+     "3": {
+      "prop": 0.2454,
+      "dry": 0.1916
+     },
+     "4": {
+      "prop": 0.5768,
+      "dry": 0.1862
+     }
+    },
+    "reaches": true
+   }
+  },
+  "m_v": {
+   "title": "M-V (3 solid stages)",
+   "glom_t": 139.0,
+   "formula": {
+    "glom": -0.0012,
+    "length": 0.0957,
+    "stages": {
+     "1": {
+      "prop": 0.0924,
+      "dry": -0.029
+     },
+     "2": {
+      "prop": -0.0932,
+      "dry": 0.4274
+     },
+     "3": {
+      "prop": -0.0024,
+      "dry": 0.9574
+     }
+    },
+    "reaches": true
+   },
+   "kind": {
+    "kind": "solid",
+    "stages": 3,
+    "fuels": []
+   },
+   "simulated": {
+    "glom": -0.0022,
+    "length": 0.0976,
+    "stages": {
+     "1": {
+      "prop": 0.1275,
+      "dry": -0.0015
+     },
+     "2": {
+      "prop": -0.2296,
+      "dry": 0.2393
+     },
+     "3": {
+      "prop": 0.1661,
+      "dry": 1.1968
+     }
+    },
+    "reaches": true
+   }
+  },
+  "firefly_alpha": {
+   "title": "Firefly Alpha (LOX/RP-1, composite)",
+   "glom_t": 54.0,
+   "formula": {
+    "glom": 0.0575,
+    "length": 0.1312,
+    "stages": {},
+    "reaches": true
+   },
+   "kind": {
+    "kind": "liquid",
+    "stages": 2,
+    "fuels": [
+     "RP-1"
+    ]
+   },
+   "simulated": {
+    "glom": -0.197,
+    "length": -0.0529,
+    "stages": {},
+    "reaches": true
+   }
+  },
+  "delta2_7920": {
+   "title": "Delta II 7920 (9 x GEM-40, 6 ground-lit + 3 air-lit)",
+   "glom_t": 231.87,
+   "formula": {
+    "glom": -0.0162,
+    "length": 0.3739,
+    "stages": {
+     "1": {
+      "prop": -0.379,
+      "dry": -0.2023
+     },
+     "2": {
+      "prop": 5.5867,
+      "dry": 1.529
+     }
+    },
+    "reaches": false
+   },
+   "kind": {
+    "kind": "boosted",
+    "stages": 2,
+    "fuels": [
+     "A-50",
+     "RP-1"
+    ]
+   },
+   "simulated": {
+    "failed": "the simulated ascent of this vehicle does not close, so there are no losses to size it with: why it did not close: stage 2 ignites at a thrust-to-weight of 0.27 and burns for 12 minutes. It falls fast"
+   }
+  },
+  "atlas5_551": {
+   "title": "Atlas V 551 (5 x AJ-60A + CCB + Centaur III)",
+   "glom_t": 587.0,
+   "formula": {
+    "glom": 0.0684,
+    "length": 0.2181,
+    "stages": {
+     "1": {
+      "prop": 0.1749,
+      "dry": -0.0216
+     },
+     "2": {
+      "prop": 0.0402,
+      "dry": 0.5688
+     }
+    },
+    "reaches": true
+   },
+   "kind": {
+    "kind": "boosted",
+    "stages": 2,
+    "fuels": [
+     "LH2",
+     "RP-1"
+    ]
+   },
+   "simulated": {
+    "glom": -0.0748,
+    "length": 0.0863,
+    "stages": {
+     "1": {
+      "prop": -0.1124,
+      "dry": -0.179
+     },
+     "2": {
+      "prop": -0.0099,
+      "dry": 0.5364
+     }
+    },
+    "reaches": true
+   }
+  },
+  "ariane5_eca": {
+   "title": "Ariane 5 ECA (2 x EAP + EPC + ESC-A)",
+   "glom_t": 780.0,
+   "formula": {
+    "glom": 0.009,
+    "length": 0.4387,
+    "stages": {
+     "1": {
+      "prop": -0.1172,
+      "dry": -0.0137
+     },
+     "2": {
+      "prop": 3.1851,
+      "dry": 0.3006
+     }
+    },
+    "reaches": false
+   },
+   "kind": {
+    "kind": "boosted",
+    "stages": 2,
+    "fuels": [
+     "LH2"
+    ]
+   },
+   "simulated": {
+    "failed": "the simulated ascent of this vehicle does not close, so there are no losses to size it with: why it did not close: stage 2 ignites at a thrust-to-weight of 0.16 and burns for 30 minutes. It falls fast"
+   }
+  },
+  "h2a_202": {
+   "title": "H-IIA 202 (2 x SRB-A + LE-7A core + LE-5B)",
+   "glom_t": 285.0,
+   "formula": {
+    "glom": 0.0027,
+    "length": 0.0951,
+    "stages": {
+     "1": {
+      "prop": -0.0624,
+      "dry": -0.1144
+     },
+     "2": {
+      "prop": -0.1356,
+      "dry": -0.2148
+     }
+    },
+    "reaches": true
+   },
+   "kind": {
+    "kind": "boosted",
+    "stages": 2,
+    "fuels": [
+     "LH2"
+    ]
+   },
+   "simulated": {
+    "glom": -0.1216,
+    "length": -0.0657,
+    "stages": {
+     "1": {
+      "prop": -0.3838,
+      "dry": -0.3108
+     },
+     "2": {
+      "prop": -0.1914,
+      "dry": -0.2382
+     }
+    },
+    "reaches": true
+   }
+  },
+  "soyuz2_1b": {
+   "title": "Soyuz-2.1b (4 tapered strap-ons + Blok A + Blok I)",
+   "glom_t": 312.0,
+   "formula": {
+    "glom": -0.0438,
+    "length": -0.0643,
+    "stages": {
+     "1": {
+      "prop": -0.0531,
+      "dry": -0.0545
+     },
+     "2": {
+      "prop": -0.0598,
+      "dry": 0.1222
+     }
+    },
+    "reaches": true
+   },
+   "kind": {
+    "kind": "boosted",
+    "stages": 2,
+    "fuels": [
+     "RP-1"
+    ]
+   },
+   "simulated": {
+    "glom": -0.1442,
+    "length": -0.1539,
+    "stages": {
+     "1": {
+      "prop": -0.4387,
+      "dry": -0.2721
+     },
+     "2": {
+      "prop": 0.0947,
+      "dry": 0.1915
+     }
+    },
+    "reaches": true
+   }
+  },
+  "delta4_heavy": {
+   "title": "Delta IV Heavy (3 x Common Booster Core + DCSS)",
+   "glom_t": 733.0,
+   "formula": {
+    "glom": -0.0291,
+    "length": -0.0108,
+    "stages": {
+     "1": {
+      "prop": -0.1052,
+      "dry": -0.243
+     },
+     "2": {
+      "prop": -0.0596,
+      "dry": -0.0415
+     }
+    },
+    "fails_check": "the core stage burn time 197 s does not exceed the strap-on burn time 242 s",
+    "reaches": false
+   },
+   "kind": {
+    "kind": "boosted",
+    "stages": 2,
+    "fuels": [
+     "LH2"
+    ]
+   },
+   "simulated": {
+    "failed": "the simulated ascent of this vehicle does not close, so there are no losses to size it with: why it did not close: stage 2 ignites at a thrust-to-weight of 0.19 and burns for 17 minutes. It falls fast"
+   }
+  }
+ }
+}

@@ -107,6 +107,7 @@ _STAGE = {
                          "at the same mass per square metre as the skirts. Exposed: the tank is narrower than the stage with nothing over it, so "
                          "the stage necks in. Narrowing a structural tank switches it to a separate skin.",
     "engine.feed_system": "How the propellant reaches the engines. Pump-fed: turbopumps, tanks at a few bar. "
+                          "Electric: motors drive the pumps from batteries, whose mass is added; needs the chamber pressure. "
                           "Pressure-fed: the tanks push it in, so they must hold more than the chamber pressure; their "
                           "walls are sized from that pressure, and the helium and its bottle replace the pressurant "
                           "fraction. Used on upper stages.",

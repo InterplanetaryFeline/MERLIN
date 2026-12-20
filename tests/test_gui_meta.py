@@ -398,7 +398,11 @@ def test_a_dependent_input_sits_directly_under_its_choice_and_picks_lead_their_f
             continue
         i, j = paths.index(sw["path"]), paths.index(r["path"])
         between = rows[i + 1:j]
-        assert j > i and all(x.get("shown_when", {}).get("path") == sw["path"] for x in between), r["path"]
+        family = {sw["path"]}                         # its siblings, and what hangs on them in turn
+        for x in between:
+            assert x.get("shown_when", {}).get("path") in family, r["path"]
+            family.add(x["path"])
+        assert j > i, r["path"]
     engine = [r for r in rows if r["section"] == "Stage 1" and r["topic"] == "Engine"]
     assert engine[0]["path"].endswith("engine.from_database")
     props = [r for r in rows if r["section"] == "Stage 1" and r["topic"] == "Propellants and size"]

@@ -314,6 +314,7 @@ class StageResult:
     phases: list = field(default_factory=list)       # parallel-burn phases (boosters attached), else empty
     motor_info: dict = field(default_factory=dict)   # solid stages: web, bore, implied burn rate, casing k
     m_recovery_prop_kg: float = 0.0                  # kept for the stage's own landing; part of m_residual_kg
+    m_deorbit_prop_kg: float = 0.0                   # kept to bring the last stage down; part of m_residual_kg
     nozzle_dims: object = None                       # EngineDimensions when computed from the Edberg & Costa MERs
     envelope: object = None                          # PropEnvelope actually used for layout and drawing
 
@@ -371,6 +372,7 @@ class VehicleResult:
     issues: list = field(default_factory=list)
     allocation: list = field(default_factory=list)
     boosters: object = None                          # BoosterResult or None
+    deorbit: Optional[dict] = None                   # deorbit.summary() when the last stage is brought down
     recovery: Optional[dict] = None                  # recovery.summary() when a stage comes back
     liftoff_thrust_N: float = 0.0
     liftoff_tw: float = 0.0

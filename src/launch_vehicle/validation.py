@@ -327,6 +327,25 @@ def validate_spec(spec) -> list:
             if al.get(k) is None: E("AIRLAUNCH", f"mission.air_launch needs {k}", field=f"mission.air_launch.{k}")
         W("AIRLAUNCH", "air launch: only the horizontal component of the release speed is credited; the altitude "
                        "and flight-path-angle benefits must be reflected in the user loss estimates")
+    from . import deorbit as _down
+    if _down.wanted(spec):
+        off = _set("Leave the last stage in orbit", "mission.deorbit_last_stage", False)
+        last = spec.stages[-1]
+        if last.is_solid:
+            E("DEORBIT", f"stage {last.index} is a solid motor, which cannot be lit again to bring itself down",
+              field="mission.deorbit_last_stage", options=[off])
+        elif last.structure_mode != "bottom_up":
+            E("DEORBIT", f"stage {last.index} is sized by one structural factor, which already holds everything it weighs at burnout, so "
+                         "de-orbit propellant cannot be added to it", field=f"stages[{last.index - 1}].structure_mode",
+              options=[_set("Build the stage up from its components", f"stages[{last.index - 1}].structure_mode", "bottom_up"), off])
+        elif not (20e3 <= float(spec.mission.get("deorbit_perigee_m") or _down.PERIGEE_M) <= 120e3):
+            E("DEORBIT", "the perigee the de-orbit burn aims for must be between 20 and 120 km: higher, and the stage stays in orbit",
+              field="mission.deorbit_perigee_m", options=[_set("Use 50 km", "mission.deorbit_perigee_m", _down.PERIGEE_M)])
+        else:
+            dv_down = _down.delta_v_mps(spec)
+            if dv_down > _down.DEAR_MPS:
+                W("DEORBIT", f"bringing the last stage down from this orbit takes {dv_down:,.0f} m/s. From orbits this high stages are "
+                             "usually moved out of the way instead", field="mission.deorbit_last_stage", options=[off])
     for st in spec.stages:
         p = f"stage {st.index}"
         fp = f"stages[{st.index - 1}]"              # the page's path to this stage's inputs
@@ -547,9 +566,20 @@ def validate_spec(spec) -> list:
                        {"label": "Leave the tank exposed (no skin over it)", "path": f"{fp}.tank.construction",
                         "value": "exposed", "note": "the stage necks in at the tank, as Delta II's second stage does"}])
         feed = getattr(e, "feed_system", "pump")
-        if feed not in ("pump", "pressure_fed"):
-            E("FEED", f"{p}: feed system must be pump or pressure_fed, not {feed!r}", field=f"{fp}.engine.feed_system",
+        if feed not in ("pump", "electric", "pressure_fed"):
+            E("FEED", f"{p}: feed system must be pump, electric or pressure_fed, not {feed!r}", field=f"{fp}.engine.feed_system",
               options=[_set("Pump-fed", f"{fp}.engine.feed_system", "pump")])
+        elif feed == "electric":
+            if not e.chamber_pressure_Pa:
+                band0 = _cycle_band("electric_pump")
+                E("FEED", f"{p}: electric pumps need the chamber pressure, which sets their power and so the mass of their batteries",
+                  field=f"{fp}.engine.chamber_pressure_Pa",
+                  options=([_set(f"Use {sum(band0) / 2e5:,.0f} bar, the middle of the usual range", f"{fp}.engine.chamber_pressure_Pa",
+                                 sum(band0) / 2, f"electrically pumped engines fly at {band0[0] / 1e5:,.0f}-{band0[1] / 1e5:,.0f} bar")]
+                           if band0 else []) + [_set("Pump-fed instead", f"{fp}.engine.feed_system", "pump")])
+        elif feed == "pump" and e.cycle == "electric_pump":
+            W("FEED", f"{p}: its engine has electric pumps, but no batteries are sized because the stage is set to turbopumps",
+              field=f"{fp}.engine.feed_system", options=[_set("Size the batteries", f"{fp}.engine.feed_system", "electric")])
         elif feed == "pressure_fed":
             wrong = [r for r in ("fuel", "oxidizer") if st.tank.mass_method[r] != "pressure_vessel"]
             if wrong:

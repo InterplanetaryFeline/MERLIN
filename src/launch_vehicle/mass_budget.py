@@ -256,6 +256,12 @@ def stage_components(spec, stage, tanks, layout, T_ref_total_N, F_vac_total_N, m
         c["Pressurant bottle (COPV)"] = h["bottle_kg"]
     else:
         c["Pressurant system"] = stage.pressurant_fraction * m_prop_loaded
+    from . import electric_feed as ef
+    if ef.is_electric(stage):
+        x = ef.sized(stage, F_vac_total_N, m_prop_loaded, spec.propellants, m)
+        c["Pump batteries"] = x["battery_kg"]
+        if x["motors_kg"]:
+            c["Electric pump motors"] = x["motors_kg"]
     if stage.separation_hw_kg:
         c["Separation hardware"] = stage.separation_hw_kg
     if stage.other_mass_kg:

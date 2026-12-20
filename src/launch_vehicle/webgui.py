@@ -399,6 +399,13 @@ def design_inputs(design_path, assump_path, describe: bool = False):
                           "group": _group_of(path), "type": typ if (typ == "bool" or val is None) else "number",
                           "required": False})
 
+    for key, val, units, typ in (("deorbit_last_stage", False, "-", "bool"), ("deorbit_perigee_m", 50e3, "m", "number")):
+        if f"mission.{key}" in declared:
+            continue
+        items.append({"path": f"mission.{key}", "value": val, "units": units, "description": _creatable_meta(["mission", key])["d"],
+                      "source": "Your choice: off unless you tick it" if typ == "bool" else "Assumed: well inside the atmosphere",
+                      "provenance": "user" if typ == "bool" else "assumed", "group": _group_of(f"mission.{key}"), "type": typ, "required": False})
+
     # What becomes of the first stage after separation (recovery.py), newer than every design file: expendable until chosen
     if not spec.stages[0].is_solid:
         from . import recovery as _rec
@@ -489,7 +496,7 @@ def result_json(res, token):
         "budget_total": res.budget.total_mps,
         "stages": [_stage_json(s, st) for s, st in zip(res.stages, res.spec.stages)],
         "engine_match": getattr(res, "engine_match", None),
-        "recovery": getattr(res, "recovery", None),
+        "recovery": getattr(res, "recovery", None), "deorbit": getattr(res, "deorbit", None),
         "boosters": (None if res.boosters is None else {
             "name": res.boosters.name, "n_total": res.boosters.n_total, "kind": res.boosters.kind,
             "m_prop_each_kg": res.boosters.m_prop_each_kg, "m_inert_each_kg": res.boosters.m_inert_each_kg,
@@ -961,6 +968,8 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
         from . import trajectory as _tj
         out["orbit_check"] = _tj.orbit_check(res, extras.get("trajectory"),
                                              root=os.path.dirname(os.path.abspath(design_path)))
+        from . import trust
+        out["trust"] = trust.assess(res, os.path.splitext(os.path.basename(design_path))[0])
         # the page needs the applied split so the panel can show the numbers the result was actually
         # computed from, rather than the ones the user typed and the optimiser then replaced
         if opt_note:

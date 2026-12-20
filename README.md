@@ -65,13 +65,15 @@ python -m launch_vehicle.main family --help
 ## What it does
 
 * **Sizing:** serial liquid and solid stages and strap-on boosters, with the number of stages and boosters as
-  inputs; tank and motor-case geometry, with structural, skinned or exposed tanks; pump-fed or pressure-fed stages;
+  inputs; tank and motor-case geometry, with structural, skinned or exposed tanks; stages fed by turbopumps, electric pumps or tank pressure;
   engine and nozzle dimensions, and a first stage on a multiple of the second stage's engines, burning its propellants
   with its Isp carried to the first stage's own nozzle ([docs/SHARED_ENGINE.md](docs/SHARED_ENGINE.md)); mass ledger,
   centre of mass and moments of inertia at every flight event. A stage that already exists can be frozen at its own propellant,
   dry mass and thrust, and the others are sized around it.
+* **Recovery:** a first stage that lands on a ship or flies back to the launch site. Its descent is flown to find the
+  propellant it needs, and the payload that costs and the cost of reuse follow ([docs/RECOVERY.md](docs/RECOVERY.md)).
 * **Mission:** LEO, SSO, GTO and GEO delta-v budgets, 30 launch sites, and ascent losses from Edberg & Costa's methods
-  or the vehicle's own simulated flight.
+  or the vehicle's own simulated flight; propellant to bring the last stage down after the mission.
 * **Libraries:** real engines and motors, propellants, propellant combinations and tank materials, and your own
   entries beside them. For an engine with no published Isp, an estimate from NASA CEA of its Isp, the share of
   the propellant its turbine takes, and its chamber and nozzle size ([docs/CEA.md](docs/CEA.md)).
@@ -105,7 +107,8 @@ python -m launch_vehicle.main family --help
   candidate's shell masses to its flight loads, the structure is not re-sized to carry the loads it is shown to
   need. The vehicle is not re-sized around the better ascent the trajectory optimiser finds, and no motor casing is
   re-sized for the chamber pressure its own grain reaches.
-* **Reusable vehicles** cannot be represented, and there is no reuse economics.
+* **Only a first stage can come back**, landing on its engines: no winged, parachute or upper-stage recovery, and no
+  recovered boosters.
 * **Edberg & Costa's loss methods do not see the ascent.** They charge losses from the ascent time, the lift-off
   acceleration and the mean Isp, so a closed mass budget does not mean the vehicle flies. Every sizing in the GUI is
   therefore flown once, and the Summary says when the vehicle does not reach its orbit; the stage-split optimiser flies
@@ -119,7 +122,7 @@ python -m launch_vehicle.main family --help
   `docs/DRAG.md` has the measured error.
 * **Not modelled:** propellant crossfeed, more than one booster set or boosters on a stage other than the first,
   boosters that outlast the core (GSLV Mk II), solid boosters lit before the core (Titan III/IV), several motors in one solid stage, stage-and-a-half
-  and drop tanks, electric-pump feed and hybrid motors, a fairing jettisoned during a stage's burn, engine shutdowns in
+  and drop tanks, batteries dropped in flight, hybrid motors, a fairing jettisoned during a stage's burn, engine shutdowns in
   flight, dog-leg ascents and plane changes, boil-off and chill-down mass, products of inertia, and acoustic or shock
   prediction. A motor below about one tonne of propellant is badly served by every mass
   relation here.
@@ -132,13 +135,14 @@ given its mission, its published engine data, diameters and propellants, and MER
 
 | Loss model | Vehicles | Size | Reach orbit when flown | Median absolute error | Within 10 % | Within 20 % |
 |---|---|---|---|---|---|---|
-| Edberg & Costa's (default) | All 24 | 24 | 19 | 12.3 % | 9 | 21 |
-| | 17 with liquid core stages | 17 | 12 | 10.2 % | 8 | 16 |
-| | 7 with solid core stages | 7 | 7 | 17.6 % | 1 | 5 |
-| The vehicle's own simulated flight | All 24 | 19 | 19 | 13.9 % | 7 | 15 |
+| Edberg & Costa's (default) | All 24 | 24 | 19 | 13.0 % | 9 | 19 |
+| | 17 with liquid core stages | 17 | 12 | 10.5 % | 8 | 15 |
+| | 7 with solid core stages | 7 | 7 | 17.9 % | 1 | 4 |
+| The vehicle's own simulated flight | All 24 | 19 | 19 | 14.2 % | 7 | 15 |
 
 So expect a liquid launcher within about 20 %, and treat an all-solid one with more caution: the worst cases are Vega and
-Vega C, 37 to 38 % heavy with Edberg & Costa's losses and within 5 % with simulated ones. The five vehicles that size without
+Vega C, 31 % heavy with Edberg & Costa's losses and within 9 % with simulated ones. The Summary shows these errors beside
+every result, for the vehicles most like yours. The five vehicles that size without
 reaching orbit, and the five that do not size with simulated losses, are named with the rest in
 [`docs/ACCURACY.md`](docs/ACCURACY.md), which also attributes each error to its cause. No input was tuned to match a vehicle.
 
@@ -155,6 +159,8 @@ reaching orbit, and the five that do not size with simulated losses, are named w
 | [`docs/KSP_EXPORT.md`](docs/KSP_EXPORT.md), [`docs/KSP_TRAJECTORY_CHECK.md`](docs/KSP_TRAJECTORY_CHECK.md) | the Kerbal Space Program export, and MERLIN's ascent against KSP's |
 | [`docs/MATLAB_EXPORT.md`](docs/MATLAB_EXPORT.md) | every field of the MATLAB export |
 | [`docs/CEA.md`](docs/CEA.md) | the engine estimate from NASA CEA (Isp, power cycle, flow separation, chamber size): how to use it, how it is built in, and how far it is from 24 real engines and 19 real vehicles |
+| [`docs/RECOVERY.md`](docs/RECOVERY.md) | a first stage that lands: how it is sized, checked against Falcon 9 and the RETALT1 study |
+| [`docs/LENGTH_VALIDATION.md`](docs/LENGTH_VALIDATION.md) | the length of 16 real vehicles, with the masses taken as published |
 | [`docs/SHARED_ENGINE.md`](docs/SHARED_ENGINE.md) | stage 1 on stage 2's engines: how its Isp is carried, checked against Merlin 1D and Merlin Vacuum |
 | [`docs/VEHICLE_POSTER.md`](docs/VEHICLE_POSTER.md) | the Vehicle Poster: where every value on it comes from, its options, the PDF |
 | [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | what changed in each version |
@@ -180,6 +186,8 @@ The others, and what they are used for:
 | R. H. Schmucker, *Flow Processes in Overexpanded Chemical Rocket Nozzles* (NASA TM-77396) | flow separation in the nozzle |
 | E. L. Fleeman, *Tactical Missile Design* (AIAA, 2001), and the OpenRocket technical documentation (S. Niskanen) | drag from the vehicle's shape |
 | Arianespace, *Ariane 6 User's Manual*, Issue 2 (2021) | the heating limit for fairing jettison, and fairing venting |
+| P. Goldyn et al., *Preliminary Design of Expendable and Reusable Mixed-Staged Launch Vehicles* (J. Spacecraft and Rockets, 2025), with two RETALT papers of the FAR 2022 conference | landing a first stage: the descent, its legs, fins and reserve |
+| L. Casalino, F. Masseni and D. Pastrone, *Viability of an Electrically Driven Pump-Fed Hybrid Rocket* (Aerospace, 2019) | batteries and motors of electric pumps |
 | US Standard Atmosphere 1976 | air temperature and speed of sound |
 
 This is not the whole list. The real engines, motors and vehicles MERLIN is checked against come from launch
@@ -201,6 +209,9 @@ units, description, source and provenance (`user`, `reference` or `assumed`). Ba
 python -m pytest                           # 15 minutes to over an hour, depending on the machine's load
 python tools/verify_workbook.py outputs/launch_vehicle_sizing_workbook.xlsx
 ```
+
+Every push runs the whole suite on GitHub with the newest libraries (`.github/workflows/tests.yml`), split over four
+machines.
 
 ## Building and releasing the Windows app
 

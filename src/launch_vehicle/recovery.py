@@ -32,6 +32,8 @@ DEFAULTS = {"mode": "expendable", "propellant_method": "simulated", "propellant_
 #: its own separation, slower and faster (docs/RECOVERY.md). Only where the search starts; every design flies its own
 FIRST_GUESS = {"ship": [(2150.0, 0.27), (3050.0, 0.54), (3950.0, 0.96)],
                "rtls": [(2150.0, 1.21), (2750.0, 2.00), (3350.0, 3.50), (3650.0, 6.00)]}
+#: a share of the delta-v offered when the stage is dropped too fast: what the optimiser gives a Falcon 9 in each mode
+SLOW_ENOUGH_MPS = {"rtls": 2600.0, "ship": 3100.0}
 TOL = 0.005
 MAX_ROUNDS = 8
 #: how far the stage's delta-v is moved to see how the propellant follows it: while sizing, and for the optimiser, which
@@ -304,8 +306,24 @@ def size(spec, keep_history: bool = True):
     memory, ratio, rounds = Memory(), recovered(held(spec)).recovery["ratio"], 0
     to_fraction = {"label": "Use 8.5 % of the ascent propellant instead", "path": f"{ctx}.recovery.propellant_method", "value": "fraction"}
     ship = {"label": "Land on a ship instead", "path": f"{ctx}.recovery.mode", "value": "ship"}
-    split = {"label": "Let MERLIN find a split that lands", "path": "vehicle.optimise_dv_split", "value": True,
-             "note": "a smaller share of the delta-v for this stage leaves it slower and closer when it is dropped"}
+    simulated = spec.mission.get("loss_model") == "simulated"
+
+    def splits(total):
+        """The ways to drop the stage slower: let the search find the split, or type the share that usually works."""
+        out = []
+        if len(spec.stages) < 2:
+            return out
+        if not (spec.optimise_dv and simulated):
+            out.append({"label": "Let MERLIN find a split that lands", "set": {"vehicle.optimise_dv_split": True, "mission.losses.model": "simulated"},
+                        "note": "every split the search tries is flown; it takes a minute or two"})
+        if spec.dv_fractions and total > 0:
+            i, share = st.index - 1, round(SLOW_ENOUGH_MPS[r["mode"]] / total, 3)
+            if share < 0.95 * spec.dv_fractions[i]:
+                rest = (1 - share) / (1 - spec.dv_fractions[i])
+                fr = [share if k == i else round(f * rest, 3) for k, f in enumerate(spec.dv_fractions)]
+                out.append({"label": f"Give stage {st.index} {100 * share:.0f} % of the delta-v", "set": {"vehicle.dv_fractions": fr, "vehicle.optimise_dv_split": False, "mission.losses.model": "simulated"},
+                            "note": "dropped slower" + (" and closer, as Falcon 9's is when it flies back" if r["mode"] == "rtls" else "") + "; losses from the flight"})
+        return out
     expendable = {"label": "Make the stage expendable", "path": f"{ctx}.recovery.mode", "value": "expendable"}
     while True:
         rounds += 1
@@ -313,15 +331,14 @@ def size(spec, keep_history: bool = True):
         if not res.converged:
             raise SizingError(f"no vehicle closes with stage {st.index} landing from this split: it is dropped so fast that the "
                               "propellant it must keep to land makes it grow without end", field=f"{ctx}.recovery.mode",
-                              options=([split] if len(spec.stages) > 1 and not spec.optimise_dv else [])
-                              + ([ship] if r["mode"] == "rtls" else []) + [expendable])
+                              options=splits(sum(s.dv_mps for s in res.stages)) + ([ship] if r["mode"] == "rtls" else []) + [expendable])
         dv = res.stages[st.index - 1].dv_mps
         try:
             sep, f, atm = separation(res, memory)
             now = descent_of(res, sep, f, atm, guess=ratio(dv) / up)
         except (RecoveryError, descent.DescentError) as ex:
             raise SizingError(f"stage {st.index} cannot be recovered as asked: {ex}", field=ex.field or f"{ctx}.recovery.mode",
-                              options=list(ex.options) + ([split] if len(spec.stages) > 1 and not spec.optimise_dv else []) + ([] if any(o.get("value") == "fraction" for o in ex.options) else
+                              options=splits(sum(s.dv_mps for s in res.stages)) + list(ex.options) + ([] if any(o.get("value") == "fraction" for o in ex.options) else
                                                           [to_fraction] if r["mode"] == "ship" else []) + [expendable]) from ex
         new = now["ratio"] * up
         if abs(new - ratio(dv)) < TOL * (1 + new):

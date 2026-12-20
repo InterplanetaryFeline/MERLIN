@@ -122,7 +122,7 @@ CREATABLE_LEAVES = {("engine", "use_upper_stage_engine"): dict(u="-", d="Stage 1
                                                     "diameter, which carries the loads; the skin's mass is added), or exposed "
                                                     "(a tank narrower than the stage with no skin over it: the stage necks in). "
                                                     "Empty: structural at the stage diameter, exposed when the tank is narrower"),
-                    ("engine", "feed_system"): dict(u="-", d="How the propellant reaches the engines: pump (turbopump, "
+                    ("engine", "feed_system"): dict(u="-", d="How the propellant reaches the engines: electric (motor-driven pumps and batteries), pump (turbopump, "
                                                     "low tank pressure) or pressure_fed (the tanks push it in, so they hold more "
                                                     "than the chamber pressure: their walls are sized from that pressure, and "
                                                     "the helium and its bottle replace the pressurant fraction)"),
@@ -149,6 +149,11 @@ CREATABLE_LEAVES = {("engine", "use_upper_stage_engine"): dict(u="-", d="Stage 1
                                               "pressure against what such engines run at, and the Isp estimate uses it"),
                     ("engine", "cstar_mps"): dict(u="m/s", d="Delivered characteristic velocity c*, read only when "
                                                              "the engine dimensions come from the Edberg & Costa relations"),
+                    ("mission", "deorbit_last_stage"): dict(u="-", d="Bring the last stage down after it has released the payload: it keeps the "
+                                                            "propellant for one burn at apogee that drops its perigee into the "
+                                                            "atmosphere. Costs payload"),
+                    ("mission", "deorbit_perigee_m"): dict(u="m", d="Perigee the de-orbit burn aims for. 50 km brings the stage in on "
+                                                           "that same orbit; higher needs less propellant and leaves more to chance"),
                     ("mission", "ascent_profile"): dict(u="-", d="How the vehicle goes to orbit in the simulated ascent: "
                                                         "auto (straight in up to 200 km, Edberg & Costa p.373; above that, insertion "
                                                         "low and a second burn at the top), direct, or parking"),
@@ -393,6 +398,7 @@ def build_spec(design: dict, assump: dict, reg: list | None = None, name: str = 
         ascent_profile=m.get("ascent_profile"), parking_altitude_m=m.get("parking_altitude_m"),
         # the Chapter 9 load cases read this; optional, defaults to a vehicle standing on the ground
         pad_height_m=m.get("pad_height_m"), wind=m.get("wind"),
+        deorbit_last_stage=m.get("deorbit_last_stage"), deorbit_perigee_m=m.get("deorbit_perigee_m"),
         # Chapter 17 cost model
         cost_year=m.get("cost_year"), cost=m.get("cost"),
     )

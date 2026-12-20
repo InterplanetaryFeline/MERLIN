@@ -1978,7 +1978,8 @@ function openCea(stage) {
   for (const [k, , , p] of CEA_FIELDS) v[k] = p ? valueOf(ceaPath(p)) : null;
   for (const k of ["oxidizer", "fuel"]) v[k] = valueOf(ceaPath(k));
   const [F, from] = ceaThrust(stage); v.thrust_vac_N = F;
-  v.cycle = valueOf(ceaPath("engine.feed_system")) === "pressure_fed" ? "pressure_fed" : valueOf(ceaPath("engine.cycle")) || "";
+  v.cycle = valueOf(ceaPath("engine.feed_system")) === "pressure_fed" ? "pressure_fed"
+    : valueOf(ceaPath("engine.feed_system")) === "electric" ? "electric_pump" : valueOf(ceaPath("engine.cycle")) || "";
   const nm = valueOf(ceaPath("name"));
   $("#ceaTitle").textContent = `Estimate the engine of stage ${stage + 1}${nm && nm !== `Stage ${stage + 1}` ? " (" + nm + ")" : ""} with NASA CEA`;
   const host = $("#ceaBody"); host.textContent = "";
@@ -3216,6 +3217,38 @@ function stagingNotes(v, ss) {
     + "optimum is the lighter, the gap is what the size-dependence of the structure is worth on this vehicle. The chart "
     + "sweeps stage 1's share of the Δv on a two-stage vehicle and sizes each point, to show how flat the optimum is."}));
 }
+/* How far to trust the result (trust.py): what the same calculation got wrong on real vehicles like this one. The bar
+   is the spread of those errors, the tick the published figure, the dot the middle of them. */
+function trustBox(t) {
+  const box = el("div", {id: "trust"});
+  box.append(el("h3", {class: "sect", text: "How far to trust this"}));
+  const pc = x => `${x > 0 ? "+" : ""}${fmt(100 * x, 0)} %`;
+  const n = t.vehicles.length;
+  box.append(el("p", {class: "small", text: `MERLIN has sized ${n} real vehicles ` + (t.alike ? `of this kind (${t.kind})` : `(too few have ${t.kind}, so all kinds are counted)`)
+    + `, the same way as this one${t.model === "simulated" ? ", with losses from the simulated flight" : ""}. `
+    + `${t.within} of them came out within 10 % of their real lift-off mass. The table shows what it got wrong on them.`}));
+  for (const o of t.outside.length ? [t.outside] : [])
+    box.append(el("p", {class: "note", style: NOTE, text: "Trust this one less: " + o.join("; ") + "."}));
+  const top = Math.max(0.2, ...t.rows.map(r => Math.max(Math.abs(r.low), Math.abs(r.high))));
+  const X = e => 70 + 64 * e / top;
+  const bar = r => `<svg viewBox="0 0 140 16" width="140" height="16" role="img" aria-label="errors from ${pc(r.low)} to ${pc(r.high)}">`
+    + `<line x1="70" y1="1" x2="70" y2="15" stroke="currentColor" stroke-opacity=".45"/>`
+    + `<rect x="${X(r.low)}" y="5" width="${Math.max(X(r.high) - X(r.low), 1)}" height="6" rx="3" fill="#4e79a7" fill-opacity=".45"/>`
+    + `<circle cx="${X(r.bias)}" cy="8" r="3.5" fill="#4e79a7"/></svg>`;
+  const num = (x, u) => fmt(x, u === "m" || x < 100 ? 1 : 0);
+  box.append(table(["Result", "This design", "Typically off by", "Range of the errors", "Too light ← → too heavy", "If it were as wrong, the real figure would be"],
+    t.rows.map(r => [r.label, `${num(r.value, r.unit)} ${r.unit}`, `${fmt(100 * r.typical, 0)} %`, `${pc(r.low)} to ${pc(r.high)} <span class="small">(${r.n})</span>`,
+                     bar(r), `${num(r.real_low, r.unit)} to ${num(r.real_high, r.unit)} ${r.unit}`]), [1, 2]));
+  const more = el("details", {class: "fold"});
+  more.append(el("summary", {text: "Which vehicles"}));
+  more.append(table(["Vehicle", "Lift-off mass", "Length", "Reaches orbit when flown"],
+    t.vehicles.map(x => [x.title, pc(x.glom), pc(x.length), x.reaches ? "yes" : "no"]), [1, 2]));
+  if (t.failed.length) more.append(el("p", {class: "small", text: "Not sized at all with these settings, so not counted: " + t.failed.join("; ") + "."}));
+  more.append(el("p", {class: "small", text: `Measured ${t.measured}. Nothing in MERLIN is adjusted to make these agree; docs/ACCURACY.md explains the errors one by one. `
+    + "A few vehicles are a small sample, and the stage figures also carry the difference between their delta-v split and MERLIN's."}));
+  box.append(more);
+  return box;
+}
 /* -------------------------------------------------------------- Recovery tab */
 /* A first stage that lands (recovery.py): what it carries for it, what that costs in payload, and the flight down. */
 const RECOVERY_WAY = {ship: "lands on a ship downrange", rtls: "flies back and lands at the launch site"};
@@ -4196,6 +4229,8 @@ function render() {
     if (r.engine_match)
       v.append(el("p", {class: "note", style: NOTE, text: "Engines shared with stage 2: "
         + r.engine_match.why.charAt(0).toUpperCase() + r.engine_match.why.slice(1) + "."}));
+    if (r.deorbit) v.append(el("p", {class: "note", style: NOTE, text: `Stage ${r.deorbit.stage} is brought down after the mission: it keeps `
+      + `${fmt(r.deorbit.propellant_kg)} kg of propellant for a ${fmt(r.deorbit.dv_mps)} m/s burn that lowers its perigee to ${fmt(r.deorbit.perigee_m / 1e3)} km.`}));
     if (r.recovery) v.append(el("p", {class: "note", style: NOTE, text: recoveryLine(r.recovery)}));
     // An analysis that ran and had nothing to say gets no tab. Saying so beats leaving the user to wonder
     // whether their tick was ignored.
@@ -4216,6 +4251,7 @@ function render() {
       ["Lift-off thrust/weight", r.liftoff_tw.toFixed(2), ""],
       ["Δv required", fmt(r.dv_required_mps) + " m/s", ""],
     ]));
+    if (r.trust) v.append(trustBox(r.trust));
     const ss = r.study_summary || {};
     if (Object.keys(ss).length) {
       v.append(el("h3", {class: "sect", text: "What governs this design"}));

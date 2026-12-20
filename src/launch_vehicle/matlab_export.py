@@ -178,7 +178,7 @@ STAGE = ("vehicle.stages(i)", "One element per serial stage, i = 1 .. n_stages i
       "tw_burnout, accel_max_g, thrust_vac_N, thrust_sl_N (NaN above the atmosphere), thrust_ref_N, "
       "thrust_ref_condition (char), mdot_kgs."),
     F("mass", "struct", "kg", "Stage masses: prop_loaded_kg, prop_mission_kg (burned for delta-v), startup_kg, "
-      "residual_kg, descent_kg (kept for a recovered stage's landing; part of residual_kg), loading_margin_kg, dry_kg, inert_burnout_kg (dry + residual + margin), carried_kg (everything "
+      "residual_kg, descent_kg (kept for a recovered stage's landing; part of residual_kg), deorbit_kg (the same for a last stage brought down), loading_margin_kg, dry_kg, inert_burnout_kg (dry + residual + margin), carried_kg (everything "
       "above at ignition), ignition_kg, burn_start_kg, burnout_kg, after_separation_kg, engine_each_kg."),
     F("components", "struct array", "kg", "Dry-mass build-up, one element per item: name (char), mass_kg (double)."),
     F("propulsion", "struct", "-", "The engines (liquid) or motor (solid): kind (engine | motor), name, count, "
@@ -487,7 +487,7 @@ def _stage(st, sr, geom) -> dict:
                         "thrust_ref_N": _num(sr.thrust_ref_N), "thrust_ref_condition": _txt(sr.thrust_ref_condition),
                         "mdot_kgs": _num(sr.mdot_kgs)},
         "mass": {"prop_loaded_kg": _num(sr.m_prop_loaded_kg), "prop_mission_kg": _num(sr.m_prop_mission_kg),
-                 "startup_kg": _num(sr.m_startup_kg), "residual_kg": _num(sr.m_residual_kg), "descent_kg": _num(sr.m_recovery_prop_kg),
+                 "startup_kg": _num(sr.m_startup_kg), "residual_kg": _num(sr.m_residual_kg), "descent_kg": _num(sr.m_recovery_prop_kg), "deorbit_kg": _num(sr.m_deorbit_prop_kg),
                  "loading_margin_kg": _num(sr.m_margin_prop_kg), "dry_kg": _num(sr.m_dry_kg),
                  "inert_burnout_kg": _num(sr.m_inert_burnout_kg), "carried_kg": _num(sr.m_carried_kg),
                  "ignition_kg": _num(sr.m_ignition_kg), "burn_start_kg": _num(sr.m_burn_start_kg),
