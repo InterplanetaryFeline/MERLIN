@@ -127,7 +127,7 @@ def test_the_gui_offers_both_choices_as_the_users_and_keeps_them_consistent():
     c1, f1 = by["stages[1].tank.construction"], by["stages[1].engine.feed_system"]
     assert c1["value"] == "exposed" and c1["provenance"] == "user"
     assert {o["value"] for o in c1["choices"]} == {"structural", "skinned", "exposed"}
-    assert f1["value"] == "pump" and {o["value"] for o in f1["choices"]} == {"pump", "pressure_fed"}
+    assert f1["value"] == "pump" and {o["value"] for o in f1["choices"]} == {"pump", "electric", "pressure_fed"}
     page = open(os.path.join(ROOT, "src", "launch_vehicle", "gui_static", "index.html"), encoding="utf-8").read()
     assert "function tankRules()" in page and "if (tankRules()) renderInputs();" in page
     assert 'setVal(cp, "skinned")' in page and "setVal(tp, null)" in page and 'setVal(mp, "pressure_vessel")' in page

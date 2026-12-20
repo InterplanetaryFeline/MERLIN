@@ -336,7 +336,7 @@ NOT_LEAF_KEYS = {
     "fairing", "boosters", "constraints", "aerodynamics", "wind", "air_launch", "geometry",
     "propellants", "solid_propellants", "tank_materials", "mer", "mer_scatter", "convergence",
     "cost",                   # the Cost tab's own block; its settings are made there (tests/test_cost.py)
-    "frozen",                 # a stage's freeze block; its four leaves are offered on every stage (tests/test_frozen_stage.py)
+    "frozen", "recovery",                 # a stage's freeze block; its four leaves are offered on every stage (tests/test_frozen_stage.py)
 }
 
 
