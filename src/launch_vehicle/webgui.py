@@ -425,6 +425,20 @@ def design_inputs(design_path, assump_path, describe: bool = False):
                           "group": _group_of(path), "type": "null" if val is None else "text" if isinstance(val, str) else "number",
                           "required": False})
 
+    # A design that names its launch site may leave the coordinates blank, and the site library fills them as it loads.
+    # Both went into the register, so the page listed the field twice and showed the first, the file's blank: Kourou's
+    # latitude looked missing although the sizing used it (reported 2026-12-20). One row per field, with the filled value.
+    first = {}
+    for it in list(items):
+        k = it["path"]
+        if k not in first:
+            first[k] = it
+            continue
+        was = first[k]
+        if was["value"] is None and it["value"] is not None:
+            was.update(value=it["value"], source=it["source"], provenance=it["provenance"], type="number",
+                       description=it.get("description") or was.get("description"))
+        items.remove(it)
     out = {"name": spec.name, "n_stages": len(spec.stages), "items": items}
     if describe:
         import yaml as _yaml

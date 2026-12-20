@@ -51,6 +51,10 @@ error grows from 31 % to 33 % with Edberg & Costa's losses; with simulated losse
 *The baseline.* The percentages under the Summary's figures now say which result they compare with, and *Clear baseline*
 removes them. Before, nothing said where they came from.
 
+*A launch site's latitude.* A design that names its launch site and leaves the latitude to the site list (Ariane 62 and 64,
+Vega C) showed an empty *Launch site latitude*, with the value in a second row further down. The sizing always used
+the right one. Now there is one row, showing it and the site it came from.
+
 *On the drawing.* A stage that lands shows its folded legs and grid fins, in the preview and on the Drawings tab.
 
 *De-orbit.* Tick *Bring the last stage down* under *Mission*. On a Falcon 9-like vehicle in a 200 km orbit it takes 110 kg of propellant and 0.4 %

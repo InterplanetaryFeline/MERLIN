@@ -396,3 +396,18 @@ def test_the_default_design_names_no_site_so_nothing_changes_for_an_existing_use
     site = doc["mission"]["launch_site"]["site"]
     assert site["v"] is None, "the shipped default must stay on Custom"
     assert doc["mission"]["launch_site"]["latitude_deg"]["v"] == 28.5
+
+
+def test_a_named_site_s_coordinates_are_one_row_each_with_the_value_used():
+    """Ariane 64 names Kourou and leaves its latitude blank for the library to fill. The page listed the latitude twice,
+    the file's blank first, so it looked missing (reported 2026-12-20)."""
+    import collections
+    from launch_vehicle import webgui
+    ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    items = webgui.design_inputs(os.path.join(ROOT, "validation", "ariane64.yaml"),
+                                 os.path.join(ROOT, "config", "engineering_assumptions.yaml"), describe=True)["items"]
+    assert max(collections.Counter(i["path"] for i in items).values()) == 1
+    by = {i["path"]: i for i in items}
+    assert by["mission.launch_site.latitude_deg"]["value"] == pytest.approx(5.2374)
+    assert by["mission.launch_site.longitude_deg"]["value"] == pytest.approx(-52.7695)
+    assert "launch site library" in by["mission.launch_site.latitude_deg"]["source"]
