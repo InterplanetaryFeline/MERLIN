@@ -1,0 +1,370 @@
+"""A first stage that comes back and lands on its engines (method register M121-M123). SUPPLEMENTARY.
+
+Edberg & Costa describe recovery (Sec. 14.9) without a method. What the sizing needs is three things, all carried by the
+stage through its whole ascent and paid for in payload:
+
+* descent propellant, kept in the tanks at staging. `simulated` (the default) flies the ascent, takes the state the stage is
+  left in, flies it down (descent.py) and sizes again until the two agree. `fraction` is the 8.5 % of the ascent propellant
+  Goldyn et al. advise for a landing downrange (J. Spacecraft and Rockets, 2025, doi 10.2514/1.A36174, Eqs. 44-45).
+  `user` is a load you give;
+* hardware: landing legs at 9 % of the rest of the stage's dry mass and four grid fins from the stage diameter (their
+  Table D1, p.19), and anything else you add;
+* a reserve on the simulated propellant: 14 %, the 7 t RETALT1 keeps on top of its 50 t (De Zaiacomo et al., FAR 2022).
+
+The landed mass decides the propellant and the propellant the landed mass, but their ratio hardly depends on the size of
+the stage, only on how fast it was going. So the sizing loop holds the ratio, as a function of the stage's delta-v, and
+this module finds it.
+"""
+from __future__ import annotations
+
+import copy
+import math
+
+from . import descent
+from .atmosphere import P0_PA
+
+MODES = ("expendable", "ship", "rtls")
+METHODS = ("simulated", "fraction", "user")
+DEFAULTS = {"mode": "expendable", "propellant_method": "simulated", "propellant_fraction": 0.085, "propellant_kg": None,
+            "reserve_fraction": 0.14, "q_limit_Pa": 100e3, "legs_fraction": 0.09, "grid_fins": 4, "other_hardware_kg": 0.0,
+            "entry_engines": None, "landing_engines": None}
+#: (stage delta-v, descent propellant over landed mass) before anything has flown: a Falcon 9-like stage flown down from
+#: its own separation, slower and faster (docs/RECOVERY.md). Only where the search starts; every design flies its own
+FIRST_GUESS = {"ship": [(2150.0, 0.27), (3050.0, 0.54), (3950.0, 0.96)],
+               "rtls": [(2150.0, 1.21), (2750.0, 2.00), (3350.0, 3.50), (3650.0, 6.00)]}
+TOL = 0.005
+MAX_ROUNDS = 8
+#: how far the stage's delta-v is moved to see how the propellant follows it: while sizing, and for the optimiser, which
+#: tries splits far from where it starts
+DV_STEPS_MPS = (-400.0, 400.0)
+WIDE_STEPS_MPS = (-1200.0, -800.0, -400.0, 400.0)
+
+# grid fins, Goldyn et al. Table D1 and Fig. D1(a): a lattice of 130 mm cells with 10 mm walls, 0.4 stage diameters long.
+# The depth of the lattice is not given there. The attachment stiffener t_b in their formula is not defined, and left out
+FIN_CELL_M, FIN_WALL_M, FIN_DEPTH_M = 0.130, 0.010, 0.10        # depth ASSUMED
+FIN_DENSITY = 4430.0                                             # titanium, as Falcon 9 flies (ASSUMED for others)
+
+
+class RecoveryError(ValueError):
+    def __init__(self, message, field=None, options=None):
+        super().__init__(message)
+        self.field, self.options = field, list(options or ())
+
+
+def read(block: dict | None, ctx: str) -> dict | None:
+    """The stage's `recovery` block with its defaults filled in, or None for an expendable stage."""
+    b = {k: v for k, v in (block or {}).items() if v is not None and v != ""}
+    if b.get("mode", "expendable") == "expendable":
+        return None
+    out = dict(DEFAULTS, **b)
+    num = {"propellant_fraction": (0.0, 1.0), "reserve_fraction": (0.0, 2.0), "q_limit_Pa": (5e3, 1e6),
+           "legs_fraction": (0.0, 1.0), "grid_fins": (0, 12), "other_hardware_kg": (0.0, 1e6), "propellant_kg": (0.0, 1e7),
+           "entry_engines": (1, 99), "landing_engines": (1, 99)}
+    if out["mode"] not in MODES:
+        raise RecoveryError(f"{ctx}: recovery must be one of {', '.join(MODES)}, not {out['mode']!r}", f"{ctx}.recovery.mode",
+                            [{"label": "Expendable", "path": f"{ctx}.recovery.mode", "value": "expendable"}])
+    if out["propellant_method"] not in METHODS:
+        raise RecoveryError(f"{ctx}: the descent propellant must be one of {', '.join(METHODS)}", f"{ctx}.recovery.propellant_method",
+                            [{"label": "Simulate the landing", "path": f"{ctx}.recovery.propellant_method", "value": "simulated"}])
+    for k, (lo, hi) in num.items():
+        if out[k] is None:
+            continue
+        try:
+            ok = lo <= float(out[k]) <= hi
+        except (TypeError, ValueError):
+            ok = False
+        if not ok:
+            d = DEFAULTS[k]
+            raise RecoveryError(f"{ctx}: recovery {k.replace('_', ' ')} must be between {lo:g} and {hi:g}, not {out[k]}",
+                                f"{ctx}.recovery.{k}",
+                                [{"label": "Put back the usual value" if d is not None else "Leave it blank",
+                                  "path": f"{ctx}.recovery.{k}", "value": d}])
+    if out["propellant_method"] == "user" and out["propellant_kg"] is None:
+        raise RecoveryError(f"{ctx}: type the descent propellant, or let it be simulated", f"{ctx}.recovery.propellant_kg",
+                            [{"label": "Simulate the landing", "path": f"{ctx}.recovery.propellant_method", "value": "simulated"}])
+    return out
+
+
+# --------------------------------------------------------------------------------------------- what the sizing loop uses
+class Ratio:
+    """Loaded descent propellant over landed mass, against the stage's delta-v: straight lines between flown points."""
+
+    def __init__(self, points):
+        self.points = sorted(points)
+
+    def __call__(self, dv):
+        p = self.points
+        if len(p) == 1:
+            return p[0][1]
+        i = 0
+        while i < len(p) - 2 and dv > p[i + 1][0]:
+            i += 1
+        (x0, y0), (x1, y1) = p[i], p[i + 1]
+        return min(8.0, max(0.05, y0 + (y1 - y0) * (dv - x0) / (x1 - x0)))
+
+    def __deepcopy__(self, memo):
+        return self                                             # read only: the optimiser copies designs by the hundred
+
+
+def first_guess(r) -> Ratio:
+    return Ratio([(x, y * (1 + r["reserve_fraction"])) for x, y in FIRST_GUESS[r["mode"]]])
+
+
+def recovered(spec):
+    """The stage that is recovered, or None."""
+    return next((s for s in spec.stages if getattr(s, "recovery", None)), None)
+
+
+def shares(stage, dv: float) -> tuple:
+    """(a, b, c): the descent propellant is a x dry mass + b x ascent propellant + c [kg]."""
+    r = getattr(stage, "recovery", None)
+    if not r:
+        return 0.0, 0.0, 0.0
+    if r["propellant_method"] == "fraction":
+        return 0.0, float(r["propellant_fraction"]), 0.0
+    if r["propellant_method"] == "user":
+        return 0.0, 0.0, float(r["propellant_kg"])
+    k = (r.get("ratio") or first_guess(r))(dv)
+    return k, k * (stage.residual_fraction + stage.loading_margin_fraction), 0.0
+
+
+def fin_mass_kg(diameter_m: float) -> float:
+    """One grid fin: rho depth [ab - 2 na nb ls^2 + 2 (a + b - 2t) t], Goldyn et al. Table D1."""
+    pitch = (FIN_CELL_M + FIN_WALL_M) * math.sqrt(2)
+    a0 = 0.4 * diameter_m
+    na, nb = max(1, round(a0 / pitch)), max(1, round(a0 * 9 / 11 / pitch))
+    a, b = na * pitch, nb * pitch
+    area = a * b - 2 * na * nb * FIN_CELL_M ** 2 + 2 * (a + b - 2 * FIN_WALL_M) * FIN_WALL_M
+    return FIN_DENSITY * FIN_DEPTH_M * area
+
+
+def hardware(stage, other_dry_kg: float) -> dict:
+    """{component: mass} of the recovery hardware, on the dry mass of everything else."""
+    r = getattr(stage, "recovery", None)
+    if not r:
+        return {}
+    out = {"Landing legs": r["legs_fraction"] * other_dry_kg}
+    if r["grid_fins"]:
+        out["Grid fins"] = int(r["grid_fins"]) * fin_mass_kg(stage.diameter_m)
+    if r["other_hardware_kg"]:
+        out["Other recovery hardware"] = float(r["other_hardware_kg"])
+    return {k: v for k, v in out.items() if v > 0}
+
+
+#: whatever the design's ascent uses. The entry burn is sized by the air at 15 to 45 km, where Edberg & Costa's exponential
+#: atmosphere is too dense: with it a Falcon 9-like stage seems to need 0.31 of its landed mass instead of 0.40
+DESCENT_ATMOSPHERE = "us76"
+HARDWARE = ("Landing legs", "Grid fins", "Other recovery hardware")
+
+
+def hardware_kg(stage_result, stage) -> float:
+    m = sum(v for k, v in stage_result.components.items() if k in HARDWARE)
+    return m * (1 + stage.inert_margin_fraction)
+
+
+# --------------------------------------------------------------------------------------------- finding the propellant
+_LAST: dict = {}                                                # design name and mode -> the last settled Ratio
+
+
+def _key(spec):
+    st = recovered(spec)
+    return spec.name, st.index, st.recovery["mode"], st.recovery["q_limit_Pa"]
+
+
+def needs_flight(spec) -> bool:
+    st = recovered(spec)
+    return bool(st and st.recovery["propellant_method"] == "simulated" and not st.recovery.get("ratio"))
+
+
+def with_ratio(spec, ratio):
+    """A copy of the design whose recovered stage holds this ratio (None: forget it, so the next sizing flies)."""
+    s = copy.copy(spec)
+    s.stages = list(spec.stages)
+    i = recovered(spec).index - 1
+    s.stages[i] = copy.copy(spec.stages[i])
+    s.stages[i].recovery = dict(spec.stages[i].recovery, ratio=ratio)
+    return s
+
+
+def held(spec):
+    """The design with the last ratio found for it, or the first guess: for the live preview, which cannot wait."""
+    if not needs_flight(spec):
+        return spec
+    r = recovered(spec).recovery
+    return with_ratio(spec, _LAST.get(_key(spec)) or first_guess(r))
+
+
+def separation(res, memory=None) -> tuple:
+    """({h, v, gamma_rad, x, t} of the recovered stage when it is dropped, the Flight). The ascent need not close: a
+    vehicle short of its orbit still stages."""
+    from . import aerodynamics, ascent, trajectory as tj
+    k = recovered(res.spec).index
+    o = tj.flight_options(res.spec)
+    drag = aerodynamics.model_from_config(res.spec.mission.get("aerodynamics"))
+    veh = tj.ascent_vehicle_from_result(res, drag, o["atmosphere"], last_ascent_stage=o["last_ascent_stage"])
+    f = ascent.flight_for(res, veh, o["profile"], o["parking_altitude_m"] or ascent.PARKING_M, None, o["last_ascent_stage"],
+                          rise_s=o["vertical_rise_s"])
+    sol, tried = f.search(memory.solution if memory else None)
+    if not sol.ok:
+        sol = f.closest(tried) or sol
+    out = ascent.fly(f, sol, veh.name, 0.5)
+    if memory is not None and out.converged:
+        memory.solution = sol
+    e = next((e for e in reversed(out.events) if e["name"].startswith(f"stage {k} ") and e["name"].endswith(("burnout", "cutoff"))), None)
+    if e is None or e["h_m"] < 5e3:
+        raise RecoveryError("the ascent of this vehicle fails before its first stage burns out, so there is no landing to fly",
+                            f"stages[{k - 1}].recovery.propellant_method",
+                            [{"label": "Use 8.5 % of the ascent propellant instead", "path": f"stages[{k - 1}].recovery.propellant_method",
+                              "value": "fraction", "note": "the figure Goldyn et al. (2025) advise for a downrange landing"}])
+    return dict(h=e["h_m"], v=e["v_mps"], gamma_rad=math.radians(e["gamma_deg"]), x=e["x_m"], t=e["t_s"]), f, DESCENT_ATMOSPHERE
+
+
+def descent_of(res, sep, flight, atmosphere, record=False, speed=0.0, guess=None) -> dict:
+    """The descent of the recovered stage from `sep`, with `speed` added to what it was dropped at."""
+    st = recovered(res.spec)
+    r, sr, e = st.recovery, res.stages[st.index - 1], st.engine
+    landed = sr.m_dry_kg + st.residual_fraction * sr.m_prop_mission_kg + sr.m_margin_prop_kg
+    n = e.n_engines
+    T = sr.thrust_vac_N / n
+    ae = max(sr.thrust_vac_N - (sr.thrust_sl_N or sr.thrust_vac_N), 0.0) / P0_PA / n
+    q = (sep["v"] + speed) / sep["v"]
+    return descent.fly(dict(sep, v=sep["v"] * q, x=sep["x"] * q), landed, mode=r["mode"], q_limit_Pa=r["q_limit_Pa"], n_engines=n,
+                       thrust_vac_each_N=T, isp_vac_s=e.isp_vac_s, exit_area_each_m2=ae, throttle_min=float(e.throttle_min or 1.0),
+                       diameter_m=st.diameter_m, mu=flight.mu, radius=flight.R, omega=flight.om, atmosphere=atmosphere,
+                       entry_engines=r["entry_engines"], landing_engines=r["landing_engines"], record=record, ratio_guess=guess)
+
+
+def _table(res, sep, f, atm, dv, ratio, up, steps) -> Ratio:
+    """The propellant ratio at the flown delta-v and around it."""
+    points = [(dv, up * ratio)]
+    for step in steps:
+        try:                                                    # a faster stage arrives faster, nearly one for one
+            points.append((dv + step, up * descent_of(res, sep, f, atm, speed=0.9 * step, guess=ratio)["ratio"]))
+        except descent.DescentError:
+            continue
+    if len(points) == 1:                                        # nothing slower or faster lands: keep the usual slope
+        g = first_guess(recovered(res.spec).recovery)
+        points.append((dv + steps[0], points[0][1] * g(dv + steps[0]) / g(dv)))
+    return Ratio(points)
+
+
+def optimise(spec, verify: bool = True, **kw):
+    """The best split of a vehicle whose stage comes back. The search holds the propellant ratio as a function of the
+    stage's delta-v; the optimum is then flown, the ratio found again around it, and the search repeated until it stays."""
+    from . import optimization as op
+    from .validation import InputError
+    from .convergence import SizingError
+    r = recovered(spec).recovery
+    i = recovered(spec).index - 1
+    ratio, at, s, note = None, None, spec, None
+    try:
+        res = size(spec, False)
+        ratio = wide(res) if res.converged else None
+    except (SizingError, InputError):
+        pass                                                    # its own split cannot land: the search may find one that can
+    ratio = ratio or first_guess(r)
+    for _ in range(3):
+        s, note = op.apply_optimum(with_ratio(spec, ratio), verify, **kw)
+        if not (note or {}).get("applied"):
+            return spec, note
+        now = s.dv_fractions[i]
+        if at is not None and abs(now - at) < 0.005:
+            break
+        at = now
+        try:
+            res = size(with_ratio(s, None), False)
+            if not res.converged:
+                break
+            ratio = wide(res)
+        except (SizingError, InputError) as ex:
+            # too fast to land from there: put that point on the curve as steep as it is, and search again
+            ratio = Ratio([(x, y * 1.3) for x, y in ratio.points])
+            at, note = None, dict(note, applied=False, why=f"the best split found cannot land its stage: {ex}")
+    if not note.get("applied"):
+        return spec, note
+    return with_ratio(s, None), note
+
+
+def wide(res) -> Ratio:
+    """The ratio over the whole range of delta-v the optimiser may try, from a vehicle that has landed."""
+    q = res.recovery
+    st = recovered(res.spec)
+    sep, f, atm = separation(res)
+    up = 1 + st.recovery["reserve_fraction"]
+    return _table(res, sep, f, atm, res.stages[st.index - 1].dv_mps, q["flight"]["ratio"], up, WIDE_STEPS_MPS)
+
+
+def size(spec, keep_history: bool = True):
+    """Size a vehicle whose first stage comes back, with the propellant its own landing burns."""
+    from .convergence import SizingError, size_vehicle
+    from .simulated_loss import Memory
+    st = recovered(spec)
+    ctx, r = f"stages[{st.index - 1}]", st.recovery
+    up = 1 + r["reserve_fraction"]
+    memory, ratio, rounds = Memory(), recovered(held(spec)).recovery["ratio"], 0
+    to_fraction = {"label": "Use 8.5 % of the ascent propellant instead", "path": f"{ctx}.recovery.propellant_method", "value": "fraction"}
+    ship = {"label": "Land on a ship instead", "path": f"{ctx}.recovery.mode", "value": "ship"}
+    split = {"label": "Let MERLIN find a split that lands", "path": "vehicle.optimise_dv_split", "value": True,
+             "note": "a smaller share of the delta-v for this stage leaves it slower and closer when it is dropped"}
+    expendable = {"label": "Make the stage expendable", "path": f"{ctx}.recovery.mode", "value": "expendable"}
+    while True:
+        rounds += 1
+        res = size_vehicle(with_ratio(spec, ratio), keep_history)
+        if not res.converged:
+            raise SizingError(f"no vehicle closes with stage {st.index} landing from this split: it is dropped so fast that the "
+                              "propellant it must keep to land makes it grow without end", field=f"{ctx}.recovery.mode",
+                              options=([split] if len(spec.stages) > 1 and not spec.optimise_dv else [])
+                              + ([ship] if r["mode"] == "rtls" else []) + [expendable])
+        dv = res.stages[st.index - 1].dv_mps
+        try:
+            sep, f, atm = separation(res, memory)
+            now = descent_of(res, sep, f, atm, guess=ratio(dv) / up)
+        except (RecoveryError, descent.DescentError) as ex:
+            raise SizingError(f"stage {st.index} cannot be recovered as asked: {ex}", field=ex.field or f"{ctx}.recovery.mode",
+                              options=list(ex.options) + ([split] if len(spec.stages) > 1 and not spec.optimise_dv else []) + ([] if any(o.get("value") == "fraction" for o in ex.options) else
+                                                          [to_fraction] if r["mode"] == "ship" else []) + [expendable]) from ex
+        new = now["ratio"] * up
+        if abs(new - ratio(dv)) < TOL * (1 + new):
+            break
+        if rounds >= MAX_ROUNDS:
+            raise SizingError(f"the recovery of stage {st.index} does not settle: carrying {ratio(dv):.2f} t of descent propellant "
+                              f"per tonne landed it needs {new:.2f}. Usually the stage is too close to what it can carry: give it "
+                              "a smaller share of the delta-v, or more thrust", field=f"{ctx}.recovery.mode",
+                              options=[to_fraction, expendable])
+        ratio = _table(res, sep, f, atm, dv, now["ratio"], up, DV_STEPS_MPS)
+    _LAST[_key(spec)] = ratio
+    res.recovery = dict(summary(res, descent_of(res, sep, f, atm, record=True, guess=now["ratio"])), separation=sep, rounds=rounds)
+    return res
+
+
+def summary(res, flown: dict | None = None) -> dict:
+    """What the Summary and the Recovery tab show. Without a simulated descent, only the masses and the payload cost."""
+    st = recovered(res.spec)
+    sr = res.stages[st.index - 1]
+    r = st.recovery
+    out = {"stage": st.index, "mode": r["mode"], "method": r["propellant_method"], "descent_propellant_kg": sr.m_recovery_prop_kg,
+           "share_of_ascent": sr.m_recovery_prop_kg / sr.m_prop_mission_kg, "reserve_fraction": r["reserve_fraction"],
+           "hardware_kg": hardware_kg(sr, st), "hardware": {k: v for k, v in sr.components.items() if k in HARDWARE},
+           "landed_kg": sr.m_dry_kg + st.residual_fraction * sr.m_prop_mission_kg + sr.m_margin_prop_kg,
+           "flight": flown}
+    out.update(payload_cost(res))
+    return out
+
+
+def payload_cost(res) -> dict:
+    """The payload the same vehicle would carry if the stage were thrown away: its descent propellant burned on the way up,
+    its legs and fins left off."""
+    from . import performance as pf
+    st = recovered(res.spec)
+    i, sr = st.index - 1, res.stages[st.index - 1]
+    try:
+        fv = pf.freeze(res)
+        back = pf.payload_capability_kg(res.spec, fv)
+        fv.m_dry_kg[i] -= hardware_kg(sr, st)
+        fv.m_unusable_kg[i] -= sr.m_recovery_prop_kg
+        if sr.mdot_kgs > 0:
+            fv.ascent_time_s += sr.m_recovery_prop_kg / sr.mdot_kgs
+        away = pf.payload_capability_kg(res.spec, fv)
+    except Exception:                                           # noqa: BLE001 - a comparison must not stop the sizing
+        return {"payload_recovered_kg": None, "payload_expendable_kg": None, "payload_lost_fraction": None}
+    return {"payload_recovered_kg": back, "payload_expendable_kg": away, "payload_lost_fraction": 1 - back / away if away > 0 else None}

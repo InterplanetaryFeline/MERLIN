@@ -126,6 +126,25 @@ CREATABLE_LEAVES = {("engine", "use_upper_stage_engine"): dict(u="-", d="Stage 1
                                                     "low tank pressure) or pressure_fed (the tanks push it in, so they hold more "
                                                     "than the chamber pressure: their walls are sized from that pressure, and "
                                                     "the helium and its bottle replace the pressurant fraction)"),
+                    ("recovery", "mode"): dict(u="-", d="What happens to the stage after separation: expendable (thrown away), "
+                                               "ship (lands on a ship downrange) or rtls (flies back and lands at the launch site). A stage "
+                                               "that comes back carries legs, fins and the propellant to land with, and costs payload"),
+                    ("recovery", "propellant_method"): dict(u="-", d="Where the descent propellant comes from: simulated (the ascent "
+                                               "and the landing are both flown), fraction (a share of the ascent propellant) or user "
+                                               "(a load you give)"),
+                    ("recovery", "propellant_fraction"): dict(u="-", d="Descent propellant as a share of the ascent propellant. 0.085 "
+                                               "is advised for a landing downrange (Goldyn et al., 2025); flying back needs far more"),
+                    ("recovery", "propellant_kg"): dict(u="kg", d="Descent propellant you give"),
+                    ("recovery", "reserve_fraction"): dict(u="-", d="Extra descent propellant on top of what the simulated landing burns. "
+                                               "0.14 is what RETALT1 keeps: 7 t on 50 t"),
+                    ("recovery", "q_limit_Pa"): dict(u="Pa", d="Highest dynamic pressure the stage may meet on its way down. A lower limit "
+                                               "needs a longer entry burn"),
+                    ("recovery", "legs_fraction"): dict(u="-", d="Landing legs as a share of the rest of the stage's dry mass "
+                                               "(0.09, Goldyn et al., 2025)"),
+                    ("recovery", "grid_fins"): dict(u="-", d="Number of grid fins that steer the stage down; each is sized from the stage diameter"),
+                    ("recovery", "other_hardware_kg"): dict(u="kg", d="Anything else recovery adds: cold-gas thrusters, heat shielding, strengthening"),
+                    ("recovery", "entry_engines"): dict(u="-", d="Engines lit for the boostback and entry burns. Blank: a third of them"),
+                    ("recovery", "landing_engines"): dict(u="-", d="Engines lit for the landing burn. Blank: the fewest that can stop the stage"),
                     ("engine", "cycle"): dict(u="-", d="How the pumps are driven. It changes no mass: it checks the chamber "
                                               "pressure against what such engines run at, and the Isp estimate uses it"),
                     ("engine", "cstar_mps"): dict(u="m/s", d="Delivered characteristic velocity c*, read only when "
@@ -147,6 +166,9 @@ CREATABLE_LEAVES = {("engine", "use_upper_stage_engine"): dict(u="-", d="Stage 1
 
 
 #: a frozen stage's block (stages[N].frozen), written by the GUI's Freeze button from the stage as last sized
+#: a stage that comes back (stages[N].recovery, recovery.py)
+RECOVERY_KEYS = ("mode", "propellant_method", "propellant_fraction", "propellant_kg", "reserve_fraction", "q_limit_Pa",
+                 "legs_fraction", "grid_fins", "other_hardware_kg", "entry_engines", "landing_engines")
 FROZEN_KEYS = ("enabled", "propellant_mass_kg", "dry_mass_kg", "thrust_vac_N")
 
 
@@ -190,12 +212,12 @@ def creatable_leaf(keys) -> bool:
 def creatable_parent(node, keys) -> None:
     """A design without a `mission.cost` block gets an empty one when its first setting is made; a stage without a
     `frozen` block gets one when it is first frozen."""
-    if len(keys) == 4 and keys[0] == "stages" and keys[2] == "frozen":
-        if keys[3] not in FROZEN_KEYS:
+    if len(keys) == 4 and keys[0] == "stages" and keys[2] in ("frozen", "recovery"):
+        if keys[3] not in (FROZEN_KEYS if keys[2] == "frozen" else RECOVERY_KEYS):
             raise ConfigError(f"unknown parameter path '{'.'.join(keys)}'")
         st = node["stages"][int(keys[1])]
-        if not isinstance(st.get("frozen"), dict):
-            st["frozen"] = {}
+        if not isinstance(st.get(keys[2]), dict):
+            st[keys[2]] = {}
         return
     if list(keys[:2]) == ["mission", "cost"]:
         if not creatable_leaf(keys):
@@ -460,6 +482,13 @@ def build_spec(design: dict, assump: dict, reg: list | None = None, name: str = 
 
     for i, sd in enumerate(design["stages"]):
         stages[i].frozen = _read_frozen(sd, f"stages[{i}]")
+        from . import recovery as _rec
+        try:
+            stages[i].recovery = _rec.read(sd.get("recovery"), f"stages[{i}]")
+        except _rec.RecoveryError as ex:
+            err = ConfigError(str(ex), field=ex.field)
+            err.options = ex.options
+            raise err from ex
     vh = _need(design, "vehicle", "")
     cv = _need(assump, "convergence", "assumptions")
     spec = VehicleSpec(

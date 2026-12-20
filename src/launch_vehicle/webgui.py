@@ -399,6 +399,22 @@ def design_inputs(design_path, assump_path, describe: bool = False):
                           "group": _group_of(path), "type": typ if (typ == "bool" or val is None) else "number",
                           "required": False})
 
+    # What becomes of the first stage after separation (recovery.py), newer than every design file: expendable until chosen
+    if not spec.stages[0].is_solid:
+        from . import recovery as _rec
+        rv = spec.stages[0].recovery or {}
+        for key, default in _rec.DEFAULTS.items():
+            path = f"stages[0].recovery.{key}"
+            if path in declared:
+                continue
+            meta = _creatable_meta(["recovery", key])
+            val = rv.get(key, default)
+            items.append({"path": path, "value": val, "units": meta["u"], "description": meta["d"],
+                          "source": "Not stated in the design file" + ("" if val is None else ": the usual value"),
+                          "provenance": "user" if key in ("mode", "propellant_method", "propellant_kg") else "assumed",
+                          "group": _group_of(path), "type": "null" if val is None else "text" if isinstance(val, str) else "number",
+                          "required": False})
+
     out = {"name": spec.name, "n_stages": len(spec.stages), "items": items}
     if describe:
         import yaml as _yaml
@@ -473,6 +489,7 @@ def result_json(res, token):
         "budget_total": res.budget.total_mps,
         "stages": [_stage_json(s, st) for s, st in zip(res.stages, res.spec.stages)],
         "engine_match": getattr(res, "engine_match", None),
+        "recovery": getattr(res, "recovery", None),
         "boosters": (None if res.boosters is None else {
             "name": res.boosters.name, "n_total": res.boosters.n_total, "kind": res.boosters.kind,
             "m_prop_each_kg": res.boosters.m_prop_each_kg, "m_inert_each_kg": res.boosters.m_inert_each_kg,
@@ -773,7 +790,8 @@ def preview_geometry(design_path, overrides, assump_path=None) -> dict:
         # search keeps validation from warning that the T/W search "is off" because of what the preview did
         spec.optimise_dv = False
         spec.optimise_tw = False
-        res = size_vehicle(spec, keep_history=False)
+        from . import recovery
+        res = size_vehicle(recovery.held(spec), keep_history=False)      # the last landing found: no flight while typing
     except Exception as ex:                                  # noqa: BLE001 - the panel reports it, never raises
         return {"ok": False, "error": str(ex), "field": getattr(ex, "field", None) or _infer_field(None, str(ex)),
                 "fields": getattr(ex, "fields", None) or None, "options": getattr(ex, "options", None) or None}
@@ -920,6 +938,8 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
             # stage 1 on a multiple of stage 2's engines: the analyses study the vehicle with the count that was chosen,
             # rather than choosing again at every point they re-size
             spec = res.spec
+        if getattr(res, "recovery", None):
+            spec = res.spec                                  # the landing propellant found, not flown again by every analysis
         figs = _figures(res, outdir)
         extras = _run_studies(design_path, assump_path, spec, res, outdir, figs, studies, n_mc,
                               applied_opt=(opt_note or {}).get("result"), overrides=overrides)

@@ -22,6 +22,7 @@ import math
 import random
 import statistics
 
+from . import recovery
 from .config_io import load_design
 from .convergence import size_vehicle, SizingError
 from .validation import InputError
@@ -141,7 +142,7 @@ def monte_carlo(design_path: str, assumptions_path: str, n: int = 200, seed: int
         ov = dict(overrides or {})
         ov.update(_overrides(nominal_spec, draws))
         try:
-            r = size_vehicle(_held(load_design(design_path, assumptions_path, ov), held, split))
+            r = size_vehicle(recovery.held(_held(load_design(design_path, assumptions_path, ov), held, split)))
             if not r.converged:
                 raise SizingError(r.status)
             glom.append(r.glom_kg)
@@ -205,7 +206,7 @@ def one_at_a_time(design_path, assumptions_path, spec, nominal, sig: dict, overr
         if not ov:
             continue
         try:
-            r = size_vehicle(_held(load_design(design_path, assumptions_path, ov), held, split))
+            r = size_vehicle(recovery.held(_held(load_design(design_path, assumptions_path, ov), held, split)))
             d = (r.glom_kg - nominal.glom_kg) / nominal.glom_kg if r.converged else float("nan")
         except (SizingError, InputError, ValueError):
             d = float("nan")

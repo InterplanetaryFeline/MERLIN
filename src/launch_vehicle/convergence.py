@@ -18,7 +18,7 @@ stages above it):
 from __future__ import annotations
 import math
 from . import delta_v as dvmod, staging, propulsion as prop, tank_sizing as ts, geometry as geo, mass_budget as mb
-from . import solid_motor as sm, boosters as bst
+from . import solid_motor as sm, boosters as bst, recovery
 from .units import EARTH_MODELS, G0
 from .atmosphere import P0_PA
 from .models import StageResult, VehicleResult
@@ -257,6 +257,7 @@ def _stage_pass(spec, st, dv, U, dry_prev, wiring_kg, avionics_kg, next_stage, n
     isp_eff = prop.effective_isp(p.isp_vac_s, p.isp_sl_s, p.isp_mode, p.isp_weight_sl, p.isp_user_s)
     mu = staging.mass_ratio_from_dv(dv, isp_eff)
     f_un = st.residual_fraction + st.loading_margin_fraction
+    ra, rb, rc = recovery.shares(st, dv)     # a stage that comes back keeps ra x dry + rb x propellant + rc to land with
     core_thr = core_throttle(spec) if groups else None
     # A first stage with no sea-level Isp still lifts off at sea level: its thrust there follows from the vacuum
     # thrust and the nozzle exit area (Edberg & Costa Eq. 6:52), carried from one pass of the sizing loop to the next. Taking
@@ -276,7 +277,8 @@ def _stage_pass(spec, st, dv, U, dry_prev, wiring_kg, avionics_kg, next_stage, n
         # the 2nd and 3rd that are yet to be developed".
         mp, dry = fz["m_prop_kg"], fz["m_dry_kg"]
         mdot = fz["thrust_vac_N"] / (G0 * p.isp_vac_s)
-        res_p, mar_p = st.residual_fraction * mp, st.loading_margin_fraction * mp
+        land_p = ra * dry + rb * mp + rc
+        res_p, mar_p = st.residual_fraction * mp + land_p, st.loading_margin_fraction * mp
         startup = prop.startup_propellant(mdot, st.startup_time_s)
         pre = U + dry + mp + res_p + mar_p
         M0 = pre + boost_mass + startup
@@ -305,14 +307,15 @@ def _stage_pass(spec, st, dv, U, dry_prev, wiring_kg, avionics_kg, next_stage, n
                 raise SizingError(f"stage {st.index}: aggregate structural factor too small to contain residual+margin propellant")
         else:
             dry = dry_prev
-            mp = staging.propellant_bottom_up(U, dry, mu, f_un)
+            dry_c, f_c = dry * (1 + ra) + rc, f_un + rb               # carried to burnout, landing propellant included
+            mp = staging.propellant_bottom_up(U, dry_c, mu, f_c)
             if groups:
                 # thrust depends on lift-off mass, which depends on the propellant: small inner fixed point
                 for _ in range(200):
-                    pre_i = U + dry + mp * (1.0 + f_un)
+                    pre_i = U + dry_c + mp * (1.0 + f_c)
                     mdot_i, _, _, _ = _thrust_block(st, pre_i, isp_ref, boost_mass, boost_thrust_ref, mp)
                     try:
-                        mp_new, phases = bst.solve_core_propellant(dv, U, dry, f_un, mdot_i, isp_eff, groups,
+                        mp_new, phases = bst.solve_core_propellant(dv, U, dry_c, f_c, mdot_i, isp_eff, groups,
                                                                    core_throttle=core_thr)
                     except bst.BoosterError as ex:
                         opts, why = getattr(ex, "options", None), ""
@@ -332,7 +335,8 @@ def _stage_pass(spec, st, dv, U, dry_prev, wiring_kg, avionics_kg, next_stage, n
                 else:
                     raise SizingError(f"stage {st.index}: parallel-burn propellant iteration did not converge")
 
-        res_p, mar_p = st.residual_fraction * mp, st.loading_margin_fraction * mp
+        land_p = ra * dry + rb * mp + rc
+        res_p, mar_p = st.residual_fraction * mp + land_p, st.loading_margin_fraction * mp
         pre = U + dry + mp + res_p + mar_p
         mdot, startup, M0, T_ref = _thrust_block(st, pre, isp_ref, boost_mass, boost_thrust_ref, mp)
     F_vac = mdot * G0 * p.isp_vac_s
@@ -381,10 +385,13 @@ def _stage_pass(spec, st, dv, U, dry_prev, wiring_kg, avionics_kg, next_stage, n
                 dry_new=dry_new, M0=M0, T_ref=T_ref, cond=cond, mdot=mdot, F_vac=F_vac, F_sl=F_sl, tanks=tanks,
                 layout=layout, len=stage_len, comps=comps, eng_each=eng_each, ox_fuel=ox_fuel, env=env, phases=phases,
                 isp_sl_next=isp_sl_next, burn_s=burn_s, accel_g=accel_g, throttled=burn_s > mp / mdot + 1e-6 if mdot else False,
-                dv_ach=dv_ach)
+                dv_ach=dv_ach, landing_prop=land_p)
 
 
 def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
+    if recovery.needs_flight(spec):
+        # a stage that comes back: the propellant its landing takes is found by flying it (recovery.py)
+        return recovery.size(spec, keep_history)
     from . import engine_match
     if engine_match.wanted(spec):
         # stage 1 on a multiple of stage 2's engines: the count is chosen by sizing the candidates, each normally
@@ -713,7 +720,7 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
             tw_burnout=p["F_vac"] / (m_bo * G0), accel_max_g=p["accel_g"], engine_mass_each_kg=p["eng_each"],
             prop_masses=dict(oxidizer=p["ox_fuel"][0], fuel=p["ox_fuel"][1]), components=p["comps"], tanks=p["tanks"],
             layout=p["layout"], length_m=p["len"], stage_type=st.stage_type, phases=p["phases"],
-            nozzle_dims=p["env"].dims)
+            nozzle_dims=p["env"].dims, m_recovery_prop_kg=p["landing_prop"])
         sr.envelope = p["env"]
         if st.is_solid:
             g = p["tanks"][0]
@@ -746,5 +753,7 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
     from .mass_properties import build_ledger, event_table
     res.ledger = build_ledger(res)
     res.mass_properties = event_table(res)
+    if recovery.recovered(spec):
+        res.recovery = recovery.summary(res)
     res.issues = [Issue("WARNING", "INPUT", str(w)) if not isinstance(w, Issue) else w for w in warns] + check_result(res)
     return res

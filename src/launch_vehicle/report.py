@@ -13,6 +13,7 @@ import base64
 import datetime
 import hashlib
 import html
+import math
 import os
 import shutil
 import subprocess
@@ -1364,6 +1365,8 @@ def _cost(res, extras, figures):
     flights = int(c.inputs["total_flights"])
     out.append(_tbl(["Part", "Work-years", f"Dollars ({c.year})"], [
         [f"Vehicle production, averaged over {flights} vehicles", _f(c.production_wyr), money(c.production_wyr)],
+        *([["Refurbishing the first stage", _f(c.refurbishment_wyr), money(c.refurbishment_wyr)]] if c.reused_stage else []),
+        *([["Fetching the first stage from sea", f"{c.recovery_wyr:.1f}", money(c.recovery_wyr)]] if c.recovery_wyr else []),
         ["Ground operations", _f(c.ground_wyr), money(c.ground_wyr)],
         ["Launch and mission operations", f"{c.mission_wyr:.1f}", money(c.mission_wyr)],
         ["Indirect (11.5 %; Koelle gives 8 to 15 %)", _f(c.indirect_wyr), money(c.indirect_wyr)],
@@ -1532,6 +1535,33 @@ def _masses(res):
         label = "" if s.name.strip().lower() == f"stage {s.index}" else f" — {_e(s.name)}"
         out.append(f"<h4>Stage {s.index}{label}</h4>")
         out.append(_tbl(["Component", "Mass [kg]", "% of dry"], cr, numeric=(1, 2)))
+    return "".join(out)
+
+
+def _recovery(res):
+    """The first stage that lands: what it carries for it, its burns and what it costs in payload."""
+    q = res.recovery
+    f = q.get("flight")
+    way = {"ship": "lands on a ship downrange", "rtls": "flies back and lands at the launch site"}[q["mode"]]
+    out = ["<h2 id=rec># Recovery of the first stage</h2>",
+           f"<p>Stage {q['stage']} {way}. It keeps {_f(q['descent_propellant_kg'])} kg of propellant for that "
+           f"({100 * q['share_of_ascent']:.1f} % of its ascent propellant) and carries {_f(q['hardware_kg'])} kg of recovery hardware."
+           + (f" The same vehicle thrown away would carry {_f(q['payload_expendable_kg'])} kg instead of {_f(q['payload_recovered_kg'])} kg: "
+              f"recovery takes {100 * q['payload_lost_fraction']:.0f} % of its payload." if q.get("payload_lost_fraction") is not None else "")
+           + " Methods M121 and M122; <code>docs/RECOVERY.md</code> compares them with Falcon 9 and the RETALT1 study.</p>"]
+    if f:
+        s = q["separation"]
+        rows = [[n, _f(kg)] for n, kg in (("Boostback burn", f["boostback_kg"]), ("Entry burn", f["entry_kg"]),
+                                          ("Landing burn", f["landing_kg"])) if kg > 0]
+        rows += [[f"Reserve, {100 * q['reserve_fraction']:.0f} %", _f(q["descent_propellant_kg"] - f["total_kg"])],
+                 ["<b>Descent propellant</b>", f"<b>{_f(q['descent_propellant_kg'])}</b>"]]
+        out.append(_tbl(["Burn", "Propellant [kg]"], rows, numeric=(1,)))
+        out.append(_tbl(["Along the way", ""], [
+            ["Dropped at", f"{_f(s['v'])} m/s, {s['h'] / 1e3:.0f} km, climbing at {math.degrees(s['gamma_rad']):.0f}&deg;"],
+            ["Comes down", f"{f['x_m'] / 1e3:,.0f} km from the launch site"],
+            ["Highest dynamic pressure", f"{f['max_q_Pa'] / 1e3:.0f} kPa (limit {f['q_limit_Pa'] / 1e3:.0f} kPa)"],
+            ["Highest heat flux at the base", f"{f['max_heat_W_m2'] / 1e3:.0f} kW/m&sup2;"],
+            ["Thrust-to-weight at landing", f"{f['landing_tw']:.1f} on {f['n_landing']} engine{'s' if f['n_landing'] > 1 else ''}"]]))
     return "".join(out)
 
 
@@ -1721,6 +1751,8 @@ def build_html(res, figures: dict | None = None, design_path: str = "", assump_p
         sections.append(("cap", "Payload capability"))
     if extras.get("trajectory"):
         sections.append(("traj", "Ascent trajectory"))
+    if getattr(res, "recovery", None):
+        sections.append(("rec", "Recovery of the first stage"))
     if extras.get("ascent_optimum"):
         sections.append(("aopt", "Ascent pitch-programme optimisation"))
     if extras.get("stability"):
@@ -1747,6 +1779,7 @@ def build_html(res, figures: dict | None = None, design_path: str = "", assump_p
                     _summary(res, extras, figures), _limits(res, extras), _toc(sections),
                     _requirement(res), _config(res), _drawings(res, figures), _performance(res),
                     _capability(res, extras, figures), _trajectory(res, extras, figures),
+                    _recovery(res) if getattr(res, "recovery", None) else "",
                     _ascent_optimum(res, extras, figures), _aerodynamics(res, extras, figures),
                     _loads(res, extras, figures), _structure(res, extras, figures),
                     _ballistics(res, extras, figures), _payload_env(res, extras, figures),

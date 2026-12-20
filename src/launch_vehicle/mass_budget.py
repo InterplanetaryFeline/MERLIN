@@ -260,4 +260,6 @@ def stage_components(spec, stage, tanks, layout, T_ref_total_N, F_vac_total_N, m
         c["Separation hardware"] = stage.separation_hw_kg
     if stage.other_mass_kg:
         c["Other equipment"] = stage.other_mass_kg
+    from . import recovery
+    c.update(recovery.hardware(stage, sum(c.values())))
     return c, eng_each, gim_each

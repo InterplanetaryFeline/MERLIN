@@ -87,6 +87,10 @@ STATIC_CHOICES: dict = {
                                    ("exposed", "Exposed: narrower than the stage, no skin over it")],
     "stages.*.engine.feed_system": [("pump", "Pump-fed (turbopump)"),
                                     ("pressure_fed", "Pressure-fed (the tanks push the propellant in)")],
+    "stages.*.recovery.mode": [("expendable", "Expendable: thrown away"), ("ship", "Lands on a ship downrange"),
+                               ("rtls", "Flies back to the launch site")],
+    "stages.*.recovery.propellant_method": [("simulated", "Simulate the landing (recommended)"),
+                                            ("fraction", "A share of the ascent propellant"), ("user", "Mass I give")],
     "stages.*.motor.thrust_mode": [("tw_ignition", "From thrust/weight at ignition"),
                                    ("fixed_thrust", "Fixed thrust"), ("burn_time", "From burn time")],
     "stages.*.motor.casing_mass_method": _casing_choices(),
@@ -586,6 +590,17 @@ PATH_LABELS: dict = {
     "boosters.max_length_m": "Maximum booster length",
     "boosters.type": "Booster type",
     "boosters.nose_length_over_D": "Booster nose length / diameter",
+    "stages.*.recovery.mode": "After separation, the stage",
+    "stages.*.recovery.propellant_method": "Descent propellant from",
+    "stages.*.recovery.propellant_fraction": "Descent propellant / ascent propellant",
+    "stages.*.recovery.propellant_kg": "Descent propellant (my own figure)",
+    "stages.*.recovery.reserve_fraction": "Reserve on the descent propellant (fraction)",
+    "stages.*.recovery.q_limit_Pa": "Highest dynamic pressure on the way down",
+    "stages.*.recovery.legs_fraction": "Landing legs / rest of the dry mass",
+    "stages.*.recovery.grid_fins": "Number of grid fins",
+    "stages.*.recovery.other_hardware_kg": "Other recovery hardware",
+    "stages.*.recovery.entry_engines": "Engines in the boostback and entry burns",
+    "stages.*.recovery.landing_engines": "Engines in the landing burn",
     "stages.*.frozen.enabled": "Freeze this stage",
     "stages.*.frozen.propellant_mass_kg": "Frozen: mission propellant",
     "stages.*.frozen.dry_mass_kg": "Frozen: dry mass",
@@ -627,7 +642,7 @@ def label_for(path: str) -> str:
 _DISPLAY_BY_LEAF = {
     "chamber_pressure_Pa": ("bar", 1.0e5), "pressure_fuel_Pa": ("bar", 1.0e5),
     "pressure_oxidizer_Pa": ("bar", 1.0e5),
-    "max_dynamic_pressure_Pa": ("kPa", 1.0e3), "max_q_alpha_Pa_deg": ("kPa deg", 1.0e3),
+    "max_dynamic_pressure_Pa": ("kPa", 1.0e3), "q_limit_Pa": ("kPa", 1.0e3), "max_q_alpha_Pa_deg": ("kPa deg", 1.0e3),
     "sigma_allow_Pa": ("MPa", 1.0e6), "yield_min_Pa": ("MPa", 1.0e6), "E_Pa": ("GPa", 1.0e9),
     "thrust_vac_per_engine_N": ("kN", 1.0e3), "thrust_vac_total_N": ("kN", 1.0e3), "thrust_vac_N": ("kN", 1.0e3),
     "wall_thickness_assumed_m": ("mm", 1.0e-3), "wall_t_assumed_m": ("mm", 1.0e-3),
@@ -652,7 +667,8 @@ _LIBRARY_SECTIONS = (
 )
 
 #: within a stage, which topic a sub-path belongs to
-_STAGE_TOPICS = (("engine.", "Engine"), ("motor.", "Motor"), ("tank.", "Tankage"), ("layout.", "Layout"))
+_STAGE_TOPICS = (("engine.", "Engine"), ("motor.", "Motor"), ("tank.", "Tankage"), ("layout.", "Layout"),
+                 ("recovery.", "Recovery and landing"))
 #: the topic holding the one control that decides what the rest of the stage even means. It is its own
 #: topic, and `order_for_display` lifts it to the top of the stage, because liquid-or-solid governs which
 #: of the other topics apply at all: a solid stage has a motor and no tanks, a liquid one the reverse.
@@ -820,9 +836,14 @@ def order_for_display(rows: list) -> list:
         deps = [r for r in rest if r.get("shown_when") and any(x["path"] == r["shown_when"]["path"] for x in rest)]
         rest = [r for r in rest if r not in deps]
         placed = []
-        for r in rest:
+
+        def put(r):                                  # a dependent input may itself decide what others are read
             placed.append(r)
-            placed.extend(d for d in deps if d["shown_when"]["path"] == r["path"])
+            for d in deps:
+                if d["shown_when"]["path"] == r["path"]:
+                    put(d)
+        for r in rest:
+            put(r)
         out.extend(lead + placed)
     return out
 
@@ -849,6 +870,16 @@ SHOWN_WHEN: dict = {
     "stages.*.motor.thrust_to_weight_ignition": ("thrust_mode", ("tw_ignition",), True),
     "stages.*.motor.thrust_vac_total_N": ("thrust_mode", ("fixed_thrust",), True),
     "stages.*.motor.burn_time_s": ("thrust_mode", ("burn_time",), True),
+    "stages.*.recovery.propellant_method": ("mode", ("ship", "rtls"), False),
+    "stages.*.recovery.propellant_fraction": ("propellant_method", ("fraction",), False),
+    "stages.*.recovery.propellant_kg": ("propellant_method", ("user",), True),
+    "stages.*.recovery.reserve_fraction": ("propellant_method", ("simulated",), False),
+    "stages.*.recovery.q_limit_Pa": ("propellant_method", ("simulated",), False),
+    "stages.*.recovery.entry_engines": ("propellant_method", ("simulated",), False),
+    "stages.*.recovery.landing_engines": ("propellant_method", ("simulated",), False),
+    "stages.*.recovery.legs_fraction": ("mode", ("ship", "rtls"), False),
+    "stages.*.recovery.grid_fins": ("mode", ("ship", "rtls"), False),
+    "stages.*.recovery.other_hardware_kg": ("mode", ("ship", "rtls"), False),
     "stages.*.structural_factor_s": ("structure_mode", ("aggregate_s",), True),
     "stages.*.tank.user_mass_fuel_kg": ("mass_method_fuel", ("user_mass",), True),
     "stages.*.tank.user_mass_oxidizer_kg": ("mass_method_oxidizer", ("user_mass",), True),

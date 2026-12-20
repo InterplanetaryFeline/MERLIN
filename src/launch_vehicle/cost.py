@@ -28,7 +28,13 @@ Production (Koelle ch. 3): the first unit's cost, times the learning reduction f
 times f0^N with f0 between 1.02 and 1.03. Operations (ch. 4): preflight ground work and launch and mission work.
 Indirect cost has no CER; Koelle gives it as 8 to 15 % of the cost per flight (p.180).
 
-What is not modelled: reuse and refurbishment, propellants (about 0.3 % of a Falcon 9 launch, Edberg & Costa p.1013),
+Reuse (a first stage that lands, recovery.py): its production is spread over the flights it makes, fewer are built so less
+is learnt, each flight pays a share of a new one for refurbishment, and a landing at sea pays Koelle's recovery relation
+C_Rec = 1.5/L (7 L^0.7 + M^0.83) f8, L launches a year and M tonnes recovered (p.167). The refurbishment shares default to
+the only flown examples he gives, 2.3 % of the vehicle (Shuttle Orbiter, Fig. 4-20, p.171) and 11 % of the engines (SSME,
+p.172). The cost of developing the landing is not separated: the CERs see it only as dry mass.
+
+What is not modelled: propellants (about 0.3 % of a Falcon 9 launch, Edberg & Costa p.1013),
 transport, insurance, profit, schedule slips and the customer agency's own cost (22-27 % on top, Koelle p.30).
 
 Accuracy: Koelle quotes +/- 15 to 20 % for the reference data (p.13) and Edberg & Costa +/- 20 % (p.998). Both describe
@@ -282,7 +288,15 @@ INPUTS = {
                             "(Edberg & Costa p.1009)", "reference"),
     "assembly": ("vertical_then_move", "-", "How the vehicle is assembled", "Sets the ground-operations factor "
                  "(Koelle p.158)", "assumed"),
+    "reuse_flights": (10.0, "-", "Flights each first stage makes", "Its production cost is spread over them. How many it "
+                      "survives is a matter of experience, not something this tool can work out", "assumed"),
+    "refurbish_vehicle": (0.023, "-", "Refurbishment per flight, stage", "As a share of a new stage without engines. 0.023 is the "
+                          "Space Shuttle Orbiter; Koelle expects 0.0004 to 0.0025 of mature vehicles (Fig. 4-20, p.171)", "reference"),
+    "refurbish_engine": (0.11, "-", "Refurbishment per flight, engines", "As a share of new engines. 0.11 is the SSME; simpler "
+                         "engines could need a few percent (Koelle p.172)", "reference"),
 }
+#: settings that mean something only when a stage comes back
+REUSE_INPUTS = ("reuse_flights", "refurbish_vehicle", "refurbish_engine")
 _ELEMENT_KEY = re.compile(r"^(stage\d+_(?:engine|vehicle|motor)|boosters)_(f1|f2|f3|existing)$")
 
 F1_GUIDE = ("f1: 1.3-1.4 first of its kind, 1.1-1.2 new design with new features, 0.9-1.1 standard, "
@@ -323,7 +337,8 @@ def check_inputs(raw: dict | None) -> dict:
             except (TypeError, ValueError):
                 raise CostInputError(f"'{label}' must be a number, not {v!r}", k) from None
             lo, hi = {"launch_rate": (0.1, 1000.0), "total_flights": (1.0, 100_000.0),
-                      "development_years": (0.5, 40.0), "payload_utilisation": (0.05, 1.0)}.get(k, (0.1, 3.0))
+                      "development_years": (0.5, 40.0), "payload_utilisation": (0.05, 1.0),
+                      "reuse_flights": (1.0, 1000.0), "refurbish_vehicle": (0.0, 1.0), "refurbish_engine": (0.0, 1.0)}.get(k, (0.1, 3.0))
             if not (math.isfinite(v) and lo <= v <= hi):
                 raise CostInputError(f"'{label}' must be between {lo:g} and {hi:g}", k)
         out[k] = v
@@ -348,6 +363,9 @@ class CostEstimate:
     production: list = field(default_factory=list)
     production_wyr: float = 0.0                     # one vehicle, averaged over the programme
     first_vehicle_wyr: float = 0.0
+    reused_stage: int | None = None
+    refurbishment_wyr: float = 0.0                  # per flight
+    recovery_wyr: float = 0.0                       # per flight, fetching the stage from sea
     ground_wyr: float = 0.0
     mission_wyr: float = 0.0
     indirect_wyr: float = 0.0
@@ -416,12 +434,22 @@ def estimate(res, year: int = 2010, inputs: dict | None = None) -> CostEstimate:
             e["wyr"] = 0.0
         out.elements.append(e)
 
-    def make(element, kind, mass, n, p):
+    rv = getattr(res, "recovery", None)
+    out.reused_stage = rv["stage"] if rv else None
+    per_stage = min(inp["reuse_flights"], flights) if rv else 1.0
+
+    def make(element, kind, mass, n, learn, per_year, share=None):
+        """`per_year` units a year; `share` is the refurbishment of a stage that flies again, None for one that does not."""
         a, x, page = PRODUCTION_CERS[kind]
         first = a * mass ** x * f8
-        f4 = learning_average(p, n * flights)
+        each = per_stage if share is not None else 1.0
+        p = learn(mass, per_year / each)
+        f4 = learning_average(p, n * math.ceil(flights / each))
+        unit = n * first * f4
         out.production.append(dict(element=element, kind=kind, mass_kg=mass, n=n, first_unit_wyr=first, p=p, f4=f4,
-                                   wyr=n * first * f4, source=page))
+                                   flights_each=each, wyr=unit / each, source=page))
+        if share is not None:
+            out.refurbishment_wyr += share * unit
 
     # Koelle's Table 2-V counts the shroud with the core vehicle, so it goes with the first liquid stage here, or with
     # the first stage when there is no liquid one.
@@ -433,8 +461,7 @@ def estimate(res, year: int = 2010, inputs: dict | None = None) -> CostEstimate:
         k = s.index
         if s.is_solid:
             add(f"stage{k}_motor", f"Stage {k} solid motor", "ES", s.m_dry_kg + plus, None, note)
-            make(f"Stage {k} solid motor", "solid", s.m_dry_kg + plus, 1,
-                 stage_learning_factor(s.m_dry_kg + plus, rate))
+            make(f"Stage {k} solid motor", "solid", s.m_dry_kg + plus, 1, stage_learning_factor, rate)
             continue
         n_eng = int(s.envelope.n) if s.envelope is not None else int(sp.engine.n_engines)
         eng_all = _engine_mass_kg(res, k)
@@ -453,7 +480,7 @@ def estimate(res, year: int = 2010, inputs: dict | None = None) -> CostEstimate:
             if sp.engine.db_entry:
                 seen_engines.setdefault(sp.engine.db_entry, k)
             make(f"Stage {k} engine", "engine_cryo" if cryo else "engine_storable", eng, n_eng,
-                 engine_learning_factor(eng, n_eng * rate))
+                 engine_learning_factor, n_eng * rate, inp["refurbish_engine"] if k == out.reused_stage else None)
         if dry > 0:
             usable = s.m_prop_mission_kg + s.m_startup_kg
             k_eff = (dry + s.m_residual_kg + s.m_margin_prop_kg) / usable if usable > 0 else 0.0
@@ -468,20 +495,20 @@ def estimate(res, year: int = 2010, inputs: dict | None = None) -> CostEstimate:
                    "propellant load is above Koelle's f2 chart, so its end value is used"),
                 k_eff=k_eff, k_ref=k_ref)
             make(f"Stage {k} vehicle", "vehicle_cryo" if cryo else "vehicle_storable", dry + plus, 1,
-                 stage_learning_factor(dry + plus, rate))
+                 stage_learning_factor, rate, inp["refurbish_vehicle"] if k == out.reused_stage else None)
     if b is not None and b.m_inert_each_kg > 0:
         m = b.m_inert_each_kg
         if b.kind == "liquid":
             add("boosters", "Strap-on booster (one unit)", "VS", m, None,
                 "liquid: its engines are inside this mass and are not charged separately")
             make("Strap-on booster", "vehicle_cryo" if _is_cryo(res.spec.boosters.fuel) else "vehicle_storable", m,
-                 b.n_total, stage_learning_factor(m, b.n_total * rate))
+                 b.n_total, stage_learning_factor, b.n_total * rate)
         else:
             # Fig. 2-21 covers large steered boosters of about 11 to 90 t; smaller ones are motors (Koelle pp.32-33)
             large = m >= 10_000.0
             add("boosters", "Strap-on booster (one unit)", "VR" if large else "ES", m, None,
                 "" if large else "below the 10 t the booster CER covers, so the solid-motor CER")
-            make("Strap-on booster", "solid", m, b.n_total, stage_learning_factor(m, b.n_total * rate))
+            make("Strap-on booster", "solid", m, b.n_total, stage_learning_factor, b.n_total * rate)
 
     out.n_stages = len(res.stages) + (1 if b is not None else 0)
     out.f0 = SYSTEM_ENGINEERING_F0 ** out.n_stages
@@ -514,7 +541,10 @@ def estimate(res, year: int = 2010, inputs: dict | None = None) -> CostEstimate:
     out.ground_wyr = (8.0 * (res.glom_kg / 1000.0) ** 0.67 * rate ** -0.9 * n_ops ** 0.7 * (sum(fv) / len(fv))
                       * ASSEMBLY[inp["assembly"]][0] * f4 * f8)
     out.mission_wyr = 20.0 * q * rate ** -0.65 * f4 * f8
-    direct = out.production_wyr + out.ground_wyr + out.mission_wyr
+    out.refurbishment_wyr *= int_f0
+    if rv and rv["mode"] == "ship":
+        out.recovery_wyr = 1.5 / rate * (7.0 * rate ** 0.7 + (rv["landed_kg"] / 1000.0) ** 0.83) * f8      # Koelle p.167
+    direct = out.production_wyr + out.refurbishment_wyr + out.recovery_wyr + out.ground_wyr + out.mission_wyr
     out.flight_wyr = direct / (1.0 - INDIRECT_SHARE)
     out.indirect_wyr = out.flight_wyr - direct
     out.flight_usd = out.usd(out.flight_wyr)
@@ -568,8 +598,15 @@ def _notes(out: CostEstimate, res) -> list:
          "to develop than light.",
          f"The cost per flight is production, ground and mission operations, plus "
          f"{INDIRECT_SHARE*100:.1f} % indirect (Koelle: 8 to 15 %, p.180). Learning factors are read off his charts. "
-         f"Propellants, transport, insurance, profit and reuse are not included.",
+         f"Propellants, transport, insurance and profit are not included.",
          f"{F1_GUIDE}. {F3_GUIDE}."]
+    if out.reused_stage:
+        i = out.inputs
+        n.insert(0, f"Stage {out.reused_stage} flies {i['reuse_flights']:g} times, so each flight carries that share of its production, plus "
+                    f"{100 * i['refurbish_vehicle']:g} % of a new stage and {100 * i['refurbish_engine']:g} % of new engines to make it ready again"
+                    + (", plus fetching it from sea (Koelle p.167). " if out.recovery_wyr else ". Its return to the launch site is taken as free. ")
+                    + "The defaults are the Space Shuttle's, the only flown examples in Koelle (pp.171-172); a stage designed for reuse should "
+                      "need less. What it cost to learn to land is not in the development figure.")
     if out.trend_wyr is None:
         n.append("The trend of real vehicles and the list of comparable ones are for LEO payloads, so they are not "
                  "shown for this orbit.")
@@ -589,7 +626,7 @@ def as_json(c: CostEstimate) -> dict:
     d = {k: getattr(c, k) for k in (
         "year", "work_year_usd", "work_year_source", "f0", "n_stages", "region", "development_wyr", "development_usd",
         "development_years", "development_years_from", "average_team", "production_wyr", "first_vehicle_wyr",
-        "ground_wyr", "mission_wyr", "indirect_wyr", "flight_wyr", "flight_usd", "flight_wyr_with_development",
+        "ground_wyr", "mission_wyr", "reused_stage", "refurbishment_wyr", "recovery_wyr", "indirect_wyr", "flight_wyr", "flight_usd", "flight_wyr_with_development",
         "wyr_per_tonne", "wyr_per_tonne_utilised", "trend_wyr", "trend_band_wyr", "rule_usd", "rule_band_usd",
         "usd_per_kg", "comparables", "inputs", "notes", "production")}
     d["elements"] = [dict(e, share=e["wyr"] / raw) for e in c.elements]
@@ -597,7 +634,8 @@ def as_json(c: CostEstimate) -> dict:
     d["model_edition"] = {k: v for k, v in MODEL_EDITION.items()}
     d["per_flight_usd"] = c.flight_usd
     d["hours_per_year"] = WORK_HOURS_PER_YEAR
-    d["input_defs"] = [dict(key=k, default=v[0], units=v[1], label=v[2], help=v[3]) for k, v in INPUTS.items()]
+    d["input_defs"] = [dict(key=k, default=v[0], units=v[1], label=v[2], help=v[3]) for k, v in INPUTS.items()
+                       if c.reused_stage or k not in REUSE_INPUTS]
     d["regions"] = [[k, f"{k} (f8 = {v:.2f})"] for k, v in REGIONS.items()]
     d["assemblies"] = [[k, f"{lab} (x {f:g})"] for k, (f, lab) in ASSEMBLY.items()]
     d["f1_guide"], d["f3_guide"] = F1_GUIDE, F3_GUIDE

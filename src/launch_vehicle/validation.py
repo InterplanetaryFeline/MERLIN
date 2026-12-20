@@ -347,6 +347,19 @@ def validate_spec(spec) -> list:
                   field=f"{fp}.frozen.enabled",
                   options=[_set("Turn engine sharing off", "stages[0].engine.use_upper_stage_engine", False),
                            _set(f"Unfreeze stage {st.index}", f"{fp}.frozen.enabled", False)])
+        if getattr(st, "recovery", None):
+            away = _set("Make it expendable", f"{fp}.recovery.mode", "expendable")
+            if st.index != 1 or len(spec.stages) < 2:
+                E("RECOVERY", f"{p} cannot be recovered: MERLIN lands a first stage that is dropped below orbital speed, and "
+                              + ("this one goes to orbit" if st.index == len(spec.stages) else "only the first"),
+                  field=f"{fp}.recovery.mode", options=[away])
+            elif st.is_solid:
+                E("RECOVERY", f"{p} is a solid motor: it cannot be lit again to land", field=f"{fp}.recovery.mode", options=[away])
+            elif st.structure_mode != "bottom_up":
+                E("RECOVERY", f"{p} is sized by one structural factor, which already holds everything the stage weighs: legs, "
+                              "fins and descent propellant can only be added to a stage built up from its components",
+                  field=f"{fp}.structure_mode",
+                  options=[_set("Build the stage up from its components", f"{fp}.structure_mode", "bottom_up"), away])
         if st.stage_type not in ("liquid", "solid"):
             E("STAGETYPE", f"{p}: stage_type must be 'liquid' or 'solid'", field=f"{fp}.stage_type",
               options=[_go("Pick liquid or solid", f"{fp}.stage_type")])

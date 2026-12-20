@@ -199,6 +199,8 @@ class StageSpec:
     #: a frozen stage: its hardware is fixed, not sized - {"m_prop_kg": mission propellant, "m_dry_kg": dry mass,
     #: "thrust_vac_N": total vacuum thrust}; its delta-v follows from those and the stack above it (convergence.py)
     frozen: Optional[dict] = None
+    #: the stage comes back and lands (recovery.py): the `recovery` block with its defaults, or None when it is expendable
+    recovery: Optional[dict] = None
 
     @property
     def is_solid(self) -> bool:
@@ -311,6 +313,7 @@ class StageResult:
     stage_type: str = "liquid"
     phases: list = field(default_factory=list)       # parallel-burn phases (boosters attached), else empty
     motor_info: dict = field(default_factory=dict)   # solid stages: web, bore, implied burn rate, casing k
+    m_recovery_prop_kg: float = 0.0                  # kept for the stage's own landing; part of m_residual_kg
     nozzle_dims: object = None                       # EngineDimensions when computed from the Edberg & Costa MERs
     envelope: object = None                          # PropEnvelope actually used for layout and drawing
 
@@ -368,5 +371,6 @@ class VehicleResult:
     issues: list = field(default_factory=list)
     allocation: list = field(default_factory=list)
     boosters: object = None                          # BoosterResult or None
+    recovery: Optional[dict] = None                  # recovery.summary() when a stage comes back
     liftoff_thrust_N: float = 0.0
     liftoff_tw: float = 0.0

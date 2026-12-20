@@ -602,6 +602,9 @@ def apply_optimum(spec, verify: bool = True, **kw):
         return spec, None
     if len(spec.stages) < 2:
         return spec, {"applied": False, "why": "a single-stage vehicle has no allocation to optimise"}
+    from . import recovery
+    if recovery.needs_flight(spec):
+        return recovery.optimise(spec, verify, **kw)            # comes back here with the landing propellant held
     frozen = [st.index for st in spec.stages if getattr(st, "frozen", None)]
     if frozen and len(spec.stages) - len(frozen) < 2:
         # one open stage takes whatever delta-v the frozen ones leave: there is no split left to choose

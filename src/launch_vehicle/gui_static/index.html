@@ -1223,6 +1223,8 @@ const DRAG_INPUT_MODEL = {surface_roughness_m: "geometry", nose_shape: "geometry
 function hiddenByChoice(it) {
   if (!it.shown_when) return false;
   const now = valueOf(it.shown_when.path);
+  const over = S.items.find(i => i.path === it.shown_when.path);          // a choice that is hidden itself hides what hangs on it
+  if (over && over !== it && hiddenByChoice(over)) return true;
   return !it.shown_when.values.includes(now === undefined ? null : now);
 }
 function dragModelNow() {
@@ -2736,6 +2738,7 @@ function TABS() {
                 ["studies", "Compare designs"], ["sensitivity", "Sensitivity"],
                 ["architecture", "Architecture & families"],
                 ["checks", "Checks"], ["model", "Model checks"]];
+  if (S.res && S.res.recovery) base.splice(3, 0, ["recovery", "Recovery"]);
   base = base.filter(t => !HIDDEN_TABS.includes(t[0]));
   for (const k of (S.res ? S.res.studies || [] : [])) if (STUDY_TABS[k]) base.push([STUDY_TABS[k][0], STUDY_TABS[k][1]]);
   base.push(["poster", "Vehicle Poster"]);
@@ -3213,6 +3216,68 @@ function stagingNotes(v, ss) {
     + "optimum is the lighter, the gap is what the size-dependence of the structure is worth on this vehicle. The chart "
     + "sweeps stage 1's share of the Δv on a two-stage vehicle and sizes each point, to show how flat the optimum is."}));
 }
+/* -------------------------------------------------------------- Recovery tab */
+/* A first stage that lands (recovery.py): what it carries for it, what that costs in payload, and the flight down. */
+const RECOVERY_WAY = {ship: "lands on a ship downrange", rtls: "flies back and lands at the launch site"};
+function recoveryLine(q) {
+  const lost = q.payload_lost_fraction;
+  return `Stage ${q.stage} ${RECOVERY_WAY[q.mode]}: it keeps ${fmt(q.descent_propellant_kg)} kg of propellant for that and carries `
+    + `${fmt(q.hardware_kg)} kg of recovery hardware.`
+    + (lost === null || lost === undefined ? "" : ` Thrown away instead, this vehicle would carry ${fmt(q.payload_expendable_kg)} kg, so recovery takes ${fmt(100 * lost, 0)} % of its payload.`);
+}
+function recoveryTab(v, r) {
+  const q = r.recovery, f = q.flight, t = x => fmt(x / 1e3, 1);
+  v.append(el("h2", {class: "sect", text: `Recovery of stage ${q.stage}`}));
+  v.append(el("p", {class: "small", text: recoveryLine(q)}));
+  v.append(kpis([
+    ["Descent propellant", t(q.descent_propellant_kg) + " t", `<span>${(100 * q.share_of_ascent).toFixed(1)} % of the ascent propellant</span>`],
+    ["Recovery hardware", t(q.hardware_kg) + " t", ""],
+    ["Mass when landed", t(q.landed_kg) + " t", ""],
+    ...(q.payload_lost_fraction === null ? [] : [["Payload lost to recovery", fmt(100 * q.payload_lost_fraction, 0) + " %",
+      `<span>${fmt(q.payload_recovered_kg)} kg instead of ${fmt(q.payload_expendable_kg)} kg</span>`]]),
+    ...(f ? [["Thrust / weight at landing", f.landing_tw.toFixed(1), `<span>${f.n_landing} engine${f.n_landing > 1 ? "s" : ""} at ${fmt(100 * f.throttle)} % thrust</span>`]] : []),
+  ]));
+  v.append(el("p", {class: "small", text: "The payload comparison is the same vehicle flown without landing: the descent propellant is burned on the way up, "
+    + "and the legs and fins stay at home. A vehicle designed to be thrown away would split its delta-v differently and do better."}));
+  if (f) {
+    v.append(el("h3", {class: "sect", text: "The flight down"}));
+    const rows = [], s = q.separation;
+    const burn = (name, secs, kg, where, n) => { if (kg > 0) rows.push([name, where, n, secs === null ? "–" : fmt(secs, 0), t(kg)]); };
+    burn("Boostback burn", f.boostback_s, f.boostback_kg, "just after separation", f.n_entry);
+    burn("Entry burn", f.entry_s, f.entry_kg, `from ${fmt(f.entry_h / 1e3)} km`, f.n_entry);
+    burn("Landing burn", null, f.landing_kg, `from ${fmt(f.landing_h / 1e3, 1)} km`, f.n_landing);
+    if (q.reserve_fraction) rows.push([`Reserve, ${fmt(100 * q.reserve_fraction)} %`, "", "", "", t(q.descent_propellant_kg - f.total_kg)]);
+    rows.push({cls: "sum", cells: ["Descent propellant", "", "", "", t(q.descent_propellant_kg)]});
+    v.append(table(["Burn", "Where", "Engines", "Seconds", "Propellant [t]"], rows, [2, 3, 4]));
+    v.append(table(["Along the way", ""], [
+      ["Dropped at", `${fmt(s.v)} m/s, ${fmt(s.h / 1e3)} km up, climbing at ${fmt(s.gamma_rad * 180 / Math.PI)}°`],
+      ["Comes down", Math.abs(f.x_m) < 3000 ? "at the launch site" : `${fmt(f.x_m / 1e3)} km downrange, ${fmt(f.t_s - s.t)} s later`],
+      ["Highest dynamic pressure", `${fmt(f.max_q_Pa / 1e3)} kPa (limit ${fmt(f.q_limit_Pa / 1e3)} kPa)`],
+      ["Highest heat flux at the base", `${fmt(f.max_heat_W_m2 / 1e3)} kW/m² (a stagnation-point estimate)`],
+    ]));
+    if (f.landing_tw > 1.05)
+      v.append(el("p", {class: "small", text: `The landing engine${f.n_landing > 1 ? "s" : ""} cannot hover: at ${f.landing_tw.toFixed(1)} times the stage's weight the burn has to `
+        + "reach zero speed exactly at the ground, as Falcon 9's does. A deeper throttle (Minimum throttle, under Engine) softens it and costs propellant."}));
+    const h = f.history, phases = [...new Set(h.phase)], pal = {fall: "#4e79a7", turn: "#9aa7b4", "boostback burn": "#b07aa1", "entry burn": "#e15759", "landing burn": "#f28e2b"};
+    /* one line per stretch, so a burn is not joined to the next one across the fall between them */
+    const part = (fx, fy) => {
+      const out = []; let cur = null;
+      h.phase.forEach((p, i) => {
+        if (!cur || cur.phase !== p) { const prev = cur; cur = {phase: p, x: prev ? [prev.x.at(-1)] : [], y: prev ? [prev.y.at(-1)] : [], color: pal[p] || "#4e79a7"}; out.push(cur); }
+        cur.x.push(fx(i)); cur.y.push(fy(i));
+      });
+      return out;
+    };
+    v.append(el("div", {class: "legend", style: "display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin:10px 0 2px", html:
+      phases.map(p => `<span><i style="display:inline-block;width:14px;height:3px;vertical-align:middle;background:${pal[p] || "#4e79a7"}"></i> ${p}</span>`).join("")}));
+    v.append(el("div", {html: lineChart(part(i => h.v_mps[i], i => h.h_m[i] / 1e3), "Speed [m/s]", "Altitude [km]")}));
+    v.append(el("div", {html: lineChart(part(i => h.x_m[i] / 1e3, i => h.h_m[i] / 1e3), "Distance from the launch site [km]", "Altitude [km]")}));
+    v.append(el("div", {html: lineChart(part(i => h.t_s[i] - h.t_s[0], i => h.q_Pa[i] / 1e3), "Time since separation [s]", "Dynamic pressure [kPa]")}));
+  } else v.append(el("p", {class: "small", text: "The flight down is not simulated with this setting. Set \"Descent propellant from\" to \"Simulate the landing\" to see it."}));
+  v.append(el("h3", {class: "sect", text: "Recovery hardware"}));
+  v.append(table(["Item", "kg"], Object.entries(q.hardware).map(([k, m]) => [k, fmt(m)]), [1]));
+  v.append(el("p", {class: "small", text: "docs/RECOVERY.md says where the numbers come from and how they compare with Falcon 9 and the RETALT study."}));
+}
 /* ------------------------------------------------------------------ Cost tab */
 /* Offered only when Cost is picked in Analyses, like every analysis tab. Its settings change the estimate and not
    the vehicle, so they are here rather than in the input list, and changing one re-costs without re-sizing. They
@@ -3309,6 +3374,8 @@ function costTab(v, c) {
   const nf = fmt(c.inputs.total_flights);
   v.append(table(["Part", "Work-years", dol], [
     [`Vehicle production, average of ${nf}`, W(c.production_wyr), M(c.production_wyr)],
+    ...(c.reused_stage ? [["Refurbishing the first stage", W(c.refurbishment_wyr), M(c.refurbishment_wyr)]] : []),
+    ...(c.recovery_wyr ? [["Fetching the first stage from sea", W(c.recovery_wyr), M(c.recovery_wyr)]] : []),
     ["Ground operations", W(c.ground_wyr), M(c.ground_wyr)],
     ["Launch and mission operations", W(c.mission_wyr), M(c.mission_wyr)],
     ["Indirect (11.5 %)", W(c.indirect_wyr), M(c.indirect_wyr)],
@@ -3780,7 +3847,7 @@ function lineChart(series, xlabel, ylabel, ymin) {
   }
   g += `<text x="${(L + W - Rm) / 2}" y="${H - 6}" font-size="11" text-anchor="middle" fill="#1d2a38">${svgEsc(xlabel)}</text>`;
   g += `<text transform="translate(14,${(T + H - B) / 2}) rotate(-90)" font-size="11" text-anchor="middle" fill="#1d2a38">${svgEsc(ylabel)}</text>`;
-  series.forEach((s, i) => { g += `<rect x="${L + 10}" y="${T + 8 + i * 15}" width="12" height="3" fill="${s.color}"/><text x="${L + 26}" y="${T + 12 + i * 15}" font-size="10.5" fill="#1d2a38">${svgEsc(s.label)}</text>`; });
+  series.forEach((s, i) => { if (s.label) g += `<rect x="${L + 10}" y="${T + 8 + i * 15}" width="12" height="3" fill="${s.color}"/><text x="${L + 26}" y="${T + 12 + i * 15}" font-size="10.5" fill="#1d2a38">${svgEsc(s.label)}</text>`; });
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px">${g}</svg>`;
 }
 function stackedBars(rows, names) {
@@ -4129,6 +4196,7 @@ function render() {
     if (r.engine_match)
       v.append(el("p", {class: "note", style: NOTE, text: "Engines shared with stage 2: "
         + r.engine_match.why.charAt(0).toUpperCase() + r.engine_match.why.slice(1) + "."}));
+    if (r.recovery) v.append(el("p", {class: "note", style: NOTE, text: recoveryLine(r.recovery)}));
     // An analysis that ran and had nothing to say gets no tab. Saying so beats leaving the user to wonder
     // whether their tick was ignored.
     const empty = r.studies_empty || [];
@@ -4217,6 +4285,7 @@ function render() {
       r.budget.map(b => [b.name, fmt(b.value_mps, 1), b.category, b.in_total ? "yes" : "no", b.source]), [1]));
     v.append(table(["", "m/s"], [{cls: "sum", cells: ["Total required", fmt(r.budget_total, 1)]}], [1]));
   }
+  else if (S.tab === "recovery" && r.recovery) recoveryTab(v, r);
   else if (S.tab === "stages") {
     v.append(el("h2", {class: "sect", text: "Stages"}));
     v.append(table(["#", "Name", "Type", "Δv [m/s]", "Isp [s]", "Propellant [kg]", "Dry [kg]", "s", "Burn [s]", "T/W<sub>0</sub>", "a<sub>max</sub> [g]", "Length [m]"],
