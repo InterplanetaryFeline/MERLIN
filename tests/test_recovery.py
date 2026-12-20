@@ -70,6 +70,14 @@ def test_the_vehicle_carries_what_its_landing_burns():
     assert r.dv_achieved_mps == pytest.approx(r.dv_required_mps, rel=1e-3)
 
 
+def test_the_same_design_sizes_the_same_whatever_was_sized_before():
+    ov = {**BASE, R + "mode": "ship"}
+    a = size_vehicle(load_design(F9, ASSUMP, ov), keep_history=False).glom_kg
+    size_vehicle(load_design(F9, ASSUMP, {**ov, "vehicle.dv_fractions": [0.40, 0.60]}), keep_history=False)
+    assert size_vehicle(load_design(F9, ASSUMP, ov), keep_history=False).glom_kg == a
+    assert webgui.preview_geometry("validation/falcon9.yaml", ov)["glom_kg"] == pytest.approx(a, rel=1e-6)
+
+
 def test_recovery_costs_mass_and_payload():
     away, ship = _sized(), _sized(mode="ship")
     assert away.recovery is None and away.stages[0].m_recovery_prop_kg == 0.0

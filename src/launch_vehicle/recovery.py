@@ -165,7 +165,7 @@ def hardware_kg(stage_result, stage) -> float:
 
 
 # --------------------------------------------------------------------------------------------- finding the propellant
-_LAST: dict = {}                                                # design name and mode -> the last settled Ratio
+_LAST: dict = {}                                                # design name and mode -> the last settled Ratio, for the preview
 
 
 def _key(spec):
@@ -303,7 +303,8 @@ def size(spec, keep_history: bool = True):
     st = recovered(spec)
     ctx, r = f"stages[{st.index - 1}]", st.recovery
     up = 1 + r["reserve_fraction"]
-    memory, ratio, rounds = Memory(), recovered(held(spec)).recovery["ratio"], 0
+    # always from the same start, not from the last landing: the same design must size to the same number every time
+    memory, ratio, rounds = Memory(), first_guess(r), 0
     to_fraction = {"label": "Use 8.5 % of the ascent propellant instead", "path": f"{ctx}.recovery.propellant_method", "value": "fraction"}
     ship = {"label": "Land on a ship instead", "path": f"{ctx}.recovery.mode", "value": "ship"}
     simulated = spec.mission.get("loss_model") == "simulated"
