@@ -23,8 +23,8 @@ In short:
 each other* under *Model assumptions*.
 
 New methods, all SUPPLEMENTARY: M120 (nested stacking), M121 (the flight down), M122 (sizing with recovery), M123 (cost of
-reuse), M124 (tanks side by side), M125 (de-orbit) and M126 (GMAT export). Tests: 1,503 passed and 1 skipped under pytest; 1,482 passed and 1 failed under the project's own runner (a test that
-asked for pytest's temporary folder, which that runner does not give). The test was fixed and its file passes in both.
+reuse), M124 (tanks side by side), M125 (de-orbit) and M126 (GMAT export). Tests: 1,504 passed and 1 skipped under pytest, 1,484 passed under the project's own runner, and the whole suite
+passed on GitHub with the newest libraries.
 
 *A first stage that lands.* The propellant for the way down is found by flying the ascent, flying the stage down from where
 it is dropped (boostback, entry burn, fall and landing burn), and sizing again until the two agree. It can also be a
