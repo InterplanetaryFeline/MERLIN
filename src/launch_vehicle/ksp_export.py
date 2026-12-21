@@ -16,7 +16,8 @@ look similar:
   per area is set so the panels weigh MERLIN's fairing mass, and the payload is a mass part.
 
 TARGET. KSP 1.12.5 with a real-scale Earth - Real Solar System, or Sol at real scale (so the planet is Earth-sized and
-MERLIN's delta-v budget applies) - and ModuleManager. Nothing else is required; FAR, if installed, computes drag from the parts' shapes. The parts use
+MERLIN's delta-v budget applies) - ModuleManager, and Kerbal Joint Reinforcement Continued (without it the craft loads
+and flies, but bends and wobbles in flight). Nothing else is required; FAR, if installed, computes drag from the parts' shapes. The parts use
 stock meshes, scaled, so no new art is needed and nothing can be missing. See docs/KSP_EXPORT.md.
 
 SOLID STAGES. A solid motor is its casing, holding the grain as a propellant of its own at the grain's density,
@@ -46,7 +47,15 @@ CLAMP = ("launchClamp1", 1.354437, 0.8069194)
 N_CLAMPS = 4
 KSP_MIN_PART_KG = 2.0          # the least mass KSP gives a part (measured in the game, not documented by it)
 P0_PA = 101325.0                 # KSP's atmosphereCurve is in atmospheres; RSS sea level is 101.325 kPa
-KSP_TARGET = "KSP 1.12.5 with a real-scale Earth (Real Solar System or Sol) and ModuleManager"
+KSP_TARGET = ("KSP 1.12.5 with a real-scale Earth (Real Solar System or Sol), ModuleManager and "
+              "Kerbal Joint Reinforcement Continued")
+#: reported 2026-12-21 from a second PC: without KJR the real-scale vehicle bent and wobbled in flight, because
+#: KSP's joints between parts are far too soft for a vehicle this size and mass. KJR Continued installs into
+#: GameData/KerbalJointReinforcement, the folder name of the original mod as well
+KJR = "Kerbal Joint Reinforcement Continued"
+KJR_WARNING = (f"{KJR} is not installed: the craft will load and fly without it, but it will be wobbly - KSP's "
+               "joints between parts are far too soft for a real-size rocket, so the stack bends in flight. "
+               "Install it (it is on CKAN under that name).")
 
 
 class KSPExportError(ValueError):
@@ -667,6 +676,8 @@ def readme_text(name: str, tag: str, res) -> str:
         f"{name} - exported from MERLIN for Kerbal Space Program",
         "",
         f"Needs: {KSP_TARGET}. Ferram Aerospace Research is optional.",
+        f"Without {KJR} the craft loads and flies, but it is wobbly: KSP's joints between parts are",
+        "far too soft for a real-size rocket, so the stack bends in flight.",
         "",
         "To install, unzip into the Kerbal Space Program folder (the one that holds GameData):",
         f"  GameData/MERLIN_Export/{tag}/   the vehicle's own parts and propellants",
@@ -832,13 +843,16 @@ def ksp_status(ksp_dir: str | None) -> dict:
     mods = {"ModuleManager": any(n.lower().startswith("modulemanager") and n.lower().endswith(".dll") for n in names),
             "Real Solar System or Sol": real,
             "Kopernicus": "Kopernicus" in names,
-            "Ferram Aerospace Research": "FerramAerospaceResearch" in names}
+            "Ferram Aerospace Research": "FerramAerospaceResearch" in names,
+            KJR: "KerbalJointReinforcement" in names}
     saves = sorted(n for n in os.listdir(os.path.join(ksp_dir, "saves"))
                    if n not in _SAVE_SKIP and os.path.isfile(os.path.join(ksp_dir, "saves", n, "persistent.sfs")))
     problems = []
     if not mods["ModuleManager"]:
         problems.append("ModuleManager is not installed: the generated parts load without it, but install it "
                         "anyway, Real Solar System needs it.")
+    if not mods[KJR]:
+        problems.append(KJR_WARNING)
     missing = [m for m in STOCK_MODELS if not os.path.isfile(os.path.join(gd, *m.split("/")) + ".mu")]
     if missing:
         problems.append("These stock models are not in GameData: " + ", ".join(missing) + ". The generated parts are "

@@ -138,3 +138,40 @@ def test_the_method_is_registered_and_the_app_bundles_it():
     with open(os.path.join(ROOT, "tools", "build_app.py"), encoding="utf-8") as fh:
         src = fh.read()
     assert '"--collect-all", "cea"' in src and '"webview", "cea"]' in src
+
+
+def test_the_frozen_expansion_is_a_choice_with_its_own_measured_efficiency():
+    """Asked for 2026-12-21: a frozen-at-the-throat option in the estimate. Frozen is CEA's lower bound and shifting its
+    upper, so each has its own efficiency, measured on the same engines the same way (tools/validate_cea.py)."""
+    _needs_cea()
+    from launch_vehicle import engine_cycle as ec
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import validate_cea
+    mer = load_design(DEFAULT, ASSUMP).mer
+    s = validate_cea.summary(validate_cea.measure(frozen=True)[0])
+    c = validate_cea.summary_cycle(validate_cea.measure_cycle(frozen=True))
+    assert ce.efficiency_of(mer, frozen=True) == pytest.approx(s["eta_median"], abs=0.005)
+    assert ec.chamber_efficiency_of(mer, frozen=True) == pytest.approx(c["eta_median"], abs=0.005)
+    assert s["n"] == 24 and s["err_median_abs"] < 6.5 and s["err_max_abs"] < 16.0, "what the dialog tells the user"
+    sh, fz = ec.estimate(*KEROLOX, mer=mer), ec.estimate(*KEROLOX, mer=mer, chemistry="frozen")
+    assert sh["chemistry"] == "shifting" and fz["chemistry"] == "frozen"
+    assert fz["ideal"]["isp_vac_s"] == pytest.approx(ce.ideal(*KEROLOX, frozen=True)["isp_vac_s"])
+    assert fz["ideal"]["isp_vac_s"] < sh["ideal"]["isp_vac_s"], "frozen is the lower bound"
+    assert fz["efficiency"] == ce.efficiency_of(mer, frozen=True)
+    assert fz["isp_vac_s"] == pytest.approx(fz["efficiency"] * fz["ideal"]["isp_vac_s"])
+    assert fz["ideal_shifting_isp_vac_s"] == pytest.approx(sh["ideal"]["isp_vac_s"])
+    gg = ec.estimate(*KEROLOX, mer=mer, chemistry="frozen", cycle="gas_generator", densities=(1141.0, 810.0))
+    assert gg["efficiency"] == ec.chamber_efficiency_of(mer, frozen=True)
+    with pytest.raises(ce.CeaError) as ex:
+        ec.estimate(*KEROLOX, mer=mer, chemistry="melted")
+    assert ex.value.field == "chemistry"
+
+
+def test_the_dialog_offers_the_expansion_choice():
+    with open(os.path.join(webgui.STATIC, "index.html"), encoding="utf-8") as fh:
+        page = fh.read()
+    assert 'id: "cea_chemistry"' in page and '"Frozen at the throat"' in page
+    assert '(v.chemistry === "frozen" ? "_frozen" : "")' in page, "a blank efficiency is the frozen one when frozen is chosen"
+    with open(ASSUMP, encoding="utf-8") as fh:
+        text = fh.read()
+    assert "cea_isp_efficiency_frozen:" in text and "cea_chamber_efficiency_frozen:" in text

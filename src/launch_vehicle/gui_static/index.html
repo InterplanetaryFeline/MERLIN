@@ -282,6 +282,10 @@ html[data-theme="dark"]{color-scheme:dark;
   --user-bg:#18263a; --reference-bg:#142a1d; --assumed-bg:#30240f;
   --ok:#4cc47a; --warn:#e6a03c; --bad:#f07171; --edit:#3a3015;
   --note-bg:#222a34; --good-bg:#142a1d; --short-bg:#30280f; --badbox-bg:#3a1a1a}
+/* the trust table's zero line nearly vanished in dark mode (reported 2026-12-21): the page's charts are inverted on
+   screen (the rule at the end of this style), so the light ink of currentColor turned dark on the dark paper. Black,
+   inverted, is a light line */
+html[data-theme="dark"] #trust .zeroline{stroke:#000;stroke-opacity:.8;stroke-width:1.5}
 html[data-theme="dark"] button{background:#232b35}
 html[data-theme="dark"] button:hover:not(:disabled){background:#2c3744}
 html[data-theme="dark"] button.primary{background:#3a6fb8;border-color:#5b8fd6;color:#fff}
@@ -519,6 +523,7 @@ function kspPanel(r) {
   if (K.error) { box.append(el("p", {class: "lvl-ERROR", text: "This vehicle cannot be exported yet: " + K.error})); return box; }
   box.append(el("p", {class: "small", text: `Every part, propellant load and engine is generated from this design, `
     + `so KSP flies MERLIN's numbers. Needs ${K.target}; Ferram Aerospace Research is optional. `
+    + `Without Kerbal Joint Reinforcement Continued the craft still loads and flies, but it is wobbly: the stack bends in flight. `
     + `Not from MERLIN: a 20 kNm reaction wheel and electric charge in the top stage's forward skirt, a 5° engine gimbal, `
     + `and four launch clamps that hold the vehicle on the pad and stay there at lift-off.`}));
   const c = K.check, rows = [["Lift-off mass [kg]", fmt(c.merlin_glom_kg), fmt(c.export_glom_kg)]];
@@ -2062,6 +2067,7 @@ function openCea(stage) {
   for (const k of ["oxidizer", "fuel"]) v[k] = valueOf(ceaPath(k));
   const [F, from] = ceaThrust(stage); v.thrust_vac_N = F;
   v.cycle = valueOf(ceaPath("engine.feed_system")) === "pressure_fed" ? "pressure_fed" : valueOf(ceaPath("engine.cycle")) || "";
+  v.chemistry = S.ceaChemistry || "shifting";          // the last choice, for this session; never written to the design
   const nm = valueOf(ceaPath("name"));
   $("#ceaTitle").textContent = `Estimate the engine of stage ${stage + 1}${nm && nm !== `Stage ${stage + 1}` ? " (" + nm + ")" : ""} with NASA CEA`;
   const host = $("#ceaBody"); host.textContent = "";
@@ -2079,6 +2085,12 @@ function openCea(stage) {
     [el("option", {value: "", text: "not stated"}), ...known.map(c => Array.isArray(c) ? c : [c.value, c.label]).map(([x, t]) => el("option", {value: x, text: t}))]);
   sel.value = v.cycle;
   grid.append(el("label", {for: "cea_cycle", text: "Power cycle"}), sel, el("span", {class: "small", text: "how the pumps are driven"}));
+  /* how CEA expands the gas: each choice has its own efficiency, measured on the same 24 engines (tools/validate_cea.py) */
+  const chem = el("select", {id: "cea_chemistry", onchange: e => { S.ceaChemistry = v.chemistry = e.target.value; ceaAsk(0); }},
+    [el("option", {value: "shifting", text: "Shifting equilibrium"}), el("option", {value: "frozen", text: "Frozen at the throat"})]);
+  chem.value = v.chemistry;
+  grid.append(el("label", {for: "cea_chemistry", text: "Expansion"}), chem,
+    el("span", {class: "small", text: "shifting: the gas keeps reacting down the nozzle (CEA's upper bound); frozen: it stops at the throat (the lower bound)"}));
   for (const [k, lab, unit, , f] of CEA_FIELDS) row(grid, k, lab, k === "thrust_vac_N" ? from : unit, f);
   host.append(grid);
   for (const [id, title, , fields] of CEA_MORE) {
@@ -2109,7 +2121,8 @@ function ceaAsk(wait) {
     let r = null, err = null;
     const v = S.cea.v, body = {...v};
     /* a blank efficiency is the one measured for this kind of cycle, as this design has it */
-    if (isBlank(body.efficiency)) body.efficiency = valueOf(v.cycle ? "mer.cea_chamber_efficiency" : "mer.cea_isp_efficiency") ?? null;
+    if (isBlank(body.efficiency)) body.efficiency = valueOf((v.cycle ? "mer.cea_chamber_efficiency" : "mer.cea_isp_efficiency")
+                                                          + (v.chemistry === "frozen" ? "_frozen" : "")) ?? null;
     for (const [, , cycles, fields] of CEA_MORE) for (const [k, , , only] of fields)
       if ((cycles && !cycles.includes(v.cycle)) || (only && !only.includes(v.cycle))) delete body[k];
     try { r = await api("/api/cea", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)}); }
@@ -2141,13 +2154,17 @@ function ceaRender() {
   const gg = r.gas_generator, sep = r.separation, d = r.dimensions;
   const now = (k, n) => { const x = valueOf(ceaPath(k)); return isBlank(x) ? "–" : fmt(x, n === undefined ? 1 : n); };
   const noSl = sep.state === "separates" ? "none: the flow separates" : "none: the nozzle is too large for sea level";
-  out.append(plainTable(["", "Ideal (CEA)", "Estimate", "In the design now"], [
+  out.append(plainTable(["", r.chemistry === "frozen" ? "Ideal (CEA, frozen)" : "Ideal (CEA, shifting)", "Estimate", "In the design now"], [
     ["Vacuum Isp [s]", fmt(r.ideal.isp_vac_s, 1), `<b>${fmt(r.isp_vac_s, 1)}</b>`, now("engine.isp_vac_s")],
     ["Sea-level Isp [s]", "–", r.isp_sl_s === null ? noSl : `<b>${fmt(r.isp_sl_s, 1)}</b>`, now("engine.isp_sl_s")],
     ["Characteristic velocity c* [m/s]", fmt(r.cstar_mps, 0), "–", now("engine.cstar_mps", 0)]], [1, 2, 3]));
   out.append(el("p", {class: "small", text: `Chamber ${fmt(r.ideal.Tc_K, 0)} K, molar mass ${fmt(r.ideal.mw_kg_kmol, 1)} kg/kmol, `
-    + `nozzle exit at ${fmt(r.ideal.exit_pressure_Pa / 1e5, 2)} bar (sea level is 1.01). With the composition frozen at the throat the ideal is `
-    + `${fmt(r.ideal_frozen_isp_vac_s, 1)} s. Predicting each of 24 real engines from the others is typically 4 s off and at worst 16 s.`}));
+    + `nozzle exit at ${fmt(r.ideal.exit_pressure_Pa / 1e5, 2)} bar (sea level is 1.01). `
+    + (r.chemistry === "frozen"
+      ? `The ideal is with the composition frozen at the throat; in shifting equilibrium it would be ${fmt(r.ideal_shifting_isp_vac_s, 1)} s. `
+        + `Predicting each of 24 real engines from the others this way is typically 6 s off and at worst 16 s; shifting equilibrium is typically 4 s off.`
+      : `With the composition frozen at the throat the ideal is ${fmt(r.ideal_frozen_isp_vac_s, 1)} s. `
+        + `Predicting each of 24 real engines from the others is typically 4 s off and at worst 16 s.`)}));
   const db = valueOf(ceaPath("engine.from_database"));
   if (db) out.append(el("p", {class: "msg warn", text: `This stage flies the ${db}, whose own figures are in the design. Using the estimate replaces them.`}));
 
@@ -2238,7 +2255,8 @@ function ceaApply() {
   if (!r) return;
   const gg = r.gas_generator, d = $("#ceaSize") && $("#ceaSize").checked ? r.dimensions : null;
   const at = `Estimated with NASA CEA ${r.version || ""}: ${v.oxidizer}/${v.fuel}, O/F ${+Number(v.of_ratio).toFixed(3)}, `
-           + `${fmt(v.chamber_pressure_Pa / 1e5, 1)} bar, area ratio ${+Number(v.expansion_ratio).toFixed(2)}`;
+           + `${fmt(v.chamber_pressure_Pa / 1e5, 1)} bar, area ratio ${+Number(v.expansion_ratio).toFixed(2)}`
+           + (r.chemistry === "frozen" ? ", frozen at the throat" : ", shifting equilibrium");
   const how = gg ? `${at}, gas generator taking ${fmt(100 * gg.turbine_share, 1)} % of the flow at ${fmt(gg.turbine_temperature_K, 0)} K, chamber O/F ${fmt(gg.chamber_of, 2)}, chamber ideal ${fmt(r.ideal.isp_vac_s, 1)} s x ${r.efficiency}`
                  : `${at}, ideal ${fmt(r.ideal.isp_vac_s, 1)} s x ${r.efficiency}`;
   const src = {s: how, t: "assumed"}, done = [];
@@ -3314,7 +3332,7 @@ function trustBox(t) {
   const top = Math.max(0.2, ...t.rows.map(r => Math.max(Math.abs(r.low), Math.abs(r.high))));
   const X = e => 70 + 64 * e / top;
   const bar = r => `<svg viewBox="0 0 140 16" width="140" height="16" role="img" aria-label="errors from ${pc(r.low)} to ${pc(r.high)}">`
-    + `<line x1="70" y1="1" x2="70" y2="15" stroke="currentColor" stroke-opacity=".45"/>`
+    + `<line class="zeroline" x1="70" y1="1" x2="70" y2="15" stroke="currentColor" stroke-opacity=".45"/>`
     + `<rect x="${X(r.low)}" y="5" width="${Math.max(X(r.high) - X(r.low), 1)}" height="6" rx="3" fill="#4e79a7" fill-opacity=".45"/>`
     + `<circle cx="${X(r.bias)}" cy="8" r="3.5" fill="#4e79a7"/></svg>`;
   const num = (x, u) => fmt(x, u === "m" || x < 100 ? 1 : 0);

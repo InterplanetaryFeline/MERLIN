@@ -12,6 +12,9 @@ those of a stock part that looks similar.
   defines, by its radius in the pack's Kopernicus file, whatever the pack's folder is called: 6,371 km is accepted, and
   a scaled-down system (Sol at quarter or stock scale) is flagged, as is stock Kerbin. On either, the vehicle still
   loads but is hugely overpowered, because MERLIN's delta-v budget is for a real-size Earth.
+* **Kerbal Joint Reinforcement Continued** (folder `GameData/KerbalJointReinforcement`). Without it the craft
+  still loads and flies, but it is wobbly: KSP's joints between parts are far too soft for a real-size rocket, so the
+  stack bends in flight (reported 2026-12-21 from a second PC). The export panel warns when it is missing.
 * **Ferram Aerospace Research** is optional. With it, drag comes from the parts' shapes.
 * Not needed, and not the target: RealFuels, Realism Overhaul, RP-1. The parts define their own propellants,
   so nothing from those mods is used.

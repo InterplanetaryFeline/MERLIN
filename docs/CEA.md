@@ -93,6 +93,18 @@ newer, or `pip install cea` by itself. Without it the button says what to instal
 
 Sizing never calls CEA. The button fills inputs, and they are saved as `assumed` with the conditions in their source.
 
+### Frozen at the throat
+
+The dialog's *Expansion* choice (added 2026-12-21) switches step 1 to CEA with the composition frozen at the throat: the
+gas stops reacting there instead of recombining down the nozzle. Frozen is the lower bound of the ideal and shifting
+equilibrium the upper, and a real nozzle lies between. Each choice has its own efficiency, measured the same way on the
+same 24 engines: `mer.cea_isp_efficiency_frozen` = 0.98 (median 0.980) and, with the power cycle stated,
+`mer.cea_chamber_efficiency_frozen` = 0.99 (median 0.987). With them, frozen predicts each engine from the others with
+a median error of 5.8 s (worst 15.4 s) against shifting's 3.9 s, so shifting stays the default. c* is the same either
+way (the composition is frozen only after the throat), and the flow-separation check keeps the shifting exit pressure,
+on which its margin was measured. Two engines deliver more than the frozen ideal: the SSME (453 s against 452.9 s)
+and the RD-0124 (359 s against 352.9 s).
+
 ### With a gas generator (M117)
 
 A gas generator burns a few per cent of the propellant fuel-rich to drive the turbine, then dumps it at low Isp.
@@ -165,6 +177,9 @@ With the power cycle stated, and the same default turbine and pumps for every ga
 | Vacuum Isp, each engine predicted from the others | median error 3.8 s, RMS 7.1 s, worst 15.6 s (RS-68) |
 | Propellant the turbine takes | 1.0 to 4.8 %; Sutton gives 2 to 5 % as typical |
 | Exit diameter, 13 engines | median error 1.9 %, worst 8.2 % |
+
+Frozen at the throat, the same measurements give a delivered share of 0.980 (0.933 to 1.017) and a median error of
+5.8 s (worst 15.4 s); with the cycle stated, 0.987 and 5.6 s (worst 15.5 s).
 
 So stating the cycle hardly improves the Isp. What it adds is where the loss goes: without it gas generators deliver 0.935
 of the ideal against 0.949, and the turbine accounts for the difference. Merlin 1D comes out at 311.3 and 281.3 s against

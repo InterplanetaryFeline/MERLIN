@@ -29,6 +29,11 @@ from .units import G0
 P0_PA = 101325.0
 #: used when the assumptions file does not carry mer.cea_isp_efficiency
 DEFAULT_EFFICIENCY = 0.94
+#: the same, measured against CEA with the composition frozen at the throat (mer.cea_isp_efficiency_frozen)
+DEFAULT_EFFICIENCY_FROZEN = 0.98
+#: how the expansion is computed: shifting equilibrium (the composition keeps reacting down the nozzle, CEA's upper
+#: bound) or frozen at the throat (it stops reacting there, the lower bound). Each has its own measured efficiency.
+CHEMISTRY = ("shifting", "frozen")
 
 #: library propellant -> its CEA reactants: (species, mass fraction, temperature [K]). The temperatures are the normal
 #: boiling point of a cryogen and 298.15 K for a storable, which are the states CEA's database gives those liquids at.
@@ -185,25 +190,29 @@ def sea_level_isp(isp_vac_s, cstar_mps, chamber_pressure_Pa, expansion_ratio):
     return isp_vac_s - P0_PA * expansion_ratio * cstar_mps / (chamber_pressure_Pa * G0)
 
 
-def estimate(oxidizer, fuel, of_ratio, chamber_pressure_Pa, expansion_ratio, efficiency=DEFAULT_EFFICIENCY) -> dict:
-    """The delivered performance this engine could be expected to have, beside the ideal it comes from."""
+def estimate(oxidizer, fuel, of_ratio, chamber_pressure_Pa, expansion_ratio, efficiency=None, frozen=False) -> dict:
+    """The delivered performance this engine could be expected to have, beside the ideal it comes from. `frozen`
+    takes the ideal with the composition frozen at the throat, and its own efficiency."""
+    efficiency = (DEFAULT_EFFICIENCY_FROZEN if frozen else DEFAULT_EFFICIENCY) if efficiency is None else efficiency
     _check(efficiency=efficiency)
-    a = ideal(oxidizer, fuel, of_ratio, chamber_pressure_Pa, expansion_ratio)
+    sh = ideal(oxidizer, fuel, of_ratio, chamber_pressure_Pa, expansion_ratio)
     fz = ideal(oxidizer, fuel, of_ratio, chamber_pressure_Pa, expansion_ratio, frozen=True)
+    a = fz if frozen else sh
     vac = float(efficiency) * a["isp_vac_s"]
     sl = sea_level_isp(vac, a["cstar_mps"], chamber_pressure_Pa, expansion_ratio)
     return {"isp_vac_s": vac, "isp_sl_s": sl if sl > 0 else None, "cstar_mps": a["cstar_mps"],
-            "efficiency": float(efficiency), "ideal": a, "ideal_frozen_isp_vac_s": fz["isp_vac_s"]}
+            "efficiency": float(efficiency), "ideal": a, "chemistry": CHEMISTRY[bool(frozen)],
+            "ideal_frozen_isp_vac_s": fz["isp_vac_s"], "ideal_shifting_isp_vac_s": sh["isp_vac_s"]}
 
 
 def of_sweep(oxidizer, fuel, chamber_pressure_Pa, expansion_ratio, efficiency=DEFAULT_EFFICIENCY, around=None,
-             n: int = 41, isp=None) -> dict:
+             n: int = 41, isp=None, frozen: bool = False) -> dict:
     """Estimated vacuum Isp against mixture ratio, from well fuel-rich to just past stoichiometric (widened to take in
     `around`, the stage's own ratio), and the ratio where it peaks. `isp(of)` replaces the plain estimate (engine_cycle)."""
     _check(efficiency=efficiency)
     if isp is None:
         def isp(of):
-            return efficiency * ideal(oxidizer, fuel, of, chamber_pressure_Pa, expansion_ratio)["isp_vac_s"]
+            return efficiency * ideal(oxidizer, fuel, of, chamber_pressure_Pa, expansion_ratio, frozen=frozen)["isp_vac_s"]
     st = stoichiometric_of(oxidizer, fuel)
     lo, hi = 0.35 * st, 1.15 * st
     if around:
@@ -233,7 +242,9 @@ def of_sweep(oxidizer, fuel, chamber_pressure_Pa, expansion_ratio, efficiency=DE
             "best_isp_vac_s": top, "stoichiometric_of": st}
 
 
-def efficiency_of(mer: dict | None) -> float:
+def efficiency_of(mer: dict | None, frozen: bool = False) -> float:
+    if frozen:
+        return float((mer or {}).get("cea_isp_efficiency_frozen") or DEFAULT_EFFICIENCY_FROZEN)
     return float((mer or {}).get("cea_isp_efficiency") or DEFAULT_EFFICIENCY)
 
 

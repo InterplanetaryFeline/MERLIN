@@ -93,3 +93,15 @@ Every gas generator with the same default turbine and pumps, none fitted to its 
 | RD-108A | gas generator | 2.8 % | 2.58 (2.43) | 341.6 | 0.959 | 321 | 317.9 | 1.17 | yes | - | - |
 | RD-0124 | staged combustion | - | 2.34 (2.34) | 365.9 | 0.981 | 359 | 347.4 | 0.40 | - | - | - |
 | RD-191 | staged combustion | - | 2.60 (2.6) | 357.6 | 0.942 | 337 | 340.6 | 2.28 | yes | 1.45 | 1.45 |
+
+## Frozen at the throat
+
+The same engines, the ideal taken with the composition frozen at the throat instead of shifting equilibrium.
+
+| | |
+|---|---|
+| Delivered share of the frozen ideal vacuum Isp | median 0.980, 0.933 to 1.017 |
+| Vacuum Isp, each engine predicted from the others | median error 5.8 s, RMS 7.4 s, worst 15.4 s |
+| With the power cycle stated: share of the thrust chamber's frozen ideal | median 0.987: gas generators 0.986, the others 0.988 |
+| With the power cycle stated: vacuum Isp, each engine predicted from the others | median error 5.6 s, RMS 7.1 s, worst 15.5 s |
+

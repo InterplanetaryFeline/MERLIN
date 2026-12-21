@@ -357,7 +357,8 @@ def test_status_lists_real_saves_and_warns_when_rss_is_missing():
 def test_sol_at_real_scale_is_accepted_like_rss_and_a_scaled_down_system_is_flagged():
     """Asked for 2026-12-13: Sol, the newer real solar system, as well as RSS. What is checked is the home world's
     radius, from the planet pack's Kopernicus file, whatever the pack's folder is called."""
-    st = kx.ksp_status(str(_fake_ksp("sol", mods=("ModuleManager.4.2.3.dll", "Kopernicus"), home=("Sol", 6371000))))
+    st = kx.ksp_status(str(_fake_ksp("sol", mods=("ModuleManager.4.2.3.dll", "Kopernicus", "KerbalJointReinforcement"),
+                                    home=("Sol", 6371000))))
     assert st["mods"]["Real Solar System or Sol"] and not st["problems"]
     q = kx.ksp_status(str(_fake_ksp("solq", mods=("ModuleManager.4.2.3.dll",), home=("Sol", 1592750))))
     assert not q["mods"]["Real Solar System or Sol"]
@@ -369,9 +370,27 @@ def test_missing_stock_models_and_restock_are_named():
     Every generated part is built on a stock model, and KSP drops a part whose model does not load."""
     st = kx.ksp_status(str(_fake_ksp("nomodels", stock_models=False)))
     assert any("stock models are not in GameData" in p for p in st["problems"])
-    rs = kx.ksp_status(str(_fake_ksp("restock", mods=("ModuleManager.4.2.3.dll", "RealSolarSystem", "ReStock"))))
+    rs = kx.ksp_status(str(_fake_ksp("restock", mods=("ModuleManager.4.2.3.dll", "RealSolarSystem", "ReStock",
+                                                                 "KerbalJointReinforcement"))))
     # handled by the export's restock.cfg, so said as a note, not a problem
     assert not rs["problems"] and any(n.startswith("ReStock is installed") for n in rs["notes"])
+
+
+def test_kjr_is_asked_for_and_its_absence_is_a_wobbly_warning():
+    """Reported 2026-12-21 from a second PC: without Kerbal Joint Reinforcement Continued the real-scale vehicle
+    wobbled badly in flight. The export now says it is needed, and that the craft loads and flies without it."""
+    assert kx.KJR in kx.KSP_TARGET
+    no = kx.ksp_status(str(_fake_ksp("nokjr")))
+    assert no["mods"][kx.KJR] is False
+    warn = [p for p in no["problems"] if kx.KJR in p]
+    assert len(warn) == 1 and "load and fly" in warn[0] and "wobbly" in warn[0]
+    yes = kx.ksp_status(str(_fake_ksp("kjr", mods=("ModuleManager.4.2.3.dll", "RealSolarSystem",
+                                                    "KerbalJointReinforcement"))))
+    assert yes["mods"][kx.KJR] is True and not any(kx.KJR in p for p in yes["problems"])
+    _, ex = _ex()
+    with open(ex["files"]["readme"], encoding="utf-8") as fh:
+        text = fh.read()
+    assert kx.KJR in text and "wobbly" in text
 
 
 def test_install_writes_only_merlins_folder_and_the_one_craft():

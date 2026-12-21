@@ -24,8 +24,9 @@ from launch_vehicle.units import G0                                   # noqa: E4
 KEYS = ("oxidizer", "fuel", "of_ratio", "chamber_pressure_Pa", "expansion_ratio")
 
 
-def measure():
-    """(rows, skipped): one row per engine that publishes everything CEA needs."""
+def measure(frozen=False):
+    """(rows, skipped): one row per engine that publishes everything CEA needs. With `frozen` the efficiency is taken
+    against CEA with the composition frozen at the throat."""
     rows, skipped = [], []
     for e in engine_db.entries():
         if e.get("kind") == "solid":
@@ -36,12 +37,13 @@ def measure():
             continue
         k = [e[x] for x in KEYS]
         a = ce.ideal(*k)
+        base = ce.ideal(*k, frozen=True) if frozen else a
         rows.append({"name": e["name"], "k": k, "cycle": e.get("cycle"), "isp": e["isp_vac_s"], "isp_sl": e.get("isp_sl_s"),
                      "ideal": a["isp_vac_s"], "frozen": ce.ideal(*k, frozen=True)["isp_vac_s"],
-                     "eta": e["isp_vac_s"] / a["isp_vac_s"],
+                     "eta": e["isp_vac_s"] / base["isp_vac_s"], "base": base["isp_vac_s"],
                      "sl_pred": ce.sea_level_isp(e["isp_vac_s"], a["cstar_mps"], k[3], k[4]) if e.get("isp_sl_s") else None})
     for i, r in enumerate(rows):
-        r["pred"] = st.median(x["eta"] for j, x in enumerate(rows) if j != i) * r["ideal"]
+        r["pred"] = st.median(x["eta"] for j, x in enumerate(rows) if j != i) * r["base"]
     return rows, skipped
 
 
@@ -51,7 +53,7 @@ CHAMBERS = {"LR87-AJ-11": 2, "MA-5A Booster": 2, "RD-0124": None}
 GROUND_LIT = {"Vulcain 2"}
 
 
-def measure_cycle():
+def measure_cycle(frozen=False):
     """One row per engine, its power cycle stated: the chamber's efficiency once the turbine's flow is taken out, the
     prediction from the others', the nozzle at sea level, and the exit diameter for the published thrust."""
     lib = assumptions_doc(os.path.join(ROOT, "config", "engineering_assumptions.yaml"))["propellants"]
@@ -63,7 +65,7 @@ def measure_cycle():
         ox, fu, of, pc, eps = (e[x] for x in KEYS)
         gg = ec.gas_generator(ox, fu, of, pc, rho(ox), rho(fu)) if e.get("cycle") == "gas_generator" else None
         x, iex, ofc = (gg["turbine_share"], gg["exhaust_isp_vac_s"], round(gg["chamber_of"], 4)) if gg else (0.0, 0.0, of)
-        a = ce.ideal(ox, fu, ofc, pc, eps)
+        a = ce.ideal(ox, fu, ofc, pc, eps, frozen=frozen)
         r = {"name": e["name"], "cycle": e.get("cycle"), "isp": e["isp_vac_s"], "x": x, "iex": iex, "of": of, "ofc": ofc,
              "ideal": a["isp_vac_s"], "eta": (e["isp_vac_s"] - x * iex) / ((1 - x) * a["isp_vac_s"]),
              "sep": ec.separation(ox, fu, ofc, pc, eps), "sea_level": bool(e.get("isp_sl_s")) or e["name"] in GROUND_LIT, "d": None}
@@ -138,11 +140,25 @@ def report(rows, skipped) -> str:
     return "\n".join(out) + "\n"
 
 
+def report_frozen(rows, rows_cycle) -> str:
+    """The same measurements against CEA with the composition frozen at the throat: what the estimate's *frozen* choice
+    uses (mer.cea_isp_efficiency_frozen, mer.cea_chamber_efficiency_frozen)."""
+    s, c = summary(rows), summary_cycle(rows_cycle)
+    return "\n".join(["", "## Frozen at the throat", "",
+        "The same engines, the ideal taken with the composition frozen at the throat instead of shifting equilibrium.", "",
+        "| | |", "|---|---|",
+        f"| Delivered share of the frozen ideal vacuum Isp | median {s['eta_median']:.3f}, {s['eta_min']:.3f} to {s['eta_max']:.3f} |",
+        f"| Vacuum Isp, each engine predicted from the others | median error {s['err_median_abs']:.1f} s, RMS {s['err_rms']:.1f} s, worst {s['err_max_abs']:.1f} s |",
+        f"| With the power cycle stated: share of the thrust chamber's frozen ideal | median {c['eta_median']:.3f}: gas generators {c['eta_gg']:.3f}, the others {c['eta_closed']:.3f} |",
+        f"| With the power cycle stated: vacuum Isp, each engine predicted from the others | median error {c['err_median_abs']:.1f} s, RMS {c['err_rms']:.1f} s, worst {c['err_max_abs']:.1f} s |",
+        ""]) + "\n"
+
+
 def main() -> int:
     if not ce.available():
         print(ce.status()["reason"])
         return 1
-    text = report(*measure()) + report_cycle(measure_cycle())
+    text = report(*measure()) + report_cycle(measure_cycle()) + report_frozen(measure(True)[0], measure_cycle(True))
     print(text)
     with open(os.path.join(ROOT, "docs", "CEA_VALIDATION_DATA.md"), "w", encoding="utf-8", newline="\n") as fh:
         fh.write(text)

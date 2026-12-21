@@ -1723,7 +1723,10 @@ class Handler(BaseHTTPRequestHandler):
                     lib, k = doc.get("propellants") or {}, [b.get("oxidizer"), b.get("fuel")]
                     out = _cyc.estimate(*k, b.get("of_ratio"), b.get("chamber_pressure_Pa"), b.get("expansion_ratio"),
                                         cycle=b.get("cycle"), efficiency=b.get("efficiency"), body=b,
-                                        mer={x: leaf(doc.get("mer"), x) for x in ("cea_isp_efficiency", "cea_chamber_efficiency")},
+                                        chemistry=b.get("chemistry"),
+                                        mer={x: leaf(doc.get("mer"), x) for x in ("cea_isp_efficiency", "cea_chamber_efficiency",
+                                                                                     "cea_isp_efficiency_frozen",
+                                                                                     "cea_chamber_efficiency_frozen")},
                                         densities=tuple(leaf(lib.get(x), "density_kg_m3") for x in k))
                     out["version"] = st["version"]
                 except _cea.CeaError as ex:

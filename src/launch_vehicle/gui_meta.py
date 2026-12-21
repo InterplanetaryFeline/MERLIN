@@ -515,6 +515,8 @@ LEAF_LABELS: dict = {
     "nested_stacking": "Let stages stand inside each other (nozzles in skirts, adapter in its cone)",
     "cea_isp_efficiency": "Estimated Isp: share of the ideal an engine delivers",
     "cea_chamber_efficiency": "Estimated Isp: share of the ideal a thrust chamber delivers (power cycle stated)",
+    "cea_isp_efficiency_frozen": "Estimated Isp, frozen at the throat: share of the ideal an engine delivers",
+    "cea_chamber_efficiency_frozen": "Estimated Isp, frozen at the throat: share of the ideal a thrust chamber delivers (power cycle stated)",
     "pressurant_bottle_pressure_Pa": "Pressurant bottle pressure", "pressurant_R_J_kgK": "Pressurant gas constant",
     "pressurant_gamma": "Pressurant ratio of specific heats", "pressurant_temperature_K": "Pressurant temperature",
     "geometry_method": "Engine dimensions from", "cstar_mps": "Characteristic velocity c* (delivered)",

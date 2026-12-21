@@ -34,6 +34,8 @@ from .units import G0
 
 #: used when the assumptions file does not carry mer.cea_chamber_efficiency
 DEFAULT_CHAMBER_EFFICIENCY = 0.95
+#: the same against the frozen-at-the-throat ideal (mer.cea_chamber_efficiency_frozen)
+DEFAULT_CHAMBER_EFFICIENCY_FROZEN = 0.99
 
 #: fuel-rich turbine gas: (T1 [K], cp [J/(kg K)], k, O/F). de Iaco Veris, Fundamental Concepts of Liquid-Propellant Rocket
 #: Engines (Springer, 2021), table on pp.291-292. Its printed gas constant is not used: cp and k give it.
@@ -263,14 +265,16 @@ def dimensions(chamber_flow_kg_s, cstar_mps, chamber_pressure_Pa, expansion_rati
 
 
 # ------------------------------------------------------------------------------------------------- all of it together
-def chamber_efficiency_of(mer: dict | None) -> float:
+def chamber_efficiency_of(mer: dict | None, frozen: bool = False) -> float:
+    if frozen:
+        return float((mer or {}).get("cea_chamber_efficiency_frozen") or DEFAULT_CHAMBER_EFFICIENCY_FROZEN)
     return float((mer or {}).get("cea_chamber_efficiency") or DEFAULT_CHAMBER_EFFICIENCY)
 
 
-def _isp(oxidizer, fuel, of_ratio, pc, eps, eta, cycle, rho, opts):
+def _isp(oxidizer, fuel, of_ratio, pc, eps, eta, cycle, rho, opts, frozen=False):
     """(vacuum Isp, sea-level Isp or None, chamber ideal, gas generator or None) of the whole engine."""
     gg = gas_generator(oxidizer, fuel, of_ratio, pc, *rho, **opts) if cycle == "gas_generator" else None
-    a = ce.ideal(oxidizer, fuel, round(gg["chamber_of"], 4) if gg else of_ratio, pc, eps)
+    a = ce.ideal(oxidizer, fuel, round(gg["chamber_of"], 4) if gg else of_ratio, pc, eps, frozen=bool(frozen))
     vac = eta * a["isp_vac_s"]
     sl = ce.sea_level_isp(vac, a["cstar_mps"], pc, eps)
     if gg:
@@ -280,31 +284,37 @@ def _isp(oxidizer, fuel, of_ratio, pc, eps, eta, cycle, rho, opts):
 
 
 def estimate(oxidizer, fuel, of_ratio, chamber_pressure_Pa, expansion_ratio, *, cycle=None, efficiency=None, mer=None,
-             densities=(None, None), body=None) -> dict:
+             densities=(None, None), body=None, chemistry=None) -> dict:
     """The estimate the dialog shows. With no cycle stated the efficiency covers the turbine too (cea_engine, M116); with
     one, it is the thrust chamber's own and a gas generator's flow is worked out. `body` carries the optional inputs of
     LIMITS; chamber and nozzle sizes come only with a thrust."""
-    body, cycle = body or {}, cycle or None
+    body, cycle, chemistry = body or {}, cycle or None, chemistry or "shifting"
     ce.check_propellants(oxidizer, fuel)
-    eta = efficiency if efficiency not in (None, "") else (chamber_efficiency_of(mer) if cycle else ce.efficiency_of(mer))
+    if chemistry not in ce.CHEMISTRY:
+        raise CeaError(f"The expansion is either shifting or frozen, not '{chemistry}'", "chemistry")
+    fr = chemistry == "frozen"
+    eta = efficiency if efficiency not in (None, "") else (chamber_efficiency_of(mer, fr) if cycle else ce.efficiency_of(mer, fr))
     ce._check(of_ratio=of_ratio, chamber_pressure_Pa=chamber_pressure_Pa, expansion_ratio=expansion_ratio, efficiency=eta)
     of, pc, eps, eta = float(of_ratio), float(chamber_pressure_Pa), float(expansion_ratio), float(eta)
     opts = {k: _num(body, k, DEFAULTS.get(k)) for k in ("turbine_temperature_K", "turbine_efficiency", "pump_efficiency",
                                                         "pump_pressure_ratio")}
     if cycle in ("gas_generator", "electric_pump") and not all(densities):
         raise CeaError("The pumps need the density of both propellants", "fuel")
-    vac, sl, a, gg = _isp(oxidizer, fuel, of, pc, eps, eta, cycle, densities, opts)
+    vac, sl, a, gg = _isp(oxidizer, fuel, of, pc, eps, eta, cycle, densities, opts, fr)
     ofc = round(gg["chamber_of"], 4) if gg else of
     out = {"isp_vac_s": vac, "isp_sl_s": sl, "isp_sl_attached_s": sl, "cstar_mps": a["cstar_mps"], "efficiency": eta,
-           "ideal": a, "ideal_frozen_isp_vac_s": ce.ideal(oxidizer, fuel, ofc, pc, eps, frozen=True)["isp_vac_s"],
+           "ideal": a, "chemistry": chemistry,
+           "ideal_frozen_isp_vac_s": ce.ideal(oxidizer, fuel, ofc, pc, eps, frozen=True)["isp_vac_s"],
+           "ideal_shifting_isp_vac_s": ce.ideal(oxidizer, fuel, ofc, pc, eps)["isp_vac_s"],
            "cycle": cycle, "chamber_of": ofc, "gas_generator": gg, "used": dict(opts)}
     if gg:
         out["used"]["turbine_temperature_K"] = gg["turbine_temperature_K"]
     sep = out["separation"] = separation(oxidizer, fuel, ofc, pc, eps)
     if sep["state"] == "separates":
-        # thrust as of the nozzle cut where the flow leaves it (Sutton & Biblarz p.69): shown, never written to the design
+        # the separation criterion's margin was measured on shifting exit pressures (FLOWN_MARGIN), so it stays on them
+    # thrust as of the nozzle cut where the flow leaves it (Sutton & Biblarz p.69): shown, never written to the design
         cut = sep["full_flow_expansion_ratio"]
-        sep["separated_isp_sl_s"] = _isp(oxidizer, fuel, of, pc, cut, eta, cycle, densities, opts)[1] if cut else None
+        sep["separated_isp_sl_s"] = _isp(oxidizer, fuel, of, pc, cut, eta, cycle, densities, opts, fr)[1] if cut else None
         out["isp_sl_s"] = None
     F = _num(body, "thrust_vac_N", None)
     if F:
@@ -319,14 +329,14 @@ def estimate(oxidizer, fuel, of_ratio, chamber_pressure_Pa, expansion_ratio, *, 
         out["dimensions"] = dimensions(flow * (1 - x), a["cstar_mps"], pc, eps, **size)
         if cycle in ("gas_generator", "electric_pump"):
             out["pump_power_W"] = flow * pump_work(of, pc, *densities, opts["pump_efficiency"], opts["pump_pressure_ratio"])
-    f = lambda o: _isp(oxidizer, fuel, o, pc, eps, eta, cycle, densities, opts)[0]              # noqa: E731
+    f = lambda o: _isp(oxidizer, fuel, o, pc, eps, eta, cycle, densities, opts, fr)[0]          # noqa: E731
     out["sweep"] = ce.of_sweep(oxidizer, fuel, pc, eps, eta, around=of, isp=f)
     if gg:
-        out["pressure_sweep"] = pressure_sweep(oxidizer, fuel, of, pc, a["exit_pressure_Pa"], eta, densities, opts)
+        out["pressure_sweep"] = pressure_sweep(oxidizer, fuel, of, pc, a["exit_pressure_Pa"], eta, densities, opts, frozen=fr)
     return out
 
 
-def pressure_sweep(oxidizer, fuel, of_ratio, pc, exit_pressure_Pa, eta, densities, opts, n: int = 25) -> dict:
+def pressure_sweep(oxidizer, fuel, of_ratio, pc, exit_pressure_Pa, eta, densities, opts, n: int = 25, frozen=False) -> dict:
     """Vacuum Isp against chamber pressure with the nozzle's exit pressure held, so the area ratio grows with it: what a
     higher pressure gains, and what the turbine takes back. `without_turbine_s` is the same chamber with no turbine flow."""
     lo, hi = max(1.0e6, 0.3 * pc), min(4.0e7, max(3.0 * pc, 2.0e7))
@@ -335,8 +345,8 @@ def pressure_sweep(oxidizer, fuel, of_ratio, pc, exit_pressure_Pa, eta, densitie
         p = lo * (hi / lo) ** (i / (n - 1))
         try:
             eps = ce.expansion_ratio_for(oxidizer, fuel, of_ratio, p, exit_pressure_Pa)
-            v = _isp(oxidizer, fuel, of_ratio, p, eps, eta, "gas_generator", densities, opts)[0]
-            w = eta * ce.ideal(oxidizer, fuel, of_ratio, p, eps)["isp_vac_s"]
+            v = _isp(oxidizer, fuel, of_ratio, p, eps, eta, "gas_generator", densities, opts, frozen)[0]
+            w = eta * ce.ideal(oxidizer, fuel, of_ratio, p, eps, frozen=bool(frozen))["isp_vac_s"]
         except CeaError:
             continue                                    # no such engine: a gap, not a guess
         for k, q in zip(out, (p, v, w, eps)):

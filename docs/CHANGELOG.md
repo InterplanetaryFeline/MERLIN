@@ -3,6 +3,15 @@
 Newest first. Entries are kept as written at each release, so what they say about the tool's limits and numbers
 was true of that version. [`ACCURACY.md`](ACCURACY.md) has the current measurements.
 
+**Not yet released**
+
+- **KSP export:** asks for Kerbal Joint Reinforcement Continued, and warns when it is missing that the craft will load and
+  fly without it but wobble. Reported from a second PC: without it the real-scale stack bent in flight.
+- **Added:** the engine estimate can expand the gas frozen at the throat as well as in shifting equilibrium (*Expansion*
+  in the dialog). Frozen has its own efficiency, 0.98, measured on the same 24 engines; it predicts them less well
+  (median 5.8 s off against 3.9 s), so shifting stays the default.
+- **Fixed:** in dark mode, the zero line in *How far to trust this* was nearly invisible.
+
 **What changed in v1.9.0 - first stages that land, a GMAT export, lengths closer to the real ones, and how far to trust a result**
 
 In short:

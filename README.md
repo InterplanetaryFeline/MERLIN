@@ -94,7 +94,8 @@ python -m launch_vehicle.main family --help
 * **Vehicle poster:** an A4 engineering summary sheet of the sized vehicle, exported as a vector PDF. It has a
   to-scale elevation, the propulsion table, the capability and ascent plots, and the mass at lift-off, all drawn
   from the run ([docs/VEHICLE_POSTER.md](docs/VEHICLE_POSTER.md)).
-* **Kerbal Space Program:** a flyable export for KSP 1.12.5 with Real Solar System or Sol, liquid and solid stages,
+* **Kerbal Space Program:** a flyable export for KSP 1.12.5 with Real Solar System or Sol and Kerbal Joint Reinforcement
+  Continued (without it the craft flies, but wobbles), liquid and solid stages,
   installed straight into a save from the Summary tab, with or without ReStock. KSP flies MERLIN's masses, thrust and Isp, and an engine
   cluster is one part placed once per engine as a symmetry group ([docs/KSP_EXPORT.md](docs/KSP_EXPORT.md)).
   `tools/ksp_trajectory_check.py` flies the same vehicle from KSP's pad to the same orbit in both MERLIN and KSP

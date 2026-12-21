@@ -136,8 +136,7 @@ CREATABLE_LEAVES = {("engine", "use_upper_stage_engine"): dict(u="-", d="Stage 1
                     ("recovery", "propellant_fraction"): dict(u="-", d="Descent propellant as a share of the ascent propellant. 0.085 "
                                                "is advised for a landing downrange (Goldyn et al., 2025); flying back needs far more"),
                     ("recovery", "propellant_kg"): dict(u="kg", d="Descent propellant you give"),
-                    ("recovery", "reserve_fraction"): dict(u="-", d="Extra descent propellant on top of what the simulated landing burns. "
-                                               "0.14 is what RETALT1 keeps: 7 t on 50 t"),
+                    ("recovery", "reserve_fraction"): dict(u="-", d="Extra descent propellant on top of what the simulated landing burns"),
                     ("recovery", "q_limit_Pa"): dict(u="Pa", d="Highest dynamic pressure the stage may meet on its way down. A lower limit "
                                                "needs a longer entry burn"),
                     ("recovery", "legs_fraction"): dict(u="-", d="Landing legs as a share of the rest of the stage's dry mass "
