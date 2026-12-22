@@ -237,7 +237,7 @@ def separation(res, memory=None) -> tuple:
     sol, tried = f.search(memory.solution if memory else None)
     if not sol.ok:
         sol = f.closest(tried) or sol
-    out = ascent.fly(f, sol, veh.name, 0.5)
+    out = ascent.fly(f, sol, veh.name, 0.5, aim=False)        # the first stage's flight: the orbit's aim does not matter
     if memory is not None and out.converged:
         memory.solution = sol
     e = next((e for e in reversed(out.events) if e["name"].startswith(f"stage {k} ") and e["name"].endswith(("burnout", "cutoff"))), None)

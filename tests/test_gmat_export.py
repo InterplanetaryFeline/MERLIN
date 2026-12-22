@@ -38,10 +38,17 @@ def test_sidereal_time_at_j2000():
 
 
 def test_the_orbit_is_the_one_the_flight_ended_on():
+    """GMAT is handed the state itself: the two-body orbit through it with the true mu, which GMAT then flies in its own
+    gravity. With the Earth's bulge (M127) that orbit is not the one flown (this one: 199.9 x 209.4 km, flown between 199
+    and 201), so it is not compared with the Trajectory tab's, which judges with the local pull."""
     r, t = flown(**DOWN)
     o = gx.orbit_elements(r, t)
-    assert o["perigee_m"] == pytest.approx(t.insertion["perigee_alt_m"], abs=1.0)
-    assert o["apogee_m"] == pytest.approx(t.insertion["apogee_alt_m"], abs=1.0)
+    fs = t.final_state
+    rr, vh, vr, mu = fs["r_planet_m"] + fs["h_m"], fs["horizontal_mps"], fs["vertical_mps"], fs["mu"]
+    eps, L = 0.5 * (vh * vh + vr * vr) - mu / rr, rr * vh
+    a, e = -mu / (2 * eps), math.sqrt(1 + 2 * eps * L * L / mu ** 2)
+    assert o["perigee_m"] == pytest.approx(a * (1 - e) - fs["r_planet_m"], abs=1e-3)
+    assert o["apogee_m"] == pytest.approx(a * (1 + e) - fs["r_planet_m"], abs=1e-3)
     rad = o["sma_m"] * (1 - o["ecc"] ** 2) / (1 + o["ecc"] * math.cos(math.radians(o["ta_deg"])))
     assert rad == pytest.approx(t.final_state["r_planet_m"] + t.final_state["h_m"], abs=0.1)
 

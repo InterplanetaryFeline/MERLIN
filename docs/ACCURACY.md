@@ -99,21 +99,26 @@ with the case's own losses and with the simulated ones:
 
 | | Vehicles that size | Reach orbit | Median \|error\| | Mean \|error\| | Within 10 % | Within 20 % |
 |---|---|---|---|---|---|---|
-| Edberg & Costa losses, all | 24 | 19 | 13.0 % | 12.9 % | 9 | 19 |
+| Edberg & Costa losses, all | 24 | 19 | 13.4 % | 12.9 % | 9 | 19 |
 | — liquid core stages | 17 | 12 | 10.5 % | 10.6 % | 8 | 15 |
-| — solid core stages | 7 | 7 | 17.9 % | 18.6 % | 1 | 4 |
-| Simulated losses, all | 19 | 19 | 14.2 % | 13.5 % | 6 | 15 |
-| — liquid core stages | 12 | 12 | 14.1 % | 12.9 % | 4 | 11 |
-| — solid core stages | 7 | 7 | 14.8 % | 14.7 % | 2 | 4 |
+| — solid core stages | 7 | 7 | 18.1 % | 18.7 % | 1 | 4 |
+| Simulated losses, all | 19 | 19 | 14.5 % | 13.5 % | 6 | 15 |
+| — liquid core stages | 12 | 12 | 14.2 % | 12.9 % | 4 | 11 |
+| — solid core stages | 7 | 7 | 14.9 % | 14.6 % | 2 | 4 |
 
-This table is from v1.9 (`tools/measure_accuracy_record.py`, 2026-12-20; `config/accuracy_record.json` holds it for the Summary's
-*How far to trust this*). Stages standing inside each other (method M120) made most vehicles a per cent or two lighter than in
+This table is from 1.9.1 (`tools/measure_accuracy_record.py`, 2026-12-22; `config/accuracy_record.json` holds it for the Summary's
+*How far to trust this*), with the new default Earth: WGS-84's constants, and the Earth's bulge (J2) in the simulated
+ascent. Against v1.9's run of 2026-12-20 on Edberg & Costa's Earth, every vehicle moves by less than a per cent: WGS-84's gravity
+is 0.08 % weaker, which makes every vehicle 0.02 to 0.2 % lighter with the formula losses (Scout G1 0.7 %, -12.1 % to
+-12.8 %), and 15 of the 24 were already too light, so the median went from 13.0 % to 13.4 % with the mean unchanged at
+12.9 %. With simulated losses Vega moves most, -12.0 % to -11.7 %: at its v1.9 split the bulge adds 4.7 m/s to its losses. v1.9's
+text follows. Stages standing inside each other (method M120) made most vehicles a per cent or two lighter than in
 v1.8.0. Those already too light got worse, and the ones too heavy better, so the median went from 12.3 % to 13.0 % while the
 mean went from 13.0 % to 12.9 %. The upper stages of Vega and Vega C now have their four tanks side by side (M124), as the real
 ones do: those stages come out 1.8 and 1.9 m tall (1.7 and 2.0 m published, 3.1 and 3.3 m stacked), but the skin around the
 tanks adds 1.5 % to lift-off mass. Lengths gained: with the masses taken as published, the median length error fell from 15 %
 to 10 % ([`LENGTH_VALIDATION.md`](LENGTH_VALIDATION.md)). As the app sizes them, lengths are off by 12.8 % at the median with Edberg &
-Costa's losses and 9.8 % with simulated ones. §2 and later sections are still v1.8.0's.
+Costa's losses and 9.8 % with simulated ones (12.8 % and 9.7 % in 1.9.1). §2 and later sections are still v1.8.0's.
 
 The solid group is worse here than in §1 because Vega and Vega C fly at their own split and not at the optimum: §1's +0.5 %
 for Vega is a vehicle that does not reach orbit, and the +33.1 % here is one that does.

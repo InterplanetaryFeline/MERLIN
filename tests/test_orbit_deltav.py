@@ -64,9 +64,10 @@ def test_budget_sum_and_margin_applied_once():
     assert len(marg) == 1
     assert marg[0].value_mps == pytest.approx(0.02 * base, rel=1e-12)
     assert b.total_mps == pytest.approx(base * 1.02, rel=1e-12)
-    # explicit hand build: v_inj - rotation + losses
-    el = o.orbit_from_altitudes(E, 400e3)
-    expected = (el.v_perigee_ms - o.site_rotation_speed(E, 28.5) + 1200 + 100 + 100) * 1.02
+    # explicit hand build: v_inj - rotation + losses, on the design's Earth
+    em = u.EARTH_MODELS[spec.earth_model]
+    el = o.orbit_from_altitudes(em, 400e3)
+    expected = (el.v_perigee_ms - o.site_rotation_speed(em, 28.5) + 1200 + 100 + 100) * 1.02
     assert b.total_mps == pytest.approx(expected, rel=1e-9)
 
 

@@ -188,6 +188,8 @@ class TrajectoryResult:
     profile_why: str = ""
     parking_altitude_m: float = 0.0    # altitude of the first insertion
     closest_attempt: bool = False      # the ascent does not close, and this is the attempt that came nearest
+    #: (lowest, highest) altitude [m] over the revolution after the flight, flown on: set with the Earth's bulge (M127)
+    flown_orbit_m: tuple | None = None
     margin_mps: float = 0.0            # speed left in the tanks at the end (+), or missing (-)
     propellant_left_kg: float = 0.0
     second_burn_dv_mps: float = 0.0
@@ -729,7 +731,8 @@ def insertion_orbit(res, traj, r_planet_m: float = 6378e3, last_ascent_stage: in
     vs = float(info.get("v_site_mps") or 0.0)
     fin = getattr(traj, "final_state", None)
     if fin:
-        r_planet_m, mu = fin.get("r_planet_m", r_planet_m), fin.get("mu", mu)
+        # mu_local: with the bulge (M127), the orbit is judged with the local pull, as the flight's cutoff judged it
+        r_planet_m, mu = fin.get("r_planet_m", r_planet_m), fin.get("mu_local", fin.get("mu", mu))
         v_hor, vv, h_end = fin["horizontal_mps"], fin["vertical_mps"], fin["h_m"]
     else:
         v, gam = traj.burnout_v_mps, math.radians(traj.burnout_gamma_deg)

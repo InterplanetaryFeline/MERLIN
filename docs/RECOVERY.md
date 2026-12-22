@@ -29,8 +29,10 @@ exponential one is too dense above 15 km and would make the entry burn look a qu
    limit (100 kPa by default, RETALT1's).
 3. **Fall**, engines off: drag coefficient 1.6 above the speed of sound, read back from Goldyn et al. Fig. 9; 0.9 below it is
    assumed.
-4. **Landing burn**: the latest start that stops at the ground, with the fewest engines that can do it and the throttle your
-   engine allows.
+4. **Landing burn**: the latest start that stops at the ground, with the fewest engines that can do it on the propellant the
+   stage carries, and the throttle your engine allows. Until 2026-12-22 a landing that burned more than was on board was
+   taken too, so the search for the descent propellant could go back and forth between one engine and two: RETALT1 carrying
+   0.30 t of propellant a tonne landed would land on one engine burning 0.35. On WGS-84's constants its sizing stopped settling.
 
 Lift, steering, wind, control propellant, heating limits and engine restarts are not modelled. The heat flux is printed,
 not limited. The Kerbal Space Program export carries the descent propellant as dead mass. Only stage 1 can come back, and it must be liquid and built up from its components.
@@ -39,18 +41,23 @@ not limited. The Kerbal Space Program export carries the descent propellant as d
 
 `tools/validate_recovery.py` regenerates [the numbers](RECOVERY_VALIDATION_DATA.md). Nothing was fitted to them.
 
-**The flight down on its own** agrees with Goldyn et al.'s trajectory tool within 2 % at 100 kPa for both Falcon 9 and
-RETALT1. At other limits it can be far off: 14 % low for Falcon 9 at 120 kPa, 43 % high for RETALT1 at 60 kPa. Their
+**The flight down on its own** agrees with Goldyn et al.'s trajectory tool within 4 % at 100 kPa for both Falcon 9 and
+RETALT1. At other limits it can be far off: 14 % low for Falcon 9 and 17 % low for RETALT1 at 120 kPa, 23 % high for RETALT1
+at 60 kPa. Their
 RETALT1 landed mass is not printed, so the published 59.3 t dry and 7 t reserve were used.
 
-**Falcon 9** carrying 18.5 t with its first stage landing on a ship: 544 t at lift-off against the real 549 t. When the split is
+**Falcon 9** carrying 18.5 t with its first stage landing on a ship: 543 t at lift-off against the real 549 t. When the split is
 optimised with the landing, MERLIN drops the stage at about 2,100 m/s for a ship and 1,660 m/s for the launch site, without
 being told to. Two errors cancel here, so do not read 1 % as the accuracy: MERLIN's first stage is 38 % lighter than
 the real one when dry. A lighter stage also needs less propellant to land. At 549 t the ship landing costs 13 % of the payload,
 against 19 % from the published 18.5 and 22.8 t.
 
-**RETALT1**: 768 t against 926 t, and 28 t of descent propellant against the 57 t it carries. Its stages come out 20 and 31 %
-lighter dry than the study's. Its 57 t is also more than it needs: Goldyn et al. find 30 t burned at 100 kPa. Its engine
+**RETALT1**: 730 t against 926 t, and 15 t of descent propellant against the 57 t it carries. Its stages come out 23 and 31 %
+lighter dry than the study's. Its 57 t is also more than it needs: Goldyn et al. find 30 t burned at 100 kPa. Its landing burn,
+5.2 t on two engines, is half the published 9 to 11 t: MERLIN lands it on the fewest engines that can, with the propellant on
+board, and with MERLIN's lighter stage that is two. Until 2026-12-22 it landed on one engine (11.8 t, 768 t at lift-off), which
+was also an answer on Edberg & Costa's Earth, though only
+just; on WGS-84's constants no one-engine landing has the propellant it needs. It now finds the two-engine landing on either Earth. Its engine
 performance is not in the papers read; the example uses Vulcain 2's, moved to other area ratios with NASA CEA.
 
 So recovery in MERLIN is as good as its dry masses. If you know the dry mass of your stage, put the difference in

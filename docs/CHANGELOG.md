@@ -14,6 +14,24 @@ was true of that version. [`ACCURACY.md`](ACCURACY.md) has the current measureme
   under *Turbine and pumps*). The table stays the default: for kerosene CEA's equilibrium gas does about twice the work,
   so the turbine share comes out about half and the Isp about 6 s high on a Merlin-like engine.
 - **Fixed:** in dark mode, the zero line in *How far to trust this* was nearly invisible.
+- **Changed: the default Earth is WGS-84 with its equatorial bulge (J2) in the simulated ascent** (*Earth model*, under
+  *Modelling assumptions*; method M127). Edberg & Costa's round Earth stays available as `book`, and WGS-84 on a round Earth
+  as `wgs84`. On a round Earth the orbit MERLIN predicted was up to 11 km higher than the one GMAT flies with the Earth's
+  gravity to degree 10; now the two agree within 0.4 km. For that the orbit is judged with the local pull of gravity, and
+  the flight shown is aimed by flying it: MERLIN flies on for a revolution, moves the aim by what it missed by and flies again.
+  The Trajectory tab gives the orbit as flown. Masses move by less than a per cent: the median error of the 24 check vehicles
+  goes from 13.0 % to 13.4 % with Edberg & Costa's losses (from WGS-84's 0.08 % weaker gravity) and from 14.2 % to 14.5 % with
+  simulated ones. Not modelled: the part of the bulge's pull across the orbit plane (a 0.04 deg turn of the plane for
+  Falcon 9) and heights above the flattened Earth. Vega's orbit cannot be aimed with MERLIN's steering (its solid stages
+  overshoot the lower first orbit) and stays at 697 to 713 km against 700 asked for. docs/ASCENT.md and docs/GMAT.md.
+- **Fixed:** a landing first stage could be landed on fewer engines than it had the propellant for, and the search for its
+  descent propellant could then go back and forth between one engine and two. On WGS-84's constants the RETALT1 example
+  stopped sizing. A landing that burns more than the stage carries is no longer taken. RETALT1 now lands on two engines:
+  730 t at lift-off instead of 768 t, 15 t of descent propellant instead of 28 t, and a 5.2 t landing burn against 9 to 11 t
+  published (11.8 t before). The Falcon 9 example barely moves. docs/RECOVERY.md.
+- **Changed:** `tools/validate_gmat_ascent.py` checks MERLIN's Earth with J2 too, reports the height over the next revolution,
+  and puts a southbound launch on the southbound half of its orbit; the KSP trajectory check flies MERLIN on a round Earth,
+  as KSP's planets are.
 
 **What changed in v1.9.0 - first stages that land, a GMAT export, lengths closer to the real ones, and how far to trust a result**
 

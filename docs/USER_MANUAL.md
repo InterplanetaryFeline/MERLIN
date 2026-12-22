@@ -342,7 +342,7 @@ the booster burn.
 ### 5.6 The assumptions file
 
 `mer` (Tables 8.6–8.9 coefficients), `propellants` (density, boiling point, insulation areal mass, tank MERs),
-`solid_propellants` (density from Table 4.7), `tank_materials`, `earth_model` (`Edberg & Costa` or `wgs84`) and
+`solid_propellants` (density from Table 4.7), `tank_materials`, `earth_model` (`wgs84_j2`, the default: WGS-84 with the Earth's bulge in the simulated ascent; `wgs84`, round; or `book`, Edberg & Costa's round Earth) and
 `convergence` (`tol`, `max_iter`, `relax`). Change these only with a reason, and record it in the `s` field.
 
 Their values can also be changed for one design in the GUI, in the *Propellant library*, *Material library* and

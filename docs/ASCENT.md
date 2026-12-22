@@ -27,6 +27,30 @@ The equations are Edberg & Costa's Table 6.1 in a frame turning with the part of
 ω = ω_E cos i, which adds a centrifugal and a Coriolis term (SUPPLEMENTARY). The launch site's speed across the plane is removed
 by a constant yaw whose sine is that speed over the vacuum ideal speed.
 
+**The Earth's bulge (J2, M127, SUPPLEMENTARY).** With the default Earth model, `wgs84_j2`, the flight also feels the pull of the
+Earth's equatorial bulge: an extra radial pull, 1.5 J2 μ R²/r⁴ (3 sin²φ − 1) outward, and one along the track,
+−3 J2 μ R²/r⁴ sin φ sin i cos u, where φ is the latitude under the vehicle and u its angle from the ascending node. Two things
+follow, and both were measured against GMAT (docs/GMAT.md):
+
+* **The orbit is judged with the local pull.** The two-body orbit through the cutoff state, with the true μ, is not the orbit
+  the vehicle then flies. Cut off on it, a Falcon 9 aimed at 200 km circular flew between 190 and 200 km. MERLIN judges it
+  with μ_local = g r², the radial pull where the vehicle is.
+* **The final flight is aimed by flying it.** MERLIN flies on for a revolution, measures the orbit as flown, moves the aim by
+  what it missed by and flies again (up to five flights, to 100 m; for two burns, the top of the coast and the final orbit
+  are aimed too). Falcon 9 then flies between 199.0 and 200.9 km and Electron between 495.7 and 504.3 km; GMAT, with the
+  Earth's gravity to degree 10, gets the same within 0.4 km. The Trajectory tab gives the orbit as flown and how many
+  flights it took. Only the flight that is shown and exported is aimed. The pitch-kick search, the
+  flights that give the simulated losses to the sizing loop, the ascent optimiser and the recovery's flights are not:
+  whether a corrected aim can be flown is a yes or a no, and with the aim in them Vega's simulated losses stopped settling
+  (sized with 1,917 m/s, it lost 1,899, and back), while the aim moves the cutoff by a few m/s.
+* **What it cannot aim.** Vega: every lower aim for its first burn ends *over*, the solid stages under AVUM already giving
+  more energy than that orbit needs, so the first flight is kept: last burn at 713 km instead of 700, orbit 697 to 713 km.
+  And MERLIN aims at the orbit's middle height, not at the tightest orbit: Electron's spans 8.6 km where 4.9 would be
+  possible from the same point.
+
+On a round Earth (`wgs84`, `book`) nothing of this applies and the equations are those above. The delta-v budget is
+Keplerian under all three: J2 reaches the sizing through the simulated losses (loss model `simulated`) and nowhere else.
+
 Where the stages below a liquid last stage carry past the first orbit on their own (SLS), that orbit is flown as it is and the
 second burn needs less.
 
@@ -148,6 +172,10 @@ On the shipped default the lift-off mass goes from 410.0 t to 349.4 t with its o
 
 ## 6. What it does not do
 
+Of the Earth's gravity, only the central pull and the in-plane part of J2: the bulge also pulls across the orbit plane, which
+turns the plane a little (Falcon 9: 1.6 km and 5.8 m/s across it at cutoff, 0.04 deg, in GMAT), and a real vehicle's guidance
+steers that out; J3 and higher terms move the orbit by a few hundred metres. Heights are above a sphere of the Earth's equatorial radius,
+not above the flattened Earth.
 No wind, lift or attitude dynamics; no plane change; no apogee burn for a geostationary orbit (a GTO is where the flight ends);
 no engines shut down in flight and no thrust profile beyond a minimum throttle held to an acceleration limit and a liquid core
 stepped down beside its strap-ons (`boosters.core_throttle_*`); no propellant lost between two burns, and every liquid last stage

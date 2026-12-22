@@ -114,7 +114,7 @@ What the vehicle has to do, and the delta-v that takes.
 | `dv_required_mps` | double | m/s | Total delta-v requirement the stages were sized to. |
 | `dv_achieved_mps` | double | m/s | Sum of the stage delta-vs as sized. |
 | `dv_budget` | struct array | - | The delta-v budget, one element per line: name (char), value_mps (double), category (char: ideal / rotation / loss / maneuver / margin ...), in_total (logical: counted in the total), source (char: the method or reference). |
-| `earth_model` | char | - | Earth-constants set: Edberg & Costa or wgs84. |
+| `earth_model` | char | - | Earth model: wgs84_j2 (WGS-84 with J2 in the ascent), wgs84 or book (Edberg & Costa). |
 | `air_launch` | struct or [] | - | Carrier release conditions for an air launch, else []. |
 | `aerodynamics` | struct or [] | - | The drag-model settings of the design, as written in it. |
 | `wind` | struct or [] | - | The winds-aloft settings: profile, kind, gust_increment_mps. |

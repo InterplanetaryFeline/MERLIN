@@ -85,7 +85,7 @@ python -m launch_vehicle.main family --help
   histories and mass build-ups; and parameter sweeps. From the command line: launcher families, pinning a
   vehicle's stages to change its strap-on count, or re-sizing the core for a fixed booster set.
 * **Analysis:** 3-DoF ascent to orbit (linear tangent steering, engine cutoff, coast and restart, a core throttled while its boosters burn, solids, air launch, on a
-  turning Earth) and its optimisation, with the drag coefficient built up from the vehicle's own geometry; ground and flight loads with your own winds-aloft
+  turning Earth with its equatorial bulge) and its optimisation, with the drag coefficient built up from the vehicle's own geometry; ground and flight loads with your own winds-aloft
   profile; shell stress and buckling; aerodynamics and stability; solid internal ballistics; payload environments;
   development, production and per-flight cost in work-years and dollars; reliability; Monte-Carlo uncertainty.
 * **Outputs:** a self-contained design report, an Excel workbook with live cross-check formulas, dimensioned
@@ -139,10 +139,10 @@ given its mission, its published engine data, diameters and propellants, and MER
 
 | Loss model | Vehicles | Size | Reach orbit when flown | Median absolute error | Within 10 % | Within 20 % |
 |---|---|---|---|---|---|---|
-| Edberg & Costa's (default) | All 24 | 24 | 19 | 13.0 % | 9 | 19 |
+| Edberg & Costa's (default) | All 24 | 24 | 19 | 13.4 % | 9 | 19 |
 | | 17 with liquid core stages | 17 | 12 | 10.5 % | 8 | 15 |
-| | 7 with solid core stages | 7 | 7 | 17.9 % | 1 | 4 |
-| The vehicle's own simulated flight | All 24 | 19 | 19 | 14.2 % | 6 | 15 |
+| | 7 with solid core stages | 7 | 7 | 18.1 % | 1 | 4 |
+| The vehicle's own simulated flight | All 24 | 19 | 19 | 14.5 % | 6 | 15 |
 
 So expect a liquid launcher within about 20 %, and treat an all-solid one with more caution: the worst cases are Vega and
 Vega C, 33 % heavy with Edberg & Costa's losses, and 12 % and 3 % light with simulated ones. The Summary shows these errors beside
@@ -195,6 +195,7 @@ The others, and what they are used for:
 | European Spaceflight, *The case of the missing Vega AVUM propellant tanks* (2023) | the four side-by-side tanks of Vega's upper stage |
 | [GMAT](https://sourceforge.net/projects/gmat/) R2026a and its help files (NASA) | the GMAT export and its check |
 | US Standard Atmosphere 1976 | air temperature and speed of sound |
+| NIMA TR8350.2, *Department of Defense World Geodetic System 1984*, 3rd ed. (2000) | the Earth's size, gravity, rotation and bulge (J2), the default Earth since 1.9.1 |
 
 This is not the whole list. The real engines, motors and vehicles MERLIN is checked against come from launch
 providers' user's guides (Ariane 6, Delta IV, Electron, Minotaur I), manufacturers' data, NASA reports, Wikipedia and

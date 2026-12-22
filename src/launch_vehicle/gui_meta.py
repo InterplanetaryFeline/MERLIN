@@ -62,8 +62,9 @@ STATIC_CHOICES: dict = {
     # what a library propellant is used as: two answers, so a dropdown rather than a free word to mistype
     "propellants.*.role": [("fuel", "Fuel"), ("oxidizer", "Oxidiser")],
     # units.EARTH_MODELS; Edberg & Costa's values are its Eq. 3:1 (p.156): g0 R^2 with R = 6,378 km
-    "earth_model": [("book", "Edberg & Costa: R = 6,378 km, mu = g0 R^2 = 398,924 km^3/s^2"),
-                    ("wgs84", "WGS-84: R = 6,378.137 km, mu = 398,600.4 km^3/s^2")],
+    "earth_model": [("wgs84_j2", "WGS-84 with the equatorial bulge (J2) in the ascent: R = 6,378.137 km, mu = 398,600.4 km^3/s^2"),
+                    ("wgs84", "WGS-84, round: R = 6,378.137 km, mu = 398,600.4 km^3/s^2"),
+                    ("book", "Edberg & Costa, round: R = 6,378 km, mu = g0 R^2 = 398,924 km^3/s^2")],
     "stages.*.stage_type": [("liquid", "Liquid"), ("solid", "Solid motor")],
     "stages.*.structure_mode": [("bottom_up", "Build up from components"),
                                 ("aggregate_s", "Single structural factor")],
@@ -543,7 +544,7 @@ LEAF_LABELS: dict = {
     "propellant_mass_each_kg": "Propellant mass, each",
     "yield_min_Pa": "Minimum yield strength",
     "safety_factor": "Safety factor",
-    "earth_model": "Earth model (radius and gravitational parameter)",
+    "earth_model": "Earth model (radius and gravitational parameter, and the bulge in the ascent)",
     "engine_a": "Engine mass relation: coefficient a", "engine_b": "Engine mass relation: coefficient b",
     "engine_c": "Engine mass relation: constant c, per engine",
     "engine_calibration_factor": "Engine mass correction factor",

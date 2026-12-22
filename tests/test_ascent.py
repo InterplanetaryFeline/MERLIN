@@ -39,9 +39,11 @@ def flown(name):
     return sized(name), _C[key]
 
 
-def flight(name, **kw):
-    res = sized(name)
+def flight(name, earth=None, **kw):
+    res = sized(name, **({"assumptions.earth_model": earth} if earth else {}))
     return ascent.flight_for(res, tj.ascent_vehicle_from_result(res), **kw)
+
+ROUND = "wgs84"                 # a round Earth, where an unpowered arc is a Kepler orbit
 
 
 # ------------------------------------------------------------------ the integration
@@ -54,8 +56,8 @@ def test_the_losses_and_the_speed_gained_reconstruct_the_ideal():
 
 def test_a_coast_keeps_its_inertial_energy_and_angular_momentum():
     """The frame turns with the Earth; only with the Coriolis and centrifugal terms both right does an unpowered arc
-    come out as a Kepler orbit in inertial space."""
-    f = flight("default")
+    come out as a Kepler orbit in inertial space. On a round Earth: the bulge's pull is not central (next test)."""
+    f = flight("default", ROUND)
     assert f.om > 0.0, "the default design launches east, so the frame turns"
     s = f.fresh()
     s.kicked, s.h, s.v, s.g, s.bi = True, 200e3, 7300.0, math.radians(5.0), f.last
@@ -68,7 +70,7 @@ def test_a_coast_keeps_its_inertial_energy_and_angular_momentum():
 
 
 def test_the_time_to_the_top_of_a_coast_is_right():
-    f = flight("default")
+    f = flight("default", ROUND)
     s = f.fresh()
     s.kicked, s.h, s.v, s.g, s.bi = True, 200e3, 7000.0, math.radians(8.0), f.last
     f.coast_for(s, f.time_to_apex(s), 2.0)
@@ -91,6 +93,110 @@ def test_the_speed_across_the_orbit_plane_is_paid_for():
     f = flight("ariane62") if abs(flight("ariane62").w_out) > 100 else flight("vega")
     assert abs(f.w_out) > 100.0
     assert 0.0 < math.degrees(math.acos(f.cyaw)) < 10.0
+
+
+# ------------------------------------------------------------------ the Earth's bulge (M127)
+def test_the_default_earth_is_wgs84_with_the_bulge_in_the_ascent():
+    f = flight("default")
+    assert sized("default").spec.earth_model == "wgs84_j2"
+    assert f.j2 == pytest.approx(1.08262668e-3) and f.mu == pytest.approx(3.986004418e14)
+    assert flight("default", ROUND).j2 == 0.0 and flight("default", "book").j2 == 0.0
+
+
+def test_a_coast_keeps_its_energy_in_the_field_of_the_bulge():
+    """The in-plane pull is the gradient of the J2 potential restricted to the plane, and that potential does not change
+    with time in inertial space: kinetic energy minus it is kept, while the angular momentum is not."""
+    f = flight("default")
+    assert f.j2 > 0 and f.om > 0
+
+    def total(s):
+        vh, vr = f.inertial(s)
+        r = f.R + s.h
+        sp = f.sin_i * math.sin(f.u0 + s.x / f.R + f.om * s.t)
+        return 0.5 * (vh * vh + vr * vr) - f.mu / r * (1 - f.j2 * (f.R / r) ** 2 * (3 * sp * sp - 1) / 2)
+    s = f.fresh()
+    s.kicked, s.h, s.v, s.g, s.bi = True, 200e3, 7300.0, math.radians(5.0), f.last
+    e0, l0 = total(s), f.inertial(s)[0] * (f.R + s.h)
+    f.coast_for(s, 2000.0, 10.0)
+    assert total(s) == pytest.approx(e0, rel=1e-8)
+    assert abs(f.inertial(s)[0] * (f.R + s.h) / l0 - 1) > 1e-6, "the bulge's pull along the track changes it"
+
+
+def test_the_bulge_pulls_harder_at_the_equator_than_at_the_pole():
+    f = flight("default")
+    s = f.fresh()
+    s.h = 0.0
+    f.sin_i, f.u0 = 1.0, 0.0                    # at the node: on the equator
+    eq = f.mu_at(s)
+    f.u0 = math.pi / 2                          # a quarter of a polar orbit on: over the pole
+    pole = f.mu_at(s)
+    assert eq / f.mu - 1 == pytest.approx(1.5 * f.j2) and pole / f.mu - 1 == pytest.approx(-3 * f.j2)
+
+
+def test_the_site_is_on_the_half_of_the_orbit_its_azimuth_heads_for():
+    lat, inc = math.radians(10.0), math.radians(50.0)
+    north = ascent.start_angle(lat, inc, math.radians(40.0))
+    south = ascent.start_angle(lat, inc, math.radians(140.0))
+    assert math.sin(inc) * math.sin(north) == pytest.approx(math.sin(lat))
+    assert math.sin(inc) * math.sin(south) == pytest.approx(math.sin(lat))
+    assert math.cos(north) > 0 > math.cos(south)
+    assert ascent.start_angle(inc, inc, math.radians(90.0)) == pytest.approx(math.pi / 2)
+
+
+def test_an_orbit_reached_with_the_bulge_stays_at_its_height():
+    """Cut off on the two-body orbit with the true mu, a circular orbit came out 10 km low on one side: the cutoff
+    judges with the local pull (Flight.kepler). Flown on for a revolution, the default design's orbit stays within a few
+    kilometres of the height it was sized for."""
+    res, t = flown("default")
+    f = flight("default")
+    fs = t.final_state
+    s = ascent.State()
+    s.v, s.g, s.h, s.x, s.m, s.t = fs["v_mps"], math.radians(fs["gamma_deg"]), fs["h_m"], fs["x_m"], fs["m_kg"], fs["t_s"]
+    s.bi = len(f.veh.burns) - 1
+    target = res.budget.info["orbit"]
+    period = 2 * math.pi * math.sqrt((f.R + s.h) ** 3 / f.mu)
+    hs = []
+    for _ in range(int(period / 20)):
+        f.coast_for(s, 20.0, 10.0)
+        hs.append(s.h)
+    assert min(hs) > target.perigee_alt_m - BULGE_BAND_M and max(hs) < target.apogee_alt_m + BULGE_BAND_M, (min(hs), max(hs))
+
+
+BULGE_BAND_M = 3e3
+
+
+def test_with_the_bulge_the_orbit_as_flown_is_reported_and_on_a_round_earth_it_is_not_needed():
+    _, t = flown("default")
+    assert t.flown_orbit_m and any("as flown it goes between" in n for n in t.notes)
+    lo, hi = t.flown_orbit_m
+    assert lo <= t.final_state["h_m"] + 1.0 and hi >= t.final_state["h_m"] - 1.0
+    res = sized("default", **{"assumptions.earth_model": ROUND})
+    r = tj.fly_design(res)
+    assert r.flown_orbit_m is None and not any("bulge" in n for n in r.notes)
+
+
+def test_the_top_of_a_coast_is_found_from_a_start_pointing_slightly_down():
+    """A transfer's first burn ends at the bottom of its orbit, where the path may point a hair down. The top was once
+    taken as the start, and the aim moved 157 km."""
+    f = flight("default")
+    s = f.fresh()
+    r = f.R + 185e3
+    ra = f.R + 700e3
+    s.kicked, s.h, s.bi, s.g = True, 185e3, f.last, math.radians(-0.002)
+    s.v = math.sqrt(f.mu * (2 / r - 2 / (r + ra))) - f.om * r          # speed for a 185 x 700 km orbit, in the turning frame
+    top = ascent.apex_after(f, s)
+    assert 680e3 < top < 720e3, top
+
+
+def test_the_sizing_loop_flies_without_aiming():
+    """Aiming is a yes or a no per flight, and made Vega's simulated losses jump between sizings; the loss flight is
+    flown once (ascent.fly, aim=False)."""
+    import inspect
+    assert "aim=False" in inspect.getsource(simulated_loss.flown)
+    f = flight("default")
+    sol = f.search()[0]
+    assert ascent.fly(f, sol, "x", aim=False).flown_orbit_m is None
+    assert ascent.fly(f, sol, "x").flown_orbit_m is not None
 
 
 # ------------------------------------------------------------------ steering and cutoff

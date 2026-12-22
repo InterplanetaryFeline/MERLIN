@@ -765,7 +765,8 @@ def _trajectory(res, extras, figures):
            '(Eq. 6:59), solved to arrive level at the insertion altitude, and cuts its engine off when it has the '
            'speed. Up to about 200 km it goes straight in; above that it coasts up and burns again (pp.372-373). '
            'The kick is the one that leaves the most speed in hand. This is a 3-DoF point-mass model in the plane '
-           'of the orbit, on a turning spherical Earth: no lift, no wind, no attitude dynamics. Speeds below are '
+           'of the orbit, on a turning Earth (with the pull of its equatorial bulge, J2, unless the Earth model is a round one): '
+           'no lift, no wind, no attitude dynamics. Speeds below are '
            'relative to the turning Earth unless they say inertial.</div>']
     if not tr.converged:
         out.append(f'<div class="banner no"><b>The ascent did not close.</b> {_e(tr.status)}.'

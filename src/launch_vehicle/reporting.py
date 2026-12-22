@@ -182,7 +182,8 @@ def write_workbook(res, path, figures: dict | None = None, sens_rows=None, comp_
             ("Launch azimuth [deg]", b.info["azimuth_deg"]), ("Azimuth source", b.info["azimuth_source"]), ("Perigee altitude [km]", el.perigee_alt_m / 1e3),
             ("Apogee altitude [km]", el.apogee_alt_m / 1e3), ("Eccentricity [-]", el.e), ("Perigee speed [m/s]", el.v_perigee_ms), ("Apogee speed [m/s]", el.v_apogee_ms),
             ("Period [s]", el.period_s), ("Specific orbital energy [J/kg]", el.specific_energy_J_kg), ("Launch-site rotation speed used [m/s]", b.info["v_site_mps"]),
-            ("Velocity needed relative to site [m/s]", b.info["v_needed_mps"]), ("Frame / gravity model", "Earth-centred inertial speeds; spherical Earth; point-mass gravity; no J2 in ascent")]
+            ("Velocity needed relative to site [m/s]", b.info["v_needed_mps"]), ("Frame / gravity model", "Earth-centred inertial speeds; point-mass (Keplerian) gravity in this budget"
+             + ("; the simulated ascent adds the Earth's bulge (J2)" if b.info["earth_model"] == "wgs84_j2" else "; round Earth in the simulated ascent too"))]
     r += 4
     ws.cell(row=r - 1, column=1, value="Orbit parameters").font = Font(name=FONT, bold=True)
     for i, (k, v) in enumerate(info):

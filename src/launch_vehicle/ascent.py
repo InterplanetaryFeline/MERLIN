@@ -24,6 +24,17 @@ Equations (polar, in the turning frame; Edberg & Costa Table 6.1 with the two ro
 
 Edberg & Costa's Table 6.1 has w = 0. The rotation terms are standard mechanics and SUPPLEMENTARY.
 
+THE EARTH'S BULGE (J2, M127, SUPPLEMENTARY), with the default Earth model "wgs84_j2". Its potential adds to g, outward,
+    a_r = 1.5 J2 mu R^2 / r^4 (3 sin^2(phi) - 1)
+and along the track, in the direction of flight,
+    a_t = -3 J2 mu R^2 / r^4 sin(phi) sin(i) cos(u),   sin(phi) = sin(i) sin(u)
+with u the angle from the ascending node in the orbit plane: u0 at the site (its latitude, on the northbound or
+southbound half of the orbit as the azimuth says) plus the angle flown, x/R + w t, since the frame turns at w. The
+part of the bulge's pull across the orbit plane is left out: it turns the plane, by an amount docs/ASCENT.md measures.
+    dv/dt     += a_r sin(gamma) + a_t cos(gamma)
+    v dgam/dt += a_r cos(gamma) - a_t sin(gamma)
+The orbit the vehicle is aiming for is the osculating one at cutoff, the same as a two-body orbit from that state.
+
 What is free and how it is chosen
 ---------------------------------
 The pitch kick is the one number left after the steering constants have been solved for the insertion. It is
@@ -33,7 +44,7 @@ pressure over the design's own limit counts against a kick (Q_PENALTY_MPS_PER_KP
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 G0 = 9.80665
 
@@ -168,19 +179,45 @@ class Flight:
         self.grids_left = 3             # grid searches for a start; a vehicle that fails three will fail the rest
         self.stop_below = -math.inf     # a flight descending through this has fallen back
         self.vacuum = False             # the solver's first pass ignores the air above the hand-over
+        self.j2 = 0.0                   # the Earth's J2 when the ascent feels the bulge (flight_for sets it, M127)
+        self.sin_i = 0.0                # sine of the orbit's inclination
+        self.u0 = 0.0                   # angle of the site from the ascending node, in the orbit plane [rad]
+        self.aim_fin_m = 0.0            # shift of the final orbit's semi-major axis that `fly` aims with (bulge only)
+        self.cut_state = None           # the state at the first cutoff of a flight that burns twice
+        self.quiet = False              # a coast that only measures the orbit, not part of the flight
 
     # ------------------------------------------------------------------------------------- frame and orbit
     def inertial(self, s):
         """Inertial horizontal and vertical speed in the orbit plane."""
         return s.v * math.cos(s.g) + self.om * (self.R + s.h), s.v * math.sin(s.g)
 
-    def energy(self, s):
+    def mu_at(self, s):
+        """The gravitational parameter that gives the local pull straight down, g r^2: mu itself on a round Earth, and
+        mu (1 - 1.5 J2 (R/r)^2 (3 sin^2(phi) - 1)) with the bulge (M127)."""
+        if not self.j2:
+            return self.mu
+        r = self.R + s.h
+        sphi = self.sin_i * math.sin(self.u0 + s.x / self.R + self.om * s.t)
+        return self.mu * (1.0 - 1.5 * self.j2 * (self.R / r) ** 2 * (3.0 * sphi * sphi - 1.0))
+
+    def kepler(self, s):
+        """Inertial speeds for the two-body sums that judge the orbit (energy, apses, cutoff), with mu: on a round Earth
+        the inertial speeds themselves. With the bulge, scaled by sqrt(mu/mu_at), which is the same as doing the sums with
+        the local mu_at. The two-body orbit through the state with the true mu is not the orbit the vehicle flies: cut off on
+        it, a Falcon 9 aimed at 200 km circular flies between 190 and 200 km; judged with the local pull, between 200 and 201."""
         vh, vr = self.inertial(s)
+        if not self.j2:
+            return vh, vr
+        k = math.sqrt(self.mu / self.mu_at(s))
+        return vh * k, vr * k
+
+    def energy(self, s):
+        vh, vr = self.kepler(s)
         return 0.5 * (vh * vh + vr * vr) - self.mu / (self.R + s.h)
 
     def apses(self, s):
         """(perigee altitude, apogee altitude) of the present orbit; apogee None when unbound."""
-        vh, vr = self.inertial(s)
+        vh, vr = self.kepler(s)
         r = self.R + s.h
         e = 0.5 * (vh * vh + vr * vr) - self.mu / r
         L = r * vh
@@ -212,8 +249,10 @@ class Flight:
         md = f * b.mdot_kgs if powered else 0.0
         sin, cos, vac, qa = math.sin, math.cos, self.vacuum, self.qa
         pull = self.pulling
+        kj2 = 1.5 * self.j2 * mu * R * R           # M127: zero for a round Earth
+        si, u0 = self.sin_i, self.u0
 
-        def rates(v, g, h, m, t):
+        def rates(v, g, h, m, t, x):
             r = R + h
             if h < Air.TOP and not vac:
                 rho, p, a = at(h)
@@ -225,6 +264,13 @@ class Flight:
                 rho, p, T, D = 0.0, 0.0, Tv, 0.0
             gl = mu / (r * r) - om * om * r
             sg, cg = sin(g), cos(g)
+            if kj2:
+                u = u0 + x / R + om * t
+                sphi, k = si * sin(u), kj2 / (r * r * r * r)
+                gl -= k * (3.0 * sphi * sphi - 1.0)             # a_r, outward
+                at_ = -2.0 * k * sphi * si * cos(u)             # a_t, along the track
+            else:
+                at_ = 0.0
             if T > 0.0 and steer is not None:
                 al = steer(t, g) - g
                 if qa is not None and rho > 0.0 and not pull:
@@ -233,25 +279,25 @@ class Flight:
                 sa, ca = sin(al), cos(al)
             else:
                 al, sa, ca = 0.0, 0.0, 1.0
-            dv = (T * ca * cy - D) / m - gl * sg
+            dv = (T * ca * cy - D) / m - gl * sg + at_ * cg
             if vertical or v < 1e-6:
                 dg = 0.0
             else:
-                dg = T * sa * cy / (m * v) - (gl / v - v / r) * cg + 2.0 * om
+                dg = T * sa * cy / (m * v) - (gl / v - v / r) * cg + 2.0 * om - at_ * sg / v
             if losses:
-                il = (gl * sg, D / m, ae * p / m if T > 0 else 0.0, Tv / m, T * (1.0 - ca * cy) / m)
+                il = (gl * sg - at_ * cg, D / m, ae * p / m if T > 0 else 0.0, Tv / m, T * (1.0 - ca * cy) / m)
             else:
                 il = None
             return dv, dg, v * sg, v * cg * R / r, T, D, al, il
 
         v, g, h, x, m, t = s.v, s.g, s.h, s.x, s.m, s.t
         h2 = 0.5 * dt
-        k1 = rates(v, g, h, m, t)
+        k1 = rates(v, g, h, m, t, x)
         mh = m - md * h2
-        k2 = rates(v + k1[0] * h2, g + k1[1] * h2, h + k1[2] * h2, mh, t + h2)
-        k3 = rates(v + k2[0] * h2, g + k2[1] * h2, h + k2[2] * h2, mh, t + h2)
+        k2 = rates(v + k1[0] * h2, g + k1[1] * h2, h + k1[2] * h2, mh, t + h2, x + k1[3] * h2)
+        k3 = rates(v + k2[0] * h2, g + k2[1] * h2, h + k2[2] * h2, mh, t + h2, x + k2[3] * h2)
         me = m - md * dt
-        k4 = rates(v + k3[0] * dt, g + k3[1] * dt, h + k3[2] * dt, me, t + dt)
+        k4 = rates(v + k3[0] * dt, g + k3[1] * dt, h + k3[2] * dt, me, t + dt, x + k3[3] * dt)
         w = dt / 6.0
         s.v = v + w * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0])
         s.g = g + w * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1])
@@ -432,15 +478,15 @@ class Flight:
             b = self.veh.burns[self.last]
             ve = b.thrust_vac_N / b.mdot_kgs
             return ve * math.log(s.m / max(s.m - s.left, 1e-6))
-        vh, vr = self.inertial(s)
+        vh, vr = self.kepler(s)
         return math.hypot(vh, vr) - self.speed_need(s.h)
 
     def later_dv(self, s):
         """Impulsive speed the second burn still needs from this first orbit, which may be past the one aimed at."""
         if self.plan.kind not in ("transfer", "parking"):
             return 0.0
-        e_fin = -self.mu / (2.0 * self.R + self.plan.perigee_m + self.plan.apogee_m)
-        vh, vr = self.inertial(s)
+        e_fin = -self.mu / (2.0 * self.R + self.plan.perigee_m + self.plan.apogee_m + 2.0 * self.aim_fin_m)
+        vh, vr = self.kepler(s)
         r, v = self.R + s.h, math.hypot(vh, vr)
         if self.plan.kind == "transfer":
             apo = self.apses(s)[1]
@@ -584,7 +630,7 @@ class Flight:
 
     def time_to_apex(self, s):
         """Two-body time from this state to apoapsis."""
-        vh, vr = self.inertial(s)
+        vh, vr = self.kepler(s)
         r = self.R + s.h
         e = 0.5 * (vh * vh + vr * vr) - self.mu / r
         if e >= 0:
@@ -896,7 +942,18 @@ def flight_for(res, veh, profile="auto", parking_m=PARKING_M, target_altitude_m=
     kw.setdefault("accel_limit_g", c.get("max_accel_g"))
     f = Flight(veh, plan, earth.mu_m3s2, earth.radius_m, om, w_out, start=start, **kw)
     f.lat, f.inc = math.radians(mission["site_latitude_deg"]), math.radians(info["inclination_deg"])
+    if earth.j2_in_ascent:
+        f.j2, f.sin_i = earth.j2, math.sin(f.inc)
+        f.u0 = start_angle(f.lat, f.inc, math.radians(info["azimuth_deg"]))
     return f
+
+
+def start_angle(lat: float, inc: float, az: float) -> float:
+    """Angle of the launch site from the ascending node, in the orbit plane [rad]: sin(lat) = sin(i) sin(u0), on the
+    northbound half of the orbit when the azimuth heads north (|az| < 90 deg) and the southbound half otherwise."""
+    si = math.sin(inc)
+    u0 = math.asin(max(-1.0, min(1.0, math.sin(lat) / si))) if abs(si) > 1e-12 else 0.0
+    return u0 if math.cos(az) >= 0.0 else math.pi - u0
 
 
 class Recorder:
@@ -950,8 +1007,121 @@ def second_burn(f: Flight, s, rec, log, dt, centre_s, level, energy):
     return why, s.ideal - ideal0
 
 
-def fly(f: Flight, sol: Solution, veh_name: str, dt=0.5):
-    """Fly a solution at a fine step, recording everything, through the coast and the second burn."""
+#: aiming with the Earth's bulge (M127): flights at most, and how close the orbit as flown must come to the one asked for
+AIM_FLIGHTS = 5
+AIM_TOL_M = 100.0
+AIM_STEP_M = 30e3                   # the most one flight moves the aim: the misses are kilometres
+
+
+def flown_range(f: Flight, state, revs: float = 1.0, step: float = 10.0):
+    """(lowest, highest) altitude [m] over the next revolution from a state, in the flight's own model: the orbit as
+    flown, which with the Earth's bulge the two-body orbit through one state is not."""
+    s = state.copy()
+    s.bi = len(f.veh.burns) - 1
+    period = 2 * math.pi * math.sqrt((f.R + s.h) ** 3 / f.mu)
+    lo = hi = s.h
+    f.quiet = True
+    try:
+        for _ in range(max(1, int(revs * period / step))):
+            f.coast_for(s, step, step)
+            lo, hi = min(lo, s.h), max(hi, s.h)
+    finally:
+        f.quiet = False
+    return lo, hi
+
+
+def apex_after(f: Flight, state, step: float = 2.0, window: float = 600.0):
+    """Altitude [m] of the top of the coast from a state, flown in the flight's own model. The coast starts at the bottom
+    of its orbit, where the flight path may point a little down: the top is looked for from `window` seconds before the
+    two-body time to it, not from the start."""
+    s = state.copy()
+    s.bi = len(f.veh.burns) - 1
+    need = f.time_to_apex(s)
+    f.quiet = True
+    try:
+        if need is None:
+            return s.h
+        f.coast_for(s, max(0.0, need - window), 10.0)
+        top = s.h
+        for _ in range(int(2 * window / step)):
+            f.coast_for(s, step, step)
+            if s.h < top:
+                break
+            top = s.h
+    finally:
+        f.quiet = False
+    return top
+
+
+def fly(f: Flight, sol: Solution, veh_name: str, dt=0.5, aim: bool = True):
+    """Fly a solution at a fine step, recording everything, through the coast and the second burn.
+
+    On a round Earth, once; and with `aim` False, which the sizing loop and the optimisers ask for: whether a corrected aim
+    can be flown is a yes or a no, which makes the loss jump by tens of m/s from one sizing to the next (Vega's simulated
+    losses stopped settling), while the aim itself moves the cutoff by a few m/s. With the bulge (M127) the orbit as flown is measured, by flying on for a revolution, and the
+    aim is moved by what it missed by and the flight flown again, as a vehicle's targeting would: the semi-major axis of
+    the orbit the engine stops on, and for a flight that burns twice the top of the coast and the final orbit's too. Up to
+    AIM_FLIGHTS flights, until the orbit's middle height and the top of the coast are within AIM_TOL_M of those asked for."""
+    out = _fly_once(f, sol, veh_name, dt)
+    if not aim or not f.j2 or not out.converged or f.plan.kind not in ("direct", "transfer") or not out.final_state:
+        return out
+    base, two, how = f.plan, f.plan.kind == "transfer", out.status
+    mid = 0.5 * (base.perigee_m + base.apogee_m)
+    # (shift, miss) of the first cutoff's semi-major axis and of the final orbit's; a secant step on each, started from
+    # the response a Kepler orbit would have: the top of a coast moves twice as far as the semi-major axis
+    aims = {"first": [0.0, None, 2.0 if two else 1.0, None], "final": [0.0, None, 1.0, None]}     # shift, miss, slope, last shift
+    best, k, flown, refused = None, 0, 1, None
+    while True:
+        k += 1
+        lo, hi = flown_range(f, _state_of(out.final_state))
+        miss = {"final" if two else "first": 0.5 * (lo + hi) - mid}
+        if two:
+            miss["first"] = apex_after(f, f.cut_state) - base.apogee_m if f.cut_state is not None else 0.0
+        worst = max(abs(m) for m in miss.values())
+        if best is None or worst < best[0]:
+            best = (worst, out, lo, hi, flown, f.plan, f.aim_fin_m)
+        if worst < AIM_TOL_M or k == AIM_FLIGHTS:
+            break
+        for name, m in miss.items():
+            a = aims[name]
+            if a[1] is not None and abs(m - a[1]) > 1.0 and a[3] != a[0]:
+                a[2] = min(3.0, max(0.2, (m - a[1]) / (a[0] - a[3])))
+            a[1], a[3] = m, a[0]
+            a[0] -= max(-AIM_STEP_M, min(AIM_STEP_M, m / a[2]))
+        f.plan = replace(base, a_ins_m=base.a_ins_m + aims["first"][0])
+        f.aim_fin_m = aims["final"][0] if two else 0.0
+        nxt = _fly_once(f, sol, veh_name, dt)
+        flown += 1
+        if not nxt.converged or not nxt.final_state or nxt.status != how:
+            # the vehicle cannot fly that aim: a stage below already overshoots it, or the last stage runs dry
+            refused = {"over": "the stages below already go past that orbit",
+                       "flown to the end of the last burn": "the last stage runs dry first",
+                       "flown to engine cutoff": "it no longer burns out"}.get(nxt.status, nxt.status) if nxt.converged \
+                else "it does not reach orbit"
+            break
+        out = nxt
+    _, out, lo, hi, n, plan, fin = best
+    total = flown
+    if n != flown:
+        # fly the best aim again, so that the last flight flown, which a caller watching the steps sees, is the one returned
+        f.plan, f.aim_fin_m = plan, fin
+        out = _fly_once(f, sol, veh_name, dt)
+        total += 1
+    f.plan, f.aim_fin_m = base, 0.0
+    out.flown_orbit_m = (lo, hi)
+    kept = (f" the corrected aim could not be flown the same way ({refused}), so the best aim flown is kept;" if refused else "")
+    out.notes.append(f"with the Earth's bulge (J2) the orbit is aimed by flying it ({total} flight{'s' if total > 1 else ''});{kept} "
+                     f"as flown it goes between {lo / 1e3:,.1f} and {hi / 1e3:,.1f} km over the next revolution")
+    return out
+
+
+def _state_of(fs: dict):
+    s = State()
+    s.v, s.g, s.h, s.x, s.m, s.t = fs["v_mps"], math.radians(fs["gamma_deg"]), fs["h_m"], fs["x_m"], fs["m_kg"], fs["t_s"]
+    return s
+
+
+def _fly_once(f: Flight, sol: Solution, veh_name: str, dt=0.5):
     from .trajectory import TrajectoryResult
     out = TrajectoryResult(vehicle_name=veh_name, converged=False, status="not run", kick_deg=sol.kick_deg,
                            vertical_rise_s=f.rise)
@@ -1020,7 +1190,8 @@ def fly(f: Flight, sol: Solution, veh_name: str, dt=0.5):
     out.margin_mps = f.margin_of(s, why)
     second = 0.0
     if f.plan.kind in ("transfer", "parking") and why == "cutoff" and s.left > 1e-6:
-        e_fin = -f.mu / (f.R + f.R + f.plan.perigee_m + f.plan.apogee_m)
+        f.cut_state = s.copy()
+        e_fin = -f.mu / (f.R + f.R + f.plan.perigee_m + f.plan.apogee_m + 2.0 * f.aim_fin_m)
         if f.plan.kind == "transfer":
             why, second = second_burn(f, s, rec, log, min(1.0, dt * 2), f.time_to_apex(s) or 0.0, True, e_fin)
         else:
@@ -1030,7 +1201,7 @@ def fly(f: Flight, sol: Solution, veh_name: str, dt=0.5):
             out.margin_mps = f.margin_of(s, why)
         else:
             f._event(log, s, f"{f.veh.burns[f.last].name} second burn burnout")
-            vh, vr = f.inertial(s)
+            vh, vr = f.kepler(s)
             out.margin_mps = math.hypot(vh, vr) - math.sqrt(max(0.0, 2 * (e_fin + f.mu / (f.R + s.h))))
         rec(s, True)
     elif f.plan.later_dv_mps:
@@ -1040,7 +1211,8 @@ def fly(f: Flight, sol: Solution, veh_name: str, dt=0.5):
     out.propellant_left_kg = s.left if why == "cutoff" else 0.0
     vh, vr = f.inertial(s)
     out.final_state = dict(t_s=s.t, v_mps=s.v, gamma_deg=math.degrees(s.g), h_m=s.h, x_m=s.x, m_kg=s.m,
-                           horizontal_mps=vh, vertical_mps=vr, r_planet_m=f.R, mu=f.mu)
+                           horizontal_mps=vh, vertical_mps=vr, r_planet_m=f.R, mu=f.mu,
+                           mu_local=f.mu_at(s))
     bl = f.veh.burns[f.last]
     if bl.jettison_kg:
         dropped = bl.jettison_kg + out.propellant_left_kg
@@ -1101,4 +1273,5 @@ def finish(f: Flight, out, s, v0):
         out.max_accel_g = max(acc)
     vh, vr = f.inertial(s)
     out.final_state = dict(t_s=s.t, v_mps=s.v, gamma_deg=math.degrees(s.g), h_m=s.h, x_m=s.x, m_kg=s.m,
-                           horizontal_mps=vh, vertical_mps=vr, r_planet_m=f.R, mu=f.mu)
+                           horizontal_mps=vh, vertical_mps=vr, r_planet_m=f.R, mu=f.mu,
+                           mu_local=f.mu_at(s))

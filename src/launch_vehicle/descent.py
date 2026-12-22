@@ -237,8 +237,10 @@ def fly(sep: dict, landed_kg: float, *, mode: str, q_limit_Pa: float, n_engines:
                                  "value": 1.5 * q_limit_Pa}])
         return best
 
-    def whole(m0, rec=None, plan=None):
-        """One descent from a start mass. `plan` repeats a solved one, recording it."""
+    def whole(m0, rec=None, plan=None, carried=None):
+        """One descent from a start mass. `plan` repeats a solved one, recording it. `carried` [kg]: the propellant on
+        board, when it is known; a landing that would burn more than is left is not one the stage can make, and the next
+        engine count is tried, as where the first choice cannot stop it."""
         s = start(m0)
         bb = 0.0
         if mode == "rtls":
@@ -262,11 +264,14 @@ def fly(sep: dict, landed_kg: float, *, mode: str, q_limit_Pa: float, n_engines:
             z = dict(s)
             try:
                 used, h_ign = f.land(z, n, th, rec)
-                s = z
-                break
             except DescentError:
                 if i == len(tries) - 1:
                     raise
+                continue
+            if carried is not None and m0 - m2 + used > carried and i < len(tries) - 1:
+                continue                                     # runs dry on this many engines: more engines burn less
+            s = z
+            break
         return dict(landing=(n, th), boostback_s=bb, entry_s=secs, entry_h=h0, landing_h=h_ign, boostback_kg=m0 - m1, entry_kg=m1 - m2,
                     landing_kg=used, total_kg=m0 - m1 + m1 - m2 + used, landed_kg=m2 - used, x_m=s["x"], t_s=s["t"],
                     end_h_m=s["h"], end_v_mps=math.hypot(s["u"], s["w"]))
@@ -295,7 +300,10 @@ def fly(sep: dict, landed_kg: float, *, mode: str, q_limit_Pa: float, n_engines:
         k = ratio_guess or (0.8 if mode == "ship" else 1.6)              # propellant over landed mass
         for _ in range(7):
             m0 = landed_kg * (1 + k)
-            out = whole(m0)
+            # With what it carries known, a landing it has not the propellant for is not taken: RETALT1 carrying 0.30 t a
+            # tonne landed would land on one engine burning 0.354, and this step went back and forth between that and
+            # two engines burning 0.29, never settling (2026-12-22)
+            out = whole(m0, carried=m0 - landed_kg)
             new = out["total_kg"] / out["landed_kg"]                      # nearly independent of the mass itself
             if abs(new - k) < 2e-3 * (1 + k):
                 break

@@ -2,12 +2,17 @@
 
 Earth model
 -----------
-Default model is the one used by the reference Edberg & Costa (Edberg & Costa, 2nd ed.):
-mu = g0 * R^2 with g0 = 9.80665 m/s^2 and R = 6378 km (Edberg & Costa p. 156, Eq. 3:1 and
-text following it, quoted as 398,924 km^3/s^2). Reference frame: Earth-centred
-inertial speeds, spherical Earth, point-mass (Keplerian) gravity, no J2 in the
-ascent model. Launch-site rotation speed is added as a vector (see orbit.py).
-A WGS-84 style alternative is selectable (supplementary values, not from Edberg & Costa).
+Three models, chosen with the `earth_model` assumption:
+
+    "wgs84_j2" (default)  WGS-84 constants, and the pull of the Earth's equatorial bulge (J2) in the simulated
+                          ascent (ascent.py, M127). Supplementary, not from Edberg & Costa.
+    "wgs84"               WGS-84 constants, round Earth with only its central pull.
+    "book"                Edberg & Costa's: mu = g0 * R^2 with g0 = 9.80665 m/s^2 and R = 6378 km (Edberg & Costa
+                          p. 156, Eq. 3:1 and the text following it, quoted as 398,924 km^3/s^2), round Earth.
+
+The delta-v budget is Keplerian under all three: J2 enters only the simulated ascent, which is where the orbit the
+vehicle actually reaches is worked out. Heights are above a sphere of the model's radius under all three, as published
+orbits are usually quoted. Launch-site rotation speed is added as a vector (see orbit.py).
 """
 from __future__ import annotations
 import math
@@ -25,6 +30,7 @@ class EarthModel:
     omega_rad_s: float
     j2: float
     source: str
+    j2_in_ascent: bool = False      # the simulated ascent feels the equatorial bulge (M127)
 
 
 EARTH_BOOK = EarthModel(
@@ -43,6 +49,16 @@ EARTH_WGS84 = EarthModel(
     j2=1.08262668e-3,
     source="WGS-84 / EGM96 standard constants (supplementary, not from Edberg & Costa)",
 )
-EARTH_MODELS = {"book": EARTH_BOOK, "wgs84": EARTH_WGS84}
+EARTH_WGS84_J2 = EarthModel(
+    name="wgs84_j2",
+    radius_m=EARTH_WGS84.radius_m,
+    mu_m3s2=EARTH_WGS84.mu_m3s2,
+    omega_rad_s=EARTH_WGS84.omega_rad_s,
+    j2=EARTH_WGS84.j2,
+    source="WGS-84 / EGM96 standard constants, with J2 in the simulated ascent (supplementary, not from Edberg & Costa)",
+    j2_in_ascent=True,
+)
+EARTH_MODELS = {"wgs84_j2": EARTH_WGS84_J2, "wgs84": EARTH_WGS84, "book": EARTH_BOOK}
+DEFAULT_EARTH_MODEL = "wgs84_j2"
 
 SIDEREAL_YEAR_S = 365.2421897 * 86400.0   # tropical year, for sun-synchronous node rate (supplementary)

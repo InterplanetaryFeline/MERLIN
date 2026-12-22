@@ -41,7 +41,7 @@ def flown(res, memory: Memory | None = None):
     f = ascent.flight_for(res, veh, o["profile"], o["parking_altitude_m"] or ascent.PARKING_M, None,
                           o["last_ascent_stage"], rise_s=o["vertical_rise_s"])
     sol = f.search(memory.solution if memory else None)[0]
-    out = ascent.fly(f, sol, veh.name, 0.5)
+    out = ascent.fly(f, sol, veh.name, 0.5, aim=False)        # a loss that changes smoothly with the vehicle (ascent.fly)
     if not out.converged:
         out.notes.append(tj._diagnose(res, veh, out))
         return None, out

@@ -1,6 +1,6 @@
 {
- "measured": "2026-12-20",
- "version": "1.8.0",
+ "measured": "2026-12-22",
+ "version": "1.9.0",
  "how": "tools/measure_accuracy_record.py: every validation case sized as the Size button sizes it; (MERLIN - published) / published",
  "vehicles": {
   "sls_block1": {
@@ -8,8 +8,8 @@
    "glom_t": 2610.0,
    "length_m": 98.1,
    "formula": {
-    "glom": -0.1049,
-    "length": -0.0487,
+    "glom": -0.1054,
+    "length": -0.0495,
     "stages": {},
     "reaches": true
    },
@@ -21,8 +21,8 @@
     ]
    },
    "simulated": {
-    "glom": -0.2254,
-    "length": -0.1542,
+    "glom": -0.2256,
+    "length": -0.1545,
     "stages": {},
     "reaches": true
    }
@@ -32,8 +32,8 @@
    "glom_t": 575.0,
    "length_m": 63.0,
    "formula": {
-    "glom": -0.0909,
-    "length": -0.025,
+    "glom": -0.0915,
+    "length": -0.0258,
     "stages": {},
     "reaches": true
    },
@@ -56,8 +56,8 @@
    "glom_t": 530.0,
    "length_m": 63.0,
    "formula": {
-    "glom": -0.2466,
-    "length": -0.2439,
+    "glom": -0.2468,
+    "length": -0.2443,
     "stages": {},
     "reaches": true
    },
@@ -77,8 +77,8 @@
    "glom_t": 860.0,
    "length_m": 63.0,
    "formula": {
-    "glom": -0.1126,
-    "length": -0.0997,
+    "glom": -0.1128,
+    "length": -0.1003,
     "stages": {},
     "reaches": true
    },
@@ -90,8 +90,8 @@
     ]
    },
    "simulated": {
-    "glom": -0.1614,
-    "length": -0.239,
+    "glom": -0.1613,
+    "length": -0.2388,
     "stages": {},
     "reaches": true
    }
@@ -101,23 +101,23 @@
    "glom_t": 36.2,
    "length_m": 19.21,
    "formula": {
-    "glom": -0.1387,
-    "length": 0.16,
+    "glom": -0.14,
+    "length": 0.1591,
     "stages": {
      "1": {
-      "prop": -0.3181,
-      "dry": 0.0032
+      "prop": -0.3193,
+      "dry": 0.0014
      },
      "2": {
-      "prop": -0.0493,
-      "dry": 0.3177
+      "prop": -0.0517,
+      "dry": 0.3149
      },
      "3": {
       "prop": 0.2517,
       "dry": 0.0113
      },
      "4": {
-      "prop": 0.9051,
+      "prop": 0.905,
       "dry": 0.042
      }
     },
@@ -129,24 +129,24 @@
     "fuels": []
    },
    "simulated": {
-    "glom": -0.1483,
-    "length": 0.1343,
+    "glom": -0.1494,
+    "length": 0.1326,
     "stages": {
      "1": {
-      "prop": -0.3129,
-      "dry": 0.0129
+      "prop": -0.3135,
+      "dry": 0.012
      },
      "2": {
-      "prop": 0.1121,
-      "dry": 0.4938
+      "prop": 0.1118,
+      "dry": 0.4935
      },
      "3": {
-      "prop": -0.0996,
-      "dry": -0.266
+      "prop": -0.0991,
+      "dry": -0.2657
      },
      "4": {
-      "prop": 0.7509,
-      "dry": -0.038
+      "prop": 0.7209,
+      "dry": -0.0536
      }
     },
     "reaches": true
@@ -157,8 +157,8 @@
    "glom_t": 433.0,
    "length_m": 62.0,
    "formula": {
-    "glom": -0.1984,
-    "length": -0.1303,
+    "glom": -0.1997,
+    "length": -0.1311,
     "stages": {},
     "reaches": true
    },
@@ -178,16 +178,16 @@
    "glom_t": 13.0,
    "length_m": 18.0,
    "formula": {
-    "glom": 0.1763,
-    "length": 0.0913,
+    "glom": 0.1748,
+    "length": 0.0904,
     "stages": {
      "1": {
-      "prop": 0.1392,
-      "dry": -0.0449
+      "prop": 0.1373,
+      "dry": -0.0458
      },
      "2": {
-      "prop": 0.7283,
-      "dry": 0.3525
+      "prop": 0.7277,
+      "dry": 0.3523
      }
     },
     "reaches": true
@@ -200,16 +200,16 @@
     ]
    },
    "simulated": {
-    "glom": 0.0849,
-    "length": 0.0334,
+    "glom": 0.0832,
+    "length": 0.0323,
     "stages": {
      "1": {
-      "prop": 0.1244,
-      "dry": -0.0559
+      "prop": 0.1225,
+      "dry": -0.0567
      },
      "2": {
-      "prop": 0.2286,
-      "dry": 0.1738
+      "prop": 0.2267,
+      "dry": 0.1731
      }
     },
     "reaches": true
@@ -220,16 +220,16 @@
    "glom_t": 549.054,
    "length_m": 70.0,
    "formula": {
-    "glom": 0.1414,
-    "length": 0.1506,
+    "glom": 0.1399,
+    "length": 0.1495,
     "stages": {
      "1": {
-      "prop": 0.0161,
-      "dry": -0.0172
+      "prop": 0.0142,
+      "dry": -0.0185
      },
      "2": {
-      "prop": 0.922,
-      "dry": 1.3786
+      "prop": 0.9212,
+      "dry": 1.3778
      }
     },
     "reaches": true
@@ -242,16 +242,16 @@
     ]
    },
    "simulated": {
-    "glom": 0.0501,
-    "length": 0.0844,
+    "glom": 0.0493,
+    "length": 0.0838,
     "stages": {
      "1": {
-      "prop": 0.1189,
-      "dry": 0.0401
+      "prop": 0.1179,
+      "dry": 0.0394
      },
      "2": {
-      "prop": -0.0454,
-      "dry": 0.3966
+      "prop": -0.0455,
+      "dry": 0.3965
      }
     },
     "reaches": true
@@ -262,16 +262,16 @@
    "glom_t": 154.0,
    "length_m": 33.2,
    "formula": {
-    "glom": 0.1547,
-    "length": 0.1618,
+    "glom": 0.1529,
+    "length": 0.1608,
     "stages": {
      "1": {
-      "prop": 0.1261,
-      "dry": 0.3311
+      "prop": 0.124,
+      "dry": 0.3291
      },
      "2": {
-      "prop": 0.1274,
-      "dry": 0.1912
+      "prop": 0.1267,
+      "dry": 0.1908
      }
     },
     "reaches": true
@@ -284,16 +284,16 @@
     ]
    },
    "simulated": {
-    "glom": 0.1397,
-    "length": 0.1542,
+    "glom": 0.1388,
+    "length": 0.1537,
     "stages": {
      "1": {
-      "prop": 0.1623,
-      "dry": 0.35
+      "prop": 0.1612,
+      "dry": 0.349
      },
      "2": {
       "prop": -0.0938,
-      "dry": 0.0396
+      "dry": 0.0395
      }
     },
     "reaches": true
@@ -304,20 +304,20 @@
    "glom_t": 2894.0,
    "length_m": 110.6,
    "formula": {
-    "glom": -0.1455,
+    "glom": -0.1474,
     "length": 0.1754,
     "stages": {
      "1": {
-      "prop": -0.4309,
-      "dry": -0.2823
+      "prop": -0.4344,
+      "dry": -0.2853
      },
      "2": {
-      "prop": 0.9509,
-      "dry": 1.3358
+      "prop": 0.9547,
+      "dry": 1.3398
      },
      "3": {
-      "prop": 0.6236,
-      "dry": 0.3359
+      "prop": 0.6262,
+      "dry": 0.3377
      }
     },
     "reaches": false
@@ -331,20 +331,20 @@
     ]
    },
    "simulated": {
-    "glom": 0.0156,
-    "length": 0.1171,
+    "glom": 0.0154,
+    "length": 0.1172,
     "stages": {
      "1": {
-      "prop": -0.0395,
-      "dry": 0.0235
+      "prop": -0.0401,
+      "dry": 0.023
      },
      "2": {
-      "prop": 0.2111,
-      "dry": 0.5548
+      "prop": 0.2123,
+      "dry": 0.5561
      },
      "3": {
-      "prop": 0.2704,
-      "dry": 0.0982
+      "prop": 0.2712,
+      "dry": 0.0987
      }
     },
     "reaches": true
@@ -355,8 +355,8 @@
    "glom_t": 219.0,
    "length_m": 49.5,
    "formula": {
-    "glom": -0.2003,
-    "length": -0.126,
+    "glom": -0.2014,
+    "length": -0.1267,
     "stages": {},
     "reaches": false
    },
@@ -368,8 +368,8 @@
     ]
    },
    "simulated": {
-    "glom": -0.1422,
-    "length": -0.0885,
+    "glom": -0.1446,
+    "length": -0.09,
     "stages": {},
     "reaches": true
    }
@@ -379,20 +379,20 @@
    "glom_t": 23.13,
    "length_m": 17.6,
    "formula": {
-    "glom": -0.1793,
-    "length": 0.0175,
+    "glom": -0.1805,
+    "length": 0.0166,
     "stages": {
      "1": {
-      "prop": -0.2168,
-      "dry": -0.2764
+      "prop": -0.2182,
+      "dry": -0.2776
      },
      "2": {
-      "prop": -0.0221,
-      "dry": -0.2048
+      "prop": -0.0233,
+      "dry": -0.2057
      },
      "3": {
-      "prop": 0.7137,
-      "dry": -0.0573
+      "prop": 0.7128,
+      "dry": -0.0578
      }
     },
     "reaches": true
@@ -403,20 +403,20 @@
     "fuels": []
    },
    "simulated": {
-    "glom": -0.263,
-    "length": -0.045,
+    "glom": -0.2615,
+    "length": -0.0446,
     "stages": {
      "1": {
-      "prop": -0.2882,
-      "dry": -0.3415
+      "prop": -0.2957,
+      "dry": -0.3483
      },
      "2": {
-      "prop": -0.1843,
-      "dry": -0.3331
+      "prop": -0.1339,
+      "dry": -0.2932
      },
      "3": {
-      "prop": 0.6122,
-      "dry": -0.1101
+      "prop": 0.5443,
+      "dry": -0.1454
      }
     },
     "reaches": true
@@ -427,24 +427,24 @@
    "glom_t": 137.0,
    "length_m": 30.0,
    "formula": {
-    "glom": 0.3305,
-    "length": 0.4026,
+    "glom": 0.3286,
+    "length": 0.4015,
     "stages": {
      "1": {
-      "prop": 0.3665,
-      "dry": 0.3652
+      "prop": 0.3643,
+      "dry": 0.3629
      },
      "2": {
-      "prop": 0.31,
-      "dry": 0.3448
+      "prop": 0.3084,
+      "dry": 0.3432
      },
      "3": {
-      "prop": 0.2476,
-      "dry": 0.2044
+      "prop": 0.2465,
+      "dry": 0.2034
      },
      "4": {
-      "prop": 0.0556,
-      "dry": 4.1158
+      "prop": 0.0552,
+      "dry": 4.1156
      }
     },
     "reaches": true
@@ -457,24 +457,24 @@
     ]
    },
    "simulated": {
-    "glom": -0.1203,
-    "length": 0.1163,
+    "glom": -0.1165,
+    "length": 0.1212,
     "stages": {
      "1": {
-      "prop": -0.0826,
-      "dry": -0.0823
+      "prop": -0.0787,
+      "dry": -0.0784
      },
      "2": {
-      "prop": -0.2372,
-      "dry": -0.2132
+      "prop": -0.2672,
+      "dry": -0.2438
      },
      "3": {
-      "prop": -0.1929,
-      "dry": -0.2157
+      "prop": -0.111,
+      "dry": -0.1375
      },
      "4": {
-      "prop": 0.7768,
-      "dry": 4.4148
+      "prop": 0.7567,
+      "dry": 4.4069
      }
     },
     "reaches": true
@@ -485,11 +485,11 @@
    "glom_t": 95.4,
    "length_m": 26.0,
    "formula": {
-    "glom": -0.2023,
-    "length": 0.0332,
+    "glom": -0.2035,
+    "length": 0.0325,
     "stages": {
      "1": {
-      "prop": -0.1432
+      "prop": -0.1446
      }
     },
     "reaches": true
@@ -500,11 +500,11 @@
     "fuels": []
    },
    "simulated": {
-    "glom": -0.2497,
-    "length": 0.0177,
+    "glom": -0.2505,
+    "length": 0.0172,
     "stages": {
      "1": {
-      "prop": -0.2362
+      "prop": -0.2371
      }
     },
     "reaches": true
@@ -515,24 +515,24 @@
    "glom_t": 21.708,
    "length_m": 22.9,
    "formula": {
-    "glom": -0.121,
-    "length": 0.0735,
+    "glom": -0.1281,
+    "length": 0.0788,
     "stages": {
      "1": {
-      "prop": -0.1287,
-      "dry": -0.0574
+      "prop": -0.1381,
+      "dry": -0.0669
      },
      "2": {
-      "prop": -0.0707,
-      "dry": -0.2998
+      "prop": -0.0942,
+      "dry": -0.3125
      },
      "3": {
-      "prop": -0.2417,
-      "dry": -0.7306
+      "prop": -0.2434,
+      "dry": -0.7311
      },
      "4": {
-      "prop": 1.0939,
-      "dry": 0.0749
+      "prop": 1.477,
+      "dry": 0.2504
      }
     },
     "reaches": true
@@ -543,24 +543,24 @@
     "fuels": []
    },
    "simulated": {
-    "glom": -0.214,
-    "length": -0.0087,
+    "glom": -0.215,
+    "length": -0.008,
     "stages": {
      "1": {
-      "prop": -0.2128,
-      "dry": -0.1425
+      "prop": -0.2164,
+      "dry": -0.146
      },
      "2": {
-      "prop": -0.2435,
-      "dry": -0.3933
+      "prop": -0.2366,
+      "dry": -0.3895
      },
      "3": {
       "prop": -0.239,
       "dry": -0.7297
      },
      "4": {
-      "prop": 0.9703,
-      "dry": 0.018
+      "prop": 0.9758,
+      "dry": 0.0205
      }
     },
     "fails_check": "stage 3: 1 engine(s) of exit diameter 0.79 m do not fit a single ring in 0.79 m (interstage diameter)",
@@ -572,23 +572,23 @@
    "glom_t": 210.0,
    "length_m": 34.8,
    "formula": {
-    "glom": 0.3277,
-    "length": 0.3789,
+    "glom": 0.3257,
+    "length": 0.3779,
     "stages": {
      "1": {
-      "prop": 0.3489,
-      "dry": 0.412
+      "prop": 0.3468,
+      "dry": 0.4097
      },
      "2": {
-      "prop": 0.3206,
-      "dry": 0.2325
+      "prop": 0.3191,
+      "dry": 0.2311
      },
      "3": {
-      "prop": 0.3249,
-      "dry": 0.2667
+      "prop": 0.3239,
+      "dry": 0.2659
      },
      "4": {
-      "prop": 0.1664,
+      "prop": 0.166,
       "dry": 0.228
      }
     },
@@ -602,19 +602,19 @@
     ]
    },
    "simulated": {
-    "glom": -0.0284,
+    "glom": -0.0285,
     "length": 0.1852,
     "stages": {
      "1": {
-      "prop": -0.049,
-      "dry": -0.0037
+      "prop": -0.0491,
+      "dry": -0.0038
      },
      "2": {
       "prop": 0.0276,
       "dry": -0.0395
      },
      "3": {
-      "prop": 0.134,
+      "prop": 0.1339,
       "dry": 0.0864
      },
      "4": {
@@ -631,16 +631,16 @@
    "glom_t": 139.0,
    "length_m": 30.8,
    "formula": {
-    "glom": -0.0012,
-    "length": 0.0957,
+    "glom": -0.0028,
+    "length": 0.0947,
     "stages": {
      "1": {
-      "prop": 0.0924,
-      "dry": -0.029
+      "prop": 0.0902,
+      "dry": -0.0309
      },
      "2": {
-      "prop": -0.0932,
-      "dry": 0.4274
+      "prop": -0.0944,
+      "dry": 0.4258
      },
      "3": {
       "prop": -0.0024,
@@ -655,20 +655,20 @@
     "fuels": []
    },
    "simulated": {
-    "glom": -0.0022,
-    "length": 0.0976,
+    "glom": -0.003,
+    "length": 0.097,
     "stages": {
      "1": {
-      "prop": 0.1275,
-      "dry": -0.0015
+      "prop": 0.1274,
+      "dry": -0.0016
      },
      "2": {
-      "prop": -0.2296,
-      "dry": 0.2393
+      "prop": -0.2325,
+      "dry": 0.2353
      },
      "3": {
-      "prop": 0.1661,
-      "dry": 1.1968
+      "prop": 0.1666,
+      "dry": 1.1975
      }
     },
     "reaches": true
@@ -679,8 +679,8 @@
    "glom_t": 54.0,
    "length_m": 29.0,
    "formula": {
-    "glom": 0.0575,
-    "length": 0.1312,
+    "glom": 0.0556,
+    "length": 0.1298,
     "stages": {},
     "reaches": true
    },
@@ -692,8 +692,8 @@
     ]
    },
    "simulated": {
-    "glom": -0.197,
-    "length": -0.0529,
+    "glom": -0.1976,
+    "length": -0.0534,
     "stages": {},
     "reaches": true
    }
@@ -703,16 +703,16 @@
    "glom_t": 231.87,
    "length_m": 38.9,
    "formula": {
-    "glom": -0.0162,
-    "length": 0.3739,
+    "glom": -0.0173,
+    "length": 0.3723,
     "stages": {
      "1": {
-      "prop": -0.379,
-      "dry": -0.2023
+      "prop": -0.3813,
+      "dry": -0.2039
      },
      "2": {
-      "prop": 5.5867,
-      "dry": 1.529
+      "prop": 5.5826,
+      "dry": 1.528
      }
     },
     "reaches": false
@@ -734,16 +734,16 @@
    "glom_t": 587.0,
    "length_m": 58.3,
    "formula": {
-    "glom": 0.0684,
-    "length": 0.2181,
+    "glom": 0.0672,
+    "length": 0.2169,
     "stages": {
      "1": {
-      "prop": 0.1749,
-      "dry": -0.0216
+      "prop": 0.1726,
+      "dry": -0.0229
      },
      "2": {
-      "prop": 0.0402,
-      "dry": 0.5688
+      "prop": 0.0396,
+      "dry": 0.5684
      }
     },
     "reaches": true
@@ -757,16 +757,16 @@
     ]
    },
    "simulated": {
-    "glom": -0.0748,
-    "length": 0.0863,
+    "glom": -0.0755,
+    "length": 0.0856,
     "stages": {
      "1": {
-      "prop": -0.1124,
-      "dry": -0.179
+      "prop": -0.1138,
+      "dry": -0.1797
      },
      "2": {
-      "prop": -0.0099,
-      "dry": 0.5364
+      "prop": -0.0104,
+      "dry": 0.5361
      }
     },
     "reaches": true
@@ -777,16 +777,16 @@
    "glom_t": 780.0,
    "length_m": 52.0,
    "formula": {
-    "glom": 0.009,
-    "length": 0.4387,
+    "glom": 0.0083,
+    "length": 0.4373,
     "stages": {
      "1": {
-      "prop": -0.1172,
-      "dry": -0.0137
+      "prop": -0.1197,
+      "dry": -0.0155
      },
      "2": {
-      "prop": 3.1851,
-      "dry": 0.3006
+      "prop": 3.1823,
+      "dry": 0.3
      }
     },
     "reaches": false
@@ -807,16 +807,16 @@
    "glom_t": 285.0,
    "length_m": 53.0,
    "formula": {
-    "glom": 0.0027,
-    "length": 0.0951,
+    "glom": 0.0021,
+    "length": 0.0943,
     "stages": {
      "1": {
-      "prop": -0.0624,
-      "dry": -0.1144
+      "prop": -0.0639,
+      "dry": -0.1153
      },
      "2": {
-      "prop": -0.1356,
-      "dry": -0.2148
+      "prop": -0.1361,
+      "dry": -0.215
      }
     },
     "reaches": true
@@ -829,15 +829,15 @@
     ]
    },
    "simulated": {
-    "glom": -0.1216,
-    "length": -0.0657,
+    "glom": -0.122,
+    "length": -0.0662,
     "stages": {
      "1": {
-      "prop": -0.3838,
-      "dry": -0.3108
+      "prop": -0.3848,
+      "dry": -0.3114
      },
      "2": {
-      "prop": -0.1914,
+      "prop": -0.1913,
       "dry": -0.2382
      }
     },
@@ -849,16 +849,16 @@
    "glom_t": 312.0,
    "length_m": 46.1,
    "formula": {
-    "glom": -0.0438,
-    "length": -0.0643,
+    "glom": -0.0447,
+    "length": -0.0652,
     "stages": {
      "1": {
-      "prop": -0.0531,
-      "dry": -0.0545
+      "prop": -0.0559,
+      "dry": -0.0561
      },
      "2": {
-      "prop": -0.0598,
-      "dry": 0.1222
+      "prop": -0.0605,
+      "dry": 0.1219
      }
     },
     "reaches": true
@@ -871,16 +871,16 @@
     ]
    },
    "simulated": {
-    "glom": -0.1442,
-    "length": -0.1539,
+    "glom": -0.1457,
+    "length": -0.1551,
     "stages": {
      "1": {
-      "prop": -0.4387,
-      "dry": -0.2721
+      "prop": -0.445,
+      "dry": -0.2757
      },
      "2": {
-      "prop": 0.0947,
-      "dry": 0.1915
+      "prop": 0.0991,
+      "dry": 0.1935
      }
     },
     "reaches": true
@@ -891,16 +891,16 @@
    "glom_t": 733.0,
    "length_m": 70.7,
    "formula": {
-    "glom": -0.0291,
-    "length": -0.0108,
+    "glom": -0.0294,
+    "length": -0.0114,
     "stages": {
      "1": {
-      "prop": -0.1052,
-      "dry": -0.243
+      "prop": -0.1064,
+      "dry": -0.2436
      },
      "2": {
-      "prop": -0.0596,
-      "dry": -0.0415
+      "prop": -0.0601,
+      "dry": -0.0417
      }
     },
     "fails_check": "the core stage burn time 197 s does not exceed the strap-on burn time 242 s",

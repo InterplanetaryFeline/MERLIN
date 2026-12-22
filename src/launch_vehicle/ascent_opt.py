@@ -133,7 +133,7 @@ def evaluate(res, veh, handover_h_m: float, vertical_rise_s: float, limits: Asce
     try:
         f = flight(res, veh, handover_h_m, vertical_rise_s, limits, **mission)
         sol = f.search(around)[0]
-        r = ascent.fly(f, sol, veh.name, dt)
+        r = ascent.fly(f, sol, veh.name, dt, aim=False)          # smooth in the candidates (ascent.fly)
     except Exception as ex:                                      # noqa: BLE001 - an unusable candidate, not a bug
         return Candidate(handover_h_m, vertical_rise_s, -math.inf, False, [f"{type(ex).__name__}: {ex}"], None)
     bad = limits.check(r)

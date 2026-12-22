@@ -196,3 +196,14 @@ def test_examples_open():
 
 def test_registered():
     assert all(m in str(method_register.REGISTER) for m in ("M121", "M122", "M123"))
+
+
+def test_retalt1_lands_on_what_it_carries_on_every_earth():
+    """A landing that burned more than was on board used to be taken, and the search for the descent propellant went back
+    and forth between one engine and two: RETALT1 stopped sizing on WGS-84's constants (2026-12-22). Now it sizes on each
+    Earth, and its landing burns no more than it carries before the reserve."""
+    for em in ("book", "wgs84"):
+        r = size_vehicle(load_design(os.path.join(ROOT, "examples", "retalt1.yaml"), ASSUMP, {"assumptions.earth_model": em}),
+                         keep_history=False)
+        q = r.recovery
+        assert q["flight"]["total_kg"] * (1 + q["reserve_fraction"]) == pytest.approx(q["descent_propellant_kg"], rel=0.02), em

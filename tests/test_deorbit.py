@@ -21,7 +21,9 @@ def sized(case, **ov):
 
 def test_deorbit_burn():
     a, b = sized("falcon9"), sized("falcon9", mission__deorbit_last_stage=True)
-    mu, R = 9.80665 * 6378e3 ** 2, 6378e3
+    from launch_vehicle.units import EARTH_MODELS
+    earth = EARTH_MODELS[b.spec.earth_model]                       # the design's Earth (WGS-84 by default)
+    mu, R = earth.mu_m3s2, earth.radius_m
     ra, rp = R + 200e3, R + 50e3
     dv = math.sqrt(mu / ra) - math.sqrt(mu * (2 / ra - 2 / (ra + rp)))
     assert b.deorbit["dv_mps"] == pytest.approx(dv, rel=1e-6) and 40 < dv < 50

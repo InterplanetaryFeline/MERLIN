@@ -19,7 +19,8 @@ to the same orbit.
 The vehicle is the one Size vehicle sizes - the split (and T/W, if the design asks) optimised first - from the pad
 KSP launches from, so the Earth's rotation and the inclination are the same in both. MERLIN flies in the 1976
 standard atmosphere (`mission.atmosphere_model: us76`), the closer of its two to Real Solar System's; with Edberg & Costa's
-loss method the atmosphere does not enter the sizing, so it is the same vehicle.
+loss method the atmosphere does not enter the sizing, so it is the same vehicle. And on a round Earth (`earth_model: wgs84`),
+since KSP's planets are spheres: MERLIN's default Earth has the bulge (J2) in the ascent, and KSP does not.
 
 KSP flies MERLIN's flight profile: open-loop along MERLIN's thrust direction (flight-path angle plus angle of attack,
 against time) to the cutoff of the burn that reaches orbit, which it makes when its orbit has the energy of the orbit
@@ -154,8 +155,9 @@ def site_overrides():
     s = json.load(open(SITE, encoding="utf-8"))
     # KSP is flown due east (heading 90), which puts the orbit at the pad's latitude; MERLIN is sized for the same
     # inclination, since it refuses one below the site's latitude (it does not model a dog-leg). MERLIN flies in the
-    # 1976 standard atmosphere, the closer of its two to Real Solar System's
-    return s, {"mission.launch_site.site": None, "mission.launch_site.latitude_deg": round(s["latitude_deg"], 6),
+    # 1976 standard atmosphere, the closer of its two to Real Solar System's. KSP's planets are spheres with no J2, so
+    # MERLIN flies a round Earth too, with WGS-84's constants
+    return s, {"assumptions.earth_model": "wgs84", "mission.launch_site.site": None, "mission.launch_site.latitude_deg": round(s["latitude_deg"], 6),
                "mission.launch_site.longitude_deg": round(s["longitude_deg"], 6),
                "mission.orbit.inclination_deg": round(abs(s["latitude_deg"]), 6),
                "mission.atmosphere_model": "us76"}
