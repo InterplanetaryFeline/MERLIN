@@ -51,6 +51,9 @@ TURBINE_GAS = {("LOX", "RP-1"): _RP1, ("LOX", "LH2"): _LH2, ("N2O4", "UDMH"): _U
 #: no table of their own: the nearest one, which the answer says
 NEAREST = {("N2O4", "A-50"): ("N2O4", "UDMH"), ("N2O4", "MMH"): ("N2O4", "UDMH"), ("N2O4", "N2H4"): ("N2O4", "UDMH")}
 
+#: where the turbine gas comes from: the published table where there is one (falling back on CEA where there is none),
+#: or CEA's equilibrium chamber for every propellant, with the frozen ratio of specific heats
+TURBINE_GAS_SOURCES = ("table", "cea")
 TURBINE_T_K = 1000.0            # Sutton & Biblarz p.221: typically 900 to 1350 K
 TURBINE_EXHAUST_PA = 2.0e5      # 2.55 bar in Sutton & Biblarz's Ch. 10 problem 5; 1.86 bar in de Iaco Veris, p.293
 TURBINE_PR_MAX = 20.0           # a one- or two-stage impulse turbine: 24 in the same example
@@ -100,10 +103,13 @@ def _num(body: dict, key: str, default):
 
 # ---------------------------------------------------------------------------------------------- M117, the power cycle
 @functools.lru_cache(maxsize=256)
-def turbine_gas(oxidizer: str, fuel: str, T1_K: float | None) -> dict:
-    """Temperature, cp, k and O/F of the gas that drives the turbine, and where they come from."""
+def turbine_gas(oxidizer: str, fuel: str, T1_K: float | None, source: str = "table") -> dict:
+    """Temperature, cp, k and O/F of the gas that drives the turbine, and where they come from. `source` "cea" takes
+    CEA's equilibrium for every propellant, even where a published table exists (basis "cea")."""
+    if source not in TURBINE_GAS_SOURCES:
+        raise CeaError(f"The turbine gas comes from the table or from CEA, not '{source}'", "turbine_gas_source")
     key = (oxidizer, fuel)
-    tab = TURBINE_GAS.get(key) or TURBINE_GAS.get(NEAREST.get(key))
+    tab = None if source == "cea" else (TURBINE_GAS.get(key) or TURBINE_GAS.get(NEAREST.get(key)))
     if tab:
         lo, hi = tab[0][0], tab[-1][0]
         T = max(TURBINE_T_K, lo) if T1_K is None else T1_K
@@ -133,7 +139,8 @@ def turbine_gas(oxidizer: str, fuel: str, T1_K: float | None) -> dict:
     x = (T - g0["Tc_K"]) / max(1e-9, g1["Tc_K"] - g0["Tc_K"])
     hi, g = of0 + (of1 - of0) * x, {k: g0[k] + (g1[k] - g0[k]) * x for k in ("mw_kg_kmol", "cp_frozen")}
     R = 8314.46 / g["mw_kg_kmol"]
-    return {"T_K": T, "cp": g["cp_frozen"], "k": g["cp_frozen"] / (g["cp_frozen"] - R), "of": hi, "basis": "equilibrium"}
+    return {"T_K": T, "cp": g["cp_frozen"], "k": g["cp_frozen"] / (g["cp_frozen"] - R), "of": hi,
+            "basis": "cea" if source == "cea" else "equilibrium"}
 
 
 def chamber_of(of_total: float, turbine_share: float, of_turbine: float) -> float:
@@ -155,12 +162,12 @@ def turbine_work(T1_K, cp, k, pressure_ratio, efficiency) -> float:
 
 
 def gas_generator(oxidizer, fuel, of_ratio, chamber_pressure_Pa, rho_ox, rho_fuel, *, turbine_temperature_K=None,
-                  turbine_efficiency=None, pump_efficiency=None, pump_pressure_ratio=None) -> dict:
+                  turbine_efficiency=None, pump_efficiency=None, pump_pressure_ratio=None, turbine_gas_source=None) -> dict:
     """The turbine's share of the engine's flow, and what that leaves the chamber."""
     et = turbine_efficiency or DEFAULTS["turbine_efficiency"]
     ep = pump_efficiency or DEFAULTS["pump_efficiency"]
     rp = pump_pressure_ratio or DEFAULTS["pump_pressure_ratio"]
-    g = turbine_gas(oxidizer, fuel, turbine_temperature_K)
+    g = turbine_gas(oxidizer, fuel, turbine_temperature_K, turbine_gas_source or "table")
     pr = max(1.2, min(TURBINE_PR_MAX, chamber_pressure_Pa / TURBINE_EXHAUST_PA))
     wt = turbine_work(g["T_K"], g["cp"], g["k"], pr, et)
     wp = pump_work(of_ratio, chamber_pressure_Pa, rho_ox, rho_fuel, ep, rp)
@@ -175,7 +182,8 @@ def gas_generator(oxidizer, fuel, of_ratio, chamber_pressure_Pa, rho_ox, rho_fue
     vac = cs * (k + 1) * (2 / (k + 1)) ** (k / (k - 1)) / G0
     p2 = chamber_pressure_Pa / pr
     return {"turbine_share": x, "chamber_of": ofc, "turbine_of": g["of"], "turbine_temperature_K": g["T_K"],
-            "turbine_gas_basis": g["basis"], "turbine_pressure_ratio": pr, "exhaust_isp_vac_s": vac,
+            "turbine_gas_basis": g["basis"], "turbine_pressure_ratio": pr,
+            "turbine_table": bool(TURBINE_GAS.get((oxidizer, fuel)) or NEAREST.get((oxidizer, fuel))), "exhaust_isp_vac_s": vac,
             "exhaust_isp_sl_s": max(0.0, vac - P0_PA * cs / (p2 * G0)), "pump_work_J_kg": wp}
 
 
@@ -298,6 +306,10 @@ def estimate(oxidizer, fuel, of_ratio, chamber_pressure_Pa, expansion_ratio, *, 
     of, pc, eps, eta = float(of_ratio), float(chamber_pressure_Pa), float(expansion_ratio), float(eta)
     opts = {k: _num(body, k, DEFAULTS.get(k)) for k in ("turbine_temperature_K", "turbine_efficiency", "pump_efficiency",
                                                         "pump_pressure_ratio")}
+    opts["turbine_gas_source"] = body.get("turbine_gas_source") or "table"
+    if opts["turbine_gas_source"] not in TURBINE_GAS_SOURCES:
+        raise CeaError(f"The turbine gas comes from the table or from CEA, not '{opts['turbine_gas_source']}'",
+                       "turbine_gas_source")
     if cycle in ("gas_generator", "electric_pump") and not all(densities):
         raise CeaError("The pumps need the density of both propellants", "fuel")
     vac, sl, a, gg = _isp(oxidizer, fuel, of, pc, eps, eta, cycle, densities, opts, fr)

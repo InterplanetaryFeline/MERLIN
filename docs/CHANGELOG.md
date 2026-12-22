@@ -10,6 +10,9 @@ was true of that version. [`ACCURACY.md`](ACCURACY.md) has the current measureme
 - **Added:** the engine estimate can expand the gas frozen at the throat as well as in shifting equilibrium (*Expansion*
   in the dialog). Frozen has its own efficiency, 0.98, measured on the same 24 engines; it predicts them less well
   (median 5.8 s off against 3.9 s), so shifting stays the default.
+- **Added:** with a gas generator, the turbine gas can come from CEA instead of de Iaco Veris' table (*Turbine gas from*,
+  under *Turbine and pumps*). The table stays the default: for kerosene CEA's equilibrium gas does about twice the work,
+  so the turbine share comes out about half and the Isp about 6 s high on a Merlin-like engine.
 - **Fixed:** in dark mode, the zero line in *How far to trust this* was nearly invisible.
 
 **What changed in v1.9.0 - first stages that land, a GMAT export, lengths closer to the real ones, and how far to trust a result**

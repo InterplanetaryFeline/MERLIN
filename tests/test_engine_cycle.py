@@ -155,3 +155,31 @@ def test_every_liquid_stage_offers_its_power_cycle():
 def test_the_methods_are_registered():
     for m in ("M117", "M118", "M119"):
         assert m in str(method_register.REGISTER)
+
+
+def test_the_turbine_gas_can_come_from_the_table_or_from_cea():
+    """Asked for 2026-12-22: a choice between de Iaco Veris' table and CEA for the turbine gas. With CEA the kerosene
+    gas does twice the work, so the turbine takes about half the flow and the Isp comes out higher (docs/CEA.md)."""
+    _needs_cea()
+    t = ec.estimate(*MERLIN, cycle="gas_generator", densities=RHO)
+    c = ec.estimate(*MERLIN, cycle="gas_generator", densities=RHO, body={"turbine_gas_source": "cea"})
+    assert t["gas_generator"]["turbine_gas_basis"] == "table" and c["gas_generator"]["turbine_gas_basis"] == "cea"
+    assert t["used"]["turbine_gas_source"] == "table" and c["used"]["turbine_gas_source"] == "cea"
+    assert c["gas_generator"]["turbine_share"] < 0.6 * t["gas_generator"]["turbine_share"]
+    assert c["isp_vac_s"] > t["isp_vac_s"] + 3
+    assert t["gas_generator"]["turbine_table"] and c["gas_generator"]["turbine_table"], "the dialog offers the table back"
+    lh2 = [ec.turbine_gas("LOX", "LH2", 1033.0, s) for s in ("table", "cea")]
+    assert lh2[1]["basis"] == "cea" and lh2[1]["cp"] == pytest.approx(lh2[0]["cp"], rel=0.03), "for hydrogen they agree"
+    m = ec.estimate("LOX", "LCH4", 3.4, 1.0e7, 30.0, cycle="gas_generator", densities=(1140.0, 422.0))
+    assert m["gas_generator"]["turbine_gas_basis"] == "equilibrium" and not m["gas_generator"]["turbine_table"]
+    with pytest.raises(ce.CeaError) as ex:
+        ec.estimate(*MERLIN, cycle="gas_generator", densities=RHO, body={"turbine_gas_source": "guess"})
+    assert ex.value.field == "turbine_gas_source"
+
+
+def test_the_dialog_offers_the_turbine_gas_choice():
+    with open(os.path.join(ROOT, "src", "launch_vehicle", "gui_static", "index.html"), encoding="utf-8") as fh:
+        page = fh.read()
+    assert '["turbine_gas_source", "Turbine gas from", "", ["gas_generator"]]' in page
+    assert '"Published table (de Iaco Veris)"' in page and 'text: "NASA CEA"' in page
+    assert 'gg.turbine_gas_basis === "cea"' in page and "Use the published table" in page

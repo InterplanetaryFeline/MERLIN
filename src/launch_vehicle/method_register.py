@@ -264,7 +264,7 @@ REGISTER = [
    "tests/test_cea_engine.py: 98 % peroxide/RP-1 (347.4 and 333.2 s, Krishnan) within 0.5 % and five c* of Table 4.10 within 1 %. tools/validate_cea.py: each engine predicted from the others, median error 3.9 s, worst 15.0 s (frozen: 5.8 s, worst 15.4 s)"),
  R("M117", "Gas-generator cycle in the engine estimate, on request",
    "P_pump = mdot dp/(rho eta_p); P_turb = eta_t mdot_t cp T1 [1 - (p2/p1)^((k-1)/k)]; the turbine's share of the flow is their ratio per kg; O/F_chamber from the tanks' flow less the turbine's; Isp = (1 - x) eta Isp_ideal(O/F_chamber) + x Isp_exhaust, the exhaust leaving through a sonic nozzle",
-   "tank O/F, chamber pressure [Pa], propellant densities, turbine gas temperature [K], turbine and pump efficiencies, pump discharge over chamber pressure, chamber efficiency eta (mer.cea_chamber_efficiency, 0.95; frozen at the throat mer.cea_chamber_efficiency_frozen, 0.99)",
+   "tank O/F, chamber pressure [Pa], propellant densities, turbine gas temperature [K], turbine gas source (the published table, default, or CEA's equilibrium), turbine and pump efficiencies, pump discharge over chamber pressure, chamber efficiency eta (mer.cea_chamber_efficiency, 0.95; frozen at the throat mer.cea_chamber_efficiency_frozen, 0.99)",
    "turbine share of the flow, chamber O/F, engine Isp [s], pump power [W], Isp against chamber pressure",
    "Sutton & Biblarz, Rocket Propulsion Elements, 9th ed., Eqs. 10-16 (p.386), 10-18 (p.389), 11-1 to 11-5 (pp.402-403), Table 6-6 (p.220); turbine gas from the table in de Iaco Veris, Fundamental Concepts of Liquid-Propellant Rocket Engines (Springer, 2021), pp.291-292. Edberg & Costa describe engine cycles in Sec. 4.7 without this calculation",
    "SUPPLEMENTARY",

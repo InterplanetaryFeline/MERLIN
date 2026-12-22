@@ -133,6 +133,14 @@ pp.291-292, after NASA SP-125:
 So MERLIN uses the table for LOX/RP-1, LOX/LH2 and N2O4 with the hydrazines (the UDMH row for all of them). Methane and
 the rest have no table: CEA is used and the dialog warns that the turbine's share may be well above the one shown.
 
+*Turbine gas from* (under *Turbine and pumps*, added 2026-12-22) lets the user take CEA instead of the table for every
+propellant. CEA's gas is the gas generator's equilibrium chamber, with the ratio of specific heats worked out from
+CEA's frozen cp and molar mass, not its equilibrium gamma. For the Merlin-like engine of `tests/test_engine_cycle.py`
+(LOX/RP-1, O/F 2.34, 97 bar, area ratio 16, turbine gas at 1,000 K) the turbine then takes 2.4 % of the flow instead
+of 4.8 %, and the vacuum Isp is 317.0 s instead of 311.3 s (311 published). The dialog warns when CEA is chosen and
+offers the table back where the propellants have one. CEA's frozen-at-the-throat option does not change this gas:
+CEA always solves the chamber, here the gas generator, in equilibrium.
+
 ### Flow separation (M118)
 
 A nozzle too large for sea level does not run full: the flow leaves the wall. Schmucker's criterion (NASA TM-77396,

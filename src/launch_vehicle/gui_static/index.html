@@ -2015,6 +2015,7 @@ const CEA_FIELDS = [["of_ratio", "Mixture ratio O/F", "from the tanks, whole eng
                     ["thrust_vac_N", "Vacuum thrust per engine", "kN", null, 1e3]];
 /* what a blank means is worked out by the server and shown as the placeholder; the cycles each field matters to */
 const CEA_MORE = [["pumps", "Turbine and pumps", ["gas_generator", "electric_pump"], [
+                    ["turbine_gas_source", "Turbine gas from", "", ["gas_generator"]],
                     ["turbine_temperature_K", "Turbine gas temperature", "K; typically 900 to 1350", ["gas_generator"]],
                     ["turbine_efficiency", "Turbine efficiency", "", ["gas_generator"]],
                     ["pump_efficiency", "Pump efficiency", "0.5 to 0.8"],
@@ -2068,6 +2069,7 @@ function openCea(stage) {
   const [F, from] = ceaThrust(stage); v.thrust_vac_N = F;
   v.cycle = valueOf(ceaPath("engine.feed_system")) === "pressure_fed" ? "pressure_fed" : valueOf(ceaPath("engine.cycle")) || "";
   v.chemistry = S.ceaChemistry || "shifting";          // the last choice, for this session; never written to the design
+  v.turbine_gas_source = S.ceaTurbineGas || "table";   // the same
   const nm = valueOf(ceaPath("name"));
   $("#ceaTitle").textContent = `Estimate the engine of stage ${stage + 1}${nm && nm !== `Stage ${stage + 1}` ? " (" + nm + ")" : ""} with NASA CEA`;
   const host = $("#ceaBody"); host.textContent = "";
@@ -2095,7 +2097,16 @@ function openCea(stage) {
   host.append(grid);
   for (const [id, title, , fields] of CEA_MORE) {
     const g = el("div", {class: "ceagrid"});
-    for (const [k, lab, unit] of fields) row(g, k, lab, unit, 1);
+    for (const [k, lab, unit] of fields) {
+      if (k !== "turbine_gas_source") { row(g, k, lab, unit, 1); continue; }
+      /* the published table (where it has the propellants) or CEA's equilibrium for every propellant (engine_cycle) */
+      const s = el("select", {id: "cea_" + k, "data-cea": k, onchange: e => { S.ceaTurbineGas = v[k] = e.target.value; ceaAsk(0); }},
+        [el("option", {value: "table", text: "Published table (de Iaco Veris)"}), el("option", {value: "cea", text: "NASA CEA"})]);
+      s.value = v[k];
+      g.append(el("label", {for: "cea_" + k, text: lab, "data-cea": k}), s,
+        el("span", {class: "small", "data-cea": k, id: "cea_" + k + "_u",
+          text: "the table is measured gas for LOX/RP-1, LOX/LH2 and N2O4/UDMH; CEA assumes equilibrium, with the frozen ratio of specific heats"}));
+    }
     host.append(el("details", {id: "ceaMore_" + id}, [el("summary", {text: title}), g]));
   }
   host.append(el("div", {id: "ceaOut"}));
@@ -2149,7 +2160,7 @@ function ceaRender() {
   }
   $("#cea_efficiency").placeholder = r.efficiency;
   $("#cea_efficiency_u").textContent = v.cycle ? "share of the ideal the thrust chamber delivers" : "share of the ideal the engine delivers";
-  for (const [k, x] of Object.entries(r.used)) if (x !== null && $("#cea_" + k)) $("#cea_" + k).placeholder = +Number(x).toPrecision(4);
+  for (const [k, x] of Object.entries(r.used)) if (typeof x === "number" && $("#cea_" + k)) $("#cea_" + k).placeholder = +Number(x).toPrecision(4);
   if (r.lstar_range) $("#cea_lstar_m_u").textContent = `m; ${r.lstar_range} for these propellants`;
   const gg = r.gas_generator, sep = r.separation, d = r.dimensions;
   const now = (k, n) => { const x = valueOf(ceaPath(k)); return isBlank(x) ? "–" : fmt(x, n === undefined ? 1 : n); };
@@ -2191,6 +2202,8 @@ function ceaRender() {
       + (r.pump_power_W ? ` The pumps need ${fmt(r.pump_power_W / 1e6, r.pump_power_W < 1e7 ? 2 : 1)} MW per engine.` : "")
       + (gg.turbine_gas_basis === "nearest" ? " The turbine gas is taken as nitrogen tetroxide with UDMH, the nearest propellants with published data." : "")}));
     if (gg.turbine_gas_basis === "equilibrium") out.append(el("p", {class: "msg warn", text: "There is no published turbine-gas data for these propellants, so CEA's equilibrium is used. For kerosene that gives two to three times too much turbine work, so the real turbine share may be well above this one."}));
+    if (gg.turbine_gas_basis === "cea") out.append(el("p", {class: "msg warn", text: "The turbine gas is CEA's equilibrium, as chosen. A real fuel-rich gas generator does not reach equilibrium: for LOX/RP-1 at 1,033 K CEA gives about twice the turbine work of the published table, so the turbine share here is too small. For hydrogen the two agree."}),
+      ...(gg.turbine_table ? [el("button", {text: "Use the published table", onclick: () => { S.ceaTurbineGas = v.turbine_gas_source = "table"; $("#cea_turbine_gas_source").value = "table"; ceaAsk(0); }})] : []));
     const ps = r.pressure_sweep;
     if (ps && ps.chamber_pressure_Pa.length > 3) {
       const x = ps.chamber_pressure_Pa.map(p => p / 1e5), all = [...ps.isp_vac_s, ...ps.without_turbine_s], lo = Math.min(...all), hi = Math.max(...all);
@@ -2257,7 +2270,7 @@ function ceaApply() {
   const at = `Estimated with NASA CEA ${r.version || ""}: ${v.oxidizer}/${v.fuel}, O/F ${+Number(v.of_ratio).toFixed(3)}, `
            + `${fmt(v.chamber_pressure_Pa / 1e5, 1)} bar, area ratio ${+Number(v.expansion_ratio).toFixed(2)}`
            + (r.chemistry === "frozen" ? ", frozen at the throat" : ", shifting equilibrium");
-  const how = gg ? `${at}, gas generator taking ${fmt(100 * gg.turbine_share, 1)} % of the flow at ${fmt(gg.turbine_temperature_K, 0)} K, chamber O/F ${fmt(gg.chamber_of, 2)}, chamber ideal ${fmt(r.ideal.isp_vac_s, 1)} s x ${r.efficiency}`
+  const how = gg ? `${at}, gas generator taking ${fmt(100 * gg.turbine_share, 1)} % of the flow at ${fmt(gg.turbine_temperature_K, 0)} K (turbine gas from ${gg.turbine_gas_basis === "cea" || gg.turbine_gas_basis === "equilibrium" ? "CEA's equilibrium" : "de Iaco Veris' table"}), chamber O/F ${fmt(gg.chamber_of, 2)}, chamber ideal ${fmt(r.ideal.isp_vac_s, 1)} s x ${r.efficiency}`
                  : `${at}, ideal ${fmt(r.ideal.isp_vac_s, 1)} s x ${r.efficiency}`;
   const src = {s: how, t: "assumed"}, done = [];
   const say = {mixture_ratio_OF: x => `O/F ${+x.toPrecision(4)}`, "engine.chamber_pressure_Pa": x => `chamber pressure ${fmt(x / 1e5, 1)} bar`,
