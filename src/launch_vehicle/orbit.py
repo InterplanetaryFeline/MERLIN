@@ -120,13 +120,17 @@ def launch_azimuth_deg(inclination_deg: float, latitude_deg: float) -> float:
     """
     c = math.cos(math.radians(inclination_deg)) / math.cos(math.radians(latitude_deg))
     if abs(c) > 1.0 + 1e-12:
+        lat = abs(latitude_deg)
+        lo, hi = math.ceil(lat * 10) / 10, math.floor((180.0 - lat) * 10) / 10
+        retro = inclination_deg > 90.0
         raise OrbitError(
-            f"inclination {inclination_deg:.2f} deg is lower than launch-site latitude "
-            f"{latitude_deg:.2f} deg: a direct ascent is impossible (dog-leg / plane change not modelled)",
+            f"inclination {inclination_deg:.2f} deg cannot be reached directly from a site at "
+            f"{lat:.2f} deg {'S' if latitude_deg < 0 else 'N'}: a direct ascent reaches {lo:.1f} to {hi:.1f} deg "
+            "(dog-leg / plane change not modelled)",
             field="mission.orbit.inclination_deg",
-            options=[{"label": f"Set the inclination to {math.ceil(abs(latitude_deg) * 10) / 10:.1f} deg",
-                      "path": "mission.orbit.inclination_deg", "value": math.ceil(abs(latitude_deg) * 10) / 10,
-                      "note": "the lowest a direct ascent from this site reaches"}])
+            options=[{"label": f"Set the inclination to {hi if retro else lo:.1f} deg",
+                      "path": "mission.orbit.inclination_deg", "value": hi if retro else lo,
+                      "note": ("the most retrograde" if retro else "the lowest") + " a direct ascent from this site reaches"}])
     return math.degrees(math.asin(max(-1.0, min(1.0, c))))
 
 

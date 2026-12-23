@@ -5,6 +5,88 @@ was true of that version. [`ACCURACY.md`](ACCURACY.md) has the current measureme
 
 **Not yet released**
 
+- **Review of 1,056 generated designs (review/REVIEW.md), and what it found fixed:**
+  - *Every stage frozen:* no second ERROR (DVSUM) beside the verdict; a vehicle whose lift-off T/W is below 1 is said to
+    be unable to leave the pad and lifts nothing, and the payload it lifts is capped where its T/W would fall below 1;
+    the payload button sets the figure the sentence gives. With simulated losses it settles: the flown loss is now the
+    stages' own delta-v less the ideal and the speed in hand, so it no longer depends on the loss sized with (it came
+    out at -344 m/s and was refused).
+  - *Strap-ons set by thrust:* a misspelt *How to set the booster thrust* is refused instead of ignored, and a thrust
+    whose burn would be outside 5-600 s (1 N gave 45 million seconds) is refused with the nearest thrust inside.
+  - *One-click fixes that land:* strap-ons stronger than the whole lift-off are offered less strap-on thrust, sized
+    before it is offered ("Lift off harder" never landed: 0 of 15). A core that cannot outlast its strap-ons is offered
+    a throttle-down while they burn, sized first, and "carry less propellant per booster" is sized too and taken
+    further when the worked-out load still leaves the boosters too large (it used to settle, five clicks in, at a load
+    that was still refused). An ascent too long for the loss regression names the stage that
+    burns long - with strong strap-ons, the core - and offers the T/W for a 400 s burn. A lift-off T/W below the
+    minimum is offered the thrust that clears it; a nozzle that does not fit, the stage diameter that fits it; an
+    acceleration over the limit, the minimum throttle that holds it. In the GUI, a fix that leaves the next stage (or
+    the other tank) with the same refusal takes that one on too, as one button: 54 tank-method refusals named both
+    tanks and each fix changed one; a fix that has to go further on the same input is offered at the value that
+    sizes. "Let the optimiser choose the split" is no longer offered for a delta-v share refusal: it was refused again
+    every time. With every stage frozen, the Summary's orbit check no longer offers a new delta-v split.
+  - *Refusals:* an impossible orbit or an unknown launch site reaches the page as a refusal with its fix, not as an
+    unknown exception with a traceback. A geostationary orbit type no longer needs its apogee typed. The inclination
+    refusal gives the range a site reaches, for southern sites and retrograde orbits too. An unknown site offers the
+    nearest names. A bad recovery mode offers ship and return-to-site, not only expendable. A minimum throttle outside
+    0-1 is refused.
+  - *Messages:* the acceleration warning no longer says throttling is not modelled; the tank-material note is INFO,
+    not a warning, so the untouched default design no longer warns about itself (521 of 597 converged results carried
+    it). A nozzle exactly as wide as its stage fits. A cost f8 that is not used, or differs from your library's, says
+    so. The optimiser says when neither its split nor yours reaches orbit. Every stage offers a database engine, also on
+    the four shipped designs whose files predate the field. The stability budget no longer sends Infinity.
+  - *Not fixed, measured in the review:* five shipped check cases (Ariane 5 ECA, Delta II 7920, Delta IV Heavy,
+    Zhuque-2, Saturn V) do not reach orbit in the Summary's orbit check; the optimiser still gives 3- and 4-stage
+    vehicles a first stage of about 6 % on the loss regression; stages added by the stage-count control keep the
+    diameter of the stage below.
+- **Second review, 500 more designs (review/REVIEW_2.md), and what it found fixed:**
+  - *Crashes:* the delta-v ceiling refusal crashed the GUI's fix check ("KeyError: 'value'") on every multi-stage
+    vehicle with the optimiser off, so the page showed a traceback; it now shows the refusal. A vehicle longer than about
+    830 m sized and then could not be drawn (matplotlib's 65,536-pixel limit); the drawing is now capped in size.
+  - *Every stage frozen:* with simulated losses, "Set the payload to X kg" left the vehicle 48-64 m/s short (4 of 7):
+    the search held the losses of the payload asked for. The figure is now flown with its own losses.
+  - *A frozen first stage* below the lift-off T/W was offered a T/W or engine thrust it ignores (11 of 11); it is now
+    offered its frozen thrust, or to be unfrozen.
+  - *Inputs:* a launch latitude beyond the poles is refused. A strap-on thrust outside the burn range offers the design's
+    own burn time first (the range's edge was refused again in 7 of 13). A propellant given to a solid stage says the
+    stage is solid. A nozzle a few millimetres wider than its stage is shown to the millimetre (M-V's computed exit is
+    2.505 m in a 2.500 m interstage, so that refusal stands). An acceleration the throttle holds to within 0.005 g of
+    the limit is not warned.
+  - *One-click fixes:* in the GUI, a fix is now marked when it does not clear the refusal on its own, and goes last; one
+    that clears it and meets another problem names it. A stage's fuel, oxidizer and the tank methods they need are one
+    family of fixes, so a database engine that burns another pair is fixed in one button. The fixes on a refusal of the
+    inputs themselves are checked too. A lower lift-off T/W is not offered where the strap-ons alone would exceed it.
+    The optimiser says when it applies a split that does not reach orbit because your own does not size, and an input
+    refused whatever the split (a latitude past the pole) is refused at once instead of after 201 splits.
+  - *Inputs that change no mass (the first review's C11), measured again:* a solid motor's chamber pressure, c* and area
+    ratio size its nozzle and nothing else; a strap-on's dome shape, casing volume factor and wall thickness set its
+    length, and its nozzle the drawing and base drag, not its mass under a published casing relation. Their
+    descriptions now say so. Insulating a tank whose propellant has no insulation figure (RP-1: 0 kg/m^2) adds
+    nothing, and an INFO note now says so.
+  - *Shape changes in the GUI:* switching a stage between liquid and solid, the stage count or the strap-ons loads a
+    draft, so Reset put the values back to the draft and the counter, which counts values, said nothing had changed.
+    The page now keeps the file it started from: the change is counted and highlighted, and Reset goes back to it.
+- **Stability tab:** rebuilt. It had only a picture; it now opens with the verdict (stable or not, and whether the
+  engines can hold the vehicle), then the four control checks of Edberg & Costa Sec. 12.3.6 with pass or fail, the
+  centre of pressure and centre of mass against time, the static margin, the controllability ratio and the trim
+  deflection against their limits, the gimbal deflection budget, and the points behind the curves.
+- **Added:** a plot of the drag coefficient against Mach number under the Trajectory tab's drag table, engines on and off.
+  With strap-ons, the table and the plot give the shape without them as well, on the same reference area; four
+  GEM-class strap-ons take the boosters example's Cd at Mach 1.2 from 0.75 to 0.97. The ascent already flew both shapes.
+- **Added:** a country of your own for the cost estimate (*+ own* beside *Where it is developed and built*, or Library >
+  Country), with its productivity factor f8. A design that uses one carries the f8, so it costs the same elsewhere.
+- **Fixed:** changing a setting on the Cost tab marked the results as out of date, though the tab re-costs at once.
+- **Changed: a vehicle with every stage frozen is flown as built instead of refused.** The Summary says what it delivers
+  against what the mission needs and what payload it lifts to the orbit, with that payload as a one-click fix. Asked for
+  to see what strap-ons add to built stages: the default two-stage design frozen at its own sizing lifts 12,066 kg with
+  four GEM-class boosters, against the 10,000 kg it was sized for.
+- **Boosters tab:** its inputs are split into five cards (*What kind of booster*, *How many, and where*, *Thrust and Isp*,
+  *Propellant and mass*, *Shape*) instead of one long list, and a booster's defining numbers (count, propellant, Isp,
+  burn time or thrust, diameter) are never folded among the assumed values. Before, the vacuum Isp could be folded away
+  while the sea-level Isp showed.
+- **Added:** strap-on boosters can be set by their vacuum thrust instead of their burn time (*How to set the booster
+  thrust*). The burn time then follows from the propellant and the vacuum Isp. A one-click fix that would shorten the
+  burn offers the matching thrust instead.
 - **KSP export:** asks for Kerbal Joint Reinforcement Continued, and warns when it is missing that the craft will load and
   fly without it but wobble. Reported from a second PC: without it the real-scale stack bent in flight.
 - **Added:** the engine estimate can expand the gas frozen at the throat as well as in shifting equilibrium (*Expansion*

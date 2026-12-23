@@ -64,7 +64,9 @@ def read(block: dict | None, ctx: str) -> dict | None:
            "entry_engines": (1, 99), "landing_engines": (1, 99)}
     if out["mode"] not in MODES:
         raise RecoveryError(f"{ctx}: recovery must be one of {', '.join(MODES)}, not {out['mode']!r}", f"{ctx}.recovery.mode",
-                            [{"label": "Expendable", "path": f"{ctx}.recovery.mode", "value": "expendable"}])
+                            [{"label": "Land on a ship downrange", "path": f"{ctx}.recovery.mode", "value": "ship"},
+                             {"label": "Fly back to the launch site", "path": f"{ctx}.recovery.mode", "value": "rtls"},
+                             {"label": "Expendable", "path": f"{ctx}.recovery.mode", "value": "expendable"}])
     if out["propellant_method"] not in METHODS:
         raise RecoveryError(f"{ctx}: the descent propellant must be one of {', '.join(METHODS)}", f"{ctx}.recovery.propellant_method",
                             [{"label": "Simulate the landing", "path": f"{ctx}.recovery.propellant_method", "value": "simulated"}])

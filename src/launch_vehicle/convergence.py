@@ -112,13 +112,14 @@ def _thrust_block(st, pre_kg, isp_ref_s, boost_mass_kg, boost_thrust_ref_N, mp_k
             tw_path = f"stages[{st.index - 1}].{'motor' if st.is_solid else 'engine'}.thrust_to_weight_ignition"
             opts = [{"label": "Fewer or smaller boosters", "field": "boosters",
                      "note": "the strap-ons alone supply more than the whole lift-off thrust this design asks for"}]
-            if tw_min > 0:
-                opts.insert(0, {"label": f"Lift off harder, at a T/W of {1.02 * tw_min:.2f}", "path": tw_path,
-                                "value": round(1.02 * tw_min, 3),
-                                "note": f"the boosters alone give {tw_min:.2f}; above that the core has thrust to add"})
-            raise SizingError(f"stage {st.index}: the boosters alone already exceed the requested lift-off T/W "
-                              f"({tw_min:.2f} against {p.tw_ignition:.2f}), so there is no thrust left for the core",
-                              field=(tw_path if tw_min > 0 else "boosters"), options=opts)
+            # No "lift off harder" fix: a harder lift-off flies a lighter vehicle, which the same strap-ons lift
+            # harder still, so a T/W worked out here was overtaken every time it was tried (0 of 15 in the
+            # 2026-12-23 review). The loop's handler offers less strap-on thrust instead (`_strap_on_relief`).
+            e = SizingError(f"stage {st.index}: the boosters alone already exceed the requested lift-off T/W "
+                            f"({tw_min:.2f} against {p.tw_ignition:.2f}), so there is no thrust left for the core",
+                            field=(tw_path if tw_min > 0 else "boosters"), options=opts)
+            e.too_strong = tw_min / p.tw_ignition if p.tw_ignition > 0 else None
+            raise e
         M0 = pre_kg + boost_mass_kg + startup
         T_ref = p.tw_ignition * M0 * G0 - boost_thrust_ref_N
         if T_ref <= 0:
@@ -135,17 +136,14 @@ def _thrust_block(st, pre_kg, isp_ref_s, boost_mass_kg, boost_thrust_ref_N, mp_k
                      "field": "boosters",
                      "note": "the strap-ons are supplying more thrust than this vehicle's whole lift-off "
                              "needs. Fewer of them, or less propellant each, gives the core something to do"}]
-            if tw_min > 0:
-                opts.insert(0, {"label": f"Lift off harder, at a T/W of {1.02 * tw_min:.2f}",
-                                "path": tw_path, "value": round(1.02 * tw_min, 3),
-                                "note": f"the boosters alone already give {tw_min:.2f}, and the design asks "
-                                        f"for {p.tw_ignition:.2f}. Above that, the core has thrust to add"})
-            raise SizingError(
+            e = SizingError(
                 f"stage {st.index}: the strap-on boosters alone already produce a lift-off thrust-to-weight "
                 f"of {tw_min:.2f}, and this design asks for {p.tw_ignition:.2f} - so there is NO THRUST LEFT "
                 "for the core engines, which is not a vehicle. Either raise the lift-off T/W above what the "
                 "boosters give on their own, or fit fewer or smaller boosters.",
                 field=(tw_path if tw_min > 0 else "boosters"), options=opts)
+            e.too_strong = tw_min / p.tw_ignition if p.tw_ignition > 0 else None
+            raise e
         mdot = T_ref / (G0 * isp_ref_s)
     elif mode == "fixed":
         T_vac = p.thrust_vac_total_N if st.is_solid else p.n_engines * p.thrust_vac_per_engine_N
@@ -193,16 +191,22 @@ def _share_fixes(spec, st, dv, dv_min, mdot_now=None, mdot_max=None, isp_ref=Non
         t_now = mdot_now * G0 * isp_ref
         t_new = FLOW_HEADROOM * mdot_max * G0 * isp_ref
         tw_new = p.tw_ignition * (t_new + boost_thrust) / (t_now + boost_thrust)
+        tw_boost = p.tw_ignition * boost_thrust / (t_now + boost_thrust)     # what the strap-ons give on their own
         if tw_new < floor:
             tw_new = None                   # below the design's lift-off floor: a vehicle that does not leave the pad
+        elif tw_new < 1.05 * tw_boost:      # 5 % for the core to add, at least
+            tw_new = None                   # the strap-ons alone would exceed it ("1.20 against 1.18", second review)
     if tw_new is not None:
         tw_path = f"stages[{j}].{'motor' if st.is_solid else 'engine'}.thrust_to_weight_ignition"
         out.append({"label": f"Lift off at a T/W of {tw_new:.2f} instead of {p.tw_ignition:.2f}",
                     "path": tw_path, "value": round(tw_new, 3),
                     "note": f"the core's thrust is what the lift-off T/W leaves after the boosters, so a lower T/W is a "
                             f"slower core: {FLOW_HEADROOM * mdot_max:,.0f} kg/s instead of {mdot_now:,.0f}, which "
-                            f"outlasts the boosters within this stage's {dv:,.0f} m/s. A real core does this by "
-                            "throttling, which this model does not; 10 % is left in hand because the limit moves"})
+                            f"outlasts the boosters within this stage's {dv:,.0f} m/s; 10 % is left in hand because "
+                            "the limit moves. Throttling the core while the strap-ons burn is the other way"})
+    thr = _throttle_fix(spec, mdot_now, mdot_max)
+    if thr:
+        out.insert(0, thr)
     new_split = None
     if spec.dv_mode == "fractions" and spec.dv_fractions and n > 1 and dv > 0:
         fr = [float(x) for x in spec.dv_fractions]
@@ -220,9 +224,8 @@ def _share_fixes(spec, st, dv, dv_min, mdot_now=None, mdot_max=None, isp_ref=Non
         out.append({"label": "Why no split is offered", "explain": True,
                     "note": "this core's thrust follows the lift-off T/W, so a larger share only makes a bigger, "
                             "thirstier core. Real vehicles in this position (Falcon Heavy, Delta IV Heavy) throttle the "
-                            "core to outlast boosters of their own size, which this model does not: use smaller "
-                            "boosters, or set the core's thrust yourself at its burn-average (throttled) value, as the "
-                            "Delta IV Heavy validation case does"})
+                            "core to outlast boosters of their own size: throttle it while the strap-ons burn "
+                            "(boosters.core_throttle_fraction), or use smaller boosters"})
     if mode != "tw" and new_split:
         want = new_split[0]
         out.append({"label": f"Give stage {st.index} {100 * want:.1f} % of the delta-v",
@@ -230,18 +233,203 @@ def _share_fixes(spec, st, dv, dv_min, mdot_now=None, mdot_max=None, isp_ref=Non
                     "note": f"covers the {dv_min:,.0f} m/s the stage delivers while its core outlasts the boosters, with "
                             f"{100 * (SHARE_HEADROOM - 1):.0f} % in hand because the limit moves as the stage grows; the "
                             "other stages keep their proportions"})
-    if n > 1 and not getattr(spec, "optimise_dv", False):
-        out.append({"label": "Let the optimiser choose the split", "path": "vehicle.optimise_dv_split", "value": True,
-                    "note": "the search skips splits that do not size, so it can only settle on one this stage can fly"})
+    # No "let the optimiser choose the split": it starts from the split refused here, and was offered 12 times in the
+    # 2026-12-23 review and refused again with this message every time.
     if spec.dv_mode != "fractions":
         out.append({"label": "Go to the delta-v per stage", "field": "vehicle.dv_fixed_mps"})
     # the order: shrinking the boosters first when they outweigh the core, then this stage's own lever (share or T/W),
     # then the shorter booster burn, then the rest - the booster levers keep the order they were measured to settle in
-    shrink = [o for o in booster_opts if o.get("booster") == "shrink"]
+    shrink = [s for s in (_checked_shrink(spec, o) for o in booster_opts if o.get("booster") == "shrink") if s]
     burn = [o for o in booster_opts if o.get("booster") == "burn"]
     own = [o for o in out if o.get("path") in ("vehicle.dv_fractions",) or str(o.get("path", "")).endswith("thrust_to_weight_ignition")]
-    rest = [o for o in out if o not in own]
-    return shrink + own + burn + rest
+    rest = [o for o in out if o not in own and o is not thr]
+    return ([thr] if thr else []) + shrink + own + burn + rest
+
+
+#: when "carry less propellant per booster" does not size as worked out, each further try carries this fraction of the
+#: last, at most SHRINK_TRIES times. The worked-out value matches the boosters' propellant to what the core burns
+#: alongside them, but the vehicle it gives burns more core propellant again: the 2026-12-23 full suite clicked it five
+#: times on the small solid launcher with four 17 t strap-ons and settled at 4,795 kg, still refused
+SHRINK_STEP = 0.75
+SHRINK_TRIES = 6
+
+
+def _checked_shrink(spec, opt):
+    """The "carry less propellant per booster" fix, sized before it is offered: the worked-out value if it gets past
+    this refusal (it sizes, or the next refusal is another one, such as a casing now too wide for its smaller load, with
+    its own fix), else the first of SHRINK_TRIES smaller loads (each SHRINK_STEP of the last) that does; None if none
+    does, so that a button which brings the user straight back here is never offered."""
+    import copy
+    b = getattr(spec, "boosters", None)
+    if b is None or _IN_RELIEF or not opt.get("value"):
+        return opt
+    each = float(opt["value"])
+    for k in range(SHRINK_TRIES + 1):
+        s = copy.deepcopy(spec)
+        s.boosters.prop_mass_each_kg = each
+        _IN_RELIEF.append(1)
+        try:
+            past = size_vehicle(s, keep_history=False).converged
+        except (SizingError, ValueError) as ex2:
+            past = "more than its delta-v share" not in str(ex2)
+        finally:
+            _IN_RELIEF.pop()
+        if past:
+            if k == 0:
+                return opt
+            return dict(opt, value=round(each, 1),
+                        label=f"Carry {each:,.0f} kg per booster instead of {b.prop_mass_each_kg:,.0f} kg",
+                        note="the load that brings the boosters' propellant down to what the core burns alongside "
+                             "them still left them too large once the vehicle was resized; this one gets past it")
+        each *= SHRINK_STEP
+    return None
+
+
+#: the core throttle offered as a fix waits this long after lift-off, and goes no lower than this fraction
+THROTTLE_FIX_AFTER_S = 10.0
+THROTTLE_FIX_MIN = 0.4
+
+
+def _throttle_fix(spec, mdot_now, mdot_max):
+    """The one-click fix that throttles the core while the strap-ons burn, so it outlasts them: the fraction that brings
+    the core's flow over the strap-on burn down to FLOW_HEADROOM of the most it may use, from THROTTLE_FIX_AFTER_S after
+    lift-off. Sized before it is offered (None if it does not size, or needs less than THROTTLE_FIX_MIN, or the core
+    already throttles)."""
+    import copy
+    b = getattr(spec, "boosters", None)
+    if b is None or core_throttle(spec) is not None or not mdot_now or not mdot_max or _IN_RELIEF \
+            or spec.stages[b.attach_stage - 1].is_solid:        # a solid core cannot throttle
+        return None
+    tb = float(b.burn_time_s)
+    a = THROTTLE_FIX_AFTER_S
+    if tb <= a:
+        return None
+    f = (FLOW_HEADROOM * mdot_max / mdot_now * tb - a) / (tb - a)
+    for _ in range(3):
+        f = math.floor(f * 100.0) / 100.0
+        if not THROTTLE_FIX_MIN <= f < 1.0:
+            return None
+        s = copy.deepcopy(spec)
+        s.boosters.core_throttle_fraction, s.boosters.core_throttle_after_s = f, a
+        _IN_RELIEF.append(1)
+        try:
+            r = size_vehicle(s, keep_history=False)
+            if r.converged:
+                return {"label": f"Throttle the core to {f:.0%} while the strap-ons burn",
+                        "set": {"boosters.core_throttle_fraction": f, "boosters.core_throttle_after_s": a},
+                        "note": f"from {a:.0f} s after lift-off until they burn out, as Falcon Heavy and Delta IV Heavy "
+                                "do, so the core outlasts them; sized with it, it does"}
+            return None
+        except (SizingError, ValueError):     # ValueError: an input check (InputError) on the trial
+            f -= 0.1
+        finally:
+            _IN_RELIEF.pop()
+    return None
+
+
+def burn_fixes_as_thrust(spec, field, options):
+    """(field, options) of a refusal, with a booster burn-time fix turned into the vacuum thrust that gives that burn
+    time when the boosters are set by their thrust (`thrust_mode: thrust`): the burn-time field is hidden then, and a
+    fix writing it would change nothing. t = m_prop g0 Isp_vac / F, so F = m_prop g0 Isp_vac / t."""
+    b = getattr(spec, "boosters", None)
+    if b is None or getattr(b, "thrust_mode", "burn_time") != "thrust":
+        return field, options
+    out = []
+    for o in options or []:
+        if isinstance(o, dict) and o.get("path") == "boosters.burn_time_s" and o.get("value"):
+            F = b.prop_mass_each_kg * G0 * b.isp_vac_s / float(o["value"])
+            o = dict(o, path="boosters.thrust_vac_each_N", value=round(F, -2),
+                     label=f"{'Raise' if F > (b.thrust_vac_each_N or 0) else 'Lower'} the booster thrust to {F / 1e3:,.0f} kN "
+                           f"(a {float(o['value']):.0f} s burn)")
+        out.append(o)
+    if field == "boosters.burn_time_s":
+        field = "boosters.thrust_vac_each_N"
+    return field, (out if options is not None else None)
+
+
+#: the strap-on fix leaves the core these shares of the lift-off thrust the design asks for, tried in turn until one
+#: sizes: too small a share leaves a core that burns for an hour
+STRAP_ON_RELIEF_CORE_SHARES = (0.25, 0.4, 0.55, 0.7)
+_IN_RELIEF = []
+
+
+def _strap_on_relief(spec, too_strong):
+    """The one-click fix for strap-ons that give more lift-off thrust than the whole vehicle asks for: less thrust
+    from each (a lower vacuum thrust with `thrust_mode: thrust`, a longer burn of the same propellant otherwise),
+    worked out and then sized to check that it lands, the core given a larger share each try
+    (STRAP_ON_RELIEF_CORE_SHARES). If none sizes, the first that gets past this refusal, with a note that it may need
+    another change; None if none does. `too_strong` is the strap-ons' T/W over the T/W asked for, at the pass that
+    refused."""
+    import copy
+    b = getattr(spec, "boosters", None)
+    if b is None or _IN_RELIEF or not too_strong or too_strong <= 0:
+        return None
+    by_thrust = getattr(b, "thrust_mode", "burn_time") == "thrust"
+    first = None
+    for share in STRAP_ON_RELIEF_CORE_SHARES:
+        k = (1.0 - share) / too_strong                          # the strap-on thrust is scaled by this
+        s = copy.deepcopy(spec)
+        if by_thrust:
+            F = round(float(b.thrust_vac_each_N) * k, -3)
+            s.boosters.thrust_vac_each_N = F
+            s.boosters.burn_time_s = b.prop_mass_each_kg * G0 * b.isp_vac_s / F
+            fix = {"label": f"Lower the strap-on thrust to {F / 1e3:,.0f} kN each", "path": "boosters.thrust_vac_each_N",
+                   "value": F}
+        else:
+            t = round(float(b.burn_time_s) / k, 1)
+            s.boosters.burn_time_s = t
+            fix = {"label": f"Burn the strap-ons longer, {t:,.1f} s, at less thrust", "path": "boosters.burn_time_s",
+                   "value": t}
+        _IN_RELIEF.append(1)
+        try:
+            r = size_vehicle(s, keep_history=False)
+            if r.converged:
+                fix["note"] = (f"the same propellant at less thrust leaves the core {share:.0%} of the lift-off thrust; "
+                               f"sized with it the vehicle lifts off at T/W {r.liftoff_tw:.2f}")
+                return fix
+        except (SizingError, ValueError) as ex2:
+            if first is None and isinstance(ex2, SizingError) and not getattr(ex2.__cause__, "too_strong", None):
+                first = dict(fix, note="this leaves the core thrust to add; the design may then need another change")
+        finally:
+            _IN_RELIEF.pop()
+    return first
+
+
+#: a stage whose burn makes the ascent too long for the loss regression is offered the thrust for a burn this long
+LONG_ASCENT_TARGET_BURN_S = 400.0
+
+
+def _long_ascent(spec, passes, t_asc, boost_T_sl):
+    """The refusal for an ascent too long for Edberg & Costa's loss regression, naming the stage whose burn makes it
+    long and offering the thrust-to-weight that gives that stage a LONG_ASCENT_TARGET_BURN_S burn. A first stage with
+    strap-ons has its thrust set by the vehicle's total lift-off T/W, so stronger strap-ons leave a weaker core that
+    burns longer: said so, since the old text blamed an upper stage for it."""
+    N = len(spec.stages)
+    j = max(range(N), key=lambda k: passes[k][0]["burn_s"])
+    st, p = spec.stages[j], passes[j][0]
+    burn = p["burn_s"]
+    strap = j == 0 and boost_T_sl > 0
+    who = (f"the core (stage 1) burns {burn:,.0f} s: its thrust is what the lift-off T/W leaves after the strap-ons, "
+           "and here they leave it little" if strap else
+           f"stage {j + 1} burns {burn:,.0f} s on its thrust")
+    opts = []
+    if thrust_mode(st) == "tw" and burn > LONG_ASCENT_TARGET_BURN_S:
+        T_core = p["T_ref"]
+        T_new = T_core * burn / LONG_ASCENT_TARGET_BURN_S
+        tw_new = (T_new + (boost_T_sl if j == 0 else 0.0)) / (p["M0"] * G0)
+        path = f"stages[{j}].{'motor' if st.is_solid else 'engine'}.thrust_to_weight_ignition"
+        opts.append({"label": f"Give stage {j + 1} a T/W of {tw_new:.2f}" + (" at lift-off" if j == 0 else ""),
+                     "path": path, "value": round(tw_new, 2),
+                     "note": f"about a {LONG_ASCENT_TARGET_BURN_S:.0f} s burn for this stage"})
+    if strap and getattr(spec.boosters, "thrust_mode", "burn_time") == "thrust":
+        opts.append({"label": "Lower the strap-on thrust", "field": "boosters.thrust_vac_each_N"})
+    opts.append({"label": "Choose another loss model", "field": "mission.losses.model"})
+    return SizingError(
+        f"ascent time {t_asc:,.0f} s is far outside the range Edberg & Costa's loss regression was fitted to, and the "
+        f"loss-vs-burn-time coupling is diverging: {who}. Give it more thrust, set "
+        "mission.losses.ascent_time_override_s (powered ascent time to the parking orbit), or use loss_model 'user'",
+        field=opts[0].get("path") or opts[0].get("field"),
+        options=opts)
 
 
 def core_throttle(spec):
@@ -446,20 +634,34 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
     # delta-v from the last pass - a fixed point the loop closes along with everything else. The first guess is its
     # share of the split.
     frozen_idx = [j for j, st in enumerate(spec.stages) if st.frozen]
+    # Every stage frozen: nothing is sized. The loop still builds the vehicle around the payload (fairing, adapter,
+    # strap-ons, the frozen stages' delta-v under the stack above each), and the result says what the hardware
+    # delivers against what the mission needs and what payload it lifts (`_all_frozen_verdict`). Refused until
+    # 2026-12-22, which left no way to ask what strap-ons add to a vehicle whose stages are built.
+    all_frozen = len(frozen_idx) == N
     dv_fz = {}
     if frozen_idx:
-        if len(frozen_idx) == N:
-            raise SizingError("every stage is frozen, so there is nothing left to size: unfreeze the stages that are to "
-                              "be designed", field=f"stages[{N - 1}].frozen.enabled",
-                              options=[{"label": f"Unfreeze stage {j + 1}", "path": f"stages[{j}].frozen.enabled",
-                                        "value": False} for j in range(N)])
         w0 = (list(spec.dv_fractions) if spec.dv_mode == "fractions" and spec.dv_fractions
               else [float(v or 1.0) for v in (spec.dv_fixed or [1.0] * N)])
         dv_fz = {j: dv_req * float(w0[j]) / sum(float(x) for x in w0) for j in frozen_idx}
+        # A frozen stage with nothing still to be sized above it has a delta-v that follows from its own hardware under
+        # the payload, so it starts there, not at its share of the split: Falcon Heavy with Falcon 9's upper stage frozen
+        # was refused on the first pass, its frozen stage seeded at 5,150 m/s of the split where its hardware gives about
+        # 2,900 m/s under 63.8 t (2026-12-23). Lower frozen stages keep the split's share (the loop settles them).
+        U = spec.payload_mass_kg * 1.05                     # the adapter and fairing are not known yet: 5 % for them
+        for j in range(N - 1, -1, -1):
+            fz = spec.stages[j].frozen
+            if not fz:
+                break
+            m_p, m_d = float(fz["m_prop_kg"]), float(fz["m_dry_kg"])
+            dv_fz[j] = G0 * isp_of(spec.stages[j]) * math.log((U + m_p + m_d) / (U + m_d))
+            U += m_p + m_d
 
     def allocate(total):
         if not frozen_idx:
             return staging.allocate_dv(total, N, spec.dv_mode, spec.dv_fractions, spec.dv_fixed)
+        if all_frozen:
+            return [dv_fz[j] for j in range(N)]
         open_ = [j for j in range(N) if j not in dv_fz]
         rem = total - sum(dv_fz.values())
         if rem <= 0:
@@ -611,11 +813,7 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
                 # stage) must not charge that burn to the ascent-loss regression
                 t_asc = mission["ascent_time_override_s"]
             elif t_asc > 3000.0 and mission.get("loss_model") == "book_penalty":
-                raise SizingError(
-                    f"ascent time {t_asc:.0f} s is far outside the range Edberg & Costa's loss regression was fitted to, "
-                    "and the loss-vs-burn-time coupling is diverging. A low-thrust upper stage usually causes this: "
-                    "set mission.losses.ascent_time_override_s (powered ascent time to the parking orbit), raise the "
-                    "upper-stage thrust, or use loss_model 'user'")
+                raise _long_ascent(spec, passes, t_asc, boost_T_sl)
             mp_tot = sum(passes[j][0]["mp"] for j in range(N))
             T_lift = passes[0][0]["T_ref"] + boost_T_sl
             ascent_new = dict(t_ascent_s=t_asc, accel0_mps2=T_lift / passes[0][0]["M0"],
@@ -674,9 +872,13 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
                 break
     except (staging.StagingError, SizingError, bst.BoosterError, ts.InfeasibleGeometry, prop.PropulsionError, ValueError) as ex:
         _tank_tol.__exit__(None, None, None)
-        raise SizingError(f"infeasible design at iteration {it}: {ex}",
-                          field=getattr(ex, "field", None),
-                          options=getattr(ex, "options", None)) from ex
+        field, options = getattr(ex, "field", None), getattr(ex, "options", None)
+        if getattr(ex, "too_strong", None):
+            relief = _strap_on_relief(spec, ex.too_strong)
+            if relief:
+                field, options = relief["path"], [relief] + list(options or [])
+        field, options = burn_fixes_as_thrust(spec, field, options)
+        raise SizingError(f"infeasible design at iteration {it}: {ex}", field=field, options=options) from ex
 
     # R34: the loop is done, so the tolerance comes off and the CONVERGED design is re-checked. A tank that
     # is still too wide for its contents here is a real property of the answer, not of a guess, and it fails
@@ -760,4 +962,145 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
     if deorbit.wanted(spec):
         res.deorbit = deorbit.summary(res)
     res.issues = [Issue("WARNING", "INPUT", str(w)) if not isinstance(w, Issue) else w for w in warns] + check_result(res)
+    if all_frozen:
+        res.issues.insert(0, _all_frozen_verdict(spec, res))
     return res
+
+
+#: a frozen vehicle within this of the delta-v it needs is taken to reach the orbit, and the payload search stops there
+ALL_FROZEN_TOL_MPS = 1.0
+#: and it must leave the pad: a lift-off thrust at least this many times its weight (not checked for an air launch)
+ALL_FROZEN_MIN_TW = 1.0
+_IN_VERDICT = []                       # set while the payload search flies the vehicle, so it does not search again
+
+
+class _GivenCap(Exception):
+    """The payload search is skipped: the caller found the payload (`_all_frozen_verdict(cap_given=...)`)."""
+
+
+def _all_frozen_verdict(spec, res, cap_given=None):
+    """What a vehicle with every stage frozen does: the delta-v it delivers against the delta-v it needs, and the payload
+    it lifts to the orbit, as an Issue (INFO when it gets there, ERROR when it falls short) with the payload it lifts as
+    a one-click fix.
+
+    The payload is found by flying the frozen vehicle itself (this loop, which settles in two passes when nothing is
+    sized) in a secant search, started from performance.payload_capability_kg on its hardware (architecture.pin with
+    strap-ons). That estimate keeps its own bookkeeping and was 2 m/s off the loop on the default design with four GEM
+    boosters, so a payload it gave was refused when flown. Not raised as an error: the simulated losses settle by
+    sizing again and again, and an early guess of the loss may fall short where the settled one does not.
+
+    `cap_given`: the payload found by the caller instead (simulated_loss.size, which flies each trial with its own
+    settled losses: this search holds the losses of the payload asked for, and its figure fell 48-64 m/s short in 4 of
+    7 cases in the second 2026-12-23 review).
+    """
+    import copy
+    margin = res.dv_achieved_mps - res.dv_required_mps
+    if _IN_VERDICT:
+        return Issue("INFO", "ALLFROZEN", f"every stage frozen: {round(margin):+,} m/s")
+    from . import performance as pf
+    m0 = spec.payload_mass_kg
+
+    # A vehicle that cannot leave the pad lifts nothing, however much delta-v its stages hold: the payload is also
+    # bounded by a lift-off T/W of 1 (not for an air launch, which is dropped).
+    tw_min = None if spec.mission.get("air_launch") else ALL_FROZEN_MIN_TW
+    r_of = {}
+
+    def flown_with(m):
+        if m not in r_of:
+            s = copy.copy(spec)
+            s.payload_mass_kg = m
+            _IN_VERDICT.append(1)
+            try:
+                r_of[m] = size_vehicle(s, keep_history=False)
+            finally:
+                _IN_VERDICT.pop()
+        return r_of[m]
+
+    def short_by(m):                   # delta-v to spare with payload m (negative: short)
+        r = flown_with(m)
+        return r.dv_achieved_mps - r.dv_required_mps
+
+    def tw_cap():                      # the heaviest payload that still leaves the pad
+        x = m0
+        for _ in range(6):             # the payload enters the lift-off mass about one for one; the adapter follows it
+            r = res if x == m0 else flown_with(x)
+            spare = r.liftoff_thrust_N / (tw_min * G0) - r.glom_kg
+            if abs(spare) < 0.5:
+                break
+            x = x + spare
+            if x <= 0.0:
+                return 0.0
+        return x
+
+    cap, why = None, ""
+    try:
+        if cap_given is not None:
+            raise _GivenCap()
+        try:
+            guess = pf.payload_capability_kg(spec, __import__("launch_vehicle.architecture", fromlist=["pin"]).pin(res)
+                                             if res.boosters is not None else pf.freeze(res))
+        except pf.NoCapability:
+            guess = 0.0
+        x0, f0 = m0, margin
+        x1 = guess if abs(guess - m0) > 1.0 else m0 * (1.05 if margin > 0 else 0.95)
+        f1 = short_by(x1)
+        for _ in range(12):
+            if abs(f1) < 0.5 * ALL_FROZEN_TOL_MPS or f1 == f0:
+                break
+            x0, f0, x1 = x1, f1, max(0.0, x1 - f1 * (x1 - x0) / (f1 - f0))
+            f1 = short_by(x1)
+        if x1 <= 0.0 and f1 < 0:
+            why = f"{-f1:,.0f} m/s short even with no payload"
+        elif abs(f1) < ALL_FROZEN_TOL_MPS:
+            cap = x1
+        else:
+            why = "the payload search did not settle"
+    except _GivenCap:
+        cap = cap_given
+    except (pf.NoCapability, SizingError, ValueError) as ex:
+        why = str(ex)
+    pad = ""                           # why the payload is less than the delta-v alone would carry
+    tw0 = res.liftoff_tw
+    m_tw = None
+    if tw_min is not None:
+        try:
+            m_tw = tw_cap()
+        except (SizingError, ValueError):
+            m_tw = None
+    if m_tw is not None and (cap is None or m_tw < cap):
+        if m_tw <= 0.0:
+            cap, why = None, "nopad"
+        elif cap is not None or tw0 < tw_min:
+            cap = m_tw
+            pad = " (with more it cannot leave the pad: its lift-off T/W would be below 1)"
+    unfreeze = [{"label": f"Unfreeze stage {j + 1}", "path": f"stages[{j}].frozen.enabled", "value": False}
+                for j in range(len(spec.stages))]
+    if cap is not None:                # the figure the sentence gives is the one the button sets
+        cap = float(m0) if abs(cap - m0) < 1.0 else float(math.floor(cap))
+    lift = (f"it lifts the {m0:,.0f} kg asked for to this orbit, and no more{pad}" if cap is not None and abs(cap - m0) < 1.0 else
+            f"it lifts {cap:,.0f} kg to this orbit{pad}" if cap is not None else
+            "it could not leave the pad even with no payload" if why == "nopad" else
+            f"it cannot be said what payload it lifts to this orbit ({why})")
+    set_pl = ([{"label": f"Set the payload to {cap:,.0f} kg", "path": "mission.payload_mass_kg",
+                "value": cap}] if cap is not None and abs(cap - m0) >= 1.0 else [])
+    if tw_min is not None and tw0 < tw_min:
+        return Issue("ERROR", "ALLFROZEN",
+                     f"Every stage is frozen, so nothing was sized, and this vehicle cannot leave the pad: its lift-off "
+                     f"thrust is {tw0:.2f} of its weight with {m0:,.0f} kg on top. "
+                     f"{lift[0].upper() + lift[1:]}. "
+                     + ("Add strap-ons" if why == "nopad" else "Lower the payload, add strap-ons")
+                     + ", or unfreeze stage 1 to have its thrust sized.", field="mission.payload_mass_kg", options=set_pl + unfreeze)
+    if margin < -ALL_FROZEN_TOL_MPS:
+        return Issue("ERROR", "ALLFROZEN",
+                     f"Every stage is frozen, so nothing was sized, and this hardware does not reach the orbit: it falls "
+                     f"{-margin:,.0f} m/s short, delivering {res.dv_achieved_mps:,.0f} m/s of the "
+                     f"{res.dv_required_mps:,.0f} m/s the mission needs with {m0:,.0f} kg on top. "
+                     f"{lift[0].upper() + lift[1:]}. Lower the payload, add strap-ons, or unfreeze a stage to have it "
+                     "sized for the mission.", field="mission.payload_mass_kg", options=set_pl + unfreeze)
+    return Issue("INFO", "ALLFROZEN",
+                 f"Every stage is frozen, so nothing was sized: the vehicle is flown as built. It delivers "
+                 f"{res.dv_achieved_mps:,.0f} m/s against the {res.dv_required_mps:,.0f} m/s this mission needs "
+                 f"({round(margin):+,} m/s), and {lift}"
+                 + ("." if cap is None or abs(cap - m0) < 1.0
+                    else f", {round(cap - m0):+,} kg on the {m0:,.0f} kg asked for."),
+                 field="mission.payload_mass_kg", options=set_pl or None)

@@ -116,6 +116,24 @@ OPERATIONS_LEARNING = 0.90          # "0.85 to 0.95", Koelle p.158, and only fro
 #: productivity factor f8, Koelle Table 1-IV, p.21 (1980-99 values)
 REGIONS = {"USA": 1.00, "Europe": 0.86, "France": 0.77, "Germany": 0.77, "Japan": 0.70, "Russia": 2.11,
            "China": 1.34}
+
+
+def regions() -> dict:
+    """{name: f8}: Koelle's countries, then your own from the personal library (Library > Country, designs/my_library.yaml).
+    A design that uses one of your own carries its f8 as `region_f8`, so it costs the same on a machine without it."""
+    out = dict(REGIONS)
+    try:
+        from . import user_library
+        for name, e in (user_library.load().get("cost_regions") or {}).items():
+            leaf = e.get("f8")
+            v = leaf.get("v") if isinstance(leaf, dict) else leaf
+            if isinstance(v, (int, float)) and name not in out:
+                out[name] = float(v)
+    except (OSError, ValueError):                    # an unreadable library leaves Koelle's countries
+        pass
+    return out
+
+
 #: assembly mode factor f_c, Koelle p.158
 ASSEMBLY = {"vertical_on_pad": (1.0, "Vertical, on the launch pad"),
             "vertical_then_move": (0.7, "Vertical, then moved to the pad"),
@@ -278,6 +296,9 @@ def element_effort_wyr(code: str, mass_kg: float, f1: float = 1.0, f2: float | N
 INPUTS = {
     "region": ("USA", "-", "Where it is developed and built", "Sets the productivity factor f8 (Koelle Table 1-IV, "
                "p.21, 1980-99 values). Work-years are multiplied by it.", "assumed"),
+    "region_f8": (None, "-", "Productivity factor of that country", "f8 of a country of your own, carried in the "
+                  "design so it costs the same on a machine whose library does not have the country. Written when "
+                  "the country is picked", "user"),
     "launch_rate": (6.0, "1/yr", "Launches per year", "Spreads the launch team over the flights, and sets how fast "
                     "production learns", "assumed"),
     "total_flights": (60.0, "-", "Flights over the programme", "How many vehicles are built, so how far production "
@@ -323,8 +344,9 @@ def check_inputs(raw: dict | None) -> dict:
         if not known_input(k):
             raise CostInputError(f"there is no cost setting called '{k}'", k)
         if k == "region":
-            if v not in REGIONS:
-                raise CostInputError(f"the region must be one of {', '.join(REGIONS)}", k)
+            if v not in regions() and raw.get("region_f8") is None:
+                raise CostInputError(f"the country must be one of {', '.join(regions())}, or one added to your library "
+                                     "(the + own button beside it)", k)
         elif k == "assembly":
             if v not in ASSEMBLY:
                 raise CostInputError(f"the assembly mode must be one of {', '.join(ASSEMBLY)}", k)
@@ -338,7 +360,7 @@ def check_inputs(raw: dict | None) -> dict:
                 raise CostInputError(f"'{label}' must be a number, not {v!r}", k) from None
             lo, hi = {"launch_rate": (0.1, 1000.0), "total_flights": (1.0, 100_000.0),
                       "development_years": (0.5, 40.0), "payload_utilisation": (0.05, 1.0),
-                      "reuse_flights": (1.0, 1000.0), "refurbish_vehicle": (0.0, 1.0), "refurbish_engine": (0.0, 1.0)}.get(k, (0.1, 3.0))
+                      "reuse_flights": (1.0, 1000.0), "region_f8": (0.1, 10.0), "refurbish_vehicle": (0.0, 1.0), "refurbish_engine": (0.0, 1.0)}.get(k, (0.1, 3.0))
             if not (math.isfinite(v) and lo <= v <= hi):
                 raise CostInputError(f"'{label}' must be between {lo:g} and {hi:g}", k)
         out[k] = v
@@ -406,6 +428,31 @@ def _engine_mass_kg(res, stage_index: int) -> float:
     return sum(i.mass_kg for i in res.ledger if i.stage == stage_index and i.name in want)
 
 
+def region_f8(inp: dict) -> float:
+    """f8 of the chosen country: Koelle's for his countries, else the design's own `region_f8`, else your library's."""
+    if inp.get("region") in REGIONS:
+        return REGIONS[inp["region"]]
+    if inp.get("region_f8") is not None:
+        return float(inp["region_f8"])
+    return regions()[inp["region"]]
+
+
+def _f8_note(inp: dict) -> str:
+    """Said when a figure in the inputs is not the one used, or differs from the library's: the cost of a design
+    never moves silently because of one."""
+    f8, name = inp.get("region_f8"), inp.get("region")
+    if f8 is None:
+        return ""
+    if name in REGIONS:
+        return (f"; the design's own f8 = {float(f8):.2f} is not used, because {name} is one of Koelle's countries: "
+                "add it to your library under another name to use your own figure")
+    lib = {k: v for k, v in regions().items() if k not in REGIONS}
+    if name in lib and abs(float(lib[name]) - float(f8)) > 1e-9:
+        return (f"; this is the figure saved in the design, and your library now gives {name} "
+                f"f8 = {float(lib[name]):.2f}: pick the country again to take that one")
+    return ""
+
+
 def estimate(res, year: int = 2010, inputs: dict | None = None) -> CostEstimate:
     """Development effort element by element, then production, operations and cost per flight.
 
@@ -417,7 +464,7 @@ def estimate(res, year: int = 2010, inputs: dict | None = None) -> CostEstimate:
     inp = check_inputs(inputs)
     out = CostEstimate(year=year, inputs=inp, region=inp["region"])
     out.work_year_usd, out.work_year_source = work_year_usd(year)
-    f8 = REGIONS[inp["region"]]
+    f8 = region_f8(inp)
     rate, flights = inp["launch_rate"], max(int(round(inp["total_flights"])), 1)
     extra_mass = res.fairing_mass_kg + res.paf_mass_kg
     b = res.boosters
@@ -590,7 +637,8 @@ def _notes(out: CostEstimate, res) -> list:
          f"(Edberg & Costa p.998).",
          "TRANSCOST describes government programmes run conventionally. Koelle puts commercial developments at "
          "20 to 50 % of that (pp.94-95), so a company building its own vehicle may spend far less.",
-         f"Work-years are for {out.region} (productivity factor f8 = {REGIONS[out.region]:.2f}). The dollars use the "
+         f"Work-years are for {out.region} (productivity factor f8 = {region_f8(out.inputs):.2f}"
+         + ("" if out.region in REGIONS else ", your own figure") + ")" + _f8_note(out.inputs) + ". The dollars use the "
          f"US work-year, ${out.work_year_usd:,.0f} in {out.year} ({out.work_year_source})"
          + (", which is not what a work-year costs there" if out.region != "USA" else "") + ".",
          "f2 of each liquid stage is Koelle's reference net mass fraction over this stage's (pp.54-55), the reference "
@@ -635,8 +683,11 @@ def as_json(c: CostEstimate) -> dict:
     d["per_flight_usd"] = c.flight_usd
     d["hours_per_year"] = WORK_HOURS_PER_YEAR
     d["input_defs"] = [dict(key=k, default=v[0], units=v[1], label=v[2], help=v[3]) for k, v in INPUTS.items()
-                       if c.reused_stage or k not in REUSE_INPUTS]
-    d["regions"] = [[k, f"{k} (f8 = {v:.2f})"] for k, v in REGIONS.items()]
+                       if (c.reused_stage or k not in REUSE_INPUTS) and k != "region_f8"]
+    d["regions"] = [[k, f"{k} (f8 = {v:.2f}" + ("" if k in REGIONS else ", yours") + ")"] for k, v in regions().items()]
+    if c.region not in regions():                    # a country of the design's own, not in this machine's library
+        d["regions"].append([c.region, f"{c.region} (f8 = {region_f8(c.inputs):.2f}, from this design)"])
+    d["region_factors"] = dict(regions(), **{c.region: region_f8(c.inputs)})
     d["assemblies"] = [[k, f"{lab} (x {f:g})"] for k, (f, lab) in ASSEMBLY.items()]
     d["f1_guide"], d["f3_guide"] = F1_GUIDE, F3_GUIDE
     return d

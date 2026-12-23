@@ -163,6 +163,13 @@ class BoosterSpec:
     #: until the last group burns out (1 = full thrust throughout). Added 2026-12-16 for Delta IV Heavy-like vehicles
     core_throttle_fraction: float = 1.0
     core_throttle_after_s: float = 0.0
+    #: what sets the booster's thrust: "burn_time" (the burn time given, thrust = mass flow x Isp) or "thrust" (the
+    #: vacuum thrust given; the burn time is then propellant x g0 x Isp_vac / thrust, worked out in config_io)
+    thrust_mode: str = "burn_time"
+    thrust_vac_each_N: Optional[float] = None
+    #: how many engines (nozzles) one booster has, each `exit_diameter_m` across, in a ring: the drawings, the CAD and
+    #: the base drag. Not the thrust or the mass. Added 2026-12-23: Falcon Heavy's boosters were drawn with one nozzle
+    n_engines: int = 1
 
 
 @dataclass

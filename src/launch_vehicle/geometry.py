@@ -27,6 +27,7 @@ class Segment:
     #                        mold line (aerodynamics, drag, outline) is outer_d_bot/outer_d_top
 
     tanks: list = field(default_factory=list)          # a tank_bay's tanks: each TankGeometry stands for `count` in the ring
+    stack: list = None     # a liquid strap-on's skin: its tanks, [{dz, tank}], dz above the segment's bottom
 
     @property
     def outer_d_bot(self) -> float:
@@ -171,7 +172,8 @@ def booster_segments(spec, case, env_exit_d: float, nozzle_len: float) -> list:
     b = spec.boosters
     D = case.D_ext
     L_nose = b.nose_length_over_D * D
-    return [Segment("booster_case", f"{b.name} casing", case.L_ext, D, D, 0, tank=case, z0=nozzle_len, z1=nozzle_len + case.L_ext),
+    return [Segment("booster_case", f"{b.name} casing", case.L_ext, D, D, 0, tank=case, z0=nozzle_len, z1=nozzle_len + case.L_ext,
+                    stack=getattr(case, "stack", None)),
             Segment("booster_nose", f"{b.name} nose cone", L_nose, D, 0.0, 0,
                     z0=nozzle_len + case.L_ext, z1=nozzle_len + case.L_ext + L_nose)]
 

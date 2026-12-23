@@ -147,7 +147,9 @@ def _draw_engines(ax, res, sr, x0=0.0, z_exit=None):
 
 def _draw_segments(ax, segs, x0=0.0):
     for s in segs:
-        if s.kind in ("tank", "booster_case"):
+        if s.kind == "booster_case" and s.stack:
+            _draw_booster_stack(ax, s, x0)
+        elif s.kind in ("tank", "booster_case"):
             fc = COL["tank_" + s.tank.role] if s.kind == "tank" else COL["booster_case"]
             _draw_tank(ax, s, fc, x0)
         elif s.kind == "tank_bay":
@@ -200,6 +202,22 @@ def draw_recovery(ax, res):
                 _poly(ax, [(s * R, z0), (s * (R + t), z0), (s * (R + t), z1), (s * R, z1)], COL["leg"], lw=0.7, z=5)
 
 
+def _stack_tanks(seg):
+    """A liquid strap-on's tanks as segments in vehicle z, for drawing them as the core's are."""
+    from .geometry import Segment
+    return [Segment("tank", t["tank"].role, t["tank"].L_ext, t["tank"].D_ext, t["tank"].D_ext, 0, tank=t["tank"],
+                    z0=seg.z0 + t["dz"], z1=seg.z0 + t["dz"] + t["tank"].L_ext) for t in seg.stack]
+
+
+def _draw_booster_stack(ax, seg, x0):
+    """A liquid strap-on (mass_budget._liquid_booster_stack): its skin - skirts and intertank - with the fuel and the
+    oxidiser tank inside it, domes and all, coloured as the core's."""
+    D = seg.d_bot
+    _poly(ax, [(x0 - D / 2, seg.z0), (x0 + D / 2, seg.z0), (x0 + D / 2, seg.z1), (x0 - D / 2, seg.z1)], COL["aft_skirt"], z=0.5)
+    for t in _stack_tanks(seg):
+        _draw_tank(ax, t, COL["tank_" + t.tank.role], x0)
+
+
 def _draw_boosters(ax, res):
     """Two strap-on silhouettes (left and right of the core) with their nozzles."""
     geom, br = res.geometry, res.boosters
@@ -209,10 +227,16 @@ def _draw_boosters(ax, res):
     for sgn in (-1, 1):
         x0 = sgn * geom.booster_x_m
         _draw_segments(ax, geom.booster_segments, x0)
+
         z_exit = b.base_z_offset_m
         d, L = b.exit_diameter_m, b.nozzle_length_m
-        _poly(ax, [(x0 - d / 2, z_exit), (x0 + d / 2, z_exit), (x0 + 0.18 * d, z_exit + L), (x0 - 0.18 * d, z_exit + L)],
-              COL["engine"], z=2.6)
+        n = max(int(getattr(b, "n_engines", 1) or 1), 1)
+        rc = prop.engine_ring_radius(n, d)             # a ring, seen from the side, as the core's engines are drawn
+        xs = [0.0] if n == 1 else sorted(rc * math.cos(2 * math.pi * k / n + math.pi / n) for k in range(n))
+        for k, x in enumerate(xs):
+            x += x0
+            _poly(ax, [(x - d / 2, z_exit), (x + d / 2, z_exit), (x + 0.18 * d, z_exit + L), (x - 0.18 * d, z_exit + L)],
+                  COL["engine"] if k % 2 == 0 else "#a8a8a8", z=2.6)
 
 
 def draw_hardware(ax, res, envelope=True):
@@ -666,7 +690,7 @@ def draw_stage(res, idx, path_png=None, path_pdf=None):
     geom = res.geometry
     zb, zt = geom.engine_exit_z[idx], geom.stage_top_z[idx]
     Lh = zt - zb
-    fig, ax = plt.subplots(figsize=(10, max(6, 1.05 * Lh + 2.5)))
+    fig, ax = plt.subplots(figsize=(10, min(STAGE_FIG_MAX_H_IN, max(6, 1.05 * Lh + 2.5))))
     info = _stage_on_ax(ax, res, idx)
     ax.set_title(info, fontsize=8.5, loc="left")
     ax.set_ylim(zb - 0.05 * Lh, zt + 0.08 * Lh)
@@ -785,6 +809,13 @@ def _enlarge_text(fig, k):
         t.set_fontsize(t.get_fontsize() * k)
 
 
+#: a stage drawing is an inch per metre of stage, up to this: a 960 m vehicle asked matplotlib for a 75,000-pixel
+#: image and the GUI showed its "must be less than 2^16" error instead of the result (second 2026-12-23 review)
+STAGE_FIG_MAX_H_IN = 60.0
+#: no side of a PNG is drawn larger than this many pixels: the resolution drops instead
+PNG_MAX_PX = 30000
+
+
 def _save(fig, png, pdf, rect=(0, 0.012, 1, 1), tight=False, keep_open=False, text_scale=1.0):
     """Write the figure. `tight` crops the surrounding white margin, which matters for the page-shaped drawings:
     the report scales them to the page height, so every millimetre of white border is a millimetre the vehicle
@@ -797,7 +828,7 @@ def _save(fig, png, pdf, rect=(0, 0.012, 1, 1), tight=False, keep_open=False, te
         fig.tight_layout(rect=rect)
     kw = dict(bbox_inches="tight", pad_inches=0.03) if tight else {}
     if png:
-        fig.savefig(png, dpi=150, **kw)
+        fig.savefig(png, dpi=min(150.0, PNG_MAX_PX / max(fig.get_size_inches())), **kw)
     if pdf:
         fig.savefig(pdf, **kw)
     if not keep_open:

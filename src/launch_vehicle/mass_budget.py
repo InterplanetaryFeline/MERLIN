@@ -95,6 +95,73 @@ def solid_stage_components(spec, stage, case, layout, avionics_kg, wiring_kg) ->
     return c
 
 
+#: a liquid strap-on's tanks, bottom to top, when the stage it is strapped to has no tank order of its own: the
+#: oxidiser forward, as on Soyuz's strap-ons. The booster has no tank-order input, and its mass does not depend on it
+BOOSTER_TANK_ORDER = ("fuel", "oxidizer")
+
+
+def _liquid_booster_stack(spec, case, m_loaded, vf):
+    """A liquid strap-on built as its core is: a fuel tank and an oxidiser tank, in the core stage's order (else
+    BOOSTER_TANK_ORDER), each with its own
+    domes at the booster's diameter and holding `vf` (the casing volume factor: room for ullage) times its propellant's
+    volume, with an intertank between them and skirts at each end in the proportions of the stage it is strapped to
+    (assumed: Delta IV's and Falcon Heavy's boosters ARE their core stage). Asked for 2026-12-23: the booster was one
+    casing at a bulk density. The casing `case` becomes the skin over the stack - the same outside diameter, its
+    length the stack's - so the drag, the outline and the CAD read it as before; `case.stack` holds the tanks, each
+    with `dz`, its bottom above the skin's bottom."""
+    from .tank_sizing import size_tank_stack, InfeasibleGeometry
+    b = spec.boosters
+    po, pf = spec.propellants[b.oxidizer], spec.propellants[b.fuel]
+    m_ox = m_loaded * b.of_ratio / (1.0 + b.of_ratio)
+    liq = {"oxidizer": (b.oxidizer, m_ox, m_ox / po.density_kg_m3),
+           "fuel": (b.fuel, m_loaded - m_ox, (m_loaded - m_ox) / pf.density_kg_m3)}
+    core = spec.stages[b.attach_stage - 1]
+    # in the order of the stage it is strapped to: Delta IV's and Falcon Heavy's side boosters are their core stage
+    order = list(getattr(getattr(core, "tank", None), "order_bottom_to_top", None) or BOOSTER_TANK_ORDER)
+    if sorted(order) != ["fuel", "oxidizer"]:
+        order = list(BOOSTER_TANK_ORDER)
+    try:
+        tanks = size_tank_stack(b.diameter_m, [{"role": r, "propellant": liq[r][0], "V_int": vf * liq[r][2],
+                                               "V_liquid": liq[r][2], "m_liquid": liq[r][1]} for r in order],
+                                b.dome_AR, {r: b.wall_t_assumed_m for r in order}, "separate")
+    except InfeasibleGeometry as ex:
+        # The tank sizer names a stage's leaves (`tank.diameter_m`); a strap-on's tanks are as wide as the strap-on, and
+        # its domes are the booster's, so the ways out are the booster's own fields (a bare path failed the one-click
+        # fix with "KeyError: 'tank'", found by tests/test_strap_ons.py 2026-12-23)
+        to = {"tank.diameter_m": ("boosters.diameter_m", "Narrow the strap-ons to"),
+              "tank.dome_aspect_ratio": ("boosters.dome_aspect_ratio", None)}
+        opts = []
+        for o in getattr(ex, "options", None) or []:
+            p = o.get("path")
+            if p in to:
+                path, lab = to[p]
+                o = dict(o, path=path, label=(f"{lab} {o['value']:.2f} m" if lab else o.get("label")))
+            elif p:
+                continue
+            opts.append(o)
+        ex.options = opts
+        ex.field = next((o["path"] for o in opts if o.get("path")), "boosters.diameter_m")
+        ex.args = (f"strap-on booster '{b.name}': a tank: " + str(ex),)
+        raise
+    D = b.diameter_m
+    aft, inter, fwd = (getattr(core, k, f) * D for k, f in (("aft_skirt_over_D", 0.3), ("intertank_over_D", 0.3),
+                                                          ("fwd_skirt_over_D", 0.3)))
+    stack, z = [], aft
+    for k, t in enumerate(tanks):
+        if k:
+            z += inter
+        stack.append({"dz": z, "tank": t})
+        z += t.L_ext
+    L = z + fwd
+    case.stack = stack
+    case.skirts_m = {"aft": aft, "intertank": inter, "forward": fwd}
+    # the skin: a cylinder the stack's length (its "domes" are the skirts' flat ends, so h_dome is kept for the shell
+    # integrals of mass_properties and the barrel takes the rest)
+    case.h_cyl = max(L - 2.0 * (case.h_dome + case.t_wall), 0.0)
+    case.L_int = L - 2.0 * case.t_wall
+    case.L_ext = L
+
+
 def build_booster(spec):
     """Size one strap-on booster and return (BoosterResult, BoosterGroup list ordered by ignition).
 
@@ -144,6 +211,7 @@ def build_booster(spec):
         # rather than special-casing each drawing keeps the one wrong number from spreading.
         case.R_bore = 0.0
         case.bore_full_length = False
+        _liquid_booster_stack(spec, case, m_loaded, vf)
     if b.kind == "solid":
         m_case, k_eff, src = sm.casing_mass(m_loaded, b.inert_mass_method, b.inert_mass_fraction, b.inert_mass_each_kg)
     else:
@@ -188,7 +256,9 @@ def build_booster(spec):
         components=comps, structural_factor_s=m_inert / (m_inert + m_mission))
     res.warnings.append(f"casing/inert mass: {src}")
     if b.kind == "liquid":
-        res.warnings.append("liquid booster: casing geometry uses an equivalent bulk density; no separate tanks are modelled")
+        res.warnings.append("liquid booster: an oxidiser tank above a fuel tank, each with its own domes and sized for its "
+                            "propellant's volume, with the core stage's skirt and intertank proportions; the inert mass "
+                            "comes from the inert mass method, not from these tanks")
     groups = []
     n_air = b.n_total - b.n_ground_lit
     ref_sl = F_sl if F_sl else F_vac

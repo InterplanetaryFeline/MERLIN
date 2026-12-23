@@ -832,7 +832,7 @@ stages:
     throttle_min_fraction:
       v: 0.4
       u: '-'
-      d: 'Minimum throttle (informational in v1: constant thrust modelled)'
+      d: 'Minimum throttle, as a fraction of full thrust (1 = cannot throttle); below 1 the engines ease off to hold the acceleration limit'
       s: 'engine database, Merlin 1D: Wikipedia ''SpaceX Merlin'', throttles to 40 %'
       t: reference
     from_database:

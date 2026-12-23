@@ -225,13 +225,15 @@ def test_a_design_using_a_custom_combination_carries_the_fuel_it_names_too():
         assert set(raw["library"]) == {"propellants", "propellant_combinations"}
 
 
-def test_the_form_offers_all_four_kinds_and_a_plus_button_for_each_kind_of_field():
-    assert set(ul.schema_for_gui()) == {"propellant", "material", "solid", "combination"}
+def test_the_form_offers_every_kind_and_a_plus_button_for_each_kind_of_field():
+    # the country (for the cost estimate) was added 2026-12-22, with its + own button on the Cost tab
+    assert set(ul.schema_for_gui()) == {"propellant", "material", "solid", "combination", "region"}
     with open(os.path.join(os.path.dirname(webgui.__file__), "gui_static", "index.html"), encoding="utf-8") as fh:
         page = fh.read()
     for probe in ('combination: "Propellant combination (oxidiser + fuel)"', 'solid: "Solid propellant"',
                   "propellant|propellant_combination", 'if (F.kind === "combination") applyCascade(target, name);',
-                  "if (S.lib.combinations) S.combinations = S.lib.combinations;"):
+                  "if (S.lib.combinations) S.combinations = S.lib.combinations;",
+                  'region: "Country (for the cost estimate)"', 'openLibrary("region", "cost.region")'):
         assert probe in page, probe
 
 

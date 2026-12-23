@@ -401,7 +401,7 @@ def configuration_from_result(res, first_stage: int = 1, boosters_attached: int 
         core_exit_area_m2 = getattr(st.engine, "n_engines", 1) * 0.25 * math.pi * (d or 0.0) ** 2
     bodies = [core_body(geom, first_stage, o, core_exit_area_m2)]
     if boosters_attached and spec.boosters is not None and first_stage <= spec.boosters.attach_stage:
-        ae = 0.25 * math.pi * (spec.boosters.exit_diameter_m or 0.0) ** 2
+        ae = getattr(spec.boosters, "n_engines", 1) * 0.25 * math.pi * (spec.boosters.exit_diameter_m or 0.0) ** 2
         b = booster_body(geom, boosters_attached, ae, boosters_thrusting)
         if b is not None:
             bodies.append(b)

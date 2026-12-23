@@ -88,10 +88,20 @@ def engine_ring_radius(n: int, exit_diameter_m: float) -> float:
 
 
 def cluster_fits(n: int, exit_diameter_m: float, stage_diameter_m: float, clearance_m: float = 0.0) -> bool:
-    """Single ring packing check (n=1 centred). Not a substitute for a real engine-bay layout."""
+    """Single ring packing check (n=1 centred). Not a substitute for a real engine-bay layout. A nozzle exactly as wide
+    as the stage fits: FIT_TOL_M absorbs the rounding that refused M-V's 2.50 m nozzle in its 2.50 m interstage."""
+    return cluster_width_m(n, exit_diameter_m) + 2 * clearance_m <= stage_diameter_m + FIT_TOL_M
+
+
+#: a cluster this much wider than the stage still fits (rounding of diameters given to the centimetre)
+FIT_TOL_M = 1e-3
+
+
+def cluster_width_m(n: int, exit_diameter_m: float) -> float:
+    """Outside width of n nozzle exits in a single ring (one centred)."""
     if n == 1:
-        return exit_diameter_m + 2 * clearance_m <= stage_diameter_m
-    return 2 * engine_ring_radius(n, exit_diameter_m) + exit_diameter_m + 2 * clearance_m <= stage_diameter_m
+        return exit_diameter_m
+    return 2 * engine_ring_radius(n, exit_diameter_m) + exit_diameter_m
 
 
 @dataclass

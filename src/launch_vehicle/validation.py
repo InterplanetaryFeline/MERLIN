@@ -32,6 +32,7 @@ TANK_METHODS = ("akin_propellant_mass", "akin_volume", "pressure_vessel", "mass_
 #: module becomes selectable without a second edit - and so the GUI dropdown and this check cannot drift.
 from . import solid_inert as _solid_inert                    # noqa: E402
 from . import solid_motor as sm                              # noqa: E402
+from .units import G0                                        # noqa: E402
 CASING_METHODS = ("book_steel", "book_composite", "mass_fraction", "user_mass") + tuple(_solid_inert.RELATIONS)
 
 #: Engine mass methods. `mer_calibrated` applies the R20 correction factor measured in engine_db.mer_check().
@@ -101,13 +102,16 @@ def _check_tank_material_is_used(spec, out: list, W) -> None:
                          "path": f"stages[{i - 1}].tank.mass_method_{role}", "value": "pressure_vessel",
                          "note": "the pressure-vessel method sizes the wall from this material's allowable "
                                  "stress and density, so the material choice then changes the mass"})
-    W("MATUNUSED",
+    # INFO, not a warning: 521 of 597 converged designs in the 2026-12-23 review carried it, the untouched default among
+    # them, and a design that warns about itself teaches the user to skip warnings. It matters to someone comparing
+    # materials, and they find it on the Checks tab with its buttons.
+    out.append(Issue("INFO", "MATUNUSED",
       f"the tank material is not used by the tank mass method on {where}. Those methods are relationships "
       f"fitted to flown tanks, in propellant mass or tank volume, so changing the material will not change "
       f"the mass. Set the tank mass method to 'pressure_vessel' on those stages to size the wall from this "
       f"material's allowable stress and density. The material is still used by the shell stress and "
       f"buckling study, which reads it directly.",
-      field=f"stages[{first - 1}].tank.mass_method_fuel", options=opts[:6])
+      f"stages[{first - 1}].tank.mass_method_fuel", opts[:6]))
 
 
 def _check_cryogen_insulation(spec, W) -> None:
@@ -136,6 +140,25 @@ def _check_cryogen_insulation(spec, W) -> None:
               f"Insulate the tank, or leave it bare only if the real tank is.", field=path,
               options=[{"label": f"Insulate stage {st.index}'s {role} tank", "path": path, "value": True,
                         "note": f"adds {name}'s insulation areal mass over the tank's outer surface"}])
+
+
+def _check_insulation_unused(spec, out: list) -> None:
+    """An insulated tank whose propellant has no insulation figure: the switch adds nothing, and says so. The first
+    2026-12-23 review found "Insulate the fuel tank" changing nothing on the default design, which is RP-1 (0 kg/m^2 in
+    the library: Edberg & Costa Table 8.6 lists none). INFO: nothing is wrong, the switch just has no effect."""
+    for st in spec.stages:
+        tk = getattr(st, "tank", None)
+        if st.is_solid or tk is None:
+            continue
+        for role, name in (("fuel", st.fuel), ("oxidizer", st.oxidizer)):
+            ps = (spec.propellants or {}).get(name)
+            if ps is None or not (tk.insulated or {}).get(role) or ps.insulation_kg_m2:
+                continue
+            out.append(Issue("INFO", "INSULNONE",
+                             f"stage {st.index}: the {role} tank is insulated, but the propellant library gives {name} "
+                             f"no insulation (0 kg/m^2), so insulating it adds no mass. Give {name} an insulation "
+                             f"figure in your library if its tank should carry some.",
+                             f"stages[{st.index - 1}].tank.insulated_{role}"))
 
 
 def _check_tank_method_inputs(spec, out: list, E) -> None:
@@ -249,6 +272,15 @@ def validate_spec(spec) -> list:
           options=[_go("Give the vehicle a stage", "stage_count")])
     if spec.payload_mass_kg <= 0:
         E("PAYLOAD", "payload mass must be positive", field="mission.payload_mass_kg")
+    lat = spec.mission.get("site_latitude_deg")
+    if isinstance(lat, (int, float)) and not -90.0 <= float(lat) <= 90.0:
+        # -95 deg was accepted, and its inclination fix then sized a vehicle launched from there (second 2026-12-23 review)
+        E("LATRANGE", f"the launch latitude is {float(lat):g} deg; a latitude is between -90 (the South Pole) and "
+                     f"90 deg (the North Pole)", field="mission.launch_site.latitude_deg",
+          options=[_set(f"Set the latitude to {math.copysign(90.0, float(lat)):g} deg",
+                        "mission.launch_site.latitude_deg", math.copysign(90.0, float(lat)),
+                        "the nearest latitude there is; a launch site from the library sets its own"),
+                   _go("Choose a launch site", "mission.launch_site.site")])
     if spec.mission["orbit_type"] not in ("LEO", "SSO", "GTO", "GEO_VIA_GTO", "GEO_DIRECT", "CUSTOM"):
         E("ORBIT", f"unsupported orbit type {spec.mission['orbit_type']}", field="mission.orbit.type",
           options=[_set("Use a low Earth orbit (LEO)", "mission.orbit.type", "LEO"),
@@ -257,8 +289,16 @@ def validate_spec(spec) -> list:
         W("SITEALT", "launch-site altitude is recorded but not used by the v1 performance model")
     _check_launch_site(spec, warns, W)
     _check_tank_material_is_used(spec, warns, W)
+    for st in spec.stages:
+        f = getattr(getattr(st, "engine", None), "throttle_min", None) if not st.is_solid else None
+        if f is not None and not 0.0 < float(f) <= 1.0:
+            E("THROTTLE", f"stage {st.index}: the minimum throttle is a fraction of full thrust, between 0 and 1 "
+                          f"(1 = the engines cannot throttle), not {f}",
+              field=f"stages[{st.index - 1}].engine.throttle_min_fraction",
+              options=[_set("Cannot throttle (1)", f"stages[{st.index - 1}].engine.throttle_min_fraction", 1.0)])
     _check_tank_method_inputs(spec, errs, E)
     _check_cryogen_insulation(spec, W)
+    _check_insulation_unused(spec, warns)
     if spec.dv_mode not in ("fractions", "fixed"):
         E("DVMODE", "dv_allocation_mode must be 'fractions' or 'fixed'", field="vehicle.dv_allocation_mode",
           options=[_set("Split the delta-v by fractions", "vehicle.dv_allocation_mode", "fractions")])
@@ -371,7 +411,10 @@ def validate_spec(spec) -> list:
             if st.index != 1 or len(spec.stages) < 2:
                 E("RECOVERY", f"{p} cannot be recovered: MERLIN lands a first stage that is dropped below orbital speed, and "
                               + ("this one goes to orbit" if st.index == len(spec.stages) else "only the first"),
-                  field=f"{fp}.recovery.mode", options=[away])
+                  field=f"{fp}.recovery.mode",
+                  options=[away] + ([{"label": "Give the vehicle another stage", "field": "stage_count",
+                                      "note": "with one stage, an expendable vehicle may still be refused by the single-stage limit"}]
+                                    if len(spec.stages) == 1 else []))
             elif st.is_solid:
                 E("RECOVERY", f"{p} is a solid motor: it cannot be lit again to land", field=f"{fp}.recovery.mode", options=[away])
             elif st.structure_mode != "bottom_up":
@@ -950,6 +993,54 @@ def _check_boosters(spec, E, W) -> None:
           field="stages[0].motor.burn_time_s")
 
 
+#: the thrust a lift-off fix asks for is this much above the minimum, because the engines it adds weigh something
+TWLIFT_HEADROOM = 1.03
+
+
+#: an acceleration this far over the limit is the throttle law's own numerical overshoot, not a breach
+ACCEL_TOL_G = 0.005
+
+
+def _twlift_fixes(res, st, tw_min):
+    """One-click fixes for a lift-off T/W below the minimum: the stage-1 T/W itself when it sets the thrust; otherwise
+    the per-engine thrust, or the strap-on thrust when it is set directly, raised to give the vehicle tw_min (with
+    TWLIFT_HEADROOM). A frozen stage 1 takes its thrust from its frozen hardware, so it is offered more of that, or to be
+    unfrozen: the T/W and engine fields it ignores changed nothing (11 of 11 in the second 2026-12-23 review)."""
+    out, j = [], st.index - 1
+    T_need = TWLIFT_HEADROOM * tw_min * res.glom_kg * G0
+    gain = T_need - res.liftoff_thrust_N
+    T_core = res.stages[0].thrust_ref_N
+    if st.frozen:
+        F0 = float(st.frozen.get("thrust_vac_N") or 0.0)
+        if F0 > 0 and T_core > 0 and gain > 0:
+            F = round(F0 * (T_core + gain) / T_core, -3)
+            out.append({"label": f"Raise frozen stage 1's thrust to {F / 1e3:,.0f} kN",
+                        "path": f"stages[{j}].frozen.thrust_vac_N", "value": F,
+                        "note": f"its hardware is fixed, so this is the thrust it is built with; for a lift-off T/W of "
+                                f"about {tw_min:.2f}"})
+        out.append({"label": "Unfreeze stage 1", "path": f"stages[{j}].frozen.enabled", "value": False,
+                    "note": "its thrust is then sized to the lift-off T/W"})
+    elif st.is_solid:
+        return None
+    p = getattr(st, "engine", None)
+    if st.frozen:
+        pass                                    # its own T/W and engine thrust are not what it flies with
+    elif p.tw_ignition is not None:
+        return [{"label": f"Lift off at a T/W of {tw_min:.2f}", "path": f"stages[{j}].engine.thrust_to_weight_ignition",
+                 "value": round(tw_min, 2)}]
+    elif p.thrust_vac_per_engine_N and T_core > 0 and gain > 0:
+        F = round(p.thrust_vac_per_engine_N * (T_core + gain) / T_core, -3)
+        out.append({"label": f"Raise each stage-1 engine to {F / 1e3:,.0f} kN", "path": f"stages[{j}].engine.thrust_vac_per_engine_N",
+                    "value": F, "note": f"for a lift-off T/W of about {tw_min:.2f}"})
+    b = getattr(res.spec, "boosters", None)
+    T_b = res.liftoff_thrust_N - T_core
+    if b is not None and getattr(b, "thrust_mode", "") == "thrust" and b.thrust_vac_each_N and T_b > 0 and gain > 0:
+        F = round(b.thrust_vac_each_N * (T_b + gain) / T_b, -3)
+        out.insert(0, {"label": f"Raise the strap-on thrust to {F / 1e3:,.0f} kN each", "path": "boosters.thrust_vac_each_N",
+                       "value": F, "note": f"for a lift-off T/W of about {tw_min:.2f}"})
+    return out or None
+
+
 def check_result(res) -> list:
     """Post-sizing consistency checks and engineering warnings/infeasibility flags."""
     spec = res.spec
@@ -963,25 +1054,58 @@ def check_result(res) -> list:
     if abs(glom_chk - res.glom_kg) > 1e-6 * res.glom_kg:
         iss.append(Issue("ERROR", "MASSCLOSE", f"mass accounting does not close: {glom_chk:.3f} vs {res.glom_kg:.3f} kg"))
     # delta-v
-    if abs(res.dv_achieved_mps - res.dv_required_mps) > 0.01 and res.converged:
-        iss.append(Issue("ERROR", "DVSUM", f"sum of stage delta-v {res.dv_achieved_mps:.2f} != requirement {res.dv_required_mps:.2f} m/s"))
+    # (not with every stage frozen: nothing is sized to the requirement then, and the ALLFROZEN verdict compares the two)
+    if (abs(res.dv_achieved_mps - res.dv_required_mps) > 0.01 and res.converged
+            and not all(st.frozen for st in spec.stages)):
+        iss.append(Issue("ERROR", "DVSUM", f"the stages' delta-v adds up to {res.dv_achieved_mps:,.1f} m/s, not the "
+                                           f"{res.dv_required_mps:,.1f} m/s required"))
     for s in res.stages:
         st = spec.stages[s.index - 1]
         if s.index == 1 and s.tw_ignition < c.get("min_tw_liftoff", 1.0):
-            iss.append(Issue("ERROR", "TWLIFT", f"liftoff T/W {s.tw_ignition:.2f} below minimum {c.get('min_tw_liftoff')}"))
+            iss.append(Issue("ERROR", "TWLIFT", f"lift-off T/W {s.tw_ignition:.2f} is below the minimum of "
+                                                f"{c.get('min_tw_liftoff', 1.0)}" + (": this vehicle cannot leave the pad"
+                                                                                    if s.tw_ignition < 1.0 else ""),
+                             options=_twlift_fixes(res, st, float(c.get("min_tw_liftoff", 1.0)))))
         if s.index > 1 and s.tw_ignition < c.get("min_tw_upper", 0.0):
             iss.append(Issue("WARNING", "TWUP", f"stage {s.index} ignition T/W {s.tw_ignition:.2f} is low: long burn, high gravity loss risk"))
-        if s.accel_max_g > c.get("max_accel_g", 1e9):
-            iss.append(Issue("WARNING", "ACCEL", f"stage {s.index} burnout acceleration {s.accel_max_g:.1f} g exceeds limit {c.get('max_accel_g')} g (throttling not modelled)"))
+        # the throttle law holds the limit to within ACCEL_TOL_G (4.5001 g against 4.5 was warned "4.5 g exceeds 4.5 g")
+        if s.accel_max_g > c.get("max_accel_g", 1e9) + ACCEL_TOL_G:
+            lim = float(c.get("max_accel_g"))
+            f_min = float(getattr(getattr(st, "engine", None), "throttle_min", 1.0) or 1.0) if not st.is_solid else 1.0
+            opts = None
+            if st.is_solid:
+                why = "a solid motor's thrust follows its grain, not a throttle"
+            elif f_min >= 1.0:
+                f = math.floor(100.0 * lim / s.accel_max_g) / 100.0
+                why = "its engines do not throttle (minimum throttle 1)"
+                if f >= 0.2:
+                    opts = [{"label": f"Let stage {s.index}'s engines throttle down to {f:.0%}",
+                             "path": f"stages[{s.index - 1}].engine.throttle_min_fraction", "value": f,
+                             "note": "they then ease off to hold the limit; the burn gets longer"}]
+            else:
+                why = f"even at its minimum throttle of {f_min:.0%}"
+            ga = f"{s.accel_max_g:.1f}" if f"{s.accel_max_g:.1f}" != f"{lim:.1f}" else f"{s.accel_max_g:.2f}"
+            iss.append(Issue("WARNING", "ACCEL", f"stage {s.index} burnout acceleration {ga} g exceeds "
+                                                 f"the limit of {lim:g} g: {why}", options=opts))
         env = s.envelope
         from .propulsion import cluster_fits
         # an upper-stage nozzle sits inside the interstage, so it may be wider than its own stage but not wider
         # than the stage below it
         d_allow = st.diameter_m if s.index == 1 else max(st.diameter_m, spec.stages[s.index - 2].diameter_m)
         if env and not cluster_fits(env.n, env.exit_diameter_m, d_allow):
-            iss.append(Issue("ERROR", "ENGFIT", f"stage {s.index}: {env.n} engine(s) of exit diameter "
-                                                f"{env.exit_diameter_m:.2f} m do not fit a single ring in {d_allow:.2f} m "
-                                                f"({'stage diameter' if s.index == 1 else 'interstage diameter'})"))
+            from .propulsion import cluster_width_m
+            need = math.ceil(cluster_width_m(env.n, env.exit_diameter_m) * 20.0) / 20.0
+            what = ("the motor's nozzle exit, " if s.is_solid else
+                    f"{'one engine' if env.n == 1 else f'{env.n} engines in a ring'}, nozzle exits ")
+            # to as many decimals as it takes to see the difference: M-V's computed exit is 2.5047 m in 2.50 m
+            dp = 2 if f"{env.exit_diameter_m:.2f}" != f"{d_allow:.2f}" else 3 if f"{env.exit_diameter_m:.3f}" != f"{d_allow:.3f}" else 4
+            iss.append(Issue("ERROR", "ENGFIT", f"stage {s.index}: {what}{env.exit_diameter_m:.{dp}f} m across"
+                                                f"{'' if s.is_solid or env.n == 1 else ' each'}, do"
+                                                f"{'es' if s.is_solid or env.n == 1 else ''} not fit in "
+                                                f"{d_allow:.{dp}f} m ({'the stage diameter' if s.index == 1 else 'the interstage diameter'})",
+                             field=f"stages[{s.index - 1}].diameter_m",
+                             options=[{"label": f"Widen stage {s.index} to {need:.2f} m", "path": f"stages[{s.index - 1}].diameter_m",
+                                       "value": need, "note": "wide enough for the nozzle" + ("" if s.is_solid or env.n == 1 else "s")}]))
         elif env and s.index > 1 and env.exit_diameter_m > st.diameter_m:
             iss.append(Issue("INFO", "ENGFIT", f"stage {s.index}: the nozzle exit ({env.exit_diameter_m:.2f} m) is wider than "
                                                f"the stage ({st.diameter_m:.2f} m) and is housed inside the interstage"))

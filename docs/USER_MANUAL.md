@@ -325,6 +325,7 @@ the liquid paths are measured against real vehicles.
 | `propellant` (solid) or `fuel`/`oxidizer`/`mixture_ratio_OF` (liquid) | Propellant. |
 | `isp_vac_s`, `isp_sl_s`, `isp_effective_mode`, `isp_sl_weight` | Performance of one booster. |
 | `propellant_mass_each_kg`, `burn_time_s` | Define the mass flow and thrust: ṁ = m_p / t_b, T = ṁ g₀ Isp. A real motor's **average** thrust results, which is lower than its peak. |
+| `thrust_mode`, `thrust_vac_each_N` | *How to set the booster thrust*. `burn_time` (the default) uses the burn time above. `thrust` takes the vacuum thrust of one booster instead and works the burn time out from it: t_b = m_p g₀ Isp_vac / T_vac. The thrust field starts at what the boosters already have, so switching leaves the vehicle unchanged, and each field says what the other comes to. A real booster picked from the engine database switches back to the burn time, which is what the database gives. |
 | `residual_fraction` | Propellant left at burnout (jettisoned with the booster). |
 | `inert_mass_method` | `user_mass` (published empty mass — best), `book_steel`, `book_composite`, `mass_fraction`. |
 | `inert_mass_each_kg`, `inert_mass_fraction`, `inert_mass_margin_fraction` | Inputs for those methods. |
@@ -551,8 +552,18 @@ Freezing a stage at its own sizing reproduces the vehicle exactly (checked on tw
 core with strap-ons). On TRISTAGE-LOX-RP1-10t-LEO with stage 1 frozen and the payload cut from 10 t to 8 t, stage 1
 keeps its 200.3 t of propellant, 11.3 t dry and 5,034 kN, and its delta-v rises from 2,377 to 2,842 m/s under the
 lighter stack. Stages 2 and 3 are re-split and re-sized (318.7 t at lift-off). The sizing refuses, with fixes, when
-the frozen stages alone already cover the requirement, when every stage is frozen, and when stage 1 or 2 is frozen
-while stage 1 flies a multiple of stage 2's engines. The freeze is saved in the design file as a `frozen` block.
+the frozen stages alone already cover the requirement while a stage is still to be designed, and when stage 1 or 2 is
+frozen while stage 1 flies a multiple of stage 2's engines. The freeze is saved in the design file as a `frozen` block.
+
+**Every stage frozen.** Nothing is sized then: the vehicle is flown as built, around the payload, fairing, adapter and
+any strap-ons, and the Summary opens with what it delivers against what the mission needs and the payload it lifts to
+the orbit, with *Set the payload to ...* as a one-click fix. That payload is found by flying the frozen vehicle again at
+trial payloads until it just reaches the orbit, so setting it gives a vehicle that does (within 1 m/s). This is the way
+to ask what strap-ons add to stages that are built: on the default two-stage design frozen at its own sizing, which
+lifts its 10,000 kg, four GEM-class solid boosters raise that to 12,066 kg and two to 11,071 kg. A vehicle that falls
+short is still shown, with the shortfall as an error and the same fix. The payload is also capped where the lift-off
+thrust would fall below the vehicle's weight: a frozen vehicle that cannot leave the pad is said to, and lifts nothing
+(an air launch is not checked for this). Simulated losses work with it too.
 
 **Stage 1 on a multiple of stage 2's engines** (*Use a multiple of the 2nd stage's engines*, under stage 1's engine
 count; `stages[0].engine.use_upper_stage_engine`, off unless ticked). Real launchers often share one engine between the
@@ -1228,7 +1239,11 @@ published data. Three inputs under `mission.aerodynamics` shape it: `surface_rou
 `ogive`) and `nose_bluntness` (tip diameter over fairing diameter). **The nose length matters more than any of
 them**: `fairing.nose_length_over_D` sets the cone angle, a short nose can double the drag of a small vehicle, and
 most shipped designs carry it as an assumption - set it from your fairing. The Trajectory tab and the report show
-the build-up term by term against Mach number.
+the build-up term by term against Mach number, and the Trajectory tab plots Cd against Mach with the engines on and off.
+With strap-ons it gives both shapes, with them and without them, on the same reference area: the gap is the
+strap-ons' own drag (on the boosters example, four GEM-class strap-ons take Cd at Mach 1.2 from 0.75 to 0.97), and the
+flight changes from one to the other when they are jettisoned. Interference between the strap-ons and the core is
+not modelled.
 
 **Did it reach orbit?** The Trajectory tab opens with the answer. The inertial state at the end of the last burn gives the
 orbit, from two-body energy and angular momentum. Its perigee and apogee are shown beside the ones you asked for, with one
@@ -1430,8 +1445,15 @@ The report gives the panel table, the CP against the CM through the whole atmosp
 margin between them. The default design's worst is about −5.1 calibers: statically unstable throughout, which is
 the normal state — *"Most space launchers have no fins and are unstable, so some sort of stabilizing system is
 required to keep the vehicle from diverging from its trajectory"* (p.357). The gimbal angle needed to hold it
-is in the loads section; how fast an uncontrolled disturbance would diverge is a control question this tool
-does not answer.
+is in the loads section.
+
+**The Stability tab** (with the Stability analysis ticked) opens with the verdict: stable or not through the
+atmospheric ascent, and whether the engines can hold the vehicle. It gives the static margin at max-q and its range,
+Edberg & Costa's four control checks of Sec. 12.3.6 with pass or fail (controllability ratio, time to double,
+steady gimbal deflection, the Table 12.4 deflection budget against the actuator travel), the centre of pressure and
+centre of mass against time, the static margin, the controllability ratio and the trim deflection against their
+limits, the deflection budget, and the points behind the curves. The upsetting moment is from the worst-case gust the
+loads use, so these are a windy day's numbers.
 
 **Read Cmα, not the static margin, when reverse tapers are involved.** Static margin divides by the total
 normal-force slope. A boattail contributes a negative slope, so a large enough one drives the total through
@@ -1623,7 +1645,9 @@ because those do not change with inflation or currency, with dollars beside them
 These are Edberg & Costa's (Figs. 17.12-17.16). The factors, production, learning and operations come from the handbook
 Edberg & Costa defer to: Koelle, *Handbook of Cost Engineering*, TRANSCOST 7.2 (2007).
 
-**On the tab you can set** where the vehicle is developed (productivity f8), launches per year, number of flights,
+**On the tab you can set** where the vehicle is developed (productivity f8; *+ own* beside it adds a country of your own
+with its f8 to your library, `designs/my_library.yaml`, and a design that uses it carries the f8 as `cost.region_f8`, so
+it costs the same on another machine. Koelle gives f8 for seven countries only; the dollars still use the US work-year), launches per year, number of flights,
 years to first flight, share of the payload sold, assembly mode and cost year; and for each element f1 (development
 status), f2 (technical quality, stages and engines), f3 (team experience) and whether it is **already developed**, which
 charges no development. Changing one re-costs at once without re-sizing, and Save keeps them under `mission.cost`.

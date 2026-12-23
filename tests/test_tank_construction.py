@@ -154,7 +154,7 @@ def test_the_brief_and_every_choice_are_never_folded():
               "mission.payload_mass_kg"):
         assert by[p].get("brief"), p
     page = _page()
-    assert "r.brief || !!r.choices || promoted(r) || errs.has(r.path) ||" in page
+    assert "r.brief || r.keep || !!r.choices || promoted(r) || errs.has(r.path) ||" in page
 
 
 def test_the_tank_pressures_come_into_view_when_the_choices_require_them():

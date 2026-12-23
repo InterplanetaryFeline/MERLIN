@@ -697,7 +697,7 @@ stages:
     throttle_min_fraction:
       v: 1.0
       u: '-'
-      d: 'Minimum throttle (informational in v1: constant thrust modelled)'
+      d: 'Minimum throttle, as a fraction of full thrust (1 = cannot throttle); below 1 the engines ease off to hold the acceleration limit'
       s: User
       t: user
     from_database:

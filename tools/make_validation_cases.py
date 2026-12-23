@@ -989,6 +989,9 @@ boosted["ariane5_eca"] = (r, dict(name="VAL-Ariane5-ECA", description="Ariane 5 
 #      three-identical-core vehicle they are the same article, so the two only agree if the mission makes
 #      them agree; the gap between them is reported rather than forced.
 D4 = "Wikipedia 'Delta IV Heavy'"
+# ULA's cutaway (supplied by the owner 2026-12-23) is drawn to scale (70.7 m tall, 25 ft grid): figures "measured" from it
+# were read off at 61 px/m on a 3x render, to about 0.1 m
+CUT = "ULA 'Delta IV Heavy' cutaway (ulalaunch.com, 2022, supplied by the owner 2026-12-23)"
 UG = "ULA 'Delta IV Launch Services User's Guide' (June 2013, supplied by the owner 2026-12-17)"
 r = copy.deepcopy(BASE)
 S(r, "mission.payload_mass_kg", 28370.0, "ULA Delta IV page: 28,370 kg to LEO-Reference. " + UG + ", Fig. 2-9: 28,790 kg USEFUL LOAD (payload plus the payload attach fitting, which the tool adds itself) to 200 x 200 km at 28.7 deg, RS-68A performance")
@@ -1015,7 +1018,9 @@ for i in (0, 1):
     S(st[i], "mixture_ratio_OF", 6.0 if i == 0 else 5.5,
       "Owner-supplied slide 'RS-68 Operating Characteristics': engine mixture ratio 6.0, for the RS-68 (the RS-68A's is not in the user's guide)" if i == 0 else "ASSUMED LH2/LOX O/F",
       "reference" if i == 0 else "assumed")
-    S(st[i], "tank.order_bottom_to_top", ["oxidizer", "fuel"], "Assumed LOX aft", "assumed")
+    S(st[i], "tank.order_bottom_to_top", ["fuel", "oxidizer"] if i == 0 else ["oxidizer", "fuel"],
+      CUT + (": the Common Booster Core's LO2 tank (item 14) above its LH2 tank (item 17), the centerbody between. Was "
+             "an assumed LOX aft until 2026-12-23" if i == 0 else ": the DCSS LH2 tank (item 5) above its LO2 tank (item 8)"))
     S(st[i], "tank.mass_method_fuel", "akin_propellant_mass", "Edberg & Costa Table 8.6 LH2", "reference")
     S(st[i], "tank.insulated_fuel", True, "Edberg & Costa Table 8.6 LH2 insulation", "reference")
     S(st[i], "tank.arrangement", "separate", "CBC and DCSS have separate tanks (public record)", "assumed")
@@ -1030,10 +1035,15 @@ RS68A = (UG + ", para 1.2.1: RS-68A 3,137 kN (705,250 lbf) sea-level thrust, vac
 stage_common(st[0], "Common Booster Core (core, throttled)", 5.1, 1, F_vac=round(RS68A_VAC), isp_vac=RS68A_ISP_VAC, isp_sl=RS68A_ISP_SL,
              eps=(21.5, UG + ", para 1.2.1: RS-68A expansion ratio 21.5", "reference"),
              pc=(10.9e6, "Wikipedia 'RS-68' infobox: RS-68A chamber pressure 10.9 MPa", "reference"),
-             L=5.2, de=2.4, emb=0.35,
+             L=5.2, de=2.4, emb=0.615,
              src=RS68A + ". " + D4 + ": CBC propellant 200,400 kg, empty 26,760 kg. Was the RS-68 of an owner-supplied slide "
                  "(3,341 kN, 409 s) for a few hours on 2026-12-17, and the burn-average 2,424 kN at 412 / 360 s before that")
 S(st[0], "engine.thrust_to_weight_ignition", None, "fixed thrust mode", "user")
+S(st[0], "engine.embed_fraction", 0.615, CUT + ": measured, the RS-68A nozzle protrudes 2.0 m below the engine section "
+                                         "(1 - 2.0 / 5.2 of the assumed 5.2 m engine). Was an assumed 0.35 until 2026-12-23")
+S(st[0], "layout.aft_skirt_over_D", 0.77, CUT + ": measured, 5.7 m from the LH2 tank's barrel to the base of the engine "
+                                          "section (item 24), less this model's 1.8 m dome: 3.9 m / 5.1 m. The real section "
+                                          "tapers (a thermal shield); this model's skirts are cylinders. Was an assumed 0.5")
 S(st[0], "other_equipment_mass_kg", 2500.0, "Assumed (booster attach structure carried on the core)", "assumed")
 # The real DCSS is bottle-shaped: a 5 m hydrogen tank above a smaller-diameter oxygen tank. The tool
 # gives a stage ONE tank diameter, and at 5.1 m the oxygen tank's 23 m^3 is less than its own end caps,
@@ -1051,12 +1061,18 @@ S(st[1], "engine.thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 r["boosters"] = boosters_block("Common Booster Core (strap-on)", 2, 2, "liquid",
                                fuel="LH2", ox="LOX", of=6.0, isp_vac=RS68A_ISP_VAC, isp_sl=RS68A_ISP_SL,
                                m_prop=200400.0, tb=242.0, inert_method="user_mass", inert_kg=26760.0,
-                               D=5.1, de=2.4, ln=3.0, gap=0.15, nose=0.4, attach=0.0,
+                               D=5.1, de=2.4, ln=2.0, gap=0.15, nose=1.1, attach=0.0,
                                src=D4 + ": CBC propellant 200,400 kg, empty 26,760 kg, diameter 5.1 m. " + UG
                                    + ", Figs. 2-4 and 2-6: strap-on cutoff at 242 s. " + RS68A
                                    + ". The tool takes a liquid strap-on's flow from its load and burn time: "
                                      "200,400 kg in 242 s is 828 kg/s, 94 % of the guide's 883.7 kg/s - the "
                                      "published load is short of the guide's thrust and timeline (see the case header)")
+for k, v, why in (("nose_length_over_D", 1.1, "measured, the strap-ons' nose cones (item 9) are 5.7 m on the 5.1 m core: "
+                                             "L/D 1.1. Was an assumed 0.4 until 2026-12-23"),
+                  ("nozzle_length_m", 2.0, "measured, the RS-68A nozzle protrudes 2.0 m below the engine section. Was an "
+                                           "assumed 3.0 m until 2026-12-23"),
+                  ("base_z_offset_m", 0.0, "the three cores' nozzle exits in one plane")):
+    r["boosters"][k]["s"], r["boosters"][k]["t"] = f"{CUT}: {why}", "reference"
 r["boosters"]["core_throttle_fraction"] = L(0.545, "-", "Core thrust while the boosters burn (fraction of full)",
     UG + ", Figs. 2-4 and 2-6 (sequence of events): 'Core throttle at 54.5 %'. Para 1.2.1 says it can go to 55 %",
     "reference")

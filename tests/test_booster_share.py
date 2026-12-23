@@ -66,7 +66,8 @@ def test_the_refusal_names_the_delta_v_share_not_a_zero_kilogram_shortfall():
     assert "runs out of propellant 0 kg" not in msg
     labels = [o["label"] for o in opts]
     assert any(lab.startswith("Give stage 1 ") for lab in labels), labels
-    assert "Let the optimiser choose the split" in labels
+    # not offered since 2026-12-23: it starts from the refused split and was refused again every time it was tried
+    assert "Let the optimiser choose the split" not in labels
 
 
 def test_the_offered_share_settles_in_a_few_clicks():

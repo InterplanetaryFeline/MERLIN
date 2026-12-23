@@ -33,7 +33,9 @@ USER_LIBRARY_PATH = os.path.join(ROOT, "designs", "my_library.yaml")
 
 #: the two kinds of entry a person can add, and the library section each one lives in
 SECTIONS = {"propellant": "propellants", "material": "tank_materials", "solid": "solid_propellants",
-            "combination": "propellant_combinations"}
+            "combination": "propellant_combinations", "region": "cost_regions"}
+#: sections that are not part of the engineering assumptions: read where they are used (cost.regions), never merged
+NOT_ASSUMPTIONS = ("cost_regions",)
 
 #: entry names become YAML keys and dotted input paths, so a dot or a bracket would break both
 NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _\-+()/,]{0,47}$")
@@ -141,6 +143,14 @@ SCHEMA = {
              factor=1.0, required=False, range=(1.0, 60.0), d="Exhaust molecular mass, for reference"),
     ],
 }
+SCHEMA["region"] = [
+    dict(key="f8", label="Productivity factor f8 (work-years against the USA's 1.00)", units="-", shown="-", factor=1.0,
+         required=True, range=(0.1, 10.0),
+         d="TRANSCOST's productivity factor (Koelle Table 1-IV, p.21): the work-years a programme takes there against the "
+           "USA; every development, production and operations work-year is multiplied by it. Koelle gives Europe 0.86, "
+           "France and Germany 0.77, Japan 0.70, China 1.34 and Russia 2.11 for 1980-99. The dollars still use the US "
+           "work-year"),
+]
 PROVENANCES = ("user", "reference", "assumed")
 
 
@@ -169,8 +179,9 @@ def _write(doc: dict, path: str | None = None) -> None:
     os.makedirs(os.path.dirname(p), exist_ok=True)
     tmp = p + ".part"
     with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write("# Your own propellants and tank materials, added from the MERLIN GUI (Library button).\n"
-                 "# Merged into config/engineering_assumptions.yaml whenever a design is loaded. Every leaf is\n"
+        fh.write("# Your own propellants, tank materials and countries, added from the MERLIN GUI (Library button).\n"
+                 "# Merged into config/engineering_assumptions.yaml whenever a design is loaded (the countries,\n"
+                 "# cost_regions, are read by the cost estimate instead). Every leaf is\n"
                  "# annotated {v, u, d, s, t} like the shipped library. A saved design carries a copy of each\n"
                  "# entry it uses, so it still opens on a machine without this file.\n")
         yaml.safe_dump({k: v for k, v in doc.items() if v}, fh, sort_keys=False, width=200, allow_unicode=True)
@@ -283,7 +294,15 @@ def add(kind: str, name: str, values: dict, source: str, provenance: str = "user
     sec = SECTIONS.get(kind)
     if sec is None:
         raise LibraryError(f"unknown kind of entry {kind!r}")
-    if name in shipped_names(assump_path or os.path.join(ROOT, "config", "engineering_assumptions.yaml"), sec):
+    if kind == "region":
+        from .cost import REGIONS
+        shipped = set(REGIONS)
+    else:
+        shipped = shipped_names(assump_path or os.path.join(ROOT, "config", "engineering_assumptions.yaml"), sec)
+    if name in shipped and kind == "region":
+        raise LibraryError(f"'{name}' is one of Koelle's countries already; pick it from the list, or give yours "
+                           "another name", field="entry_name")
+    if name in shipped:
         raise LibraryError(f"'{name}' is already in the shipped library. Choose another name, or change the "
                            f"shipped entry's values in its own fields in the input panel.", field="entry_name")
     doc = load(path)
@@ -321,7 +340,8 @@ def listing(path: str | None = None) -> dict:
                 if isinstance(v, (int, float)) and not isinstance(v, bool) and f.get("factor"):
                     v = v / f["factor"]
                 vals[f["key"]] = v
-            first = next((x for x in entry.values() if isinstance(x, dict) and x.get("t") != "assumed"), {})
+            first = (next((x for x in entry.values() if isinstance(x, dict) and x.get("t") != "assumed"), None)
+                     or next((x for x in entry.values() if isinstance(x, dict)), {}))
             rows.append(dict(name=name, values=vals, source=first.get("s", ""), provenance=first.get("t", "user")))
         out[kind] = rows
     return out
@@ -371,6 +391,8 @@ def extra_entries(design_block: dict | None, path: str | None = None) -> dict:
     copies the design itself carries (its `library:` block), which win."""
     out = {}
     for sec, entries in load(path).items():
+        if sec in NOT_ASSUMPTIONS:
+            continue
         out.setdefault(sec, {}).update(copy.deepcopy(entries))
     for sec, entries in (design_block or {}).items():
         if sec in ASSUMPTION_BLOCKS and isinstance(entries, dict):

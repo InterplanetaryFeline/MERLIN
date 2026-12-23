@@ -89,12 +89,48 @@ def test_a_frozen_stage_that_already_covers_the_mission_is_refused_with_fixes():
         assert any(o.get("path") == "stages[0].frozen.enabled" and o.get("value") is False for o in ex.options)
     else:
         raise AssertionError("a stage frozen with ten times its propellant should leave nothing for stage 2")
-    try:
-        _size(DEFAULT, dict(_freeze(base, 0), **_freeze(base, 1)))
-    except SizingError as ex:
-        assert "every stage is frozen" in str(ex) and len(ex.options) == 2
-    else:
-        raise AssertionError("with every stage frozen there is nothing to size")
+
+
+def _verdict(res):
+    return next(i for i in res.issues if i.code == "ALLFROZEN")
+
+
+def test_every_stage_frozen_flies_the_vehicle_as_built_and_finds_its_payload():
+    """Refused until 2026-12-22; now the hardware is flown and its payload capability reported."""
+    base = _size(DEFAULT)
+    both = dict(_freeze(base, 0), **_freeze(base, 1))
+    same = _size(DEFAULT, both)
+    assert same.converged and abs(same.glom_kg - base.glom_kg) < 1e-6 * base.glom_kg
+    v = _verdict(same)
+    assert v.level == "INFO" and "asked for to this orbit, and no more" in v.message and not v.options
+    heavy = _size(DEFAULT, dict(both, **{"mission.payload_mass_kg": base.payload_mass_kg + 2000.0}))
+    v = _verdict(heavy)
+    assert v.level == "ERROR" and "short" in v.message
+    fix = v.options[0]
+    assert fix["path"] == "mission.payload_mass_kg"
+    assert abs(fix["value"] - base.payload_mass_kg) < 5.0
+    assert [o["path"] for o in v.options[1:]] == ["stages[0].frozen.enabled", "stages[1].frozen.enabled"]
+
+
+def test_strap_ons_on_frozen_stages_raise_the_payload_and_the_payload_found_flies():
+    from launch_vehicle.config_io import _Loader
+    from launch_vehicle.webgui import apply_overrides
+    from launch_vehicle import strap_ons
+    base = _size(DEFAULT)
+    with open(DEFAULT, encoding="utf-8") as fh:
+        doc = yaml.load(fh, Loader=_Loader)
+    apply_overrides(doc, dict(_freeze(base, 0), **_freeze(base, 1)), what="test")
+    strap_ons.set_boosters(doc, "solid")
+    path = os.path.join(tempfile.mkdtemp(), "frozen_boosted.yaml")
+    with open(path, "w", encoding="utf-8") as fh:
+        yaml.safe_dump(doc, fh)
+    boosted = _size(path)
+    v = _verdict(boosted)
+    assert v.level == "INFO" and boosted.dv_achieved_mps > boosted.dv_required_mps + 100.0
+    cap = v.options[0]["value"]
+    assert cap > base.payload_mass_kg + 1000.0
+    at_cap = _size(path, {"mission.payload_mass_kg": cap})
+    assert abs(at_cap.dv_achieved_mps - at_cap.dv_required_mps) < 1.0
 
 
 def test_the_checks_refuse_an_impossible_freeze_and_offer_the_way_out():

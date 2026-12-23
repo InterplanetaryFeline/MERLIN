@@ -663,21 +663,48 @@ def drag_table(veh: AscentVehicle, traj=None) -> dict | None:
         return None
     from . import drag_buildup as db
     cfg = d.buildup
-    rows = []
-    for m in (0.3, 0.6, 0.8, 0.9, 1.0, 1.1, 1.2, 1.5, 2.0, 3.0, 4.0, 5.0):
+    # With strap-ons the lift-off shape carries them; the shape the flight switches to when they are jettisoned (the
+    # first later one with the core alone, on the same reference area) is given beside it, so the strap-ons' share of
+    # the drag can be read off. Added 2026-12-22 with the plot.
+    core = None
+    if len(cfg.bodies) > 1:
+        for dd in (veh.drag_by_burn or [])[1:]:
+            if dd is not None and dd.buildup is not None and len(dd.buildup.bodies) == 1:
+                core = dd.buildup
+                break
+
+    def alt(m):
         h = db.representative_altitude_m(m)
         if traj is not None and traj.mach:
             for k in range(1, len(traj.mach)):
                 if traj.mach[k - 1] <= m <= traj.mach[k]:
-                    h = traj.h_m[k]
-                    break
+                    return traj.h_m[k]
+        return h
+
+    rows = []
+    for m in (0.3, 0.6, 0.8, 0.9, 1.0, 1.1, 1.2, 1.5, 2.0, 3.0, 4.0, 5.0):
+        h = alt(m)
         on = cfg.breakdown(m, h, True)
-        rows.append(dict(mach=m, altitude_m=h, friction=on["friction"], forebody=on["forebody"],
-                         boattail=on["boattail"], base=on["base"], total=on["total"],
-                         total_power_off=cfg.breakdown(m, h, False)["total"],
-                         book_titan2=aero.cd_titan2(m)))
+        r = dict(mach=m, altitude_m=h, friction=on["friction"], forebody=on["forebody"],
+                 boattail=on["boattail"], base=on["base"], total=on["total"],
+                 total_power_off=cfg.breakdown(m, h, False)["total"],
+                 book_titan2=aero.cd_titan2(m))
+        if core is not None:
+            r.update(core_total=core.breakdown(m, h, True)["total"], core_total_power_off=core.breakdown(m, h, False)["total"])
+        rows.append(r)
+    # the same on a fine grid, for the plot: the transonic rise falls between the table's rows
+    curve = []
+    for i in range(2, 121):
+        m = 0.05 * i
+        h = alt(m)
+        c = dict(mach=round(m, 2), on=cfg.breakdown(m, h, True)["total"], off=cfg.breakdown(m, h, False)["total"],
+                 titan2=aero.cd_titan2(m))
+        if core is not None:
+            c.update(core_on=core.breakdown(m, h, True)["total"], core_off=core.breakdown(m, h, False)["total"])
+        curve.append(c)
     peak = max(rows, key=lambda r: r["total"])
-    return dict(rows=rows, shape=cfg.name, reference_area_m2=cfg.reference_area_m2,
+    return dict(rows=rows, curve=curve, core_shape=core.name if core is not None else None,
+                shape=cfg.name, reference_area_m2=cfg.reference_area_m2,
                 roughness_m=cfg.roughness_m, peak_cd=peak["total"], peak_mach=peak["mach"],
                 bodies=[dict(name=b.name, count=b.count, length_m=b.length_m, diameter_m=b.max_diameter_m,
                              wetted_area_m2=b.wetted_area_m2) for b in cfg.bodies])
@@ -867,8 +894,10 @@ def equivalent_loss_mps(res, traj) -> float | None:
     """
     if not traj.converged or not traj.ideal_used_mps or res.spec.mission.get("dv_override_mps") is not None:
         return None
+    # what the stages deliver, not the budget's total: the two are one figure for a sized vehicle, but a vehicle with
+    # every stage frozen delivers what its hardware holds, and its losses do not depend on the loss it was sized with
     b = res.budget
-    return b.total_mps - b.subtotal("ideal", "rotation") - traj.margin_mps
+    return res.dv_achieved_mps - b.subtotal("ideal", "rotation") - traj.margin_mps
 
 
 def fly_design(res, drag: aero.DragModel | None = None, atmosphere: str = "book_exponential",

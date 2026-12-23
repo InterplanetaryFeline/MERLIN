@@ -13,6 +13,10 @@ from __future__ import annotations
 
 import re
 
+#: measured 2026-12-23 (first review's C11): a solid motor's chamber pressure, c* and area ratio change its nozzle
+#: and nothing else - its Isp is an input and its mass comes from the casing relation
+_NOZ_ONLY = " It shapes the nozzle only: the motor's mass and Isp (which you give) do not depend on it."
+
 _STAGE = {
     # --- the stage as a whole
     "name": "A name for this stage, used in the drawings, tables and reports. It has no effect on the sizing.",
@@ -51,9 +55,11 @@ _STAGE = {
     "feed_system_mass_per_engine_kg": "Mass of feed lines and valves per engine that the engine mass relation does "
                                       "not include.",
     "separation_hardware_mass_kg": "Mass of the hardware that separates this stage from the one above (bolts, "
-                                   "springs, ordnance).",
+                                   "springs, ordnance). Not added on a solid stage whose casing method is a "
+                                   "published whole-stage regression, which already holds it.",
     "other_equipment_mass_kg": "Any other dry mass carried by the stage (power, extra harness, thermal protection), "
-                               "lumped into one figure.",
+                               "lumped into one figure. Not added on a solid stage whose casing method is a "
+                               "published whole-stage regression, which already holds it.",
     "pressurant_mass_fraction_of_propellant": "Mass of the tank pressurant gas and its bottles, as a fraction of the "
                                               "loaded propellant.",
     # --- the liquid engine
@@ -138,10 +144,12 @@ _STAGE = {
     "motor.thrust_vac_total_N": "Total vacuum thrust of the stage's motors, used when the thrust mode is fixed "
                                 "thrust.",
     "motor.burn_time_s": "Time the motor burns, used when the thrust mode is burn time; otherwise it is a result.",
-    "motor.chamber_pressure_Pa": "Average pressure in the motor case during the burn.",
+    "motor.chamber_pressure_Pa": "Average pressure in the motor case during the burn. With the Edberg & Costa nozzle "
+                                 "relations it sets the throat, and so the nozzle's exit diameter and length." + _NOZ_ONLY,
     "motor.cstar_mps": "Characteristic velocity c* of the motor's propellant, a measure of combustion performance. "
-                       "It sizes the throat when the nozzle comes from the Edberg & Costa relations.",
-    "motor.expansion_ratio": "Nozzle exit area divided by throat area.",
+                       "It sizes the throat when the nozzle comes from the Edberg & Costa relations." + _NOZ_ONLY,
+    "motor.expansion_ratio": "Nozzle exit area divided by throat area. With the Edberg & Costa nozzle relations it "
+                             "sets the exit diameter and the length of the nozzle." + _NOZ_ONLY,
     "motor.exit_diameter_m": "Diameter of the nozzle exit. Computed when the nozzle comes from the Edberg & Costa relations.",
     "motor.nozzle_length_m": "Length of nozzle protruding below the casing. Computed when the nozzle comes from "
                              "the Edberg & Costa relations.",
@@ -182,9 +190,12 @@ _STAGE = {
     "tank.load_temperature_K": "Temperature of the tank when it is loaded; for a cryogenic propellant it sets how "
                                "much the tank shrinks from its built size.",
     "tank.insulated_fuel": "Whether the fuel tank carries external insulation (its mass is added from the "
-                           "propellant's insulation figure).",
+                           "propellant's insulation figure, per square metre of tank). Room-temperature and storable "
+                           "propellants have none in the library (RP-1: 0 kg/m2), so for "
+                           "them it adds nothing.",
     "tank.insulated_oxidizer": "Whether the oxidiser tank carries external insulation (its mass is added from the "
-                               "propellant's insulation figure).",
+                               "propellant's insulation figure, per square metre of tank). Storable oxidisers have "
+                               "none in the library, so for them it adds nothing.",
     "tank.mass_method_fuel": "How the fuel tank's mass is found: per kg of propellant (only for propellants the "
                              "table covers), per cubic metre of volume, as a pressure vessel, as a fraction of the "
                              "propellant, or a mass you give.",
@@ -224,6 +235,10 @@ _BOOSTER = {
     "mixture_ratio_OF": "Oxidiser/fuel mass ratio of a liquid booster.",
     "propellant_mass_each_kg": "Propellant burned by one booster during the mission.",
     "burn_time_s": "Time one booster burns.",
+    "thrust_mode": "What sets the boosters' thrust: the burn time (thrust = propellant flow x Isp), or a vacuum thrust "
+                   "you give (the burn time then follows: propellant x g0 x vacuum Isp / thrust).",
+    "thrust_vac_each_N": "Vacuum thrust of one booster. The burn time follows from it: propellant x g0 x vacuum Isp / "
+                         "thrust.",
     "core_throttle_fraction": "Thrust of the core while the strap-ons burn, as a fraction of its full thrust, from the "
                               "time below until the last strap-on burns out. 1 = full thrust throughout.",
     "core_throttle_after_s": "Time after lift-off at which the core throttles down while the strap-ons burn.",
@@ -240,14 +255,21 @@ _BOOSTER = {
     "inert_mass_margin_fraction": "Growth margin on a booster's inert mass.",
     "attach_hardware_mass_each_kg": "Mass of the attach and separation hardware per booster, carried on the booster.",
     "residual_fraction": "Propellant left in a booster at burnout, as a fraction of its propellant.",
-    "casing_volume_factor": "Casing internal volume divided by propellant volume.",
-    "dome_aspect_ratio": "Shape of the casing end domes: dome radius divided by dome height (1 = hemispherical).",
-    "wall_thickness_assumed_m": "Casing wall thickness used to turn volume into outside dimensions for the drawing.",
-    "exit_diameter_m": "Nozzle exit diameter of one booster.",
-    "nozzle_length_m": "Length of the booster nozzle protruding below the casing.",
+    "casing_volume_factor": "Casing internal volume divided by propellant volume. It sets the booster's length (the "
+                            "drawing, the drag); its mass comes from the inert mass method, not from this.",
+    "dome_aspect_ratio": "Shape of the casing end domes: dome radius divided by dome height (1 = hemispherical). It "
+                         "sets the booster's length (the drawing, the drag), not its mass.",
+    "wall_thickness_assumed_m": "Casing wall thickness used to turn volume into outside dimensions for the drawing. "
+                                "Not the booster's mass, which comes from the inert mass method.",
+    "exit_diameter_m": "Nozzle exit diameter of one booster engine: the drawing and the base drag, not the mass or the "
+                       "Isp.",
+    "n_engines": "Engines on one booster, in a ring, each of the nozzle exit diameter: the drawings and the base drag. "
+                 "The booster's thrust comes from its propellant, Isp and burn time (or its thrust), not from this.",
+    "nozzle_length_m": "Length of the booster nozzle protruding below the casing: the drawing only.",
     "nose_length_over_D": "Length of the booster's nose cone divided by its diameter.",
     "radial_gap_m": "Gap between the core's outer surface and each booster's outer surface.",
-    "base_z_offset_m": "Height of the booster nozzle exits above the core's nozzle exit.",
+    "base_z_offset_m": "Height of the booster nozzle exits above the core's nozzle exit: where the boosters are "
+                       "drawn, not a mass.",
 }
 
 DESCRIPTIONS: dict = {f"stages.*.{k}": v for k, v in _STAGE.items()}

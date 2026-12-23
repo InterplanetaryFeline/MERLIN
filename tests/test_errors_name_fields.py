@@ -54,7 +54,8 @@ def test_every_warning_after_sizing_names_its_field(name):
 
 
 @pytest.mark.parametrize("ov, field, fix", [
-    ({"mission.orbit.type": "GEO_DIRECT"}, "mission.orbit.apogee_altitude_km", 35786.0),
+    # a GTO needs its apogee given; a geostationary type implies it (since 2026-12-23), so only a wrong one is refused
+    ({"mission.orbit.type": "GTO"}, "mission.orbit.apogee_altitude_km", 35786.0),
     ({"mission.orbit.type": "GEO_DIRECT", "mission.orbit.apogee_altitude_km": 400.0}, "mission.orbit.apogee_altitude_km", 35786.0),
     ({"mission.orbit.type": "CUSTOM", "mission.orbit.apogee_altitude_km": 300.0}, "mission.orbit.apogee_altitude_km", None),
     # Electron's case is an SSO since 2026-12-17, whose inclination is worked out; a LEO keeps the typed one

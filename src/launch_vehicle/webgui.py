@@ -15,6 +15,7 @@ from __future__ import annotations
 import base64
 import io
 import json
+import math
 import os
 import threading
 import time
@@ -244,6 +245,47 @@ def _group_of(path):
     return "Assumptions and MER coefficients"
 
 
+def _fin(x):
+    """A number the page can draw, or None (JSON has no infinity: a controllability with no moment to fight is None)."""
+    return x if isinstance(x, (int, float)) and math.isfinite(x) else None
+
+
+def _stability_summary(cp, ctl, tr):
+    """Everything the Stability tab draws: the centre of pressure and centre of mass along the atmospheric ascent, the
+    static margin between them, and, where the control assessment ran, its four checks, its time histories and the
+    deflection budget. Until 2026-12-22 the tab had only the picture, and the checks were in the report alone."""
+    rows = cp["rows"]
+    pts = {round(p.t_s, 3): p for p in (getattr(ctl, "points", None) or [])}
+    series = []
+    for r in rows:
+        p = pts.get(round(r["t_s"], 3))
+        series.append(dict(t_s=r["t_s"], mach=r["mach"], q_kPa=r["q_Pa"] / 1e3, station_cp_m=r["station_cp_m"],
+                           station_cm_m=r["station_cm_m"], margin_cal=r["static_margin_cal"], cma=r["cma_per_rad"],
+                           cna=r["cna_per_rad"], stable=bool(r["stable"]), cp_ok=bool(r["cp_is_meaningful"]),
+                           controllability=_fin(p.controllability) if p else None,
+                           t_double_s=_fin(p.t_double_s) if p else None, trim_deg=_fin(p.trim_deg) if p else None))
+    mq_mach = getattr(tr, "max_q_mach", None) if tr is not None else None
+    at_q = min(rows, key=lambda r: abs(r["mach"] - mq_mach)) if mq_mach else max(rows, key=lambda r: r["q_Pa"])
+    out = dict(series=series, diameter_m=cp["diameter_m"], sref_m2=cp["sref_m2"],
+               max_q=dict(t_s=at_q["t_s"], mach=at_q["mach"], margin_cal=at_q["static_margin_cal"],
+                          cna=at_q["cna_per_rad"], cma=at_q["cma_per_rad"], stable=bool(at_q["stable"]),
+                          station_cp_m=at_q["station_cp_m"], station_cm_m=at_q["station_cm_m"]),
+               margin_min=min(r["static_margin_cal"] for r in rows), margin_max=max(r["static_margin_cal"] for r in rows),
+               stable_share=sum(1 for r in rows if r["stable"]) / len(rows), notes=list(cp.get("notes") or []))
+    if ctl is not None and getattr(ctl, "points", None):
+        from . import control as _c
+        out.update(checks=[dict(c) for c in ctl.checks], delta_max_deg=ctl.delta_max_deg,
+                   gimballed_fraction=ctl.gimballed_fraction,
+                   # finite or None: a trim the engines cannot reach is infinite (Delta II 7920 in the review)
+                   budget=dict(terms={k: _fin(v) for k, v in (ctl.budget.get("terms") or {}).items()},
+                               rss_deg=_fin(ctl.budget.get("rss_deg")),
+                               worst_case_total_deg=_fin(ctl.budget.get("worst_case_total_deg"))),
+                   limits=dict(controllability=_c.MIN_CONTROLLABILITY_RATIO, t_double_s=_c.MIN_TIME_TO_DOUBLE_S,
+                               trim_deg=_c.MAX_STEADY_GIMBAL_DEG),
+                   notes=out["notes"] + list(ctl.notes or []))
+    return out
+
+
 def design_inputs(design_path, assump_path, describe: bool = False):
     """The annotated input register of a design.
 
@@ -283,6 +325,23 @@ def design_inputs(design_path, assump_path, describe: bool = False):
                "provenance": "assumed", "group": _group_of(path), "type": "text", "required": False}
         at = max((i for i, it in enumerate(items) if it["path"].startswith(f"stages[{ix}].")), default=-1)
         items.insert(at + 1, row) if at >= 0 else items.append(row)
+    # A real engine (or motor) from the database: offered on every stage, also where the design file predates the field
+    # (four shipped examples did, so there was no way to pick one on them; review of 2026-12-23). First in its block.
+    declared = {it["path"] for it in items}
+    for s in spec.stages:
+        ix = s.index - 1
+        blk = "motor" if s.stage_type == "solid" else "engine"
+        path = f"stages[{ix}].{blk}.from_database"
+        if path in declared:
+            continue
+        meta = _creatable_meta([blk, "from_database"])
+        row = {"path": path, "value": None, "units": "-", "description": meta["d"],
+               "source": "Not stated in the design file: no database engine", "provenance": "assumed",
+               "group": _group_of(path), "type": "null", "required": False}
+        at = next((i for i, it in enumerate(items) if it["path"].startswith(f"stages[{ix}].{blk}.")), None)
+        if at is None:
+            at = max((i + 1 for i, it in enumerate(items) if it["path"].startswith(f"stages[{ix}].")), default=len(items))
+        items.insert(at, row)
     # A named liquid combination fills fuel, oxidiser and O/F. A solid stage has none of them, and the loader refuses
     # a combination on one (stage_type.LIQUID_KEYS), so a solid stage is not offered the field at all.
     solid = {f"stages[{s.index - 1}].propellant_combination" for s in spec.stages if s.stage_type == "solid"}
@@ -326,6 +385,33 @@ def design_inputs(design_path, assump_path, describe: bool = False):
     # The core throttle-down alongside strap-ons is newer than the design files: rows for it under the booster burn time,
     # on a vehicle with boosters on a liquid core (added 2026-12-16)
     b = getattr(spec, "boosters", None)
+    # Setting the boosters by their vacuum thrust instead of their burn time is newer than the design files (added
+    # 2026-12-22): rows for it beside the burn time on every design with boosters. The thrust starts at what the
+    # boosters now have, so switching to it leaves the vehicle as it was.
+    if b is not None and getattr(b, "n_total", 0) and "boosters.burn_time_s" in declared:
+        from .units import G0 as _G0
+        now = b.prop_mass_each_kg * _G0 * b.isp_vac_s / b.burn_time_s if b.burn_time_s else None
+        at = next(i for i, it in enumerate(items) if it["path"] == "boosters.burn_time_s")
+        for key, val, units, typ in reversed((("thrust_mode", "burn_time", "-", "text"),
+                                              ("thrust_vac_each_N", round(now, -2) if now else None, "N", "number"))):
+            path = f"boosters.{key}"
+            if path in declared:
+                continue
+            meta = _creatable_meta(["boosters", key])
+            items.insert(at, {"path": path, "value": val, "units": units, "description": meta["d"],
+                              "source": ("Not stated in the design file: the burn time sets the thrust" if key == "thrust_mode"
+                                         else "What the boosters' propellant, vacuum Isp and burn time give"),
+                              "provenance": "user" if key == "thrust_mode" else "assumed", "group": _group_of(path),
+                              "type": typ if val is not None else "null", "required": False})
+    # How many engines a booster has is newer than the design files (added 2026-12-23): a row beside the nozzle exit,
+    # at 1, which is what every design without it is drawn with
+    if b is not None and getattr(b, "n_total", 0) and "boosters.n_engines" not in declared \
+            and any(it["path"] == "boosters.exit_diameter_m" for it in items):
+        at = next(i for i, it in enumerate(items) if it["path"] == "boosters.exit_diameter_m")
+        items.insert(at, {"path": "boosters.n_engines", "value": 1, "units": "-",
+                          "description": _creatable_meta(["boosters", "n_engines"])["d"],
+                          "source": "Not stated in the design file: one engine per booster", "provenance": "assumed",
+                          "group": _group_of("boosters.n_engines"), "type": "number", "required": False})
     if b is not None and getattr(b, "n_total", 0) and not spec.stages[b.attach_stage - 1].is_solid \
             and "boosters.burn_time_s" in declared:
         at = next(i for i, it in enumerate(items) if it["path"] == "boosters.burn_time_s")
@@ -689,6 +775,8 @@ def _study_summary(extras):
             # a list, so the generic quantity table skips it and the Trajectory tab draws it as its own table
             out["trajectory"]["peak_cd"] = dt["peak_cd"]
             out["trajectory"]["drag_rows"] = dt["rows"]
+            out["trajectory"]["drag_curve"] = dt.get("curve") or []
+            out["trajectory"]["drag_core"] = {"shape": dt.get("core_shape")}    # a dict: kept out of the quantity table
             out["trajectory"]["drag_shape"] = [f"{b['count']} x {b['name']}: {b['length_m']:.1f} m long, "
                                                f"{b['diameter_m']:.2f} m diameter" for b in dt["bodies"]]
     ld = extras.get("loads")
@@ -743,6 +831,9 @@ def _study_summary(extras):
         w = ctl.worst("controllability")
         out["control"] = {"controllability": w.controllability, "t_s": w.t_s, "trim_deg": w.trim_deg,
                           "trim_note": _trim_note(w.trim_deg)}
+    cp = extras.get("stability")
+    if cp and cp.get("rows"):
+        out["stability"] = _stability_summary(cp, ctl, extras.get("trajectory"))
     unc = extras.get("uncertainty")
     if unc:
         # the analysis names them p05/p50/p95; asking for p05_glom_kg found nothing, and the tab had only its chart
@@ -941,24 +1032,138 @@ def poster_bytes(st, options, fmt="svg") -> bytes:
                          rel_design=_rel(st["design"]), tried=tuple(st.get("poster_tried") or ()))
 
 
+#: how long a refusal may spend checking that its one-click fixes land, and how many follow-up fixes it merges
+LAND_FIXES_BUDGET_S = 15.0
+LAND_FIXES_MAX_STEPS = 5
+
+
+#: a stage's propellants and the tank methods they need are one family: a database engine that burns another pair is
+#: refused once for the fuel and once for the oxidizer, and each "Use X" then meets the tank-method refusal (2 of 23
+#: sized in the second 2026-12-23 review)
+_PROPELLANT_LEAF = r"\.(fuel|oxidizer|mixture_ratio_OF|tank\.mass_method_(fuel|oxidizer))$"
+
+
+def _fix_family(path):
+    """A fix's path with its stage and tank role taken out: 'stages[2].tank.diameter_m' and 'stages[3].tank.diameter_m'
+    are one family, and so are a stage's fuel and oxidizer tank methods, and its propellants with them
+    (_PROPELLANT_LEAF)."""
+    p = _re.sub(r"stages\[\d+\]", "stages[]", str(path))
+    if _re.search(_PROPELLANT_LEAF, p):
+        return "stages[].propellant"
+    return _re.sub(r"_(fuel|oxidizer)$", "", p)
+
+
+def _changes(o):
+    """The inputs a one-click fix sets, or {} for one that only points at a field (a `path` with no `value` key; a
+    value of None is a fix that clears the field, "No database engine")."""
+    if isinstance(o.get("set"), dict):
+        return dict(o["set"])
+    return {o["path"]: o["value"]} if o.get("path") and "value" in o else {}
+
+
+def _land_fixes(design_path, assump_path, overrides, options, message=None):
+    """The refusal's one-click fixes, each sized to see whether it lands. A fix whose sizing is refused again with a
+    fix of the same family (`_fix_family`) - the other tank of the same stage, the next stage up that is now too wide -
+    takes that one on too, as one button that changes them all, until it sizes (LAND_FIXES_MAX_STEPS). Measured in the
+    2026-12-23 review: 54 tank-method refusals named both tanks and each fix changed one; tank-too-wide fixes moved the
+    refusal up the vehicle a stage at a time. A fix that does not land says what it met: the same refusal (`message`)
+    again, and it goes last, or another one, named. Within LAND_FIXES_BUDGET_S."""
+    if not options:
+        return options
+    t0 = time.time()
+    out = []
+    for o in options:
+        ch = _changes(o) if isinstance(o, dict) else {}
+        if not ch or time.time() - t0 > LAND_FIXES_BUDGET_S:
+            out.append(o)
+            continue
+        fam = {_fix_family(p) for p in ch}
+        merged, landed, last, after = dict(ch), False, None, None
+        for _ in range(LAND_FIXES_MAX_STEPS):
+            try:
+                size_vehicle(load_design(design_path, assump_path, dict(overrides or {}, **merged)), keep_history=False)
+                landed = True
+                break
+            except (SizingError, ConfigError, InputError, ValueError) as ex2:
+                after = str(ex2)
+                o2 = next((o2 for o2 in (getattr(ex2, "options", None) or []) if isinstance(o2, dict)
+                           and _changes(o2) and {_fix_family(p) for p in _changes(o2)} <= fam
+                           and any(merged.get(p) != v for p, v in _changes(o2).items())), None)
+                if not o2 or time.time() - t0 > LAND_FIXES_BUDGET_S:
+                    break
+                merged.update(_changes(o2))
+                last = o2
+        if landed and merged != ch and set(merged) == set(ch) and len(merged) == 1:
+            # the same input again, further: one fix, labelled with the value it now sets (the last offer's label)
+            (p, v), = merged.items()
+            out.append(dict({k: x for k, x in o.items() if k != "set"}, path=p, value=v,
+                            label=(last or o).get("label", o.get("label")),
+                            note=(o.get("note") or "") + ("; " if o.get("note") else "") + "checked: it sizes"))
+        elif landed and merged != ch:
+            extra = len(merged) - len(ch)
+            out.append(dict({k: v for k, v in o.items() if k not in ("path", "value")}, set=merged,
+                            label=f"{o.get('label', 'Fix it')} " + (f"(and {extra} more like it, so that it sizes)" if extra
+                                                                    else "(taken further, so that it sizes)"),
+                            note=(o.get("note") or "") + ("; " if o.get("note") else "") +
+                                 "changes " + ", ".join(sorted(merged))))
+        elif after is not None and message and after[:60] == str(message)[:60]:
+            # sized, and refused again in the same words: it does not clear this on its own, so it goes last and says so
+            out.append(dict(o, unlanded=True, note=(o.get("note") or "") + ("; " if o.get("note") else "") +
+                            "checked: on its own this does not clear the refusal"))
+        elif after is not None:
+            then = ("checked: this clears it, and the design is then refused for something else: "
+                    + after[:160].rstrip() + ("..." if len(after) > 160 else ""))
+            if merged != ch:            # it took others of its family on to get there: one button for all of them
+                extra = len(merged) - len(ch)
+                out.append(dict({k: v for k, v in o.items() if k not in ("path", "value")}, set=merged,
+                                label=f"{o.get('label', 'Fix it')} " + (f"(and {extra} more like it)" if extra
+                                                                        else "(taken further)"),
+                                note=(o.get("note") or "") + ("; " if o.get("note") else "") + "changes "
+                                     + ", ".join(sorted(merged)) + "; " + then))
+            else:
+                out.append(dict(o, note=(o.get("note") or "") + ("; " if o.get("note") else "") + then))
+        else:
+            out.append(o)
+    out = [o for o in out if not (isinstance(o, dict) and o.get("unlanded"))] + \
+          [o for o in out if isinstance(o, dict) and o.get("unlanded")]
+    seen, uniq = [], []                # two fixes that came to change the same inputs the same way are one button
+    for o in out:
+        key = sorted(_changes(o).items(), key=str) if isinstance(o, dict) and _changes(o) else None
+        if key is not None and key in seen:
+            continue
+        if key is not None:
+            seen.append(key)
+        uniq.append(o)
+    return uniq
+
+
 def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), n_mc=200):
     """Size a design with overrides, run whichever analyses were asked for, and remember it all under `token`."""
     with _LOCK:
         outdir = os.path.join(workdir, token)
-        spec = load_design(design_path, assump_path, overrides or None)
+        try:
+            spec = load_design(design_path, assump_path, overrides or None)
+        except (ConfigError, InputError) as ex:
+            # a refusal of the inputs themselves (a strap-on thrust outside its burn range, a latitude past the pole)
+            # has its fixes checked too: they are sized as any other
+            if getattr(ex, "options", None):
+                ex.options = _land_fixes(design_path, assump_path, overrides, ex.options, str(ex))
+            raise
         # If the design asks to be optimised, the allocation is replaced BEFORE sizing, so everything
         # downstream - mass, geometry, loads, drawing, cost - describes the split that is reported.
         from .optimization import apply_optimum
         spec, opt_note = apply_optimum(spec)
         try:
             res = size_vehicle(spec)
-        except SizingError as ex:
+        except (SizingError, InputError) as ex:
+            if not getattr(spec, "optimise_dv", False):
+                ex.options = _land_fixes(design_path, assump_path, overrides, getattr(ex, "options", None), str(ex))
             # the optimiser found no split that sizes, so the design's own split was sized and refused: say both, or the
             # refusal reads as the optimiser's and fixing it looks like it changed nothing
             if opt_note and not opt_note.get("applied"):
                 raise SizingError(f"{str(ex).rstrip('.')}. (This is your own split: the delta-v split optimiser could not apply, "
                                   f"because {opt_note.get('why', '')[:1].lower()}{opt_note.get('why', '')[1:]})",
-                                  field=ex.field, options=ex.options) from ex
+                                  field=getattr(ex, "field", None), options=getattr(ex, "options", None)) from ex
             raise
         if getattr(res, "engine_match", None):
             # stage 1 on a multiple of stage 2's engines: the analyses study the vehicle with the count that was chosen,
@@ -1278,7 +1483,9 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _err(self, ex, code=400):
-        known = isinstance(ex, (ConfigError, InputError, SizingError))
+        from .orbit import OrbitError
+        from .launch_sites import LaunchSiteError
+        known = isinstance(ex, (ConfigError, InputError, SizingError, OrbitError, LaunchSiteError))
         # An error that knows which input caused it, and how to fix it, should say so: the page turns `field`
         # into a jump and each option into a button, instead of leaving the user to read a sentence and work
         # out which of a few hundred inputs it means.

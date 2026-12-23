@@ -305,9 +305,11 @@ def parts_for(res, engines: bool = True, boosters: bool = True) -> list:
         b = res.spec.boosters
         bp = ce.booster_profile(geom)
         noz = ce.nozzle_profile(b.base_z_offset_m, b.nozzle_length_m, b.exit_diameter_m)
+        ne = max(int(getattr(b, "n_engines", 1) or 1), 1)
         for n, (x, y) in enumerate(ce.booster_positions(b.n_total, geom.booster_x_m), start=1):
             out.append(Part(f"booster{n}", bp, (x, y)))
-            out.append(Part(f"booster{n}_nozzle", noz, (x, y)))
+            for k, (ex, ey) in enumerate(ce.engine_positions(ne, b.exit_diameter_m), start=1):
+                out.append(Part(f"booster{n}_nozzle" + (f"{k}" if ne > 1 else ""), noz, (x + ex, y + ey)))
     return [p for p in out if len(_clean(p.profile)) >= 2]
 
 

@@ -602,6 +602,15 @@ def apply_optimum(spec, verify: bool = True, **kw):
         return spec, None
     if len(spec.stages) < 2:
         return spec, {"applied": False, "why": "a single-stage vehicle has no allocation to optimise"}
+    # An input refused whatever the split (a latitude past the pole) was tried at 201 splits and then reported as "the
+    # optimiser could not apply" (found checking the second 2026-12-23 review's fixes). Refusals that name only the
+    # split are left to the search, which replaces it.
+    from .validation import validate_spec, InputError as _IE
+    try:
+        validate_spec(spec)
+    except _IE as ex:
+        if any(not str(f).startswith("vehicle.dv_") for f in (getattr(ex, "fields", None) or [getattr(ex, "field", None)])):
+            return spec, None
     from . import recovery
     if recovery.needs_flight(spec):
         return recovery.optimise(spec, verify, **kw)            # comes back here with the landing propellant held
@@ -609,10 +618,11 @@ def apply_optimum(spec, verify: bool = True, **kw):
     if frozen and len(spec.stages) - len(frozen) < 2:
         # one open stage takes whatever delta-v the frozen ones leave: there is no split left to choose
         open_ = [st.index for st in spec.stages if not getattr(st, "frozen", None)]
-        return spec, {"applied": False, "objective": getattr(spec, "optimise_objective", "glom") or "glom",
-                      "why": (f"stage{'s' if len(frozen) > 1 else ''} {', '.join(map(str, frozen))} "
-                              f"{'are' if len(frozen) > 1 else 'is'} frozen, so stage {open_[0] if open_ else '-'} "
-                              "takes whatever delta-v the frozen hardware leaves: there is no split to optimise")}
+        why = ("every stage is frozen, so there is no split to optimise: the vehicle is flown as built" if not open_ else
+               f"stage{'s' if len(frozen) > 1 else ''} {', '.join(map(str, frozen))} "
+               f"{'are' if len(frozen) > 1 else 'is'} frozen, so stage {open_[0]} "
+               "takes whatever delta-v the frozen hardware leaves: there is no split to optimise")
+        return spec, {"applied": False, "objective": getattr(spec, "optimise_objective", "glom") or "glom", "why": why}
     objective = getattr(spec, "optimise_objective", "glom") or "glom"
     try:
         out = optimize_dv_split(spec, objective=objective, **kw)
@@ -645,6 +655,9 @@ def apply_optimum(spec, verify: bool = True, **kw):
                              "neither do the next-best splits it found: " + step_note}
     pct = lambda fr: " / ".join(f"{100 * x:.1f} %" for x in fr)                           # noqa: E731
     refused = _flight_refusal(spec, s, out, pct) if verify else None
+    neither = ""
+    if refused and refused.get("neither"):
+        neither, refused = refused["neither"], None
     if refused:
         return spec, dict(refused, objective=objective)
     gain = out.get("improvement_rel")
@@ -662,7 +675,10 @@ def apply_optimum(spec, verify: bool = True, **kw):
                     + (f", {100 * gain:+.2f} %" if gain else "")
                     + (". " + " ".join(out.get("tw_at_bound") or []) if out.get("tw_at_bound") else "")
                     + (". " + step_note if step_note else "")
+                    + (". " + neither if neither else "")
                     + ". This design file is unchanged until you save it.")}
+    if neither:
+        note["neither_flies"] = True
     return s, note
 
 
@@ -699,8 +715,16 @@ def _flight_refusal(spec, s, out, pct):
     if now is None or now["reached"]:
         return None
     own = _orbit(spec)
-    if own is None or not own["reached"]:
-        return None
+    if own is None:
+        # the design's own split does not size, so there is nothing to fall back on: applied, but said (the second
+        # 2026-12-23 review's case 90 applied a split that misses orbit with no word of it)
+        return {"neither": "This split does not reach orbit when the vehicle is flown, and your own split does not "
+                           "size, so it is the one shown; see the orbit check on the Summary"}
+    if not own["reached"]:
+        # said, not refused: the split is not what stops this vehicle, but a Summary that says "optimised" over a vehicle
+        # that cannot fly reads as the optimiser's fault (23 cases in the 2026-12-23 review)
+        return {"neither": "Neither this split nor your own reaches orbit when the vehicle is flown: the split is not "
+                           "what stops it; see the orbit check on the Summary"}
     why_not = ((now.get("status") if now.get("verdict") == "no_ascent" else now.get("headline"))
                or "it does not reach orbit").rstrip(".")
     return {"applied": False, "result": out, "flight": now,

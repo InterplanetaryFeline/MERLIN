@@ -48,7 +48,13 @@ _CACHE: dict[str, list[dict]] = {}
 
 
 class LaunchSiteError(ValueError):
-    pass
+    """A site the library does not have, or a library that cannot be read. `field` and `options` as the GUI spells
+    them, like OrbitError's."""
+
+    def __init__(self, message, field: str | None = None, options: list | None = None):
+        super().__init__(message)
+        self.field = field
+        self.options = options
 
 
 def load(path: str | None = None) -> list[dict]:
@@ -82,8 +88,16 @@ def find(name: str, path: str | None = None) -> dict:
     for r in rows:
         if r["name"] == name:
             return r
+    import difflib
+    names = [r["name"] for r in rows]
+    words = {w.lower() for w in str(name).replace(",", " ").split() if len(w) >= 4}
+    near = [n for n in names if words & {w.lower() for w in n.replace(",", " ").split()}]
+    near += [n for n in difflib.get_close_matches(str(name), names, n=3, cutoff=0.4) if n not in near]
+    near = near[:3]
     raise LaunchSiteError(
-        f"launch site {name!r} is not in the library. Available: " + ", ".join(r["name"] for r in rows))
+        f"launch site {name!r} is not in the library: pick one from the list, or Custom to type a latitude. "
+        "Available: " + ", ".join(r["name"] for r in rows), field="mission.launch_site.site",
+        options=[{"label": f"Launch from {n}", "path": "mission.launch_site.site", "value": n} for n in near] or None)
 
 
 def min_direct_inclination_deg(latitude_deg: float) -> float:

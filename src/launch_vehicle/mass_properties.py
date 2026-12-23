@@ -237,12 +237,25 @@ def build_ledger(res) -> list:
         if br.kind == "solid":
             zl, jr, jp = _grain_inertia(g, g.V_prop, m_p)
             shape = "centre-perforated grain (numerical)"
+        elif getattr(g, "stack", None):
+            # a liquid strap-on's two tanks (mass_budget._liquid_booster_stack), each filled from its bottom with its own
+            # propellant: the mission load shared between them as their liquids are
+            m_liq = sum(t["tank"].m_liquid_loaded for t in g.stack) or 1.0
+            for t in g.stack:
+                tk = t["tank"]
+                m = m_p * tk.m_liquid_loaded / m_liq
+                zl, jr, jp = _liquid_inertia(tk, tk.V_liquid * m / tk.m_liquid_loaded, m)
+                add(f"Boosters: {tk.role} ({tk.propellant}, {n} x {m / n:,.0f} kg)", -2, "Boosters", m,
+                    case_seg.z0 + t["dz"] + tk.t_wall + zl, "liquid column in the booster's own tank, full load",
+                    "booster_prop", "liquid solid of revolution (numerical)", (jr, jp), ext(m))
+            m_p = 0.0
         else:
             zl, jr, jp = _liquid_inertia(g, g.V_prop, m_p)
             shape = "equivalent bulk-density column (numerical)"
-        add(f"Boosters: propellant ({n} x {br.m_prop_each_kg:,.0f} kg)", -2, "Boosters", m_p,
-            case_seg.z0 + g.t_wall + zl, "propellant centroid inside the booster casing", "booster_prop", shape,
-            (jr, jp), ext(m_p))
+        if m_p:
+            add(f"Boosters: propellant ({n} x {br.m_prop_each_kg:,.0f} kg)", -2, "Boosters", m_p,
+                case_seg.z0 + g.t_wall + zl, "propellant centroid inside the booster casing", "booster_prop", shape,
+                (jr, jp), ext(m_p))
     # ---- payload, adapter, fairing ---------------------------------------------------------
     Dt = spec.stages[-1].diameter_m
     f_ = spec.fairing

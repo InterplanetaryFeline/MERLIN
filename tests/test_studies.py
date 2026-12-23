@@ -89,13 +89,14 @@ def test_the_swept_parameter_actually_moved_the_vehicle():
 
 
 def test_failed_cases_stay_in_the_table():
-    """A 3.6 m stage 1 cannot fit its engines, so it raises ENGFIT. The row must survive into the results."""
+    """A 3.5 m stage 1 cannot fit its engines, so it raises ENGFIT. The row must survive into the results. (3.6 m was the
+    case until 2026-12-23: six 1.2 m nozzles in a ring are exactly 3.6 m wide, and a rounding of 5e-16 m refused them.)"""
     st = S.run_trade_study(dict(trade_study=dict(
         design=DESIGN, assumptions=ASSUMP,
-        sweep=[dict(path="stages.0.diameter_m", values=[3.6, 4.0])])))
+        sweep=[dict(path="stages.0.diameter_m", values=[3.5, 4.0])])))
     assert len(st["cases"]) == 2
     bad = [c for c in st["cases"] if not c.ok]
-    assert len(bad) == 1 and bad[0].parameters["stages.0.diameter_m"] == 3.6
+    assert len(bad) == 1 and bad[0].parameters["stages.0.diameter_m"] == 3.5
     assert "ENGFIT" in bad[0].worst_issue
     header, rows = S.to_rows(st)
     assert len(rows) == 2, "both rows are tabulated"

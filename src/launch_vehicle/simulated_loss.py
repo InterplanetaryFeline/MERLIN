@@ -114,7 +114,56 @@ def size(spec, keep_history: bool = True, memory: Memory | None = None, tol_mps:
             field="mission.losses.model",
             options=[{"label": "Use Edberg & Costa's loss regression instead", "path": "mission.losses.model",
                       "value": "book_penalty"}])
+    if all(st.frozen for st in spec.stages) and not _IN_FROZEN_PAYLOAD:
+        _frozen_payload(spec, res, tried[-1][0], keep_history, tol_mps)
     return res
+
+
+#: the payload of an all-frozen vehicle flown with simulated losses is searched again with each trial's own losses, at
+#: most this many flights of the whole loop
+FROZEN_PAYLOAD_TRIES = 4
+_IN_FROZEN_PAYLOAD = []
+
+
+def _frozen_payload(spec, res, loss, keep_history, tol_mps):
+    """With every stage frozen, the verdict's payload search (convergence._all_frozen_verdict) flies each trial with the
+    losses of the payload asked for, but a heavier payload flies a slower, lossier ascent: its figure fell 48-64 m/s
+    short. The figure is flown again here with its own settled losses, corrected by a secant on the delta-v to spare,
+    and the verdict rewritten with the payload that lands."""
+    from .convergence import SizingError, ALL_FROZEN_TOL_MPS, _all_frozen_verdict, _IN_VERDICT
+    k = next((i for i, it in enumerate(res.issues) if getattr(it, "code", "") == "ALLFROZEN"), None)
+    if k is None:
+        return
+    opt = next((o for o in (res.issues[k].options or []) if o.get("path") == "mission.payload_mass_kg"), None)
+    if opt is None:
+        return
+    aim = 0.5 * ALL_FROZEN_TOL_MPS              # aimed just above zero, so the payload it sets is not refused again
+    m0, f0 = float(spec.payload_mass_kg), res.dv_achieved_mps - res.dv_required_mps - aim
+    x, settled = float(opt["value"]), None
+    _IN_FROZEN_PAYLOAD.append(1)
+    _IN_VERDICT.append(1)                       # each trial's own verdict would search again: not needed here
+    try:
+        for _ in range(FROZEN_PAYLOAD_TRIES):
+            s = copy.copy(spec)
+            s.payload_mass_kg = x
+            try:
+                r = size(s, keep_history=False, tol_mps=tol_mps)
+            except (SizingError, ValueError):
+                return
+            f = r.dv_achieved_mps - r.dv_required_mps - aim
+            if abs(f) < aim or (-aim <= f and settled is not None):
+                settled = x
+                break
+            if f >= -aim:
+                settled = x                     # lands, with some to spare: kept while a closer one is sought
+            if f == f0:
+                break
+            m0, f0, x = x, f, max(0.0, x - f * (x - m0) / (f - f0))
+    finally:
+        _IN_VERDICT.pop()
+        _IN_FROZEN_PAYLOAD.pop()
+    if settled is not None and abs(settled - float(opt["value"])) >= 1.0:
+        res.issues[k] = _all_frozen_verdict(with_loss(spec, loss), res, cap_given=settled)
 
 
 # --------------------------------------------------------------------------------------------- the stage split

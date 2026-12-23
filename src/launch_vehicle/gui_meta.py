@@ -99,6 +99,7 @@ STATIC_CHOICES: dict = {
     "boosters.kind": [("solid", "Solid"), ("liquid", "Liquid")],
     "boosters.type": [("solid", "Solid"), ("liquid", "Liquid")],      # the key the design file uses
     "boosters.inert_mass_method": _casing_choices(),
+    "boosters.thrust_mode": [("burn_time", "From the burn time"), ("thrust", "From the vacuum thrust")],
     "boosters.isp_mode": [("vacuum", "Vacuum Isp"), ("weighted", "Weighted sea-level/vacuum")],
     "boosters.isp_effective_mode": [("vacuum", "Vacuum Isp"), ("weighted", "Weighted sea-level/vacuum (Eq. 4:18)")],
     "mission.wind.kind": [("gust_envelope", "Gust envelope (already contains the gust)"),
@@ -574,6 +575,8 @@ PATH_LABELS: dict = {
     "boosters.exit_diameter_m": "Booster nozzle exit diameter",
     "boosters.nozzle_length_m": "Booster nozzle length",
     "boosters.burn_time_s": "Booster burn time",
+    "boosters.thrust_mode": "How to set the booster thrust",
+    "boosters.thrust_vac_each_N": "Vacuum thrust, each",
     "boosters.core_throttle_fraction": "Core thrust while the boosters burn (fraction of full)",
     "boosters.core_throttle_after_s": "Core throttles down at (time after lift-off)",
     "boosters.residual_fraction": "Booster residual propellant",
@@ -649,7 +652,7 @@ _DISPLAY_BY_LEAF = {
     "pressure_oxidizer_Pa": ("bar", 1.0e5),
     "max_dynamic_pressure_Pa": ("kPa", 1.0e3), "q_limit_Pa": ("kPa", 1.0e3), "deorbit_perigee_m": ("km", 1.0e3), "max_q_alpha_Pa_deg": ("kPa deg", 1.0e3),
     "sigma_allow_Pa": ("MPa", 1.0e6), "yield_min_Pa": ("MPa", 1.0e6), "E_Pa": ("GPa", 1.0e9),
-    "thrust_vac_per_engine_N": ("kN", 1.0e3), "thrust_vac_total_N": ("kN", 1.0e3), "thrust_vac_N": ("kN", 1.0e3),
+    "thrust_vac_per_engine_N": ("kN", 1.0e3), "thrust_vac_total_N": ("kN", 1.0e3), "thrust_vac_N": ("kN", 1.0e3), "thrust_vac_each_N": ("kN", 1.0e3),
     "wall_thickness_assumed_m": ("mm", 1.0e-3), "wall_t_assumed_m": ("mm", 1.0e-3),
     "t_min_m": ("mm", 1.0e-3), "t_min_structural_m": ("mm", 1.0e-3),
     "corrosion_allowance_m": ("mm", 1.0e-3), "surface_roughness_m": ("mm", 1.0e-3),
@@ -684,6 +687,28 @@ _MISSION_TOPICS = (("orbit.", "Orbit"), ("launch_site.", "Launch site"), ("losse
 #: mission fields that describe how the ascent is flown rather than what the mission is
 _TRAJECTORY_KEYS = ("atmosphere_model", "vertical_rise_s", "ascent_profile", "parking_altitude_m", "last_ascent_stage",
                     "max_dynamic_pressure_Pa", "max_q_alpha_Pa_deg")
+#: the strap-on boosters' topics, in the order the Boosters tab shows them, each with its inputs in order. They were one
+#: card of some thirty rows until 2026-12-22 ("hard to read"); a card per topic puts them side by side, as a stage's are
+_BOOSTER_TOPICS = (
+    ("What kind of booster", ("name", "type", "kind", "from_database", "propellant", "propellant_combination", "fuel",
+                              "oxidizer", "mixture_ratio_OF")),
+    ("How many, and where", ("n_total", "n_ground_lit", "attach_stage", "radial_gap_m", "base_z_offset_m")),
+    ("Thrust and Isp", ("thrust_mode", "thrust_vac_each_N", "burn_time_s", "isp_vac_s", "isp_sl_s", "isp_effective_mode",
+                        "isp_mode", "isp_sl_weight", "core_throttle_fraction", "core_throttle_after_s")),
+    ("Propellant and mass", ("propellant_mass_each_kg", "residual_fraction", "inert_mass_method", "inert_mass_fraction",
+                             "inert_mass_each_kg", "inert_mass_margin_fraction", "attach_hardware_mass_each_kg",
+                             "avionics_mass_override_kg", "casing_volume_factor", "wall_thickness_assumed_m")),
+    ("Shape", ("diameter_m", "nose_length_over_D", "dome_aspect_ratio", "n_engines", "exit_diameter_m", "nozzle_length_m",
+               "max_length_m")),
+)
+_BOOSTER_OTHER = "Other booster settings"
+#: the numbers that make a booster what it is: always in view on the Boosters tab, whatever their provenance. Folded
+#: with the assumptions when the file tags them `assumed`, the vacuum Isp hid while the sea-level one showed
+KEEP_IN_VIEW = tuple(f"boosters.{k}" for k in ("n_total", "n_ground_lit", "propellant_mass_each_kg", "burn_time_s",
+                                                "thrust_vac_each_N", "isp_vac_s", "isp_sl_s", "diameter_m"))
+_BOOSTER_TOPIC = {k: t for t, keys in _BOOSTER_TOPICS for k in keys}
+_BOOSTER_RANK = {k: i for i, k in enumerate(k for _, keys in _BOOSTER_TOPICS for k in keys)}
+_BOOSTER_TOPIC_RANK = {t: i for i, (t, _) in enumerate(_BOOSTER_TOPICS)}
 _STAGE_MASS_KEYS = ("feed_system_mass_per_engine_kg", "pressurant_mass_fraction_of_propellant",
                     "separation_hardware_mass_kg", "other_equipment_mass_kg", "structure_mass_factor",
                     "inert_mass_margin_fraction", "structure_mode", "structural_factor_s",
@@ -716,7 +741,7 @@ def place(path: str) -> tuple:
     if p.startswith("constraints."):
         return "Limits to respect", "Limits"
     if p.startswith("boosters."):
-        return "Strap-on boosters", "Boosters"
+        return "Strap-on boosters", _BOOSTER_TOPIC.get(p[len("boosters."):], _BOOSTER_OTHER)
     if p.startswith("stages."):
         try:
             idx = int(p.split(".")[1]) + 1
@@ -795,6 +820,8 @@ def describe_inputs(items: list, assump: dict | None = None) -> list:
         if sw:
             row["shown_when"] = sw
             controllers.add(sw["path"])
+        if it["path"] in KEEP_IN_VIEW:
+            row["keep"] = True                    # a booster's defining numbers are never folded away
         if is_brief(it["path"]):
             row["brief"] = True                   # the design brief is never folded away among the assumptions
         pw = promote_when(it["path"], have)
@@ -824,6 +851,9 @@ def order_for_display(rows: list) -> list:
     def key(pair):
         i, r = pair
         sec = r.get("section") or ""
+        if str(r.get("path", "")).startswith("boosters."):   # the boosters' topics and rows in their fixed order
+            leaf = r["path"][len("boosters."):]
+            return (order[sec], _BOOSTER_TOPIC_RANK.get(r.get("topic"), 99), _BOOSTER_RANK.get(leaf, 999), i)
         return (order[sec], 0 if r.get("topic") == _SHAPE_TOPIC else 1, i)
     rows = [r for _, r in sorted(enumerate(rows), key=key)]
     # Within a fold: the pick that fills other fields leads, and an input that is read only under one setting
@@ -911,6 +941,8 @@ SHOWN_WHEN: dict = {
     "boosters.inert_mass_fraction": ("inert_mass_method", ("mass_fraction",), True),
     "boosters.inert_mass_each_kg": ("inert_mass_method", ("user_mass",), True),
     "boosters.isp_sl_weight": ("isp_effective_mode", ("weighted",), False),
+    "boosters.thrust_vac_each_N": ("thrust_mode", ("thrust",), True),
+    "boosters.burn_time_s": ("thrust_mode", ("burn_time",), True),
     "boosters.fuel": ("type", ("liquid",), True),
     "boosters.oxidizer": ("type", ("liquid",), True),
     "boosters.mixture_ratio_OF": ("type", ("liquid",), True),
@@ -993,6 +1025,8 @@ def engine_map(path: str | None = None) -> dict:
         if solid:
             item["motor"] = {k: e.get(v) for k, v in engine_db.MOTOR_FIELDS.items()}
             item["booster"] = {k: e.get(v) for k, v in booster.items()}
+            # the database gives a burn time, so a booster picked from it is set by that burn time
+            item["booster"]["thrust_mode"] = "burn_time"
         else:
             item["engine"] = {k: e.get(v) for k, v in engine_db.ENGINE_FIELDS.items()}
             item["stage"] = {k: e.get(v) for k, v in engine_db.STAGE_FIELDS.items()}

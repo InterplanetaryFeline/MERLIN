@@ -111,6 +111,9 @@ def build_budget(earth: EarthModel, m: dict, ascent: dict | None = None) -> Delt
     if otype in ("LEO", "SSO"):
         apogee, ecc = perigee, None
     elif otype in ("GTO", "GEO_VIA_GTO", "GEO_DIRECT"):
+        if otype.startswith("GEO") and apogee is None and ecc is None:
+            apogee = GEO_ALT_M          # implied by the type itself: refusing for it made every LEO design refuse
+            b.notes.append("apogee not given: geostationary altitude, 35,786 km, as the orbit type implies")
         if apogee is None and ecc is None:
             raise orb.OrbitError(f"{otype} needs an apogee altitude (e.g. 35786 km) or eccentricity",
                                  field="mission.orbit.apogee_altitude_km",

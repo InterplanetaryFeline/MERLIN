@@ -314,9 +314,10 @@ def test_soyuz_sizes_despite_its_boosters_being_a_shape_the_tool_cannot_represen
     assert b.m_prop_each_kg == pytest.approx(39_160, rel=1e-6)
     # one diameter: the model's booster is a cylinder of the real one's MAXIMUM diameter
     assert b.diameter_m == pytest.approx(2.68, abs=0.05)
-    assert b.length_m < 19.6, (
-        "a cylinder of the maximum diameter holds the propellant in less length than the real tapered "
-        "booster needs, so the modelled booster must come out short")
+    # a cylinder of the maximum diameter holds the propellant in less length than the real tapered booster, but since
+    # 2026-12-23 a liquid strap-on is two domed tanks with the core stage's skirts and intertank, which add length: it
+    # came out at 20.8 m against the real 19.6 m. The shape is still not the real one, so only a band is held
+    assert 17.0 < b.length_m < 24.0, b.length_m
     assert r.geometry.max_span_m < 10.3, "and the span is correspondingly under-stated"
 
 

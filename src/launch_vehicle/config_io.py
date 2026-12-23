@@ -14,6 +14,7 @@ import yaml
 from pathlib import Path
 from .models import (PropellantSpec, TankMaterial, TankSpec, EngineSpec, StageSpec, FairingSpec,
                      ConvergenceSettings, VehicleSpec, MotorSpec, BoosterSpec, SolidPropellantSpec)
+from .units import G0
 
 class _Loader(yaml.SafeLoader):
     """SafeLoader that also reads 7.0e6 / 1e-4 style floats (PyYAML's YAML-1.1 rule needs a signed exponent)."""
@@ -101,7 +102,12 @@ def load_yaml_annotated(path, reg=None, extra=None):
 
 #: Optional inputs a design file may leave out altogether, which the GUI still offers a field for. Setting
 #: one creates it; any other unknown path is still refused, so a mistyped name cannot pass as a new input.
-CREATABLE_LEAVES = {("engine", "use_upper_stage_engine"): dict(u="-", d="Stage 1 only: fly a multiple of the second "
+CREATABLE_LEAVES = {("engine", "from_database"): dict(u="-", d="Name a row from config/engine_database.yaml and it fills "
+                                                      "thrust, Isp, chamber pressure, area ratio, mass, envelope and mixture "
+                                                      "ratio; leave empty for a rubber engine"),
+                    ("motor", "from_database"): dict(u="-", d="Name a solid motor from the database and it fills its "
+                                                     "propellant, Isp, thrust and mass; leave empty to size the motor"),
+                    ("engine", "use_upper_stage_engine"): dict(u="-", d="Stage 1 only: fly a multiple of the second "
                                                                  "stage's engines - the same engine core (propellants, mixture "
                                                                  "ratio, mass flow per engine) with this stage's own sea-level "
                                                                  "nozzle - in the whole-number multiple of stage 2's count that "
@@ -171,6 +177,9 @@ CREATABLE_LEAVES = {("engine", "use_upper_stage_engine"): dict(u="-", d="Stage 1
                     ("vehicle", "tw_bind_structure"): dict(u="-", d="Let each candidate's structure follow the loads it flies: every shell's mass is scaled by its required thickness (Edberg & Costa Chapter 10, from the flown loads) relative to the design as entered, so more thrust costs structure as well as engines. The design as entered keeps its mass relations exactly. Needs the simulated losses"),
                     ("vehicle", "tw_upper_range"): dict(u="-", d="Range the search may choose each upper stage's ignition thrust-to-weight from, [lowest, highest]"),
                     ("boosters", "core_throttle_fraction"): dict(u="-", d="Thrust of the core stage while the strap-ons burn, as a fraction of its full thrust, from the time below until the last strap-on burns out (1 = full thrust throughout). A core with strap-ons of its own size throttles down so that it outlasts them: Delta IV Heavy's core runs at about 58 % from some 50 s after lift-off. The throttled engine keeps its full-thrust Isp. A liquid core only"),
+                    ("boosters", "n_engines"): dict(u="-", d="Engines (nozzles) on one booster, each of the nozzle exit diameter, in a ring: what the drawings, the CAD and the base drag show. The thrust and the mass do not depend on it"),
+                    ("boosters", "thrust_mode"): dict(u="-", d="What sets the boosters' thrust: burn_time (the burn time given; thrust = propellant flow x Isp) | thrust (the vacuum thrust of one booster given; the burn time is then its propellant x g0 x vacuum Isp / thrust)"),
+                    ("boosters", "thrust_vac_each_N"): dict(u="N", d="Vacuum thrust of one booster, read when thrust_mode is thrust. The burn time follows from it: propellant x g0 x vacuum Isp / thrust"),
                     ("boosters", "core_throttle_after_s"): dict(u="s", d="Time after lift-off at which the core throttles down to the fraction above. The vehicle always lifts off at full thrust, so this must be more than 0 s")}
 
 
@@ -265,6 +274,13 @@ def deep_set(d: dict, dotted: str, value):
         cur[int(last)] = value
     else:
         if last not in cur and not creatable_leaf(keys):
+            kind = cur.get("stage_type")
+            kind = kind.get("v") if isinstance(kind, dict) else kind
+            if len(keys) == 3 and keys[0] == "stages" and kind == "solid" and last in ("fuel", "oxidizer", "mixture_ratio_OF"):
+                # a solid stage burns one propellant, named in `propellant` (second 2026-12-23 review: 2 cases of
+                # "unknown parameter path 'stages[0].fuel'" with no field and no fix)
+                raise ConfigError(f"stage {int(keys[1]) + 1} is a solid motor: it burns one propellant, set in its "
+                                  f"propellant field, not a {last.replace('_', ' ')}", field=f"stages[{keys[1]}].propellant")
             raise ConfigError(f"unknown parameter path '{dotted}'")
         cur[last] = value
 
@@ -328,6 +344,66 @@ def _build_solid_stage(i: int, sd: dict, ctx: str) -> StageSpec:
         propellant=_need(sd, "propellant", ctx), motor=motor)
 
 
+BOOSTER_THRUST_MODES = ("burn_time", "thrust")
+#: burn times a strap-on set by its thrust may have (assumed, and wide on purpose): outside it the thrust is a typing
+#: slip, as 1 N was in the 2026-12-23 review, which gave a 45-million-second burn
+BOOSTER_BURN_RANGE_S = (5.0, 600.0)
+
+
+def _booster_burn_time(bd: dict, c: str = "boosters") -> float:
+    """The burn time of one booster: the one given, or with `thrust_mode: thrust` the time its mission propellant
+    lasts at the vacuum thrust given (t = m_prop g0 Isp_vac / F_vac, the same relation mass_budget uses the other way
+    round), so the rest of the model sees a burn time either way."""
+    mode = bd.get("thrust_mode") or "burn_time"
+    if mode not in BOOSTER_THRUST_MODES:
+        ex = ConfigError(f"{c}.thrust_mode: '{mode}' is not one of {', '.join(BOOSTER_THRUST_MODES)}",
+                         field=f"{c}.thrust_mode")
+        ex.options = [{"label": "From the burn time", "path": f"{c}.thrust_mode", "value": "burn_time"},
+                      {"label": "From the vacuum thrust", "path": f"{c}.thrust_mode", "value": "thrust"}]
+        raise ex
+    if mode != "thrust":
+        return _need(bd, "burn_time_s", c)
+    F = bd.get("thrust_vac_each_N")
+    if isinstance(F, bool) or not isinstance(F, (int, float)) or not F > 0:
+        ex = ConfigError(f"{c}.thrust_vac_each_N: the boosters' thrust is set by a vacuum thrust, so it needs a number "
+                         f"greater than 0 (it is {F!r})", field=f"{c}.thrust_vac_each_N")
+        ex.options = [{"label": "Set the burn time instead", "path": f"{c}.thrust_mode", "value": "burn_time"}]
+        raise ex
+    mg = float(_need(bd, "propellant_mass_each_kg", c)) * G0 * float(_need(bd, "isp_vac_s", c))
+    t = mg / float(F)
+    lo, hi = BOOSTER_BURN_RANGE_S
+    if not lo <= t <= hi:
+        tt = min(max(t, lo), hi)
+        # rounded to a kilonewton inward, so the burn it gives is inside the range (rounding out gave 601 s)
+        Fo = (-(-mg / tt // 1e3) if t > hi else mg / tt // 1e3) * 1e3
+        ex = ConfigError(f"{c}.thrust_vac_each_N: {float(F) / 1e3:,.0f} kN each burns the strap-ons' propellant in "
+                         f"{t:,.0f} s, outside the {lo:.0f}-{hi:.0f} s a strap-on burns", field=f"{c}.thrust_vac_each_N")
+        ex.options = [{"label": f"{'Lower' if Fo < float(F) else 'Raise'} the thrust to {Fo / 1e3:,.0f} kN each "
+                                f"(a {mg / Fo:.0f} s burn)", "path": f"{c}.thrust_vac_each_N", "value": Fo}]
+        tb = bd.get("burn_time_s")
+        if isinstance(tb, (int, float)) and not isinstance(tb, bool) and lo <= float(tb) <= hi:
+            # the edge of the range was refused again in 7 of 13 (a 599 s burn outlasts the core; a 5 s one is stronger
+            # than the whole lift-off): the strap-on's own burn time, which the design was built with, goes first
+            ex.options.insert(0, {"label": f"Set the strap-ons by their burn time again, {float(tb):,.0f} s",
+                                  "path": f"{c}.thrust_mode", "value": "burn_time",
+                                  "note": f"the burn time in the design, a thrust of {mg / float(tb) / 1e3:,.0f} kN each"})
+        raise ex
+    return t
+
+
+def _booster_engines(bd: dict, c: str) -> int:
+    """How many engines one booster has (1 when the design does not say): a whole number of at least 1."""
+    n = bd.get("n_engines")
+    if n is None:
+        return 1
+    if isinstance(n, bool) or not isinstance(n, (int, float)) or n < 1 or int(n) != n:
+        ex = ConfigError(f"{c}.n_engines: a booster has a whole number of engines, at least 1 (it is {n!r})",
+                         field=f"{c}.n_engines")
+        ex.options = [{"label": "One engine per booster", "path": f"{c}.n_engines", "value": 1}]
+        raise ex
+    return int(n)
+
+
 def _build_boosters(bd: dict) -> BoosterSpec:
     c = "boosters"
     n = int(_need(bd, "n_total", c))
@@ -337,7 +413,9 @@ def _build_boosters(bd: dict) -> BoosterSpec:
         propellant=bd.get("propellant"), fuel=bd.get("fuel"), oxidizer=bd.get("oxidizer"),
         of_ratio=bd.get("mixture_ratio_OF"), isp_vac_s=_need(bd, "isp_vac_s", c), isp_sl_s=bd.get("isp_sl_s"),
         isp_mode=_need(bd, "isp_effective_mode", c), isp_weight_sl=bd.get("isp_sl_weight", 1.0 / 3.0),
-        prop_mass_each_kg=_need(bd, "propellant_mass_each_kg", c), burn_time_s=_need(bd, "burn_time_s", c),
+        prop_mass_each_kg=_need(bd, "propellant_mass_each_kg", c), burn_time_s=_booster_burn_time(bd, c),
+        thrust_mode=bd.get("thrust_mode") or "burn_time", thrust_vac_each_N=bd.get("thrust_vac_each_N"),
+        n_engines=_booster_engines(bd, c),
         residual_fraction=bd.get("residual_fraction", 0.0),
         inert_mass_method=_need(bd, "inert_mass_method", c), inert_mass_fraction=bd.get("inert_mass_fraction"),
         inert_mass_each_kg=bd.get("inert_mass_each_kg"), inert_margin_fraction=bd.get("inert_mass_margin_fraction", 0.0),

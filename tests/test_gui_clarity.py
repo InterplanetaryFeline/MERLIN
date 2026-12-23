@@ -202,7 +202,10 @@ def test_reset_and_revert_take_the_notes_with_the_values():
     import re
     with open(os.path.join(ROOT, "src", "launch_vehicle", "gui_static", "index.html"), encoding="utf-8") as fh:
         page = fh.read()
-    assert re.search(r'\$\("#reset"\)\.onclick = \(\) => \{ resetInputs\(\);', page)
+    # a shape change (a draft) goes back to its file; otherwise everything goes through resetInputs()
+    handler = page[page.index('$("#reset").onclick'):]
+    handler = handler[:handler.index("\n};") + 3]
+    assert "resetInputs(); renderInputs(); countOverrides();" in handler and "await loadDesign(back);" in handler
     body = page[page.index("function resetInputs()"):page.index("function restoreShare()")]
     for state in ("S.overrides = {}", "S.overrideSources = {}", "S.pickNotes = {}", "S.diaLock = {on: false", "S.share = {saved: {}}", "delete S.rowNotes[p]"):
         assert state in body, state

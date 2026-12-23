@@ -359,7 +359,7 @@ html[data-theme="dark"] #view iframe{filter:invert(.9) hue-rotate(180deg)}
   <span class="sp"></span>
   <span id="stat"></span>
   <button class="ghost" id="themeBtn" aria-label="Switch between light and dark mode"></button>
-  <button class="ghost" id="libBtn" title="Add your own fuels, oxidisers and tank materials">Library&hellip;</button>
+  <button class="ghost" id="libBtn" title="Add your own fuels, oxidisers, tank materials and countries">Library&hellip;</button>
   <button class="ghost" id="studiesBtn">Analyses&hellip;</button>
   <button class="primary" id="run">Size vehicle</button>
 </header>
@@ -834,7 +834,7 @@ function drawPreview() {
       if (!Object.keys(S.overrides).length && !S.pvBaseWarn) S.pvBaseWarn = new Set(pv.issues.filter(i => i.level !== "ERROR").map(key));
       for (const i of pv.issues) {
         if (i.level !== "ERROR" && S.pvBaseWarn && S.pvBaseWarn.has(key(i))) continue;
-        const box = errorBox({message: i.message, field: i.field, options: i.options || []}, i.level === "ERROR" ? "" : "Warning: ");
+        const box = errorBox({message: i.message, field: i.field, options: i.options || []}, i.level === "ERROR" ? "" : i.level === "INFO" ? "" : "Warning: ");
         if (i.level !== "ERROR") box.classList.remove("bad");
         host.append(box);
       }
@@ -1135,7 +1135,9 @@ function changedSinceSize() {
   if (!S.res || !S.sized) return [];
   if (S.sized.path !== S.path) return ["the design file"];
   const a = S.sized.o, b = S.overrides;
-  return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+  /* the Cost tab's settings re-estimate at once (costSet) without sizing again, so they do not make the result stale */
+  const live = k => k === "mission.cost_year" || k.startsWith("mission.cost.");
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => !live(k) && JSON.stringify(a[k]) !== JSON.stringify(b[k]));
 }
 function markStale() {
   const ch = changedSinceSize(), btn = $("#wsRes");
@@ -1164,8 +1166,11 @@ function countOverrides() {
   refreshChoices();
   requestPreview();
   const n = Object.keys(S.overrides).length;
-  $("#nover").textContent = n ? `${n} value${n === 1 ? "" : "s"} changed` : "nothing changed yet";
-  S.dirty = n > 0;
+  const shape = S.shapeOrigin ? S.shapeOrigin.changes.map(c => c.what) : [];
+  $("#nover").textContent = [n ? `${n} value${n === 1 ? "" : "s"} changed` : "",
+                             shape.length ? `shape changed (${shape.join(", ")})` : ""].filter(Boolean).join("; ")
+                            || "nothing changed yet";
+  S.dirty = n > 0 || shape.length > 0;
   renderAttention();
   renderBinding();
 }
@@ -1326,6 +1331,19 @@ function dragInputFor(path) {
   return m ? (DRAG_INPUT_MODEL[m[1]] || null) : null;
 }
 
+/* A shape control loads a draft, so on its own the page forgot the file it started from: Reset put the values back to
+   the draft, and the change counter, which counts values, said nothing had changed (reported 2026-12-23: stage 1 of
+   the default switched to solid, Reset did nothing, nothing flagged). The file opened and each shape change are kept
+   here until another design is opened or this one is saved; Reset goes back to that file. */
+async function loadShapeDraft(path, field, what) {
+  const origin = S.shapeOrigin || {path: S.path, changes: []};
+  await loadDesign(path, true);
+  const changes = origin.changes.filter(c => c.field !== field).concat([{field, what}]);
+  S.shapeOrigin = {path: origin.path, changes};
+  renderInputs(); countOverrides();
+}
+const shapeChanged = path => !!(S.shapeOrigin && S.shapeOrigin.changes.some(c => c.field === path));
+
 async function switchStageType(index, to) {
   busy(true, `converting stage ${index + 1} to ${to}`);
   try {
@@ -1334,7 +1352,7 @@ async function switchStageType(index, to) {
     if (!out.note.changed) { busy(false, out.note.note); return; }
     const prevName = $("#name").value || S.meta.name || "";
     const lockWas = {...S.diaLock};
-    await loadDesign(out.path);
+    await loadShapeDraft(out.path, `stages[${index}].stage_type`, `stage ${index + 1} ${to}`);
     if (lockWas.on) { S.diaLock.on = true; applyLock(lockWas.value); }   // a shape change keeps the lock
     $("#name").value = prevName;                 // the draft has no name of its own; keep theirs for Save as
     /* the blanks of a half-filled brief do not go into the draft, because a document with a blank required
@@ -1371,7 +1389,7 @@ async function setStageCount(n) {
     if (!out.note.changed) { busy(false, out.note.note); return; }
     const prevName = $("#name").value || S.meta.name || "";
     const lockWas = {...S.diaLock};
-    await loadDesign(out.path);
+    await loadShapeDraft(out.path, "stage_count", `${n} stages`);
     if (lockWas.on) { S.diaLock.on = true; applyLock(lockWas.value); }   // a shape change keeps the lock
     $("#name").value = prevName;                 // the draft has no name of its own; keep theirs for Save as
     const byPath = {};
@@ -1398,7 +1416,7 @@ async function setStageCount(n) {
 function stageCountRow() {
   const sc = S.stageCount;
   if (!sc) return null;
-  const row = el("div", {class: "inp p-user shape", "data-path": "stage_count",
+  const row = el("div", {class: "inp p-user shape" + (shapeChanged("stage_count") ? " changed" : ""), "data-path": "stage_count",
                          title: "How many propulsive stages the vehicle has.\n\nChanging this adds or removes"
                                 + " a whole annotated stage and rebalances the delta-v split."});
   const lbl = el("div", {class: "lbl"}, [el("div", {class: "nm", text: "Number of stages"})]);
@@ -1431,7 +1449,7 @@ async function setBoosters(kind) {
     if (!out.note.changed) { busy(false, out.note.note); return; }
     const prevName = $("#name").value || S.meta.name || "";
     const lockWas = {...S.diaLock};
-    await loadDesign(out.path);
+    await loadShapeDraft(out.path, "boosters", kind ? `${kind} strap-ons` : "no strap-ons");
     if (lockWas.on) { S.diaLock.on = true; applyLock(lockWas.value); }   // a shape change keeps the lock
     $("#name").value = prevName;                 // the draft has no name of its own; keep theirs for Save as
     const byPath = {};
@@ -1457,7 +1475,7 @@ async function setBoosters(kind) {
 function boosterRow() {
   const b = S.boosters;
   if (!b) return null;
-  const row = el("div", {class: "inp p-user shape", "data-path": "boosters",
+  const row = el("div", {class: "inp p-user shape" + (shapeChanged("boosters") ? " changed" : ""), "data-path": "boosters",
                          title: "Strap-on boosters: Ariane 5's EAPs, Delta IV Heavy's side cores.\n\n"
                                 + "Changing this adds or removes the whole booster block."});
   const lbl = el("div", {class: "lbl"}, [el("div", {class: "nm", text: "Strap-on boosters"})]);
@@ -1483,6 +1501,17 @@ function boosterRow() {
    by hand and it joins the list. The list is the server's (gui_meta.NEW_DESIGN_FIELDS), so what a new design
    asks for and what the page chases can never drift apart. */
 function isBlank(v) { return v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length); }
+
+/* The boosters' thrust and burn time are two ways of saying one thing (t = m_prop g0 Isp_vac / F_vac), so whichever
+   one sets them, the row says what the other comes to. */
+function boosterThrustOrBurn(path) {
+  if (path !== "boosters.thrust_vac_each_N" && path !== "boosters.burn_time_s") return "";
+  const m = +valueOf("boosters.propellant_mass_each_kg"), isp = +valueOf("boosters.isp_vac_s"), x = +valueOf(path);
+  if (!(m > 0 && isp > 0 && x > 0)) return "";
+  const y = m * 9.80665 * isp / x;
+  return path === "boosters.burn_time_s" ? `That is a vacuum thrust of ${fmt(y / 1e3, 0)} kN each.`
+                                         : `That is a burn of ${y.toFixed(1)} s.`;
+}
 
 /* The value of an input as it stands: what the user typed if they typed anything, otherwise the file's. */
 function valueOf(path) {
@@ -1670,11 +1699,11 @@ function applySiteCascade(it, value) {
    change the input panel is re-read WITHOUT losing the user's edits, so the new entry is in the dropdowns at
    once; when the dialog was opened from a fuel, oxidiser or material dropdown, that field is set to it. */
 const LIB_KINDS = {propellant: "Fuel or oxidiser", combination: "Propellant combination (oxidiser + fuel)",
-                   solid: "Solid propellant", material: "Tank material"};
+                   solid: "Solid propellant", material: "Tank material", region: "Country (for the cost estimate)"};
 const LIB_PLURAL = {propellant: "fuels and oxidisers", combination: "propellant combinations",
-                    solid: "solid propellants", material: "materials"};
+                    solid: "solid propellants", material: "materials", region: "countries"};
 const LIB_EXAMPLE = {propellant: "e.g. Ethanol-75", combination: "e.g. LOX/Ethanol-75", solid: "e.g. HTPB-AP-18Al",
-                     material: "e.g. Al-Li 2195"};
+                     material: "e.g. Al-Li 2195", region: "e.g. India"};
 const LIB_PROV = [["reference", "From a cited source (datasheet, paper, handbook)"], ["user", "My own figure"],
                   ["assumed", "An estimate or assumption"]];
 async function openLibrary(kind, target) {
@@ -1742,6 +1771,7 @@ function renderLibrary(err) {
       ? `${V.name || ""}, ${fmt(V.rho_kg_m3, 0)} kg/m³, yield ${fmt(V.yield_min_Pa, 0)} MPa`
       : F.kind === "combination" ? `${V.oxidizer} + ${V.fuel}, O/F ${fmt(V.of_ratio_flight, 2)}`
         + (V.isp_ref_s ? `, reference Isp ${fmt(V.isp_ref_s, 0)} s` : "")
+      : F.kind === "region" ? `f8 = ${Number(V.f8).toFixed(2)}`
       : F.kind === "solid" ? `${fmt(V.density_kg_m3, 0)} kg/m³`
         + (V.c_star_mps ? `, c* ${fmt(V.c_star_mps, 0)} m/s, n ${V.burn_rate_exponent}` : ", no ballistics data")
       : `${V.role === "oxidizer" ? "oxidiser" : "fuel"}, ${fmt(V.density_kg_m3, 0)} kg/m³` +
@@ -1768,6 +1798,12 @@ async function saveLibrary() {
   if (S.lib.combinations) S.combinations = S.lib.combinations;
   $("#dlgLibrary").close();
   await refreshInputs();
+  /* a country added from the Cost tab is picked there at once, with its f8 */
+  if (F.kind === "region") {
+    busy(false, `${name} ${F.edit ? "changed" : "added"} in your library.`);
+    if (F.target === "cost.region" && S.res) await costRegion(name, Number(values.f8));
+    return;
+  }
   const target = F.target && S.items.find(i => i.path === F.target);
   if (target) {
     S.overrides[F.target] = name;
@@ -1941,7 +1977,7 @@ function dvSplitEditor(it) {
 }
 
 function inputRow(it) {
-  const changed = it.path in S.overrides;
+  const changed = it.path in S.overrides || shapeChanged(it.path);
   const needs = needsValue(it);                  // a blank the design needs, or one the choice above now needs
   const row = el("div", {class: "inp p-" + it.provenance + (changed ? " changed" : "") + (needs ? " needs" : ""),
                          "data-path": it.path,
@@ -1956,6 +1992,8 @@ function inputRow(it) {
   /* a note tied to this field: what a library pick brought with it, or what still needs attention. Always
      visible, unlike the description, because a note is the consequence of something the user just did. */
   for (const n of fieldNotes(it)) lbl.append(n);
+  const other = boosterThrustOrBurn(it.path);
+  if (other) lbl.append(el("div", {class: "small derived", text: other}));
   lbl.addEventListener("click", () => row.classList.toggle("open"));
   if (isLocked(it.path)) row.classList.add("locked");
   row.append(lbl, el("div", {class: "unit", text: it.display_units || (it.units === "-" ? "" : it.units)}),
@@ -2388,7 +2426,7 @@ function specRows(rows, drag) {
   return rows.filter(r => r.path in S.overrides ||
     /* the design brief, every choice (a dropdown is a decision, not a gap the model filled), every input the current
        choices require, and every input a current refusal names - never folded away */
-    r.brief || !!r.choices || promoted(r) || errs.has(r.path) ||
+    r.brief || r.keep || !!r.choices || promoted(r) || errs.has(r.path) ||
     (r.value !== null && r.value !== undefined && (r.provenance === "user" || r.provenance === "reference")) ||
     // an empty dropdown is an invitation, not clutter: "pick a real engine" and "name a propellant
     // combination" are the two most useful controls on a stage and both start empty
@@ -2437,7 +2475,7 @@ function renderInputs() {
   };
   const f = $("#filter").value.trim().toLowerCase();
   const only = $("#onlychanged").checked;
-  const match = it => (!only || it.path in S.overrides) &&
+  const match = it => (!only || it.path in S.overrides || shapeChanged(it.path)) &&
     (!f || it.label.toLowerCase().includes(f) || it.path.toLowerCase().includes(f) ||
      (it.description || "").toLowerCase().includes(f));
   const secs = new Map();
@@ -2590,7 +2628,7 @@ function allStagesTable(secs, drag) {
       for (const sec of stages) {
         const it = r.cells[sec];
         if (!it) { tr.append(el("td", {class: "small", text: "–", title: `${sec} has no such input`})); continue; }
-        const cls = [it.path in S.overrides ? "changed" : "", needsValue(it) ? "needs" : "", isLocked(it.path) ? "locked" : ""];
+        const cls = [it.path in S.overrides || shapeChanged(it.path) ? "changed" : "", needsValue(it) ? "needs" : "", isLocked(it.path) ? "locked" : ""];
         tr.append(el("td", {class: cls.filter(Boolean).join(" "), "data-path": it.path,
                             title: (it.description || "") + (it.note ? "\n\nIn this design: " + it.note : "")
                                    + (it.source ? "\n\nSource: " + it.source : "") + "\n\n" + it.path},
@@ -2627,10 +2665,11 @@ function busy(on, msg) {
   $("#stat").innerHTML = on ? `<span class="spin"></span>${msg || "working"}` : (msg || "");
 }
 
-async function loadDesign(path) {
+async function loadDesign(path, shapeDraft = false) {
   busy(true, "loading");
   try {
     const d = await api("/api/design?path=" + encodeURIComponent(path));
+    if (!shapeDraft) S.shapeOrigin = null;     // another design, or this one saved: its shape is now the file's
     S.path = path; S.items = d.items; S.meta = d.meta || {}; S.overrides = {}; S.tankPrev = {}; S.pvBaseWarn = null;
     S.overrideSources = {};
     S.sens = null; S.study = null;
@@ -2691,7 +2730,8 @@ async function size() {
     } else if (r.optimised) {
       S.rowNotes["vehicle.dv_fractions"] = "Optimisation was requested but not applied: " + r.optimised.why;
       renderInputs();
-      note = " — optimisation was requested but did not apply";
+      note = (r.issues || []).some(i => i.code === "ALLFROZEN") ? " — every stage frozen: flown as built"
+                                                                : " — optimisation was requested but did not apply";
     }
     /* the values stage 1 got from stage 2's engines, written into its fields like Lock all diameters does */
     if (r.engine_match) { applyShare(r.engine_match); note += ` — stage 1 on ${r.engine_match.n_engines} of stage 2's engines`; }
@@ -3021,6 +3061,92 @@ async function renderPoster(v) {
    design load factors by flight event, and what the flown ascent does to the payload over time - heating once the
    fairing is off and how fast the pressure around it falls. What a real guide also specifies and this tool cannot
    compute (vibration, acoustics, shock) is listed with Ariane 6's published figures, as a reference only. */
+/* The Stability tab (revamped 2026-12-22; it had a picture and nothing else): where the centre of pressure sits against
+   the centre of mass through the atmospheric ascent, and whether the engines can hold the vehicle against the wind
+   (Edberg & Costa Sec. 12.3.6's rules of thumb). The verdict first, then the curves, then the numbers behind them. */
+function stabilityTab(v, ss) {
+  const s = ss.series || [], mq = ss.max_q || {}, D = ss.diameter_m;
+  const checks = ss.checks || [], failed = checks.filter(c => !c.passed);
+  const stableAll = ss.stable_share === 1, unstableAll = ss.stable_share === 0;
+  const shape = unstableAll ? "Statically unstable through the whole atmospheric ascent"
+    : stableAll ? "Statically stable through the whole atmospheric ascent"
+    : `Statically stable for ${fmt(100 * ss.stable_share, 0)} % of the atmospheric ascent`;
+  const ctl = !checks.length ? " The control checks did not run." : failed.length
+    ? ` ${failed.length} of ${checks.length} control checks fail: ${failed.map(c => c.rule.toLowerCase()).join("; ")}.`
+    : ` The engines can hold it: all ${checks.length} control checks pass.`;
+  v.append(el("div", {class: "msg " + (checks.length && !failed.length ? "ok" : failed.length ? "bad" : "")},
+    [el("b", {text: shape + ". "}), el("span", {text: (unstableAll ? "That is normal for a launch vehicle without fins (Edberg & Costa p.357): "
+      + "the engines steer it all the way, and the checks below say whether they can." : "") + ctl})]));
+  const worst = (k, small) => s.filter(p => p[k] !== null && p[k] !== undefined)
+    .reduce((a, p) => a === null || (small ? p[k] < a[k] : p[k] > a[k]) ? p : a, null);
+  const wc = worst("controllability", true), wt = worst("t_double_s", true), wd = worst("trim_deg", false);
+  v.append(kpis([
+    ["Static margin at max-q", `${mq.margin_cal >= 0 ? "+" : ""}${fmt(mq.margin_cal, 2)} cal`, `Mach ${fmt(mq.mach, 2)}, t = ${fmt(mq.t_s, 0)} s`],
+    ["Static margin, range", `${fmt(ss.margin_min, 2)} to ${fmt(ss.margin_max, 2)}`, "calibres; negative = CP ahead of CM"],
+    ["Normal-force slope at max-q", `${fmt(mq.cna, 2)} /rad`, `on ${fmt(ss.sref_m2, 2)} m²`],
+    ["Worst controllability", wc ? fmt(wc.controllability, 2) : "–", wc ? `t = ${fmt(wc.t_s, 0)} s (needs ≥ ${ss.limits.controllability})` : ""],
+    ["Shortest time to double", wt ? `${fmt(wt.t_double_s, 2)} s` : "stable", wt ? `t = ${fmt(wt.t_s, 0)} s (needs > ${ss.limits.t_double_s} s)` : ""],
+    ["Largest trim deflection", wd ? `${fmt(wd.trim_deg, 2)}°` : "–", wd ? `t = ${fmt(wd.t_s, 0)} s (needs ≤ ${ss.limits.trim_deg}°)` : ""],
+  ].filter(k => checks.length || !/controllab|double|trim/i.test(k[0]))));
+  if (checks.length) {
+    v.append(el("h3", {class: "sect", text: "Control checks (Edberg & Costa Sec. 12.3.6)"}));
+    v.append(table(["Result", "Rule", "Needs", "This vehicle", "Where", "Source"],
+      checks.map(c => ({cls: c.passed ? "lvl-INFO" : "lvl-ERROR",
+                        cells: [c.passed ? "Pass" : "FAIL", c.rule, c.limit, c.value, c.at, c.source]}))));
+  }
+  if (s.length) {
+    const t = s.map(p => p.t_s);
+    v.append(el("h3", {class: "sect", text: "Where the forces act"}));
+    v.append(el("div", {html: lineChart([
+      {x: t, y: s.map(p => p.cp_ok ? p.station_cp_m : NaN), color: "#d1641f", label: "Centre of pressure"},
+      {x: t, y: s.map(p => p.station_cm_m), color: "#2b5fa8", label: "Centre of mass"}],
+      "Time since lift-off [s]", "Distance from the nose [m]", 0)}));
+    v.append(el("p", {class: "small", text: "Distance back from the nose tip. The centre of pressure follows from the shape and the "
+      + "Mach number; the centre of mass moves as the propellant drains. A centre of pressure behind the centre of mass "
+      + `(above it on this chart) means statically stable. A gap of one calibre is ${fmt(D, 2)} m, the largest diameter.`}));
+    v.append(el("div", {html: lineChart([
+      {x: t, y: s.map(p => p.margin_cal), color: "#2b5fa8", label: "Static margin (CM − CP) / D"},
+      {x: [t[0], t[t.length - 1]], y: [0, 0], color: "#8a96a3", dash: "4 3", label: "Neutral"}],
+      "Time since lift-off [s]", "Static margin [calibres]")}));
+    if (checks.length) {
+      const L = ss.limits, cap = 5 * L.controllability;
+      const ys = s.map(p => p.controllability === null ? NaN : Math.min(p.controllability, cap));
+      v.append(el("h3", {class: "sect", text: "Can the engines hold it?"}));
+      v.append(el("div", {html: lineChart([
+        {x: t, y: ys, color: "#2b5fa8", label: "Controllability M_δ / M_A" + (s.some(p => p.controllability > cap) ? ` (drawn up to ${cap})` : "")},
+        {x: [t[0], t[t.length - 1]], y: [L.controllability, L.controllability], color: "#c0392b", dash: "4 3", label: `Needs at least ${L.controllability}`}],
+        "Time since lift-off [s]", "Control moment over upsetting moment", 0)}));
+      v.append(el("div", {html: lineChart([
+        {x: t, y: s.map(p => p.trim_deg === null ? NaN : p.trim_deg), color: "#2b5fa8", label: "Gimbal deflection to trim the gust"},
+        {x: [t[0], t[t.length - 1]], y: [L.trim_deg, L.trim_deg], color: "#c0392b", dash: "4 3", label: `At most ${L.trim_deg}°`},
+        {x: [t[0], t[t.length - 1]], y: [ss.delta_max_deg, ss.delta_max_deg], color: "#8a96a3", dash: "2 3", label: `Actuator travel ±${ss.delta_max_deg}°`}],
+        "Time since lift-off [s]", "Gimbal deflection [deg]", 0)}));
+      v.append(el("p", {class: "small", text: `Assumes ${fmt(100 * ss.gimballed_fraction, 0)} % of the thrust steers through ±${ss.delta_max_deg}°. `
+        + "The upsetting moment is from the same worst-case horizontal gust the loads use, so these are a windy day's numbers."}));
+      const b = ss.budget || {};
+      if (b.terms) {
+        v.append(el("h3", {class: "sect", text: "Gimbal deflection budget (Edberg & Costa Table 12.4)"}));
+        const rows = Object.entries(b.terms).map(([k, x]) => [k, fmt(x, 2)]);
+        rows.push({cls: "sum", cells: ["Root-sum-squared", fmt(b.rss_deg, 2)]});
+        rows.push({cls: "sum", cells: ["All at once (arithmetic total)", fmt(b.worst_case_total_deg, 2)]});
+        rows.push({cls: "sum", cells: ["Actuator travel", fmt(ss.delta_max_deg, 2)]});
+        v.append(table(["Contributor", "Deflection [deg]"], rows, [1]));
+      }
+    }
+    const det = el("details", {class: "fold"}, [el("summary", {text: `The ${s.length} points behind these curves`})]);
+    det.append(table(["t [s]", "Mach", "q [kPa]", "CP from nose [m]", "CM from nose [m]", "Margin [cal]", "Cmα [1/rad]"]
+      .concat(checks.length ? ["Controllability", "Time to double [s]", "Trim [deg]"] : []),
+      s.map(p => [fmt(p.t_s, 1), fmt(p.mach, 2), fmt(p.q_kPa, 1), p.cp_ok ? fmt(p.station_cp_m, 2) : "–", fmt(p.station_cm_m, 2),
+                  fmt(p.margin_cal, 2), fmt(p.cma, 3)]
+        .concat(checks.length ? [p.controllability === null ? "∞" : fmt(p.controllability, 2),
+                                 p.t_double_s === null ? "stable" : fmt(p.t_double_s, 2),
+                                 p.trim_deg === null ? "–" : fmt(p.trim_deg, 2)] : [])),
+      [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]));
+    v.append(det);
+  }
+  for (const n of ss.notes || []) v.append(el("p", {class: "small", text: n}));
+}
+
 function payloadEnvTab(v, ss) {
   const f = ss.flight || {}, g = x => fmt(x, 2);
   v.append(kpis([
@@ -3464,10 +3590,25 @@ function costBox(k, shown, attrs) {
     style: "width:74px", onchange: ev => costSet(k, ev.target.value === "" ? null : Number(ev.target.value))}, attrs || {}));
 }
 function costPick(k, options, now) {
-  const n = el("select", {onchange: ev => costSet(k, ev.target.value)});
+  const n = el("select", {onchange: ev => k === "region" ? costRegion(ev.target.value) : costSet(k, ev.target.value)});
   for (const [v, lab] of options) n.append(el("option", {value: v, text: lab}));
   n.value = now;
-  return n;
+  if (k !== "region") return n;
+  /* a country of your own goes into the personal library, like a propellant (Library > Country) */
+  return el("span", {style: "display:flex;gap:4px;align-items:center"}, [n,
+    el("button", {class: "addown", title: "Add a country of your own, with its productivity factor",
+                  text: "+ own", onclick: () => openLibrary("region", "cost.region").catch(showError)})]);
+}
+/* A country of your own is written with its f8 (mission.cost.region_f8), so the design costs the same on a machine
+   whose library does not have it; one of Koelle's clears it. The f8 is looked up in the list the tab was sent. */
+async function costRegion(name, f8) {
+  const c = S.res && S.res.study_summary && S.res.study_summary.cost;
+  const koelle = ["USA", "Europe", "France", "Germany", "Japan", "Russia", "China"];
+  if (f8 === undefined) f8 = ((c && c.region_factors) || {})[name] ?? null;
+  const p = costPath("region_f8"), it = S.items.find(i => i.path === p);
+  if (koelle.includes(name) || f8 === null) { if (it && it.value !== null) S.overrides[p] = null; else delete S.overrides[p]; }
+  else S.overrides[p] = f8;
+  await costSet("region", name);
 }
 function costTab(v, c) {
   const M = w => "$" + fmt(w * c.work_year_usd / 1e6, w * c.work_year_usd < 1e8 ? 1 : 0) + " M";
@@ -3618,14 +3759,37 @@ function dragTable(ss) {
   const box = el("div");
   box.append(el("h3", {text: "Drag coefficient, built up from this vehicle's geometry"}));
   box.append(el("p", {class: "small", text: "Lift-off shape - " + (ss.drag_shape || []).join("; ")
+    + (ss.drag_rows.some(d => d.core_total !== undefined) ? ". On and off are the engines: firing, or not" : "")
     + ". Each Mach number is evaluated at the altitude this ascent reached it. The last column is Edberg & Costa's "
     + "Titan II curve (Fig. 6.13), which every design used to be flown on whatever its shape."}));
   const f3 = x => (x === null || x === undefined) ? "" : Number(x).toFixed(3);
-  box.append(table(["Mach", "Altitude [km]", "Skin friction", "Nose and flares", "Boattail", "Base",
-                    "Cd, engines on", "Cd, engines off", "Titan II curve"],
+  /* with strap-ons, the shape the flight switches to when they are jettisoned, on the same reference area */
+  const core = ss.drag_rows.some(d => d.core_total !== undefined);
+  const head = ["Mach", "Altitude [km]", "Skin friction", "Nose and flares", "Boattail", "Base",
+                core ? "Cd with strap-ons, on" : "Cd, engines on", core ? "Cd with strap-ons, off" : "Cd, engines off"]
+    .concat(core ? ["Cd without strap-ons, on", "Cd without strap-ons, off"] : []).concat(["Titan II curve"]);
+  box.append(table(head,
     ss.drag_rows.map(d => [Number(d.mach).toFixed(1), (d.altitude_m / 1e3).toFixed(1), f3(d.friction),
-                           f3(d.forebody), f3(d.boattail), f3(d.base), f3(d.total), f3(d.total_power_off),
-                           f3(d.book_titan2)]), [0, 1, 2, 3, 4, 5, 6, 7, 8]));
+                           f3(d.forebody), f3(d.boattail), f3(d.base), f3(d.total), f3(d.total_power_off)]
+                           .concat(core ? [f3(d.core_total), f3(d.core_total_power_off)] : []).concat([f3(d.book_titan2)])),
+    head.map((_, i) => i)));
+  const c = ss.drag_curve || [];
+  if (c.length) {
+    const x = c.map(p => p.mach), series = [
+      {x, y: c.map(p => p.on), color: "#2b5fa8", label: core ? "With strap-ons, engines on" : "Engines on"},
+      {x, y: c.map(p => p.off), color: "#2b5fa8", dash: "5 3", label: core ? "With strap-ons, engines off" : "Engines off"}];
+    if (core) series.push({x, y: c.map(p => p.core_on), color: "#d1641f", label: "Without strap-ons, engines on"},
+                          {x, y: c.map(p => p.core_off), color: "#d1641f", dash: "5 3", label: "Without strap-ons, engines off"});
+    series.push({x, y: c.map(p => p.titan2), color: "#8a96a3", dash: "2 3", label: "Titan II curve (Edberg & Costa Fig. 6.13)"});
+    box.append(el("h3", {class: "sect", text: "Drag coefficient against Mach number"}));
+    box.append(el("div", {html: lineChart(series, "Mach number", "Drag coefficient Cd", 0, true)}));
+    box.append(el("p", {class: "small", text: "Engines off adds the base drag of the nozzle exits that the plume fills while "
+      + "they fire. Each Mach number is evaluated at the altitude this ascent reached it."
+      + (core ? " All the curves are on the same reference area, the lift-off one, so the gap between the blue and the "
+        + "orange curves is the strap-ons' own drag (their skin friction, noses and bases, as isolated bodies: the "
+        + "interference between them and the core is not modelled). The flight switches to the orange shape when the "
+        + (ss.drag_core && ss.drag_core.shape ? "strap-ons are jettisoned (" + ss.drag_core.shape + ")." : "strap-ons are jettisoned.") : "")}));
+  }
   box.append(el("p", {class: "small", text: "An estimate, not a measurement: no protuberances, fins, "
     + "core-to-booster interference or plume effects. The drag model, surface roughness, nose shape and nose "
     + "bluntness are inputs under Mission > Trajectory model."}));
@@ -3979,7 +4143,8 @@ function renderCmpResult(v, c) {
 
 /* small SVG charts, drawn here so the page needs no plotting library */
 /* `ymin`: where the y axis starts; without it the axis takes in zero */
-function lineChart(series, xlabel, ylabel, ymin) {
+/* `legendRight`: put the legend in the top right corner, for curves that peak on the left (drag against Mach) */
+function lineChart(series, xlabel, ylabel, ymin, legendRight) {
   const W = 820, H = 280, L = 62, B = 38, T = 12, Rm = 12;
   const xs = [].concat(...series.map(s => s.x)), ys = [].concat(...series.map(s => s.y)).filter(v => isFinite(v));
   if (!xs.length || !ys.length) return "";
@@ -3993,11 +4158,15 @@ function lineChart(series, xlabel, ylabel, ymin) {
   for (let v = Math.ceil(y0 / ty) * ty; v <= y1 + 1e-9; v += ty) g += `<line x1="${L}" y1="${Y(v)}" x2="${W - Rm}" y2="${Y(v)}" stroke="#eef1f5"/><text x="${L - 5}" y="${Y(v) + 3}" font-size="10" text-anchor="end" fill="#55657a">${+v.toFixed(6)}</text>`;
   for (const s of series) {
     const pts = s.x.map((x, i) => isFinite(s.y[i]) ? `${X(x).toFixed(1)},${Y(s.y[i]).toFixed(1)}` : null).filter(Boolean).join(" ");
-    g += `<polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="1.8"/>`;
+    g += `<polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="1.8"${s.dash ? ` stroke-dasharray="${s.dash}"` : ""}/>`;
   }
   g += `<text x="${(L + W - Rm) / 2}" y="${H - 6}" font-size="11" text-anchor="middle" fill="#1d2a38">${svgEsc(xlabel)}</text>`;
   g += `<text transform="translate(14,${(T + H - B) / 2}) rotate(-90)" font-size="11" text-anchor="middle" fill="#1d2a38">${svgEsc(ylabel)}</text>`;
-  series.forEach((s, i) => { if (s.label) g += `<rect x="${L + 10}" y="${T + 8 + i * 15}" width="12" height="3" fill="${s.color}"/><text x="${L + 26}" y="${T + 12 + i * 15}" font-size="10.5" fill="#1d2a38">${svgEsc(s.label)}</text>`; });
+  /* a backing behind the legend, so a curve passing under it does not run through the words */
+  const lab = series.filter(s => s.label);
+  const lw = 30 + 5.6 * Math.max(0, ...lab.map(s => s.label.length)), lx = legendRight ? W - Rm - lw - 5 : L + 5;
+  if (lab.length) g += `<rect x="${lx}" y="${T + 3}" width="${lw}" height="${lab.length * 15 + 4}" fill="#fff" fill-opacity="0.85" stroke="#dde3ea"/>`;
+  series.forEach((s, i) => { if (s.label) g += `<line x1="${lx + 5}" y1="${T + 9.5 + i * 15}" x2="${lx + 17}" y2="${T + 9.5 + i * 15}" stroke="${s.color}" stroke-width="2.5"${s.dash ? ` stroke-dasharray="${s.dash}"` : ""}/><text x="${lx + 21}" y="${T + 12 + i * 15}" font-size="10.5" fill="#1d2a38">${svgEsc(s.label)}</text>`; });
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px">${g}</svg>`;
 }
 function stackedBars(rows, names) {
@@ -4294,6 +4463,15 @@ function render() {
   };
   if (S.tab === "summary") {
     const flies = !(r.orbit_check && !r.orbit_check.reached);
+    /* every stage frozen: nothing was sized, so the verdict is whether the hardware gets there and what it lifts */
+    const af = (r.issues || []).find(i => i.code === "ALLFROZEN");
+    if (af) {
+      const box = errorBox({message: af.message, field: af.field, options: af.options || []},
+                           af.level !== "ERROR" ? "Flown as built. " : /cannot leave the pad/.test(af.message) ? "Cannot leave the pad. "
+                           : "Does not reach the orbit. ");
+      if (af.level !== "ERROR") { box.classList.remove("bad"); box.classList.add("ok"); }
+      v.append(box);
+    } else
     v.append(el("div", {class: "msg " + (r.converged ? (flies ? "ok" : "") : "bad")},
       [el("b", {text: r.converged ? (flies ? "Converged. " : "Mass converged, but see below. ") : "Did not converge. "}),
        el("span", {text: r.converged ? `${r.iterations} iterations, residual ${r.residual.toExponential(2)}. Achieved Δv ${fmt(r.dv_achieved_mps)} m/s against ${fmt(r.dv_required_mps)} m/s required.`
@@ -4315,7 +4493,9 @@ function render() {
          the file's 25 / 30 / 45 % (measured 2026-12-11). */
       const opts = [];
       const fileSplit = (S.items.find(i => i.path === "vehicle.dv_fractions") || {}).value;
-      if (r.loss_model !== "simulated")
+      /* every stage frozen: there is no split to choose, so no split is offered (the box above has the fixes) */
+      const allFrozen = (r.issues || []).some(i => i.code === "ALLFROZEN");
+      if (r.loss_model !== "simulated" && !allFrozen)
         opts.push({label: "Optimise the split on losses from the simulated flight",
                    set: Object.assign({"vehicle.optimise_dv_split": true, "mission.losses.model": "simulated"},
                                       Array.isArray(fileSplit) ? {"vehicle.dv_fractions": fileSplit} : {}),
@@ -4325,15 +4505,19 @@ function render() {
         .filter(Boolean).map(s => s.charAt(0).toUpperCase() + s.slice(1).replace(/\.?$/, ".")).join(" ");
       v.append(errorBox({message: (oc.verdict === "short" ? "It reaches orbit, but not the one asked for. "
                                                              : "The sized vehicle does not reach orbit when it is flown. ")
-                                  + why + (own ? "" : " This is the optimised split.")
-                                  + " The mass figures below are for a vehicle that closes the delta-v budget, not one that flies the mission; the Trajectory analysis shows the flight.",
-                         fields: ["vehicle.dv_fractions"], options: opts},
+                                  + why + (allFrozen ? " Every stage is frozen, so this is the hardware as built."
+                                           : own ? "" : " This is the optimised split.")
+                                  + (allFrozen ? " The Trajectory analysis shows the flight."
+                                     : " The mass figures below are for a vehicle that closes the delta-v budget, not one that flies the mission; the Trajectory analysis shows the flight."),
+                         fields: allFrozen ? [] : ["vehicle.dv_fractions"], options: opts},
                         oc.verdict === "short" ? "Orbit missed. " : "Does not reach orbit. "));
     }
     if (r.optimised && !r.optimised.applied && (r.optimised.options || []).length)
       v.append(errorBox({message: r.optimised.why.charAt(0).toUpperCase() + r.optimised.why.slice(1) + ".",
                          options: r.optimised.options}, "Optimisation not applied. "));
     else if (r.optimised)
+      /* with every stage frozen the box above already says the vehicle is flown as built */
+      if (!(r.optimised && !r.optimised.applied && (r.issues || []).some(i => i.code === "ALLFROZEN")))
       v.append(el("p", {class: "note", style: NOTE, text: (r.optimised.applied ? "Optimised: " : "Optimisation requested but not applied: ")
         + r.optimised.why.charAt(0).toUpperCase() + r.optimised.why.slice(1)}));
     /* frozen stages: their hardware was held, so their delta-v is a result here, not a share that was asked for */
@@ -4341,7 +4525,7 @@ function render() {
     if (fzn.length)
       v.append(el("p", {class: "note", style: NOTE, text: "Frozen: " + fzn.map(s => `stage ${s.index} (its propellant, dry mass and `
         + `thrust held; it gives ${fmt(s.dv_mps)} m/s under the stages above it)`).join("; ")
-        + ". The other stages were sized for the rest of the requirement."}));
+        + (fzn.length === (r.stages || []).length ? "." : ". The other stages were sized for the rest of the requirement.")}));
     /* stage 1 on a multiple of stage 2's engines: the count was chosen by the sizing, so say which and why */
     if (r.engine_match)
       v.append(el("p", {class: "note", style: NOTE, text: "Engines shared with stage 2: "
@@ -4732,6 +4916,7 @@ function render() {
       if (S.tab === "loads") windBox(v);
       if (S.tab === "cost" && ss) costTab(v, ss);
       else if (S.tab === "payload_env" && ss) payloadEnvTab(v, ss);
+      else if (S.tab === "stability" && ss) stabilityTab(v, ss);
       else if (S.tab === "staging" && ss) stagingTab(v, ss, r);
       else if (S.tab === "structure" && ss) structureTab(v, ss);
       else if (S.tab === "ballistics" && ss) ballisticsTab(v, ss);
@@ -4747,7 +4932,8 @@ function render() {
         if (ss.profiles && ss.profiles.length)
           v.append(el("p", {class: "small", text: "Wind profiles flown: " + ss.profiles.join(", ")}));
       }
-      if (def[2] && (r.figures || []).includes(def[2])) v.append(fig(def[2]));
+      /* the Stability tab draws its own charts; its picture stays in the report */
+      if (def[2] && (r.figures || []).includes(def[2]) && !(S.tab === "stability" && ss)) v.append(fig(def[2]));
       if (S.tab === "loads" && (r.figures || []).includes("wind_png")) v.append(fig("wind_png"));
       if (S.tab === "trajectory" && ss && ss.timeline && ss.timeline.length) v.append(timelineTable(ss.timeline));
       if (S.tab === "trajectory" && ss && ss.drag_rows && ss.drag_rows.length) v.append(dragTable(ss));
@@ -4857,7 +5043,15 @@ $("#onlychanged").onchange = renderInputs;
 $("#libBtn").onclick = () => openLibrary(null, null).catch(showError);
 $("#libCancel").onclick = () => $("#dlgLibrary").close();
 $("#libGo").onclick = () => saveLibrary();
-$("#reset").onclick = () => { resetInputs(); renderInputs(); countOverrides(); };
+$("#reset").onclick = async () => {
+  if (S.shapeOrigin) {                       // a shape change made a draft: back to the file it was made from
+    const back = S.shapeOrigin.path;
+    await loadDesign(back);
+    busy(false, `Back to ${back}, as it is on disk`);
+    return;
+  }
+  resetInputs(); renderInputs(); countOverrides();
+};
 $("#open").onclick = () => { renderPick(); $("#dlgOpen").showModal(); };
 $("#openCancel").onclick = () => $("#dlgOpen").close();
 $("#pickFilter").oninput = renderPick;

@@ -123,7 +123,7 @@ stages:
       mass_user_per_engine_kg: {v: null, u: kg, d: "Engine dry mass; filled from the engine database", s: "engine database", t: reference}
       gimbal_method: {v: mer, u: "-", d: "mer | user | none", s: "Edberg & Costa Table 8.9 row 2", t: reference}
       gimbal_user_per_engine_kg: {v: null, u: kg, d: "Gimbal mass when gimbal_method = user", s: "User", t: user}
-      throttle_min_fraction: {v: 1.0, u: "-", d: "Minimum throttle (informational in v1: constant thrust modelled)", s: "User", t: user}
+      throttle_min_fraction: {v: 1.0, u: "-", d: "Minimum throttle, as a fraction of full thrust (1 = cannot throttle); below 1 the engines ease off to hold the acceleration limit", s: "User", t: user}
 
   - name: {v: "Stage 2", u: "-", d: "Stage label", s: "User", t: user}
     fuel: {v: LH2, u: "-", d: "Fuel", s: "The RL10C-1 named below burns LOX/LH2 (engine database); this stage was a kerosene template, sized on RP-1 with an RL10's Isp, until v1.5", t: reference}

@@ -103,6 +103,10 @@ def engine_positions(n: int, exit_diameter_m: float) -> list:
              rc * math.sin(2 * math.pi * k / n + math.pi / n)) for k in range(n)]
 
 
+def engine_ring_radius_of(n: int, exit_diameter_m: float) -> float:
+    return prop.engine_ring_radius(n, exit_diameter_m)
+
+
 def booster_positions(n: int, radius_m: float) -> list:
     """(x, y) of each strap-on axis, spread evenly around the core."""
     if n <= 0:
@@ -294,9 +298,12 @@ def vehicle_meshes(res, facets: int = DEFAULT_FACETS, engines: bool = True,
         b = res.spec.boosters
         bp = booster_profile(geom)
         noz = nozzle_profile(b.base_z_offset_m, b.nozzle_length_m, b.exit_diameter_m)
+        ne = max(int(getattr(b, "n_engines", 1) or 1), 1)
         for n, (x, y) in enumerate(booster_positions(b.n_total, geom.booster_x_m), start=1):
             out.append(revolve(bp, facets, offset=(x, y), name=f"booster{n}"))
-            out.append(revolve(noz, facets, offset=(x, y), name=f"booster{n}_nozzle"))
+            for k, (ex, ey) in enumerate(engine_positions(ne, b.exit_diameter_m), start=1):
+                out.append(revolve(noz, facets, offset=(x + ex, y + ey),
+                                   name=f"booster{n}_nozzle" + (f"{k}" if ne > 1 else "")))
     return out
 
 
@@ -607,8 +614,23 @@ def write_dxf(res, path, labels: bool = True) -> str:
             x0 = sgn * geom.booster_x_m
             pts = [(x0 + r, z) for z, r in bprof] + [(x0 - r, z) for z, r in reversed(bprof)]
             d.polyline("LV_BOOSTER", pts, closed=True)
-            pts = [(x0 + r, z) for z, r in noz] + [(x0 - r, z) for z, r in reversed(noz)]
-            d.polyline("LV_BOOSTER", pts, closed=True)
+            ne = max(int(getattr(b, "n_engines", 1) or 1), 1)
+            rc = engine_ring_radius_of(ne, b.exit_diameter_m)
+            for xe in ([0.0] if ne == 1 else sorted({round(rc * math.cos(2 * math.pi * k / ne + math.pi / ne), 9)
+                                                     for k in range(ne)})):
+                pts = [(x0 + xe + r, z) for z, r in noz] + [(x0 + xe - r, z) for z, r in reversed(noz)]
+                d.polyline("LV_BOOSTER", pts, closed=True)
+        case = next((s for s in geom.booster_segments if s.kind == "booster_case" and s.stack), None)
+        if case is not None:                           # a liquid strap-on: its two tanks, domes and all
+            from .schematic_2d import _stack_tanks
+            tanks = _stack_tanks(case)
+            for sgn in (-1, 1):
+                for t in tanks:
+                    _dxf_tank(d, t, sgn * geom.booster_x_m)
+            if labels:
+                for t in tanks:
+                    d.text("LV_BOOSTER", geom.booster_x_m + 0.5 * case.d_bot + 0.5 * h, 0.5 * (t.z0 + t.z1), 0.8 * h,
+                           f"{t.tank.propellant} tank")
         if labels:
             d.text("LV_BOOSTER", 0.0, -2.6 * h, h,
                    f"{b.n_total} x {b.name} shown at +/-{geom.booster_x_m:.2f} m "

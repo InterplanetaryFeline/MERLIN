@@ -121,7 +121,7 @@ stages:
       mass_user_per_engine_kg: {v: null, u: kg, d: "Engine mass when mass_method = user", s: "User", t: user}
       gimbal_method: {v: mer, u: "-", d: "mer | user | none", s: "Edberg & Costa Table 8.9 row 2", t: reference}
       gimbal_user_per_engine_kg: {v: null, u: kg, d: "Gimbal mass when gimbal_method = user", s: "User", t: user}
-      throttle_min_fraction: {v: 1.0, u: "-", d: "Minimum throttle (informational in v1: constant thrust modelled)", s: "User", t: user}
+      throttle_min_fraction: {v: 1.0, u: "-", d: "Minimum throttle, as a fraction of full thrust (1 = cannot throttle); below 1 the engines ease off to hold the acceleration limit", s: "User", t: user}
 
   - name: {v: "Stage 2", u: "-", d: "Stage label", s: "User", t: user}
     fuel: {v: RP-1, u: "-", d: "Fuel", s: "User", t: user}

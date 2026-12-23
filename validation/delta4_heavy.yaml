@@ -566,11 +566,12 @@ stages:
     t: user
   layout:
     aft_skirt_over_D:
-      v: 0.5
+      v: 0.77
       u: '-'
       d: Aft skirt length / D (floored by embedded engine length)
-      s: Assumed
-      t: assumed
+      s: 'ULA ''Delta IV Heavy'' cutaway (ulalaunch.com, 2022, supplied by the owner 2026-12-23): measured, 5.7 m from the LH2 tank''s barrel to the base of the engine section (item 24), less this model''s 1.8 m dome: 3.9
+        m / 5.1 m. The real section tapers (a thermal shield); this model''s skirts are cylinders. Was an assumed 0.5'
+      t: reference
     intertank_over_D:
       v: 0.25
       u: '-'
@@ -634,12 +635,13 @@ stages:
       t: assumed
     order_bottom_to_top:
       v:
-      - oxidizer
       - fuel
+      - oxidizer
       u: '-'
       d: Tank order from the engine end upward
-      s: Assumed LOX aft
-      t: assumed
+      s: 'ULA ''Delta IV Heavy'' cutaway (ulalaunch.com, 2022, supplied by the owner 2026-12-23): the Common Booster Core''s LO2 tank (item 14) above its LH2 tank (item 17), the centerbody between. Was an assumed LOX aft until
+        2026-12-23'
+      t: reference
     dome_aspect_ratio:
       v: 1.41421356
       u: '-'
@@ -812,11 +814,12 @@ stages:
       s: Assumed nozzle exit diameter (not found in sources)
       t: assumed
     embed_fraction:
-      v: 0.35
+      v: 0.615
       u: '-'
       d: Fraction of engine length inside the aft skirt (rest protrudes)
-      s: Assumed
-      t: assumed
+      s: 'ULA ''Delta IV Heavy'' cutaway (ulalaunch.com, 2022, supplied by the owner 2026-12-23): measured, the RS-68A nozzle protrudes 2.0 m below the engine section (1 - 2.0 / 5.2 of the assumed 5.2 m engine). Was an assumed
+        0.35 until 2026-12-23'
+      t: reference
     mass_method:
       v: mer
       u: '-'
@@ -844,7 +847,7 @@ stages:
     throttle_min_fraction:
       v: 1.0
       u: '-'
-      d: 'Minimum throttle (informational in v1: constant thrust modelled)'
+      d: Minimum throttle, as a fraction of full thrust (1 = cannot throttle); below 1 the engines ease off to hold the acceleration limit
       s: User
       t: user
     from_database:
@@ -1042,8 +1045,8 @@ stages:
       - fuel
       u: '-'
       d: Tank order from engine end upward
-      s: Assumed LOX aft
-      t: assumed
+      s: 'ULA ''Delta IV Heavy'' cutaway (ulalaunch.com, 2022, supplied by the owner 2026-12-23): the DCSS LH2 tank (item 5) above its LO2 tank (item 8)'
+      t: reference
     dome_aspect_ratio:
       v: 1.41421356
       u: '-'
@@ -1432,17 +1435,17 @@ boosters:
     s: Edberg & Costa p.489
     t: reference
   nose_length_over_D:
-    v: 0.4
+    v: 1.1
     u: '-'
     d: Nose cone length / diameter
-    s: Assumed
-    t: assumed
+    s: 'ULA ''Delta IV Heavy'' cutaway (ulalaunch.com, 2022, supplied by the owner 2026-12-23): measured, the strap-ons'' nose cones (item 9) are 5.7 m on the 5.1 m core: L/D 1.1. Was an assumed 0.4 until 2026-12-23'
+    t: reference
   base_z_offset_m:
     v: 0.0
     u: m
     d: Booster nozzle exit plane above the core nozzle exit plane
-    s: Assumed
-    t: assumed
+    s: 'ULA ''Delta IV Heavy'' cutaway (ulalaunch.com, 2022, supplied by the owner 2026-12-23): the three cores'' nozzle exits in one plane'
+    t: reference
   radial_gap_m:
     v: 0.15
     u: m
@@ -1456,11 +1459,11 @@ boosters:
     s: Assumed
     t: assumed
   nozzle_length_m:
-    v: 3.0
+    v: 2.0
     u: m
     d: Protruding nozzle length
-    s: Assumed
-    t: assumed
+    s: 'ULA ''Delta IV Heavy'' cutaway (ulalaunch.com, 2022, supplied by the owner 2026-12-23): measured, the RS-68A nozzle protrudes 2.0 m below the engine section. Was an assumed 3.0 m until 2026-12-23'
+    t: reference
   attach_hardware_mass_each_kg:
     v: 0.0
     u: kg
