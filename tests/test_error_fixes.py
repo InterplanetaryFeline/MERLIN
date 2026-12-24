@@ -63,6 +63,8 @@ CASES = [
                    "mission.aerodynamics.cd_table": [0.3, None, 0.5]}),
  (D, "DRAGMODEL", {"mission.aerodynamics.drag_model": "constant", "mission.aerodynamics.constant_cd": -1.0}),
  (D, "DRAGMODEL", {"mission.aerodynamics.nose_bluntness": -0.5}),
+ (D, "CYCLE", {"stages[0].engine.cycle": "electric_pump"}),
+ (D, "CYCLE", {"stages[0].engine.cycle": "gas_genrator"}),
  (D, "TANKM", {"stages[0].tank.mass_method_fuel": "x"}),
  (D, "TANKP", {"stages[0].tank.mass_method_fuel": "pressure_vessel", "stages[0].tank.pressure_fuel_Pa": 0}),
  (D, "ENGDIM", {"stages[0].engine.exit_diameter_m": 0}),

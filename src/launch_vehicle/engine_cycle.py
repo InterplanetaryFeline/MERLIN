@@ -310,7 +310,7 @@ def estimate(oxidizer, fuel, of_ratio, chamber_pressure_Pa, expansion_ratio, *, 
     if opts["turbine_gas_source"] not in TURBINE_GAS_SOURCES:
         raise CeaError(f"The turbine gas comes from the table or from CEA, not '{opts['turbine_gas_source']}'",
                        "turbine_gas_source")
-    if cycle in ("gas_generator", "electric_pump") and not all(densities):
+    if cycle == "gas_generator" and not all(densities):
         raise CeaError("The pumps need the density of both propellants", "fuel")
     vac, sl, a, gg = _isp(oxidizer, fuel, of, pc, eps, eta, cycle, densities, opts, fr)
     ofc = round(gg["chamber_of"], 4) if gg else of
@@ -339,7 +339,7 @@ def estimate(oxidizer, fuel, of_ratio, chamber_pressure_Pa, expansion_ratio, *, 
         out["lstar_range"] = lstar[1]
         out["flow_kg_s"] = flow
         out["dimensions"] = dimensions(flow * (1 - x), a["cstar_mps"], pc, eps, **size)
-        if cycle in ("gas_generator", "electric_pump"):
+        if cycle == "gas_generator":
             out["pump_power_W"] = flow * pump_work(of, pc, *densities, opts["pump_efficiency"], opts["pump_pressure_ratio"])
     f = lambda o: _isp(oxidizer, fuel, o, pc, eps, eta, cycle, densities, opts, fr)[0]          # noqa: E731
     out["sweep"] = ce.of_sweep(oxidizer, fuel, pc, eps, eta, around=of, isp=f)

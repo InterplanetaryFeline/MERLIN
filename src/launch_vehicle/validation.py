@@ -47,6 +47,15 @@ def _db_hint(engine, field) -> str:
     return ""
 
 
+def _known_cycles():
+    """The liquid power cycles the engine database names; empty if it cannot be read (then nothing is refused)."""
+    try:
+        from .engine_db import cycles
+        return {c for c in cycles() if c != "solid"}
+    except Exception:
+        return set()
+
+
 def _cycle_band(cycle):
     try:
         from .engine_db import cycle_pressure_band_Pa
@@ -646,7 +655,14 @@ def validate_spec(spec) -> list:
                       + "; give one in the design file or set gimbal_method to 'none'", field=f"{fp}.engine.chamber_pressure_Pa",
               options=[_set("No separate gimbal mass", f"{fp}.engine.gimbal_method", "none"),
                        _go("Type the chamber pressure", f"{fp}.engine.chamber_pressure_Pa")])
-        if e.cycle and e.chamber_pressure_Pa:
+        if e.cycle and _known_cycles() and e.cycle not in _known_cycles():
+            why = ("electric pumps are not modelled: their battery and motor masses are not in Edberg & Costa"
+                   if e.cycle == "electric_pump" else f"the power cycles are {', '.join(sorted(_known_cycles()))}")
+            E("CYCLE", f"{p}: unknown power cycle '{e.cycle}' - {why}", field=f"{fp}.engine.cycle",
+              options=[_set("No power cycle", f"{fp}.engine.cycle", None,
+                            "the cycle changes no mass; it only adds the chamber-pressure check"),
+                       _set("Gas generator", f"{fp}.engine.cycle", "gas_generator")])
+        elif e.cycle and e.chamber_pressure_Pa:
             band = _cycle_band(e.cycle)
             if band and not (band[0] <= e.chamber_pressure_Pa <= band[1]):
                 edge = band[0] if e.chamber_pressure_Pa < band[0] else band[1]
@@ -1332,7 +1348,7 @@ _CODE_FIELD = {
     "ISP": ("{s}.engine.isp_vac_s", "{s}.motor.isp_vac_s"), "ISPVAC": "{s}.engine.isp_effective_mode",
     "ENGMASS": "{s}.engine.mass_method", "ENGCAL": "{s}.engine.mass_method",
     "EPS": "{s}.engine.expansion_ratio", "GIMB": "{s}.engine.chamber_pressure_Pa",
-    "CYCLEPC": "{s}.engine.chamber_pressure_Pa", "ENGDB": "{s}.engine.from_database",
+    "CYCLEPC": "{s}.engine.chamber_pressure_Pa", "CYCLE": "{s}.engine.cycle", "ENGDB": "{s}.engine.from_database",
     "ENGDBOVR": ("{s}.engine.from_database", "{s}.motor.from_database"),
     "ENGDBSKIP": ("{s}.engine.from_database", "{s}.motor.from_database"),
     "ENGDBMISS": ("{s}.engine.from_database", "{s}.motor.from_database"),

@@ -1121,7 +1121,7 @@ row's own source. Three rules make this safe to use:
 
 Each row carries its own source and a confidence of `published` (the source states the figure) or `approximate`
 (derived, rounded, or secondary). **These are public figures, not Edberg & Costa data**, and the tool says so on every run
-(`ENGDB`). Power cycles (pressure-fed, electric-pump, gas-generator, staged-combustion, expander) carry a usual
+(`ENGDB`). Power cycles (pressure-fed, gas-generator, staged-combustion, expander, expander-bleed) carry a usual
 chamber-pressure band, used to flag a design sitting outside it — a flag, not a limit.
 
 Worked example: `examples/example_engine_database.yaml` (RD-180 first stage, RL10C-1 upper stage).

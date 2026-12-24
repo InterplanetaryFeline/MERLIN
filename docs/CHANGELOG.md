@@ -5,6 +5,12 @@ was true of that version. [`ACCURACY.md`](ACCURACY.md) has the current measureme
 
 **Not yet released**
 
+- **Electric pumps are no longer a power-cycle choice**, at the owner's request: their battery and motor masses
+  are not in Edberg & Costa. The cycle and its 10-60 bar band are gone from the engine database; the Rutherford row
+  keeps its figures with the cycle left blank. A design that still names `electric_pump`, or any cycle the database
+  does not know, is refused (CYCLE) with *No power cycle* and *Gas generator* as fixes; before, an unknown cycle
+  passed silently. The M56 band list in the method register now matches the database.
+
 - **Review of 1,056 generated designs (review/REVIEW.md), and what it found fixed:**
   - *Every stage frozen:* no second ERROR (DVSUM) beside the verdict; a vehicle whose lift-off T/W is below 1 is said to
     be unable to leave the pad and lifts nothing, and the payload it lifts is capped where its T/W would fall below 1;

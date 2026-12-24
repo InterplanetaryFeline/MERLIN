@@ -706,3 +706,12 @@ def test_two_weak_causes_get_one_button_for_both():
         iss, = webgui.orbit_issue({"reached": False, "verdict": "no_ascent", "headline": "x"}, res)
     assert iss["options"][0]["set"] == {"stages[1].engine.thrust_to_weight_ignition": webgui.UPPER_TW_FIX,
                                         "stages[0].engine.thrust_to_weight_ignition": 1.2}
+
+def test_electric_pump_is_not_a_power_cycle_choice():
+    """Electric pumps were removed at the owner's request: their battery is not in Edberg & Costa."""
+    from launch_vehicle import gui_meta, engine_db
+    lib = gui_meta.library_choices()
+    names = [c for c, _ in lib["stages.*.engine.cycle"]]
+    assert "electric_pump" not in names and "gas_generator" in names
+    assert "electric_pump" not in engine_db.cycles()
+    assert all(r.get("cycle") != "electric_pump" for r in engine_db.entries())

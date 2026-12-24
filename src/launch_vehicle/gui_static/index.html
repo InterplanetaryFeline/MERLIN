@@ -2052,7 +2052,7 @@ const CEA_FIELDS = [["of_ratio", "Mixture ratio O/F", "from the tanks, whole eng
                     ["efficiency", "Isp efficiency", "", null, 1],
                     ["thrust_vac_N", "Vacuum thrust per engine", "kN", null, 1e3]];
 /* what a blank means is worked out by the server and shown as the placeholder; the cycles each field matters to */
-const CEA_MORE = [["pumps", "Turbine and pumps", ["gas_generator", "electric_pump"], [
+const CEA_MORE = [["pumps", "Turbine and pumps", ["gas_generator"], [
                     ["turbine_gas_source", "Turbine gas from", "", ["gas_generator"]],
                     ["turbine_temperature_K", "Turbine gas temperature", "K; typically 900 to 1350", ["gas_generator"]],
                     ["turbine_efficiency", "Turbine efficiency", "", ["gas_generator"]],
@@ -2254,9 +2254,7 @@ function ceaRender() {
         : "A higher chamber pressure allows a larger nozzle but needs more turbine flow. Over this range the first effect wins."}));
     }
   } else {
-    out.append(el("p", {class: "small", text: v.cycle === "electric_pump"
-      ? "Batteries drive the pumps, so no propellant is lost" + (r.pump_power_W ? `: they need ${fmt(r.pump_power_W / 1e3, 0)} kW per engine at the shaft.` : ". Type a thrust to see the power they need.") + " The battery's mass is not added to the stage."
-      : CEA_CYCLE_NOTE[v.cycle] || ""}));
+    out.append(el("p", {class: "small", text: CEA_CYCLE_NOTE[v.cycle] || ""}));
     if (!v.cycle) out.append(el("button", {id: "ceaGG", text: "Work out a gas generator's turbine", onclick: () => { $("#cea_cycle").value = v.cycle = "gas_generator"; ceaShow(); ceaAsk(0); }}));
   }
 

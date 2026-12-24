@@ -44,10 +44,6 @@ cycles:
     isp_note: "Lowest performance; tank pressure sets chamber pressure, so tanks are heavy"
     source: "Standard propulsion-system classification (Edberg & Costa Sec. 4.7, pp.242-256). Upper bound raised from 30 to
       35 bar by the flown Gamma-2 in this database, which runs at 31 bar"
-  electric_pump:
-    chamber_pressure_bar: [10, 60]
-    isp_note: "Pump power from batteries; battery mass grows with burn time"
-    source: "Rutherford is the flown example. Edberg & Costa describe the cycle (Sec. 4.7.4) and say it can reach 1,500 to 2,900 psi (103 to 200 bar), which nothing in this database has flown"
   gas_generator:
     chamber_pressure_bar: [30, 130]
     isp_note: "Open cycle: a few per cent of flow bypasses the chamber, costing some Isp"
@@ -71,7 +67,7 @@ cycles:
       chamber-pressure ceiling the closed expander runs into"
     source: "Not a cycle Edberg & Costa cover - Sec. 4.7 names the closed expander only. The band is set from flown
       Japanese examples rather than assumed: the LE-5B in this database runs at 35.8 bar and the LE-9 at about
-      100 bar, so the band brackets its own data in the same way the electric_pump band does"
+      100 bar, so the band brackets its own data"
   solid:
     chamber_pressure_bar: [30, 110]
     isp_note: "Solid motor; chamber pressure follows the grain and the burn-rate law r = a Pc^n"
@@ -206,7 +202,7 @@ engines:
   source: 'Wikipedia ''HM7B'' (read 2026-10-12): 62.2 kN vac (text 62.7 kN), Isp 444.6 s, Pc 3.7 MPa (text 3.5 MPa), nozzle ratio 83.1, dry mass 165 kg, O/F 5:1'
 - name: Rutherford
   kind: liquid
-  cycle: electric_pump
+  cycle: null
   fuel: RP-1
   oxidizer: LOX
   of_ratio: null
@@ -221,7 +217,7 @@ engines:
   exit_diameter_m: null
   confidence: published
   source: 'Wikipedia ''Rutherford (rocket engine)'' (read 2026-10-12): 25 kN SL / 26 kN vac (updated version), Isp 311/343 s, dry mass 35 kg; the source gives no chamber pressure or area ratio, so those
-    stay null. Battery mass for the electric pumps is NOT in the 35 kg and is not modelled by this tool'
+    stay null. Battery mass for the electric pumps is NOT in the 35 kg. Rutherford is electric-pump fed; the cycle is left blank because electric pumps are not a cycle this tool offers (their battery is not in Edberg & Costa)'
 - name: MA-5A Sustainer
   kind: liquid
   cycle: gas_generator
