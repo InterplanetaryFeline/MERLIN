@@ -59,23 +59,23 @@ The factors exist to close exactly this gap: neutral factors are a guess about t
 
 | Programme | Actual | MERLIN | Difference | Where |
 |---|---|---|---|---|
-| Saturn V | 120,000 | 126,307 | +5.3 % | Fig. 2-01, p.24 (read off) |
-| Ariane 5 (Koelle's is the 5G) | 46,500 | 44,343 | -4.6 % | p.105, final; 39,300 as stated in 1996, p.104 |
+| Saturn V | 120,000 | 126,232 | +5.2 % | Fig. 2-01, p.24 (read off) |
+| Ariane 5 (Koelle's is the 5G) | 46,500 | 43,560 | -6.3 % | p.105, final; 39,300 as stated in 1996, p.104 |
 
 And the parts of them whose cost can be read off:
 
 | Element | Actual (read off) | MERLIN | Difference | Mass, real / MERLIN [kg] | f2 | Where |
 |---|---|---|---|---|---|---|
-| F-1 engine | 17,800 | 18,439 | +3.6 % | 8,452 / 6,287 | 1 | Fig. 2-09, p.37 |
-| J-2 engine | 12,800 | 8,466 | -33.9 % | 1,575 / 1,242 | 1 | Fig. 2-09, p.37 |
-| S-IC stage | 50,500 | 33,815 | -33.0 % | 96,000 / 61,232 | 0.75 | Fig. 2-27, p.53 |
-| S-IVB stage | 24,800 | 14,606 | -41.1 % | 11,300 / 8,122 | 0.99 | Fig. 2-27, p.53 |
+| F-1 engine | 17,800 | 18,418 | +3.5 % | 8,452 / 6,272 | 1 | Fig. 2-09, p.37 |
+| J-2 engine | 12,800 | 8,462 | -33.9 % | 1,575 / 1,241 | 1 | Fig. 2-09, p.37 |
+| S-IC stage | 50,500 | 33,797 | -33.1 % | 96,000 / 60,427 | 0.75 | Fig. 2-27, p.53 |
+| S-IVB stage | 24,800 | 14,602 | -41.1 % | 11,300 / 8,118 | 0.99 | Fig. 2-27, p.53 |
 | Vulcain engine | 11,100 | 6,924 | -37.6 % | 1,685 / 1,119 | 1 | Fig. 2-09, p.37 |
 
 **The programme totals agree better than the parts do, and partly by luck.** MERLIN sizes these vehicles
 lighter than they were, so most parts come out cheap. Against that, the Saturn V case names no real engine,
-so the J-2 is charged on both stages that use it: 9,502 work-years too many. Charged once, the total is
-116,805, -2.7 % against the plot. The spread of the parts is the better
+so the J-2 is charged on both stages that use it: 9,500 work-years too many. Charged once, the total is
+116,732, -2.7 % against the plot. The spread of the parts is the better
 measure of what one number is worth.
 
 S-II, S-IB, H.155, L.140 and the smaller stages of Fig. 2-27 are left out because the scanned labels do not
@@ -87,34 +87,34 @@ Koelle Tables 5-VI and 5-VII (pp.210 and 212) are mostly **prices** asked around
 
 | Vehicle | Koelle | MERLIN | MERLIN / middle | Launch mass, his / ours [t] | Trend of real vehicles (Edberg & Costa Table 17.5) |
 |---|---|---|---|---|---|
-| Saturn V | 4,280 | 3,748 | 0.88 | 2,850 / 2,826 | not LEO |
-| Ariane 5 ECA | 650-700 | 1,223 | 1.81 | 777 / 855 | not LEO |
-| Atlas V 551 | 530-610 | 1,024 | 1.80 | 540 / 629 | 665 |
-| Delta IV-H | 600-800 | 2,899 | 4.14 | 733 / 715 | 855 |
-| Delta II 7925 (a third stage more) | 350-400 | 557 | 1.49 | 232 / 297 | 298 |
-| Falcon 9 (as planned in 2007) | 140-160 | 769 | 5.13 | 300 / 646 | 748 |
-| H-IIA 202 | 380-410 | 669 | 1.69 | 285 / 290 | 451 |
-| M-5 | 280-300 | 140 | 0.48 | 140 / 144 | 158 |
-| Pegasus XL | 80-100 | 61.5 | 0.68 | 23 / 20 | 67.4 |
-| Scout | 77 | 87.4 | 1.13 | 22 / 20 | 36.5 |
-| Titan II | 250-270 | 444 | 1.71 | 155 / 178 | not LEO |
-| Vega (planned price) | 100 | 232 | 2.32 | 130 / 188 | 137 |
-| Soyuz-2 from Kourou | 160 | 1,927 | 12.04 | 305 / 301 | 387 |
+| Saturn V | 4,280 | 3,736 | 0.87 | 2,850 / 2,819 | not LEO |
+| Ariane 5 ECA | 650-700 | 1,164 | 1.72 | 777 / 824 | not LEO |
+| Atlas V 551 | 530-610 | 976 | 1.71 | 540 / 609 | 665 |
+| Delta IV-H | 600-800 | 2,894 | 4.13 | 733 / 714 | 855 |
+| Delta II 7925 (a third stage more) | 350-400 | 536 | 1.43 | 232 / 281 | 296 |
+| Falcon 9 (as planned in 2007) | 140-160 | 775 | 5.17 | 300 / 646 | 748 |
+| H-IIA 202 | 380-410 | 653 | 1.65 | 285 / 287 | 451 |
+| M-5 | 280-300 | 137 | 0.47 | 140 / 140 | 158 |
+| Pegasus XL | 80-100 | 61.8 | 0.69 | 23 / 20 | 67.4 |
+| Scout | 77 | 87.7 | 1.14 | 22 / 20 | 36.5 |
+| Titan II | 250-270 | 440 | 1.69 | 155 / 178 | not LEO |
+| Vega (planned price) | 100 | 223 | 2.23 | 130 / 177 | 137 |
+| Soyuz-2 from Kourou | 160 | 1,882 | 11.76 | 305 / 291 | 387 |
 
-Median ratio **1.71**, from 0.48 to 12.04. 2 of 13 within 20 %, 8 of 13 within a factor of two.
+Median ratio **1.69**, from 0.47 to 11.76. 2 of 13 within 20 %, 8 of 13 within a factor of two.
 
-* small, mostly solid vehicles (4): median 0.91, from 0.48 to 2.32
-* liquid vehicles (9): median 1.80, from 0.88 to 12.04
+* small, mostly solid vehicles (4): median 0.91, from 0.47 to 2.23
+* liquid vehicles (9): median 1.71, from 0.87 to 11.76
 * the trend alone, for the 10 that fly to LEO: median 1.15, from 0.47 to 4.99
 
 Sensitivity to the two assumed inputs (median ratio over the same vehicles):
 
 | Launches a year | Flights | Median ratio |
 |---|---|---|
-| 2 | 20 | 2.70 |
-| 6 | 60 | 1.71 |
-| 12 | 120 | 1.35 |
-| 12 | 300 | 1.19 |
+| 2 | 20 | 2.63 |
+| 6 | 60 | 1.69 |
+| 12 | 120 | 1.31 |
+| 12 | 300 | 1.15 |
 
 ## What this means
 

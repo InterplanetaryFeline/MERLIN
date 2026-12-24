@@ -101,7 +101,10 @@ BOOSTED_CASES = ("delta2_7920", "atlas5_551", "ariane5_eca")
 # propellant against the Antares IIIA's published 1,300 kg, yet the nozzle envelope relation gives it a 0.82 m exit at its
 # expansion ratio of 56.8, wider than the 0.79 m stage. The motor is not oversized; the nozzle model is, and the old
 # assumed split hid it by starving stage 3 (62 % below its published propellant).
-OVERSIZED_GEOMETRY = {"m_v": {"ENGFIT"}, "scout_g1": {"ENGFIT"}}
+# M-V came off on 2026-12-24: with the taper under its 2.5 m fairing dropped with the fairing (fairing.boattail) instead of
+# carried by its 2.2 m third stage, it sizes 2.2 % lighter (139.0 t published, 140.2 t now) and its second-stage nozzle
+# exit, 2.505 m before, fits in the 2.5 m interstage.
+OVERSIZED_GEOMETRY = {"scout_g1": {"ENGFIT"}}
 
 
 def test_v03_validation_cases_converge_without_hard_errors():

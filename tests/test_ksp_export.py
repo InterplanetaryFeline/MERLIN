@@ -289,11 +289,28 @@ def test_the_grain_sits_in_the_motor_casing_at_the_grains_density():
 
 
 def test_a_part_above_the_command_part_still_hangs_from_the_tree():
-    """Scout's top stage has an adapter cone above its forward skirt (the root); it once had no parent."""
-    _, ex = _solid()
+    """Scout's top stage with its adapter cone kept on the stage (fairing.boattail = stage) has the cone above its
+    forward skirt (the root); it once had no parent."""
+    from launch_vehicle.config_io import load_design
+    from launch_vehicle.convergence import size_vehicle
+    res = size_vehicle(load_design(os.path.join(ROOT, "validation", "scout_g1.yaml"), ASSUMP, {"fairing.boattail": "stage"}),
+                       keep_history=False)
+    ex = kx.export(res, str(TMP / "scout_cone"))
     assert [p.key for p in ex["parts"] if p.parent is None] == [ex["parts"][0].key]
     cone = next(p for p in ex["parts"] if p.key == "s4_fwd_adapter")
     assert cone.parent == ex["parts"][0].key and cone.own_node == "bottom" and cone.parent_node == "top"
+
+
+def test_a_fairing_with_its_own_boattail_sits_on_the_stage_at_the_stages_diameter():
+    """Scout's fairing is wider than its top stage: by default the taper is the fairing's, so the KSP fairing base is the
+    stage's size and the procedural fairing flares out from it, carrying the boattail's mass with the panels."""
+    res, ex = _solid()
+    base = next(p for p in ex["parts"] if p.kind == "fairing_base")
+    assert base.diameter == pytest.approx(res.spec.stages[-1].diameter_m)
+    assert not any(p.key.endswith("fwd_adapter") for p in ex["parts"])
+    r = [r for _h, r in base.fairing["xsections"]]
+    assert r[0] == pytest.approx(res.spec.stages[-1].diameter_m / 2) and max(r) == pytest.approx(res.spec.fairing.diameter_m / 2)
+    assert base.fairing["mass_kg"] == pytest.approx(res.fairing_mass_kg, rel=1e-6)
 
 
 def test_four_solid_stages_fire_and_separate_in_order():

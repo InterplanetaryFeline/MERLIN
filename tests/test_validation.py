@@ -66,8 +66,9 @@ def test_inclination_below_latitude_rejected():
 
 def test_fairing_wider_than_upper_stage_adds_an_adapter_cone():
     """v0.3: a fairing wider than the upper stage is allowed (Edberg & Costa Fig. 8.15) and gets a conical adapter;
-    a fairing NARROWER than the stage is still rejected, and the envelope must still fit."""
-    r = size_vehicle(default_spec({"fairing.diameter_m": 3.5}))
+    a fairing NARROWER than the stage is still rejected, and the envelope must still fit. Since 2026-12-24 the cone is
+    on the stage only when fairing.boattail asks for it (tests/test_fairing_boattail.py has the default)."""
+    r = size_vehicle(default_spec({"fairing.diameter_m": 3.5, "fairing.boattail": "stage"}))
     cones = [s for s in r.geometry.segments if s.kind == "fwd_adapter"]
     assert len(cones) == 1
     assert cones[0].d_bot == pytest.approx(3.0) and cones[0].d_top == pytest.approx(3.5)

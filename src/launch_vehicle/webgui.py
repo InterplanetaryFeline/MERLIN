@@ -1061,6 +1061,27 @@ def _changes(o):
     return {o["path"]: o["value"]} if o.get("path") and "value" in o else {}
 
 
+#: what a fix whose sizing returns unconverged says on its button
+DIVERGED = "the sizing does not converge with this: "
+
+
+def _noted(o, text):
+    """The fix `o` with `text` added to its note."""
+    return dict(o, note=(o.get("note") or "") + ("; " if o.get("note") else "") + text)
+
+
+def _flies_every_split(design_path, assump_path, overrides, changes):
+    """Does this fix turn the split optimiser on with simulated losses (or one of them, the other being on already, in
+    the design file or the overrides)? Sizing it runs a whole split search, every point of it flown."""
+    if not ("vehicle.optimise_dv_split" in changes or "mission.losses.model" in changes):
+        return False
+    try:
+        sp = load_design(design_path, assump_path, dict(overrides or {}, **changes))
+    except (ConfigError, InputError, ValueError):
+        return False
+    return bool(getattr(sp, "optimise_dv", False)) and sp.mission.get("loss_model") == "simulated"
+
+
 def _land_fixes(design_path, assump_path, overrides, options, message=None):
     """The refusal's one-click fixes, each sized to see whether it lands. A fix whose sizing is refused again with a
     fix of the same family (`_fix_family`) - the other tank of the same stage, the next stage up that is now too wide -
@@ -1074,14 +1095,34 @@ def _land_fixes(design_path, assump_path, overrides, options, message=None):
     out = []
     for o in options:
         ch = _changes(o) if isinstance(o, dict) else {}
-        if not ch or time.time() - t0 > LAND_FIXES_BUDGET_S:
+        if not ch:
             out.append(o)
+            continue
+        if time.time() - t0 > LAND_FIXES_BUDGET_S:
+            # said on the button: "Make the stage expendable" went out unchecked after the budget and was refused with no
+            # note (review/REVIEW_4.md B3)
+            out.append(_noted(o, "not checked: the time for checking fixes ran out before this one"))
+            continue
+        if _flies_every_split(design_path, assump_path, overrides, ch):
+            # a split search on the simulated flight flies every split it tries: landing it took 148 s and 217 s and
+            # used up the budget of the fixes after it (review/REVIEW_4.md B3). It is offered as it is, and says so
+            out.append(_noted(o, "not checked before it is offered: it flies every split it tries, about a minute"))
             continue
         fam = {_fix_family(p) for p in ch}
         merged, landed, last, after = dict(ch), False, None, None
         for _ in range(LAND_FIXES_MAX_STEPS):
             try:
-                size_vehicle(load_design(design_path, assump_path, dict(overrides or {}, **merged)), keep_history=False)
+                # sized as run_sizing sizes it: a fix that turns the split optimiser on is checked with the optimiser's
+                # split, not the design's own ("Let MERLIN find a split that lands" was marked as not clearing the
+                # refusal and sized in 2 of 2, review/REVIEW_3.md C2)
+                from .optimization import apply_optimum
+                sp, _note = apply_optimum(load_design(design_path, assump_path, dict(overrides or {}, **merged)))
+                r2 = size_vehicle(sp, keep_history=False)
+                if not getattr(r2, "converged", True):
+                    # a sizing that returns without converging is not a landing: one came back diverged, 204,633 m long,
+                    # and its button said nothing (review/REVIEW_6.md C2)
+                    after = DIVERGED + str(getattr(r2, "status", "") or "")
+                    break
                 landed = True
                 break
             except (SizingError, ConfigError, InputError, ValueError) as ex2:
@@ -1111,13 +1152,16 @@ def _land_fixes(design_path, assump_path, overrides, options, message=None):
             out.append(dict(o, unlanded=True, note=(o.get("note") or "") + ("; " if o.get("note") else "") +
                             "checked: on its own this does not clear the refusal"))
         elif after is not None:
-            then = ("checked: this clears it, and the design is then refused for something else: "
+            then = (("checked: " if after.startswith(DIVERGED) else
+                     "checked: this clears it, and the design is then refused for something else: ")
                     + after[:160].rstrip() + ("..." if len(after) > 160 else ""))
             if merged != ch:            # it took others of its family on to get there: one button for all of them
                 extra = len(merged) - len(ch)
+                # taken further on the same input: the label is the last offer's, which names the value the button
+                # sets ("Shorten the booster burn to 108 s" set 144 s, review/REVIEW_3.md B2)
+                base = (last or o).get("label", o.get("label", "Fix it")) if not extra else o.get("label", "Fix it")
                 out.append(dict({k: v for k, v in o.items() if k not in ("path", "value")}, set=merged,
-                                label=f"{o.get('label', 'Fix it')} " + (f"(and {extra} more like it)" if extra
-                                                                        else "(taken further)"),
+                                label=f"{base} " + (f"(and {extra} more like it)" if extra else "(taken further)"),
                                 note=(o.get("note") or "") + ("; " if o.get("note") else "") + "changes "
                                      + ", ".join(sorted(merged)) + "; " + then))
             else:
@@ -1135,6 +1179,131 @@ def _land_fixes(design_path, assump_path, overrides, options, message=None):
             seen.append(key)
         uniq.append(o)
     return uniq
+
+
+def orbit_issue(oc, res) -> list:
+    """The orbit check's miss as a line on the Checks tab, [] when the vehicle reaches its orbit or was not checked.
+    The Summary said so and the issue list did not, so a sized Epsilon short of orbit carried no error
+    (review/REVIEW_3.md C8). ERROR when the flight ends out of orbit, WARNING when it is in orbit but short; the fix is
+    the Summary's: a split chosen by flying it."""
+    if not oc or oc.get("reached") or oc.get("verdict") not in ("short", "suborbital", "no_ascent"):
+        return []
+    from . import trajectory as _tj, validation as _V
+    short = oc["verdict"] == "short"
+    all_frozen = any(i.code == "ALLFROZEN" for i in res.issues)
+    simulated = res.spec.mission.get("loss_model") == "simulated"
+    weak = _tj.underpowered_stages(res)
+    low_liftoff = not res.spec.mission.get("air_launch") and (res.liftoff_tw or 0.0) < 1.05
+    field = None if all_frozen else "vehicle.dv_fractions"
+    if weak or low_liftoff:
+        # a stage too weak to fly is not cured by a split: the optimiser on the simulated flight was refused in 7 of 7
+        # such results (review/REVIEW_4.md B4). The fix is its thrust
+        opts = []
+        for s in weak:
+            st = res.spec.stages[s.index - 1]
+            field = f"stages[{st.index - 1}].frozen.thrust_vac_N" if st.frozen else _V._thrust_field(st)
+            opts += _upper_thrust_fix(st, s)
+        up = list(opts)
+        if low_liftoff:
+            field = _V._thrust_field(res.spec.stages[0])
+            lift = _V._twlift_fixes(res, res.spec.stages[0], 1.2) or []
+            opts += lift
+            a = next((o for o in up if _changes(o)), None)
+            b = next((o for o in lift if _changes(o)), None)
+            if a and b and not set(_changes(a)) & set(_changes(b)):
+                # two causes, two buttons, and neither reached orbit alone (review/REVIEW_8.md): one for both, first
+                lab = b["label"]
+                opts.insert(0, {"label": f"{a['label']}, and {lab[:1].lower()}{lab[1:]}",
+                                "set": dict(_changes(a), **_changes(b)),
+                                "note": "the flight names both the upper stage and the lift-off as too weak; "
+                                        "not sized before it is offered"})
+    else:
+        # beside the split search, the thrust of the weakest upper stage when it lights below UPPER_TW_FIX: where every
+        # split leaves it too weak the search is refused and was the only offer (CZ-12, review/REVIEW_6.md B1)
+        slow = sorted((s for s in res.stages[1:] if s.tw_ignition < UPPER_TW_FIX), key=lambda s: s.tw_ignition)[:1]
+        more = [o for s in slow for o in _upper_thrust_fix(
+            res.spec.stages[s.index - 1], s, f"stage {s.index} lights at a thrust-to-weight of {s.tw_ignition:.2f}, the "
+                                             f"weakest above stage 1; more thrust there is the other way to a flight that "
+                                             f"closes. Not sized before it is offered")]
+        # the thrust fix first: on CZ-12 it reached orbit and the split search, listed first, was refused
+        # (review/REVIEW_7.md C1)
+        opts = more + ([] if (all_frozen or simulated) else [
+            {"label": "Optimise the split on losses from the simulated flight",
+             "set": {"vehicle.optimise_dv_split": True, "mission.losses.model": "simulated"},
+             "note": "every split the search tries is flown, so it can only settle on one that reaches orbit; slower "
+                     "(about a minute on a three-stage vehicle). Not sized before it is offered: it is refused when "
+                     "every split it tries leaves a stage too weak to fly"}])  # REVIEW_5 B1: CZ-12 as shipped
+    head = (oc.get("headline") or oc.get("status") or "").strip().rstrip(".")
+    why = next((d for d in (oc.get("diagnosis") or []) if d.startswith("why it did not")), "")
+    msg = ("Flown, it reaches orbit but not the one asked for. " if short
+           else "Flown, the sized vehicle does not reach orbit. ") + head[:1].upper() + head[1:] + "." + \
+          ((" " + why[:1].upper() + why[1:].rstrip(".") + ".") if why else "") + \
+          " The mass closed on the delta-v budget; the Summary and the Trajectory analysis show the flight."
+    return [{"level": "WARNING" if short else "ERROR", "code": "ORBITMISS", "message": msg,
+             "field": field, "options": opts or None}]
+
+
+#: the ignition thrust-to-weight the ORBITMISS fix gives an underpowered upper stage: ASSUMED, above the simulated
+#: ascent's UNDERPOWERED_TW with room to spare. Not checked by sizing before it is offered; its note says so
+UPPER_TW_FIX = 0.5
+
+
+def _upper_thrust_fix(st, s, why=None) -> list:
+    """More thrust for an upper stage too weak to fly, in the input that sets its thrust. A frozen stage is offered more
+    of its frozen thrust, or to be unfrozen, as stage 1 is (review/REVIEW_5.md B2); a solid stage's thrust follows its
+    grain, so it gets none."""
+    j = st.index - 1
+    note = why or (f"it lights at a thrust-to-weight of {s.tw_ignition:.2f} and burns {s.burn_time_s / 60.0:.0f} minutes, "
+                   f"and the simulated flight falls faster than it gains speed; not sized before it is offered")
+    if st.frozen:
+        out = []
+        F0 = float(st.frozen.get("thrust_vac_N") or 0.0)
+        if F0 > 0 and s.tw_ignition > 0:
+            F = round(F0 * UPPER_TW_FIX / s.tw_ignition, -3)
+            out.append({"label": f"Raise frozen stage {st.index}'s thrust to {F / 1e3:,.0f} kN",
+                        "path": f"stages[{j}].frozen.thrust_vac_N", "value": F,
+                        "note": note + f"; for an ignition T/W of about {UPPER_TW_FIX:.2f}"})
+        e = getattr(st, "engine", None)
+        n_e = int(getattr(e, "n_engines", 0) or 0) if e is not None else 0
+        if (e is not None and getattr(e, "tw_ignition", None) is None and getattr(e, "thrust_vac_per_engine_N", None)
+                and F0 > 0 and n_e > 0 and s.tw_ignition > 0):
+            # a stage that sets its thrust per engine was offered the plain unfreeze, which went back to the same
+            # thrust: 0 of 4 reached orbit (review/REVIEW_7.md B1). Each engine gets the thrust that lights the
+            # frozen stage at UPPER_TW_FIX
+            Fe = round(F0 * UPPER_TW_FIX / s.tw_ignition / n_e, -3)
+            out.append({"label": f"Unfreeze stage {st.index} and raise each engine to {Fe / 1e3:,.0f} kN",
+                        "set": {f"stages[{j}].frozen.enabled": False,
+                                f"stages[{j}].engine.thrust_vac_per_engine_N": Fe},
+                        "note": f"{n_e} engine{'s' if n_e > 1 else ''} giving the frozen stage an ignition T/W of about "
+                                f"{UPPER_TW_FIX:.2f}; unfrozen, the stage is re-sized, so its T/W moves. Not sized before "
+                                f"it is offered"})
+        elif e is not None and getattr(e, "tw_ignition", None) is not None and e.tw_ignition < UPPER_TW_FIX:
+            # unfrozen, it is sized to its own ignition T/W, the one that left it too weak: 3 of 3 stayed no_ascent
+            # (review/REVIEW_6.md B2), so the button sets that T/W as well
+            out.append({"label": f"Unfreeze stage {st.index} and light it at a T/W of {UPPER_TW_FIX:.2f}",
+                        "set": {f"stages[{j}].frozen.enabled": False,
+                                f"stages[{j}].engine.thrust_to_weight_ignition": UPPER_TW_FIX},
+                        "note": f"its own ignition T/W is {e.tw_ignition:.2f}, which is what left it too weak; "
+                                f"not sized before it is offered"})
+        else:
+            out.append({"label": f"Unfreeze stage {st.index}", "path": f"stages[{j}].frozen.enabled", "value": False,
+                        "note": "its thrust is then sized to its own ignition T/W"})
+        return out
+    if st.is_solid:
+        return []
+    e = st.engine
+    if getattr(e, "db_entry", None):
+        # the database engine's name stays on the result; say that this is no longer that engine (REVIEW_5 C2)
+        note += f"; that is more than the {e.db_entry} gives, so it is a different engine"
+    if e.tw_ignition is not None:
+        return [{"label": f"Light stage {st.index} at a T/W of {UPPER_TW_FIX:.2f}",
+                 "path": f"stages[{j}].engine.thrust_to_weight_ignition", "value": UPPER_TW_FIX, "note": note}]
+    if e.thrust_vac_per_engine_N and s.tw_ignition > 0:
+        F = round(e.thrust_vac_per_engine_N * UPPER_TW_FIX / s.tw_ignition, -3)
+        return [{"label": f"Raise each stage-{st.index} engine to {F / 1e3:,.0f} kN",
+                 "path": f"stages[{j}].engine.thrust_vac_per_engine_N", "value": F,
+                 "note": note + f"; for an ignition T/W of about {UPPER_TW_FIX:.2f}"}]
+    return []
 
 
 def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), n_mc=200):
@@ -1192,6 +1361,7 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
         from . import trajectory as _tj
         out["orbit_check"] = _tj.orbit_check(res, extras.get("trajectory"),
                                              root=os.path.dirname(os.path.abspath(design_path)))
+        out["issues"] = orbit_issue(out["orbit_check"], res) + list(out.get("issues") or [])
         from . import trust
         out["trust"] = trust.assess(res, os.path.splitext(os.path.basename(design_path))[0])
         # the page needs the applied split so the panel can show the numbers the result was actually
@@ -1588,7 +1758,9 @@ class Handler(BaseHTTPRequestHandler):
                     except ValueError:
                         raise gx.GmatExportError("the longitude and the number of days must be numbers") from None
                     text, info = gx.script(st["res"], st["gmat_flight"], one("launch"), lon, days)
-                except gx.GmatExportError as err:
+                except (gx.GmatExportError, ValueError, TypeError) as err:
+                    # a ValueError from the flight (a drag table that cannot be built) is a refusal too, not an
+                    # unhandled error (review/REVIEW_5.md A2)
                     return self._send(200 if u.path == "/api/gmat_info" else 409, {"error": str(err)})
                 if u.path == "/api/gmat_info":
                     return self._send(200, dict(info, tested_with=gx.TESTED_WITH))

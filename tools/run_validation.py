@@ -25,8 +25,10 @@ REF = {
  # SLS and H3 complete the hydrolox-core-plus-solid-boosters group that R34 unblocked. Neither publishes
  # a dry mass for every element, so neither joins the published-mass delta-v check.
  "sls_block1": dict(title="NASA SLS Block 1 (2 x five-segment SRB + 4 x RS-25 + ICPS)",
-                    glom=(2610000, "Wikipedia 'Space Launch System' infobox, Block 1: 2,610,000 kg"),
-                    length=(98.1, "orbitalradar / NASA fact sheet: 98.1 m (322 ft)"), prop={}, dry={}),
+                    glom=(2608000, "NASA 'SLS Reference Guide' (2022): 5.75 million lb (2,608 t) fueled"),
+                    length=(98.3, "NASA 'SLS Reference Guide' (2022): 322.4 ft (98.3 m)"),
+                    prop={1: (987500, "NASA 'SLS Reference Guide' (2022): 143.8 t LH2 + 843.7 t LOX")},
+                    dry={1: (99300, "NASA 'SLS Reference Guide' (2022): 85.3 t empty without engines + 4 x 3.5 t RS-25")}),
  "h3_24l": dict(title="JAXA/MHI H3-24L (4 x SRB-3 + 2 x LE-9 + LE-5B-3)",
                 glom=(575000, "Mitsubishi Heavy Industries launch-vehicle page (manufacturer): 575 t"),
                 length=(63.0, "Mitsubishi Heavy Industries: 63 m with the long fairing"), prop={}, dry={}),
@@ -53,7 +55,7 @@ REF = {
               glom=(433000, "Wikipedia 'Long March 12' infobox: 433 t"),
               length=(62.0, "Wikipedia 'Long March 12' infobox: 62 m"), prop={}, dry={}),
  "electron": dict(title="Rocket Lab Electron (LOX/RP-1, composite)", glom=(13000, "rocketlabusa.com/electron wet mass 13,000 kg"), length=(18.0, "rocketlabusa.com height 18 m"),
-                  prop={1: (9250, "r/rocketlab wiki: wet 10,200 - dry 950 (LOW confidence)"), 2: (2050, "r/rocketlab wiki: wet 2,300 - dry 250 (LOW confidence)")},
+                  prop={1: (9250, "r/rocketlab wiki: wet 10,200 - dry 950 (LOW confidence)"), 2: (2000, "Electron Payload User's Guide 8.0, p.13: 'approximately 2,000 kg of propellant' (was 2,050 kg from the r/rocketlab wiki)")},
                   dry={1: (950, "r/rocketlab wiki (LOW confidence)"), 2: (250, "r/rocketlab wiki (LOW confidence)")}),
  "falcon9": dict(title="SpaceX Falcon 9 Block 5 (expendable, LOX/RP-1)", glom=(549054, "NASA blog / wevolver 549,054 kg"), length=(70.0, "NASA blog 70 m"),
                  prop={1: (395700, "wevolver (FAA quotes 411,000)"), 2: (92670, "wevolver (the only figure with a source found, 2026-12-16; an unsourced 107,500 kg estimate was used by CAP below until then)")},
@@ -73,8 +75,16 @@ REF = {
               length=(30.0, "Wikipedia: 30 m"),
               prop={1: (88365, "Wikipedia infobox"), 2: (24000, "Wikipedia stage table"), 3: (10500, "Wikipedia"), 4: (550, "Wikipedia")},
               dry={1: (7330, "Wikipedia infobox"), 2: (1950, "Wikipedia stage table"), 3: (915, "Wikipedia stage table"), 4: (131, "Wikipedia stage table")}),
- "epsilon": dict(title="Epsilon (3 solid stages)", glom=(95400, "Wikipedia 'Epsilon (rocket)': 95.4 t (Enhanced)"),
-                 length=(26.0, "Wikipedia: 26 m"), prop={1: (65900, "Wikipedia: SRB-A3 65.9 t")}, dry={}),
+ "epsilon": dict(title="Epsilon (3 solid stages, M-35)",
+                 glom=(97590, "Epsilon User's Manual Table 2-1: stages 75.0 + 17.0 + 3.3 t, PBS 0.1 t and fairing 1.0 t, "
+                              "96.4 t (the table's 'total 96 t' is these, so it excludes the payload), plus the 1,190 kg "
+                              "payload"),
+                 length=(26.0, "Epsilon User's Manual Table 2-1: 26 m"),
+                 prop={1: (66300, "Epsilon User's Manual Table 2-1"), 2: (15000, "Epsilon User's Manual Table 2-1"),
+                       3: (2500, "Epsilon User's Manual Table 2-1")},
+                 dry={1: (8700, "Epsilon User's Manual Table 2-1: 75.0 - 66.3 t"),
+                      2: (2000, "Epsilon User's Manual Table 2-1: 17.0 - 15.0 t"),
+                      3: (800, "Epsilon User's Manual Table 2-1: 3.3 - 2.5 t")}),
  # Scout G-1 is the only case whose per-stage INERT masses are published by the manufacturer, which makes it
  # the one vehicle here that tests the solid inert relations stage by stage rather than only through GLOM.
  # The published lift-off weight of 21,543 kg is the four stages plus the heatshield and EXCLUDES the
@@ -105,8 +115,8 @@ REF = {
              prop={1: (72000, "ISAS/JAXA M-V-7 configuration page"), 2: (33000, "same"), 3: (11000, "same")},
              dry={1: (11000, "ISAS: motor mass 83 t minus propellant 72 t"),
                   2: (3000, "ISAS: 36 t minus 33 t"), 3: (1000, "ISAS: 12 t minus 11 t")}),
- "firefly_alpha": dict(title="Firefly Alpha (LOX/RP-1, composite)", glom=(54000, "Wikipedia 'Firefly Alpha': 54,000 kg"),
-                       length=(29.0, "Wikipedia: 29 m"), prop={}, dry={}),
+ "firefly_alpha": dict(title="Firefly Alpha (LOX/RP-1, composite)", glom=(54120, "Firefly 'Alpha Payload User's Guide' 5.3, Table 1: GLOW 54,120 kg"),
+                       length=(29.48, "Firefly 'Alpha Payload User's Guide' 5.3, Table 1: 29.48 m"), prop={}, dry={}),
  # ---- v0.3: vehicles with strap-on boosters (parallel burn) -----------------------------------------
  "delta2_7920": dict(title="Delta II 7920 (9 x GEM-40, 6 ground-lit + 3 air-lit)",
                      glom=(231870, "Wikipedia Delta II: 9 x 13,080 + 101,800 + 6,954 kg (fairing extra)"),
@@ -117,8 +127,8 @@ REF = {
  "atlas5_551": dict(title="Atlas V 551 (5 x AJ-60A + CCB + Centaur III)",
                     glom=(587000, "Derived: CCB 305,143 + Centaur 23,073 + 5 x 46,697 + payload/fairing"),
                     length=(58.3, "Wikipedia: up to 58.3 m"),
-                    prop={1: (284089, "Wikipedia CCB"), 2: (20830, "Wikipedia Centaur III")},
-                    dry={1: (21054, "Wikipedia CCB"), 2: (2243, "Wikipedia Centaur III")},
+                    prop={1: (284089, "Atlas V User's Guide Rev 11, Fig. 1.4.1-3: CCB 284,089 kg"), 2: (20830, "Atlas V User's Guide: Centaur 20,830 kg")},
+                    dry={1: (21054, "Atlas V User's Guide: CCB inert 21,054 kg"), 2: (2243, "Atlas V User's Guide: Centaur (SEC) inert 2,243 kg")},
                     boosters=(5, 42630, 4067, "Wikipedia AJ-60A: gross 46,697, propellant 42,630")),
  "ariane5_eca": dict(title="Ariane 5 ECA (2 x EAP + EPC + ESC-A)",
                      glom=(780000, "Derived: 2 x 273,000 + 184,700 + 19,440 + payload/fairing"),
@@ -129,7 +139,7 @@ REF = {
  "h2a_202": dict(title="H-IIA 202 (2 x SRB-A + LE-7A core + LE-5B)",
                  glom=(285000, "spaceflight101 'H-IIA 202': 285,000 kg at lift-off"),
                  length=(53.0, "spaceflight101: 53 m"),
-                 prop={1: (102800, "spaceflight101 first stage"), 2: (16600, "spaceflight101 second stage")},
+                 prop={1: (102800, "spaceflight101 first stage (the H-IIA User's Manual Ver. 4.0 gives 100 t usable)"), 2: (16600, "spaceflight101; the H-IIA User's Manual gives 16.6 t usable")},
                  dry={1: (11200, "Derived: 114,000 - 102,800"), 2: (3000, "ASSUMED: the source does not give it")},
                  boosters=(2, 65040, 11360, "spaceflight101: SRB-A propellant 65,040 kg, launch 76,400 kg")),
  "soyuz2_1b": dict(title="Soyuz-2.1b (4 tapered strap-ons + Blok A + Blok I)",

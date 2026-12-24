@@ -139,16 +139,18 @@ given its mission, its published engine data, diameters and propellants, and MER
 
 | Loss model | Vehicles | Size | Reach orbit when flown | Median absolute error | Within 10 % | Within 20 % |
 |---|---|---|---|---|---|---|
-| Edberg & Costa's (default) | All 24 | 24 | 19 | 13.4 % | 9 | 19 |
-| | 17 with liquid core stages | 17 | 12 | 10.5 % | 8 | 15 |
-| | 7 with solid core stages | 7 | 7 | 18.1 % | 1 | 4 |
-| The vehicle's own simulated flight | All 24 | 19 | 19 | 14.5 % | 6 | 15 |
+| Edberg & Costa's (default) | All 24 | 24 | 18 | 11.1 % | 9 | 20 |
+| | 17 with liquid core stages | 17 | 12 | 10.7 % | 8 | 15 |
+| | 7 with solid core stages | 7 | 6 | 14.1 % | 1 | 5 |
+| The vehicle's own simulated flight | All 24 | 19 | 19 | 15.1 % | 5 | 15 |
 
-So expect a liquid launcher within about 20 %, and treat an all-solid one with more caution: the worst cases are Vega and
-Vega C, 33 % heavy with Edberg & Costa's losses, and 12 % and 3 % light with simulated ones. The Summary shows these errors beside
-every result, for the vehicles most like yours. The five vehicles that size without
-reaching orbit, and the five that do not size with simulated losses, are named with the rest in
-[`docs/ACCURACY.md`](docs/ACCURACY.md), which also attributes each error to its cause. No input was tuned to match a vehicle.
+So expect a liquid launcher within about 20 %, and treat an all-solid one with more caution: the worst cases are Vega,
+29 % heavy with Edberg & Costa's losses, and Epsilon, 28 % light. Falcon 9 is the worst liquid one, 18 % heavy. The Summary
+shows these errors beside every result, for the vehicles most like yours. The six vehicles that size without
+reaching orbit and the five that do not size with simulated losses are named with the rest in [`docs/ACCURACY.md`](docs/ACCURACY.md), which also attributes each error to its cause. Measured 2026-12-24,
+after the cases took their figures from the manufacturers' user manuals wherever one was found, and with the taper under a
+wider fairing dropped with the fairing as its boattail. No input was tuned to match
+a vehicle.
 
 ## Documentation
 

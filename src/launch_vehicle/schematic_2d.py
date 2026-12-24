@@ -27,7 +27,7 @@ from .recovery import drawn
 
 COL = {"aft_skirt": "#d9dee5", "tank_fuel": "#f6d7a7", "tank_oxidizer": "#a9d3f0", "tank_grain": "#d8c3a5",
        "intertank": "#e6e6e6", "fwd_skirt": "#d9dee5", "interstage": "#cfd6df", "fwd_adapter": "#cfd6df",
-       "paf": "#bbbbbb", "fairing_cyl": "#f2f2f2", "fairing_nose": "#f2f2f2", "booster_case": "#e3d3c0",
+       "paf": "#bbbbbb", "fairing_boattail": "#f2f2f2", "fairing_cyl": "#f2f2f2", "fairing_nose": "#f2f2f2", "booster_case": "#e3d3c0",
        "booster_nose": "#eeeeee", "tank_bay": "#ffffff", "leg": "#5b6672", "engine": "#8c8c8c"}
 DIM = "#1a3d7c"          # dimension colour
 RED = "#aa3333"

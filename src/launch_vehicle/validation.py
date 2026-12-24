@@ -261,6 +261,72 @@ def _go(label, field, note=None):
     return o
 
 
+def _num(x) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+
+def _check_drag(aero: dict, E) -> None:
+    """The drag inputs, read when the design is: the sizing does not fly them unless the losses are simulated, so a bad
+    table sized, the orbit check then had no verdict and the GMAT export raised (review/REVIEW_5.md A2), and a negative
+    constant Cd, a Mach table that goes back, None in a Cd table and a negative nose bluntness got through after the
+    first fix (review/REVIEW_6.md A1). Each refusal names the input that is wrong."""
+    A = "mission.aerodynamics."
+    geo = _set("Use the drag from this vehicle's geometry", A + "drag_model", "geometry")
+    kind = str(aero.get("drag_model") or "geometry").lower()
+    if kind == "geometry":
+        from .drag_buildup import BuildupOptions
+        d = BuildupOptions()
+        for key, ok, why, default in (
+                ("nose_bluntness", lambda v: 0.0 <= v < 1.0, "the tip diameter over the fairing diameter, 0 to below 1",
+                 d.nose_bluntness),
+                ("surface_roughness_m", lambda v: v >= 0.0, "a height, 0 or more", d.roughness_m)):
+            v = aero.get(key)
+            if v is not None and not (_num(v) and ok(v)):
+                E("DRAGMODEL", f"the {key.replace('_', ' ')} is {v!r}: it is {why}", field=A + key,
+                  options=[_set(f"Use {default:g}, the default", A + key, default)])
+        shape = aero.get("nose_shape")
+        if shape and str(shape).lower() not in ("cone", "ogive"):
+            E("DRAGMODEL", f"the nose shape must be a cone or an ogive, not {shape!r}", field=A + "nose_shape",
+              options=[_set("Cone", A + "nose_shape", "cone"), _set("Tangent ogive", A + "nose_shape", "ogive")])
+        return
+    if kind == "constant":
+        cd = aero.get("constant_cd", 0.29)
+        if not (_num(cd) and cd > 0.0):
+            E("DRAGMODEL", f"the constant drag coefficient is {cd!r}: it is a number above 0 (drag pushes back, it does "
+                           f"not pull)", field=A + "constant_cd",
+              options=[_set("Use a Cd of 0.29", A + "constant_cd", 0.29,
+                            "the value a constant model uses when none is given"), geo])
+        return
+    if kind == "table":
+        mach, cd, off = aero.get("mach_table"), aero.get("cd_table"), aero.get("cd_table_power_off")
+        bad = None
+        if not isinstance(mach, list) or len(mach) < 2:
+            bad = (A + "mach_table", "the Mach table needs at least two Mach numbers")
+        elif not all(_num(m) and m >= 0.0 for m in mach):
+            bad = (A + "mach_table", f"every Mach number is a number, 0 or more: {mach}")
+        elif any(b <= a for a, b in zip(mach, mach[1:])):
+            bad = (A + "mach_table", f"the Mach numbers must rise from one to the next: {mach}")
+        else:
+            for key, tab in (("cd_table", cd), ("cd_table_power_off", off)):
+                if tab is None and key == "cd_table_power_off":
+                    continue
+                if not isinstance(tab, list) or len(tab) != len(mach):
+                    bad = (A + key, f"the {key.replace('_', ' ')} needs one drag coefficient for each of the "
+                                    f"{len(mach)} Mach numbers, not {len(tab) if isinstance(tab, list) else 0}")
+                elif not all(_num(c) and c >= 0.0 for c in tab):
+                    bad = (A + key, f"every drag coefficient in the {key.replace('_', ' ')} is a number, 0 or more: {tab}")
+                if bad:
+                    break
+        if bad:
+            E("DRAGMODEL", bad[1], field=bad[0], options=[geo])
+        return
+    from . import aerodynamics as _aerom
+    try:
+        _aerom.model_from_config(aero)
+    except (ValueError, TypeError) as ex:
+        E("DRAGMODEL", f"the drag model cannot be built: {ex}", field=A + "drag_model", options=[geo])
+
+
 def validate_spec(spec) -> list:
     """Raise InputError on invalid/missing inputs; return list of WARNING issues."""
     errs, warns = [], []
@@ -299,6 +365,7 @@ def validate_spec(spec) -> list:
     _check_tank_method_inputs(spec, errs, E)
     _check_cryogen_insulation(spec, W)
     _check_insulation_unused(spec, warns)
+    _check_drag(spec.mission.get("aerodynamics") or {}, E)
     if spec.dv_mode not in ("fractions", "fixed"):
         E("DVMODE", "dv_allocation_mode must be 'fractions' or 'fixed'", field="vehicle.dv_allocation_mode",
           options=[_set("Split the delta-v by fractions", "vehicle.dv_allocation_mode", "fractions")])
@@ -311,15 +378,25 @@ def validate_spec(spec) -> list:
           options=[{"label": f"Widen the fairing to {spec.stages[-1].diameter_m:.2f} m",
                     "path": "fairing.diameter_m", "value": round(spec.stages[-1].diameter_m, 3),
                     "note": "matches the stage it sits on, which is the narrowest a fairing may be. A wider "
-                            "fairing is fine too - the model adds a conical forward adapter for it"},
+                            "fairing is fine too - it tapers down to the stage with a boattail"},
                    {"label": f"Or narrow the upper stage to {f.diameter_m:.2f} m",
                     "path": f"stages[{N - 1}].diameter_m", "value": round(f.diameter_m, 3),
                     "note": "the other way to close the step. Changing the upper stage's diameter also "
                             "changes its tanks, so expect the mass to move"}])
     if N and f.diameter_m > spec.stages[-1].diameter_m + 1e-9:
-        W("FAIRDIA", f"fairing diameter {f.diameter_m:.2f} m exceeds the upper stage ({spec.stages[-1].diameter_m:.2f} m): "
-                     f"a conical forward adapter is added to the upper stage (Edberg & Costa Fig. 8.15, p.490)",
-          field="fairing.diameter_m")
+        if getattr(f, "boattail", "fairing") == "stage":
+            W("FAIRDIA", f"fairing diameter {f.diameter_m:.2f} m exceeds the upper stage ({spec.stages[-1].diameter_m:.2f} m): "
+                         f"a conical forward adapter is added to the upper stage, and stays on it to orbit (Edberg & Costa Fig. 8.15, p.490)",
+              field="fairing.boattail",
+              options=[{"label": "Make the taper part of the fairing", "path": "fairing.boattail", "value": "fairing",
+                        "note": "as on Atlas V and Falcon 9: the fairing's boattail skirt, dropped with it (Edberg & Costa p.5)"}])
+        else:
+            # INFO, not a warning: nothing is wrong and there is nothing to fix. As a warning it stood on 15 of the 38
+            # shipped designs, and the stage form's one-click fix sized but never cleared it (review/REVIEW_3.md C3/C4)
+            warns.append(Issue("INFO", "FAIRDIA",
+                               f"fairing diameter {f.diameter_m:.2f} m exceeds the upper stage ({spec.stages[-1].diameter_m:.2f} m): "
+                               f"the fairing tapers down to it with a boattail skirt, dropped with the fairing (Edberg & Costa p.5)",
+                               "fairing.boattail", None))
     if f.envelope_diameter_m + 2 * f.radial_clearance_m > f.diameter_m:
         need = f.envelope_diameter_m + 2 * f.radial_clearance_m
         fits = f.diameter_m - 2 * f.radial_clearance_m
@@ -628,13 +705,23 @@ def validate_spec(spec) -> list:
               options=[_set("Pump-fed", f"{fp}.engine.feed_system", "pump")])
         elif feed == "pressure_fed":
             wrong = [r for r in ("fuel", "oxidizer") if st.tank.mass_method[r] != "pressure_vessel"]
+            # the two refusals of a switch to pressure feed come together, and each fix cleared only its own: 0 of 10
+            # sized in 5 of 5 cases (review/REVIEW_5.md C1). Each fix then sets both: the method and the least pressure
+            _pc = e.chamber_pressure_Pa
+            _low = [r for r in ("fuel", "oxidizer") if _pc and st.tank.pressure_Pa[r] <= _pc]
+            _pmin = (math.floor(_pc / 1e4 + 1e-9) + 1) * 1e4 if _low else None
+            both_fix = ({f"{fp}.tank.mass_method_{r}": "pressure_vessel" for r in wrong}
+                        | {f"{fp}.tank.pressure_{r}_Pa": _pmin for r in _low}) if (wrong and _low) else None
             if wrong:
                 E("FEED", f"{p}: a pressure-fed stage's tank walls come from the pressure they hold, so its tanks "
                           f"use the pressure-vessel method; {'both use' if len(wrong) == 2 else 'the ' + wrong[0] + ' tank uses'} another (the Table "
                           f"8.6/8.7 relations are fits to pump-fed tanks at a few bar)",
                   field=f"{fp}.tank.mass_method_{wrong[0]}",
-                  options=[{"label": f"Size {'both tanks' if len(wrong) == 2 else 'the ' + wrong[0] + ' tank'} as pressure vessels",
-                            "set": {f"{fp}.tank.mass_method_{r}": "pressure_vessel" for r in wrong}}])
+                  options=[{"label": f"Size {'both tanks' if len(wrong) == 2 else 'the ' + wrong[0] + ' tank'} as pressure vessels"
+                                     + (f", at the minimum viable pressure, {_pmin / 1e5:,.1f} bar" if both_fix else ""),
+                            "set": both_fix or {f"{fp}.tank.mass_method_{r}": "pressure_vessel" for r in wrong}}
+                           | ({"note": "just above the chamber pressure, with no injector or line losses: a real design "
+                                       "needs more, so raise it by those losses once you know them"} if both_fix else {})])
             if not e.chamber_pressure_Pa:
                 band0 = _cycle_band("pressure_fed")
                 E("FEED", f"{p}: a pressure-fed stage needs the chamber pressure, which its tanks must exceed",
@@ -660,8 +747,9 @@ def validate_spec(spec) -> list:
                               f"{'them' if both else 'it'} to the chamber pressure plus your design's injector and line losses",
                       field=f"{fp}.tank.pressure_{low[0]}_Pa",
                       options=[{"label": f"Set {'both tanks' if both else 'the ' + word[low[0]] + ' tank'} to the minimum "
-                                         f"viable pressure, {p_min / 1e5:,.1f} bar",
-                                "set": {f"{fp}.tank.pressure_{r}_Pa": p_min for r in low},
+                                         f"viable pressure, {p_min / 1e5:,.1f} bar"
+                                         + (", sized as pressure vessels" if both_fix else ""),
+                                "set": both_fix or {f"{fp}.tank.pressure_{r}_Pa": p_min for r in low},
                                 "note": "just above the chamber pressure, with no injector or line losses: a real design "
                                         "needs more, so raise it by those losses once you know them"}])
             band = _cycle_band("pressure_fed")

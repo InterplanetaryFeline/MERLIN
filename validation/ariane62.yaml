@@ -7,8 +7,7 @@ mission:
     v: 7200.0
     u: kg
     d: Payload mass delivered to the injection orbit (excludes adapter and fairing)
-    s: 'Wikipedia ''Ariane 6'' infobox, Ariane 62 variant: 530,000 kg lift-off, 63 m tall, 5.4 m core diameter, 2 stages + 2 P120C boosters; 10,350 kg to LEO, 7,200 kg to SSO at 97.4 deg, 4,500 kg to GTO; LLPM 140,000 kg propellant,
-      1 x Vulcain 2.1 at 1,370 kN, 468 s burn; ULPM 32,000 kg propellant, 6,000 kg dry, 1 x Vinci at 180 kN - the SSO figure is the one modelled here'
+    s: 'Arianespace ''Ariane 6 User''s Manual'' Issue 2 Rev 0 (March 2021), Sec. 2.4.2: ''A62 performance is 7,200 kg @ 500 km (i = 97.4 deg)'''
     t: reference
   payload_adapter_mass_kg:
     v: null
@@ -46,8 +45,7 @@ mission:
       v: 500.0
       u: km
       d: Injection (perigee) altitude
-      s: 'DERIVED from the published 97.4 deg inclination, not assumed: sun-synchronicity fixes i = arccos(-(a/12352 km)^3.5), which gives 97.40 deg at 500 km against 97.03 deg at 400 km and 97.79 deg at 600 km. No source
-        states the altitude directly'
+      s: 'Arianespace ''Ariane 6 User''s Manual'' Issue 2 Rev 0 (March 2021), Sec. 2.4.2: 500 km (was derived from the 97.4 deg inclination until 2026-12-23, which gave the same 500 km)'
       t: reference
     apogee_altitude_km:
       v: null
@@ -65,8 +63,7 @@ mission:
       v: 97.4
       u: deg
       d: 'Orbital inclination (ignored for SSO: computed)'
-      s: 'Wikipedia ''Ariane 6'' infobox, Ariane 62 variant: 530,000 kg lift-off, 63 m tall, 5.4 m core diameter, 2 stages + 2 P120C boosters; 10,350 kg to LEO, 7,200 kg to SSO at 97.4 deg, 4,500 kg to GTO; LLPM 140,000 kg
-        propellant, 1 x Vulcain 2.1 at 1,370 kN, 468 s burn; ULPM 32,000 kg propellant, 6,000 kg dry, 1 x Vinci at 180 kN: SSO at 97.4 deg'
+      s: 'Arianespace ''Ariane 6 User''s Manual'' Issue 2 Rev 0 (March 2021), Sec. 2.4.2: i = 97.4 deg'
       t: reference
   launch_site:
     site:
@@ -321,6 +318,12 @@ fairing:
     d: Override fairing mass (null = MER x area)
     s: User
     t: user
+  boattail:
+    v: fairing
+    u: '-'
+    d: 'A fairing wider than the stage under it tapers down to that stage: fairing (the fairing''s own boattail skirt, of its material, dropped with it) | stage (a conical adapter on the upper stage, kept to orbit)'
+    s: 'Edberg & Costa p.5 (Atlas V, item 25): the trailing portion of the PLF that tapers down to the smaller diameter is the boattail skirt'
+    t: reference
 vehicle:
   paf_length_over_D:
     v: 0.25
@@ -735,10 +738,10 @@ stages:
       s: Edberg & Costa Sec. 8.7.7
       t: reference
     name:
-      v: Generic LOX/RP-1 booster engine
+      v: Generic LOX/LH2 booster engine
       u: '-'
       d: Label
-      s: Representative placeholder, not a real engine datasheet
+      s: 'Representative placeholder, not a real engine datasheet: named from this stage''s propellants'
       t: assumed
     n_engines:
       v: 1
@@ -1151,10 +1154,10 @@ stages:
       s: Edberg & Costa Sec. 8.7.7
       t: reference
     name:
-      v: Generic LOX/RP-1 vacuum engine
+      v: Generic LOX/LH2 vacuum engine
       u: '-'
       d: Label
-      s: Representative placeholder
+      s: 'Representative placeholder, not a real engine datasheet: named from this stage''s propellants'
       t: assumed
     n_engines:
       v: 1

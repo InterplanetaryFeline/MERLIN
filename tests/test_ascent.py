@@ -265,9 +265,10 @@ def test_a_solid_last_stage_coasts_to_the_top_and_fires_level():
 
 
 def test_an_upper_stage_too_weak_to_hold_itself_up_is_diagnosed():
-    """Delta II as this tool sizes it: a 12 minute second stage at T/W 0.27. Flown on its published masses the real one
-    makes it (docs/ASCENT_VALIDATION.md), so this is the sizing's fault and the message says what to change."""
-    _, t = flown("delta2_7920")
+    """Ariane 5 ECA as this tool sizes it: its long, low-thrust upper stage cannot hold itself up and the flight falls
+    back. It was Delta II until 2026-12-23, when the Delta II planners guide's figures went in and Delta II began to fly
+    to the end of its burn (on a suborbital path); the diagnosis is the same, on the case that now shows it."""
+    _, t = flown("ariane5_eca")
     assert not t.converged
     assert any("thrust-to-weight" in n for n in t.notes), t.notes
     assert t.t_s, "a failed attempt still has a history to look at"

@@ -39,6 +39,68 @@ was true of that version. [`ACCURACY.md`](ACCURACY.md) has the current measureme
     Zhuque-2, Saturn V) do not reach orbit in the Summary's orbit check; the optimiser still gives 3- and 4-stage
     vehicles a first stage of about 6 % on the loss regression; stages added by the stage-count control keep the
     diameter of the stage below.
+- **Eighth review, 100 more designs (review/REVIEW_8.md), and the findings left open since the third:** the delta-v
+  ceiling refusal ("this vehicle needs the delta-v spread over more stages") offers a worked-out split, each stage at
+  no more than 80 % of its own ceiling (assumed margin), where it named the field and set nothing. A booster thrust
+  mode spelt in capitals ("Thrust") is the mode it names; it was refused, and its fix switched to the other mode. A
+  flight too weak both at lift-off and in an upper stage gets one button for both, first: neither reached orbit alone.
+  Still open, measured: the split search offered beside a thrust fix is refused where every split leaves a stage too
+  weak (2 of 10); Delta II stays suborbital after its thrust fix; "Set the latitude to 90 deg" is refused next for the
+  inclination, and says so. With each design's own optimiser setting, 6 of the 38 shipped designs miss their orbit
+  when flown (Ariane 5 ECA, Delta II, Delta IV Heavy, Epsilon, Saturn V, Zhuque-2; 8 with the optimiser off).
+- **Seventh review, 100 more designs (review/REVIEW_7.md), and what it found fixed:** a frozen upper stage too weak to
+  fly that sets its thrust per engine is offered "Unfreeze stage N and raise each engine to X kN"; the plain unfreeze
+  went back to the same thrust and reached orbit 0 times in 4. Where the orbit line offers both a stage's thrust and
+  the split search, the thrust comes first: on CZ-12 with the optimiser off it reaches orbit, and the search is refused.
+- **Sixth review, 100 more designs (review/REVIEW_6.md), and what it found fixed:**
+  - *Drag inputs* are all checked when the design is read (DRAGMODEL), each refusal naming the input that is wrong: a
+    constant Cd of 0 or below, a Mach table that does not rise, a missing or negative Cd in a table, a nose bluntness
+    outside 0-1, a negative roughness or an unknown nose shape. These sized with no message, or left the orbit check
+    without a verdict and crashed the GMAT export, which now also refuses any such error instead of raising.
+  - *Engine names:* 33 liquid stages in 19 shipped check cases and examples were labelled "Generic LOX/RP-1 ... engine"
+    on stages burning LH2, A-50, UDMH or methane, into the reports and the KSP part names. They are named from their
+    own propellants, or after the database engine they name. Labels only: no mass moves.
+  - *One-click fixes:* a fix whose sizing returns without converging says so (one came back diverged, 204,633 m long,
+    shown as landing). "Unfreeze stage N" on a stage too weak to fly also lights it at a T/W of 0.5: unfrozen, it was
+    sized back to the low T/W that left it too weak. Beside the split search, the weakest upper stage below a T/W of
+    0.5 is offered more thrust, since the search is refused where every split leaves it too weak (CZ-12).
+  - *Wording:* an input on a stage the design does not have is spelt stages[5], not stages.5, and the refusal gives
+    the stages there are.
+- **Fifth review, 100 more designs (review/REVIEW_5.md), and what it found fixed:**
+  - *Crashes:* an input under a block the design does not have (`mission.wind.kind` on a design with no winds) raised
+    `KeyError: 'wind'`; it is refused as an unknown input is. A drag table with more Mach points than drag
+    coefficients was accepted, then left the orbit check without a verdict and crashed the GMAT export; it is refused
+    when the design is read (DRAGMODEL), with "Use the drag from this vehicle's geometry", and the GMAT export turns
+    such an error into a refusal.
+  - *Missing orbit:* a frozen upper stage too weak to fly is offered more of its frozen thrust, or to be unfrozen, as
+    stage 1 is. The thrust fix on a database engine says that the result is no longer that engine. The split optimiser,
+    where it is offered, says it is not sized first and is refused when every split leaves a stage too weak (CZ-12).
+  - *Pressure feed:* switching a stage to pressure feed raised two refusals, each fix clearing only its own (0 of 10
+    sized); each fix now sets both the pressure-vessel method and the least tank pressure, as one button.
+- **Fourth review, 100 more designs (review/REVIEW_4.md), and what it found fixed:**
+  - *Slow refusals:* checking a refusal's fixes took 148 s and 217 s on two designs, because the fix that optimises
+    the split on the simulated flight flies a whole split search. That fix is now offered unchecked, and says so; a fix
+    left unchecked when the 15 s for checking runs out says so too ("Make the stage expendable" was refused with no
+    note).
+  - *Missing orbit with a stage too weak to fly:* the orbit line offered a new split on the simulated flight where an
+    upper stage lights below a thrust-to-weight of 0.35 for over 10 minutes (or the lift-off T/W is below 1.05); it was
+    refused in 7 of 7. It now offers that stage's thrust (an ignition T/W of 0.5, assumed and not sized first, which its
+    note says) or the lift-off thrust, and gives the flight's own reason why it did not close. Its sentences start in
+    capitals.
+- **Third review, 200 more designs (review/REVIEW_3.md), and what it found fixed:**
+  - *A solid top stage with the taper kept on it* (`fairing.boattail: stage`) lost the taper's mass when the stage is
+    sized by a published stage-level relation (Kibbey): the vehicle came out 0.4-5.7 % lighter than with the taper on
+    the fairing (6 of 6 pairs). The cone is now added beside the relation, which never held one. No shipped design keeps
+    the taper on the stage, and before 2026-12-24 every wider fairing on such a stage lost it.
+  - *One-click fixes:* a fix taken further that still does not size is labelled with the value it sets ("Shorten the
+    booster burn to 108 s (taken further)" set 144 s). A fix that turns the split optimiser on is checked with the
+    optimiser's split, as the sizing uses it: "Let MERLIN find a split that lands" was marked as not clearing the
+    refusal and sized in 2 of 2.
+  - *Wider fairing:* the note that the fairing tapers down to the stage is INFO, not a warning. It stood on 15 of the 38
+    shipped designs with nothing to fix, and the fix offered when the taper is kept on the stage sized but left it there.
+  - *Missing orbit when flown* is now a line on the Checks tab (ORBITMISS: an ERROR out of orbit, a WARNING in orbit
+    but short of the target), with the Summary's fix, a split optimised on the simulated flight. The Summary said so
+    and the Checks tab did not: shipped Epsilon sized short of orbit with no error there.
 - **Second review, 500 more designs (review/REVIEW_2.md), and what it found fixed:**
   - *Crashes:* the delta-v ceiling refusal crashed the GUI's fix check ("KeyError: 'value'") on every multi-stage
     vehicle with the optimiser off, so the page showed a traceback; it now shows the refusal. A vehicle longer than about
@@ -66,6 +128,52 @@ was true of that version. [`ACCURACY.md`](ACCURACY.md) has the current measureme
   - *Shape changes in the GUI:* switching a stage between liquid and solid, the stage count or the strap-ons loads a
     draft, so Reset put the values back to the draft and the counter, which counts values, said nothing had changed.
     The page now keeps the file it started from: the change is counted and highlighted, and Reset goes back to it.
+- **Check cases from the manufacturers' user manuals** (Ariane 5, Ariane 6, Atlas V, Delta II, Delta IV, Electron,
+  Epsilon, Falcon), each value citing its manual and section:
+  - *Corrected:* Ariane 5's EAP burns 130 s, not 140, at 274.5 s; Atlas V's SRB vacuum Isp is 279.3 s, its payload
+    orbit 28.5 deg; Delta II carries 5,030 kg (7920-9.5) with LOX at the bottom of stage 1; Falcon 9 is 3.66 m across,
+    both its engines throttle (57 % and 64 %) and its fairing is the real 5.2 m composite one, not one forced to the
+    stage diameter; the tanks share a common bulkhead on Centaur, the Delta II second stage and both Electron stages;
+    Electron's Rutherford gives 24.9 kN. Epsilon is re-based on its manual (the M-35 second stage, every stage's
+    published size and mass, the payload read off its chart at 250 x 2,000 km). Its split derived from those masses
+    leaves the model's third stage 1 % short of a buildable casing, so the stored split is the optimiser's, as for
+    Delta II and Ariane 5 ECA.
+  - *Confirmed and now cited:* the orbits of Ariane 5 (250 km, 6 deg), Atlas V (200 km), Delta II (185 km) and Ariane 6
+    (500 km SSO), and many stage figures.
+  - *Measured effect (Edberg & Costa's loss regression, lift-off mass):* Ariane 5 ECA +0.8 to -0.0 %, Atlas V +6.7 to
+    +5.9 %, Delta II -1.7 to -2.9 %, Electron +17.5 to +14.3 %, Falcon 9 +14.0 to +19.9 % (2.6 points from the real fairing and its adapter cone; the rest because the optimiser's
+    split no longer reaches orbit when flown, so the case's own split derived from the published masses is sized),
+    Epsilon -20.3 to -29.3 % (the manual's lighter payload to a higher orbit; its stages come out less than half their
+    published empty mass), and Epsilon now misses orbit. Worse is the finding; nothing was adjusted to compensate.
+    Delta II now flies to the end of its burn on a suborbital path, and Ariane 5 ECA is the case whose upper stage
+    cannot hold itself up.
+  - *Not modelled:* Electron's Kick Stage, which delivers its published payload (its propellant load and propellants
+    are not published); its description and docs/ACCURACY.md say so.
+  - *A second batch* (Firefly Alpha, H-IIA, Minotaur I, Vega C, SLS reference guide, Saturn V SA-504 flight manual,
+    Project Gemini): Firefly Alpha's 836.3 kN and 73.0 kN vacuum thrusts and 2.2 m composite fairing; H-IIA's first
+    stage with LH2 at the bottom, LE-7A Isp 440 s, LE-5B 448 s at mixture ratio 5.0, SRB-A 283 s; Minotaur I's
+    composite fairing; Vega C's 2,250 kg to 500 km at 88 deg (its manual's one tabulated point), 2.45 kN AVUM+ with four
+    tanks, CFRP fairing jettisoned in stage 3; SLS's core with LH2 at the bottom, mixture ratio 5.87 from its tank loads,
+    boosters of 626.7 t propellant and 99.3 t empty, 2,608 t and 98.3 m; Saturn V's and Titan II's figures confirmed and
+    cited. Measured (lift-off mass, Edberg & Costa losses): Firefly Alpha +5.6 to +10.8 %, H-IIA +0.2 to +0.7 %,
+    Minotaur I -14.0 to -14.4 %, SLS -10.5 to -10.7 %, Vega C +32.6 to -4.0 % (and with simulated losses -2.9 to -17.1 %,
+    now short of orbit). Vega C's lift-off T/W floor is 1.05, as Ariane 5 ECA's, because its P120C is modelled at its
+    burn-average thrust.
+  - *Overall, all 24 cases:* median lift-off mass error 13.4 to 12.0 % and mean 12.9 to 12.5 % with Edberg & Costa's
+    losses; median 14.5 % unchanged and mean 13.5 to 14.2 % with simulated losses; one more case short of orbit under
+    each. README and docs/ACCURACY.md carry the new tables, and ACCURACY.md section 1 measures why Falcon 9 and
+    Epsilon got worse.
+- **The taper under a wider fairing is the fairing's boattail** (new input `fairing.boattail`, on the Vehicle & fairing
+  tab as *Taper down to a narrower stage*): it is part of the fairing, of the fairing's material, and dropped with it, as
+  Edberg & Costa describe Atlas V's (p.5, item 25). It was a conical adapter built into the upper stage, which carried it
+  to orbit; `stage` keeps that model, and its warning offers the boattail as a one-click fix. The fairing's mass, centre of
+  mass and inertia, the drawings, the preview and the KSP export (the fairing base now sits at the stage's diameter and
+  flares out) follow it; the vehicle's outline does not change. Measured on the twelve cases with a wider fairing (lift-off
+  mass, Edberg & Costa losses): Falcon 9 +19.9 to +17.7 %, Vega +32.9 to +29.4 %, Firefly Alpha +10.8 to +5.0 %, Atlas V
+  +5.9 to +3.7 %, Scout G-1 -12.7 to -10.8 %, Epsilon -29.3 to -27.8 %, Pegasus XL -18.1 to -17.3 %, Minotaur I -14.4 to
+  -14.1 %, Vega C -4.0 to -10.8 %, Soyuz-2.1b -4.5 to -6.7 %, M-V -0.3 to -2.3 %, Delta II -2.9 to -4.1 %. Median over the 24
+  12.0 to 11.1 % with Edberg & Costa's losses, 14.5 to 15.1 % with simulated ones; Vega C now reaches orbit with simulated
+  losses. Designs saved before this have no such input and get the boattail; set it to `stage` to size them as before.
 - **Stability tab:** rebuilt. It had only a picture; it now opens with the verdict (stable or not, and whether the
   engines can hold the vehicle), then the four control checks of Edberg & Costa Sec. 12.3.6 with pass or fail, the
   centre of pressure and centre of mass against time, the static margin, the controllability ratio and the trim

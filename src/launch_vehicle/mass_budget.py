@@ -74,7 +74,14 @@ def solid_stage_components(spec, stage, case, layout, avionics_kg, wiring_kg) ->
         # A published stage-level relation already contains the skirts, interstage, avionics and wiring.
         # Adding the bottom-up components on top would count them twice, so the build-up stops here. The
         # structure_mass_factor still applies: it is the user's composite credit, not part of the relation.
-        return {f"Solid stage inert ({case.mass_method})": sf * case.mass_tank_kg}
+        c = {f"Solid stage inert ({case.mass_method})": sf * case.mass_tank_kg}
+        # ...but not a cone up to a wider fairing kept on the stage (fairing.boattail: stage): the published stage
+        # carried no such cone, so its relation cannot hold one. It was dropped here until the third review
+        # (review/REVIEW_3.md B1, 2026-12-24) found the vehicle 0.4-5.7 % light in 6 of 6 pairs
+        for seg in layout:
+            if seg.kind == "fwd_adapter":
+                c["Forward adapter cone"] = m["unpressurized_kg_m2"] * sf * segment_area(seg)
+        return c
     c = {"Motor casing (incl. insulation, nozzle, thrust structure, TVC)": sf * case.mass_tank_kg}
     k = m["unpressurized_kg_m2"] * sf
     names = {"aft_skirt": "Aft skirt", "fwd_skirt": "Forward skirt", "interstage": "Interstage",

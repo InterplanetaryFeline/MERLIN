@@ -84,9 +84,11 @@ def test_simulated_losses_settle_on_an_all_frozen_vehicle():
 
 
 # ------------------------------------------------------------------------------------------- strap-ons by thrust
-@pytest.mark.parametrize("mode", ["Thrust", "vacuum_thrust", "burntime"])
+@pytest.mark.parametrize("mode", ["thrusts", "vacuum_thrust", "burntime"])
 def test_a_misspelt_booster_thrust_mode_is_refused_not_ignored(mode):
-    """C2: any spelling but 'thrust' sized the unchanged vehicle and ignored the thrust given."""
+    """C2: any spelling but 'thrust' sized the unchanged vehicle and ignored the thrust given. Capitals are no longer a
+    misspelling: "Thrust" is the thrust mode since REVIEW_8 (REVIEW_3 C7), as test_a_booster_thrust_mode_in_capitals_*
+    holds."""
     with pytest.raises(ConfigError) as got:
         load_design(BOOSTERS, ASSUMP, {"boosters.thrust_mode": mode, "boosters.thrust_vac_each_N": 3.0e6})
     assert got.value.field == "boosters.thrust_mode"
@@ -314,8 +316,10 @@ def test_a_strap_on_thrust_outside_the_burn_range_offers_the_designs_own_burn_ti
 
 
 def test_a_nozzle_just_wider_than_its_stage_shows_the_difference():
-    """C6: "2.50 m across, does not fit in 2.50 m": M-V's computed exit is 2.5047 m."""
-    r = _size(os.path.join(ROOT, "validation", "m_v.yaml"))
+    """C6: "2.50 m across, does not fit in 2.50 m": M-V's computed exit is 2.5047 m. That is with its adapter cone kept on the
+    upper stage (fairing.boattail = stage, the model until 2026-12-24); with the default boattail M-V is 2.2 % lighter and its
+    nozzle fits, so the cone is put back here to keep the message's case."""
+    r = _size(os.path.join(ROOT, "validation", "m_v.yaml"), {"fairing.boattail": "stage"})
     msg = next(i.message for i in r.issues if i.code == "ENGFIT" and i.level == "ERROR")
     assert "2.505 m across" in msg and "2.500 m" in msg, msg
 
@@ -434,3 +438,271 @@ def test_a_booster_has_as_many_engines_as_it_is_given_and_one_when_unsaid():
     items = webgui.design_inputs(os.path.join(ROOT, "validation", "delta4_heavy.yaml"), ASSUMP)
     items = items["items"] if isinstance(items, dict) else items
     assert [it["value"] for it in items if it["path"] == "boosters.n_engines"] == [1]
+
+
+# ------------------------------------------------------------------------------------------- the third review
+# review/REVIEW_3.md: 200 more designs. B1 and C3/C4 are held in tests/test_fairing_boattail.py.
+
+def test_a_fix_taken_further_that_does_not_size_is_labelled_with_the_value_it_sets():
+    """B2: "Shorten the booster burn to 108 s (taken further)" set 144 s: the label was the first step's."""
+    from unittest import mock
+    from launch_vehicle import webgui
+    path = "boosters.burn_time_s"
+    calls = []
+
+    def fake_size(spec, keep_history=False):
+        calls.append(spec)
+        if len(calls) == 1:
+            raise SizingError("booster burn too long", field=path,
+                              options=[{"label": "Shorten the booster burn to 144 s", "path": path, "value": 144.0}])
+        raise SizingError("something else entirely, later in the sizing")
+
+    with mock.patch.object(webgui, "load_design", side_effect=lambda d, a, ov: ov), \
+            mock.patch.object(webgui, "size_vehicle", side_effect=fake_size):
+        out = webgui._land_fixes("d", "a", {}, [{"label": "Shorten the booster burn to 108 s", "path": path,
+                                                 "value": 108.0}], "booster burn too long")
+    assert out[0]["set"] == {path: 144.0}
+    assert out[0]["label"].startswith("Shorten the booster burn to 144 s"), out[0]["label"]
+
+
+def test_the_fix_check_sizes_with_the_split_optimiser_when_the_fix_turns_it_on():
+    """C2: "Let MERLIN find a split that lands" was marked as not clearing the refusal: the check sized the design's own
+    split, and run_sizing sizes the optimiser's."""
+    from unittest import mock
+    from launch_vehicle import webgui, optimization
+    key = "vehicle.optimise_dv_split"
+
+    def fake_size(spec, keep_history=False):
+        if spec.get("optimised"):
+            return None
+        raise SizingError("stage 2 cannot close")
+
+    with mock.patch.object(webgui, "load_design", side_effect=lambda d, a, ov: dict(ov)), \
+            mock.patch.object(webgui, "size_vehicle", side_effect=fake_size), \
+            mock.patch.object(optimization, "apply_optimum",
+                              side_effect=lambda sp: (dict(sp, optimised=bool(sp.get(key))), None)):
+        out = webgui._land_fixes("d", "a", {}, [{"label": "Let MERLIN find a split that lands", "path": key,
+                                                 "value": True}], "stage 2 cannot close")
+    assert not out[0].get("unlanded")
+    assert "does not clear" not in (out[0].get("note") or "")
+
+
+def test_a_vehicle_that_misses_orbit_when_flown_says_so_on_the_checks_tab():
+    """C8: shipped Epsilon sized and fell short of orbit in the orbit check, and its issue list had no line for it."""
+    from types import SimpleNamespace as NS
+    from launch_vehicle import webgui
+    one = [NS(index=1, tw_ignition=1.3, burn_time_s=150.0)]
+    res = NS(issues=[], liftoff_tw=1.3, stages=one, spec=NS(mission={"loss_model": "edberg_costa"}))
+    assert webgui.orbit_issue({"reached": True, "verdict": "reached"}, res) == []
+    assert webgui.orbit_issue(None, res) == []
+    short, = webgui.orbit_issue({"reached": False, "verdict": "short", "headline": "In orbit, but short."}, res)
+    assert short["level"] == "WARNING" and short["code"] == "ORBITMISS" and "short" in short["message"]
+    assert short["options"][0]["set"]["mission.losses.model"] == "simulated"
+    sub, = webgui.orbit_issue({"reached": False, "verdict": "suborbital", "headline": "Not in orbit."}, res)
+    assert sub["level"] == "ERROR"
+    flown = NS(issues=[], liftoff_tw=1.3, stages=one, spec=NS(mission={"loss_model": "simulated"}))
+    assert webgui.orbit_issue({"reached": False, "verdict": "suborbital", "headline": "x"}, flown)[0]["options"] is None
+
+
+# ------------------------------------------------------------------------------------------- the fourth review
+# review/REVIEW_4.md: 100 more designs.
+
+def test_a_fix_that_flies_every_split_is_offered_unchecked_and_says_so():
+    """B3: landing "optimise the split on the simulated flight" took 148 s and 217 s and used up the budget."""
+    from types import SimpleNamespace as NS
+    from unittest import mock
+    from launch_vehicle import webgui
+    spec = NS(optimise_dv=True, mission={"loss_model": "simulated"})
+    o = {"label": "Optimise the split on losses from the simulated flight",
+         "set": {"vehicle.optimise_dv_split": True, "mission.losses.model": "simulated"}}
+    with mock.patch.object(webgui, "load_design", return_value=spec), \
+            mock.patch.object(webgui, "size_vehicle", side_effect=AssertionError("sized")):
+        out = webgui._land_fixes("d", "a", {}, [o], "refused")
+    assert "not checked" in out[0]["note"]
+
+
+def test_a_fix_past_the_checking_budget_says_it_was_not_checked():
+    """B3: "Make the stage expendable" went out unchecked after the budget, with no note, and was refused."""
+    from unittest import mock
+    from launch_vehicle import webgui
+    with mock.patch.object(webgui, "LAND_FIXES_BUDGET_S", -1.0), \
+            mock.patch.object(webgui, "size_vehicle", side_effect=AssertionError("sized")):
+        out = webgui._land_fixes("d", "a", {}, [{"label": "Make the stage expendable", "path": "x", "value": 1}], "r")
+    assert "time for checking fixes ran out" in out[0]["note"]
+
+
+def test_a_stage_too_weak_to_fly_is_offered_thrust_not_a_new_split():
+    """B4: ORBITMISS offered the split optimiser on the simulated flight where stage 2 lit at a T/W of 0.17-0.28;
+    it was refused in 7 of 7."""
+    from types import SimpleNamespace as NS
+    from launch_vehicle import webgui
+    st2 = NS(index=2, is_solid=False, frozen=None, engine=NS(tw_ignition=0.2, thrust_vac_per_engine_N=None))
+    res = NS(issues=[], liftoff_tw=1.3,
+             stages=[NS(index=1, tw_ignition=1.3, burn_time_s=150.0), NS(index=2, tw_ignition=0.2, burn_time_s=1800.0)],
+             spec=NS(mission={"loss_model": "edberg_costa"}, stages=[NS(index=1), st2]))
+    oc = {"reached": False, "verdict": "no_ascent", "headline": "The ascent did not close: no steering brings it level",
+          "diagnosis": ["why it did not close: stage 2 ignites at a thrust-to-weight of 0.20"]}
+    iss, = webgui.orbit_issue(oc, res)
+    assert [o["path"] for o in iss["options"]] == ["stages[1].engine.thrust_to_weight_ignition"]
+    assert iss["field"] == "stages[1].engine.thrust_to_weight_ignition"
+    assert "Why it did not close" in iss["message"]
+
+
+def test_the_orbit_miss_message_starts_its_sentences_in_capitals():
+    """C2 (REVIEW_4): "...does not reach orbit. no steering brings..." """
+    from types import SimpleNamespace as NS
+    from launch_vehicle import webgui
+    res = NS(issues=[], liftoff_tw=1.3, stages=[NS(index=1, tw_ignition=1.3, burn_time_s=150.0)],
+             spec=NS(mission={"loss_model": "edberg_costa"}, stages=[NS(index=1)]))
+    iss, = webgui.orbit_issue({"reached": False, "verdict": "no_ascent", "headline": "",
+                               "status": "no steering brings the vehicle level"}, res)
+    assert "orbit. No steering" in iss["message"]
+
+
+# ------------------------------------------------------------------------------------------- the fifth review
+# review/REVIEW_5.md: 100 more designs. A2's drag table is held in tests/test_error_fixes.py (DRAGMODEL).
+
+def test_an_override_under_a_block_the_design_does_not_have_is_refused_not_a_key_error():
+    """A1: mission.wind.kind on a design with no wind block raised KeyError: 'wind' through run_sizing (2 of 2)."""
+    with pytest.raises(ConfigError, match="unknown parameter path 'mission.wind.kind'"):
+        load_design(os.path.join(ROOT, "examples", "example_solid_smallsat.yaml"), ASSUMP, {"mission.wind.kind": "x"})
+
+
+def test_a_switch_to_pressure_feed_is_cleared_by_one_button():
+    """C1: two FEED refusals (the tank method, the tank pressure), each fix clearing one: 0 of 10 sized in 5 of 5."""
+    ov = {"stages[1].engine.feed_system": "pressure_fed"}
+    with pytest.raises(V.InputError) as got:
+        V.validate_spec(load_design(DEFAULT, ASSUMP, ov))
+    feed = [o for o in got.value.options if "pressure_vessel" in str(o.get("set"))]
+    assert feed and all(any("pressure_" in k and k.endswith("_Pa") for k in o["set"]) for o in feed), feed
+    try:
+        V.validate_spec(load_design(DEFAULT, ASSUMP, dict(ov, **feed[0]["set"])))
+        left = ""
+    except V.InputError as ex:
+        left = str(ex)
+    assert "FEED" not in left, left
+
+
+def test_a_frozen_upper_stage_too_weak_to_fly_is_offered_its_own_thrust_or_to_be_unfrozen():
+    """B2: only stage-1 fixes were offered when the frozen stage 2 was the one named as too weak."""
+    from types import SimpleNamespace as NS
+    from launch_vehicle import webgui
+    st2 = NS(index=2, is_solid=False, frozen={"thrust_vac_N": 100e3}, engine=NS(tw_ignition=None))
+    res = NS(issues=[], liftoff_tw=1.3,
+             stages=[NS(index=1, tw_ignition=1.3, burn_time_s=150.0), NS(index=2, tw_ignition=0.25, burn_time_s=900.0)],
+             spec=NS(mission={"loss_model": "edberg_costa"}, stages=[NS(index=1), st2]))
+    iss, = webgui.orbit_issue({"reached": False, "verdict": "suborbital", "headline": "Not in orbit."}, res)
+    paths = [o["path"] for o in iss["options"]]
+    assert paths == ["stages[1].frozen.thrust_vac_N", "stages[1].frozen.enabled"]
+    assert iss["options"][0]["value"] == 200e3
+
+
+# ------------------------------------------------------------------------------------------- the sixth review
+# review/REVIEW_6.md: 100 more designs. A1's drag inputs are held in tests/test_error_fixes.py (DRAGMODEL).
+
+def test_a_fix_whose_sizing_does_not_converge_says_so():
+    """C2: a fix that sized to a diverged result (204,633 m long, T/W 0.00) was shown as landing, with no note."""
+    from types import SimpleNamespace as NS
+    from unittest import mock
+    from launch_vehicle import webgui
+    with mock.patch.object(webgui, "load_design", side_effect=lambda d, a, ov: dict(ov)), \
+            mock.patch.object(webgui, "size_vehicle", return_value=NS(converged=False, status="diverged")):
+        out = webgui._land_fixes("d", "a", {}, [{"label": "Pressure-fed tanks", "path": "x", "value": 1}], "refused")
+    assert "does not converge" in out[0]["note"]
+
+
+def test_unfreezing_a_stage_too_weak_to_fly_also_gives_it_thrust():
+    """B2: "Unfreeze stage 2" sized the stage back to its own low ignition T/W, and stayed no_ascent in 3 of 3."""
+    from types import SimpleNamespace as NS
+    from launch_vehicle import webgui
+    st2 = NS(index=2, is_solid=False, frozen={"thrust_vac_N": 100e3}, engine=NS(tw_ignition=0.25))
+    fixes = webgui._upper_thrust_fix(st2, NS(index=2, tw_ignition=0.25, burn_time_s=900.0))
+    un = fixes[-1]["set"]
+    assert un == {"stages[1].frozen.enabled": False,
+                  "stages[1].engine.thrust_to_weight_ignition": webgui.UPPER_TW_FIX}
+
+
+def test_beside_the_split_search_the_weakest_upper_stage_is_offered_thrust():
+    """B1: where the split search is refused (every split leaves stage 2 too weak, CZ-12), it was the only offer."""
+    from types import SimpleNamespace as NS
+    from launch_vehicle import webgui
+    st2 = NS(index=2, is_solid=False, frozen=None, engine=NS(tw_ignition=0.4, thrust_vac_per_engine_N=None))
+    res = NS(issues=[], liftoff_tw=1.3,
+             stages=[NS(index=1, tw_ignition=1.3, burn_time_s=150.0), NS(index=2, tw_ignition=0.4, burn_time_s=400.0)],
+             spec=NS(mission={"loss_model": "edberg_costa"}, stages=[NS(index=1), st2]))
+    iss, = webgui.orbit_issue({"reached": False, "verdict": "suborbital", "headline": "Not in orbit."}, res)
+    assert [o.get("path") or sorted(o["set"]) for o in iss["options"]] == [
+        "stages[1].engine.thrust_to_weight_ignition", ["mission.losses.model", "vehicle.optimise_dv_split"]]
+
+
+def test_an_unknown_stage_is_named_as_the_input_register_spells_it():
+    """C3 (REVIEW_6): stages[5] was written 'stages.5' and called a block."""
+    with pytest.raises(ConfigError) as got:
+        load_design(DEFAULT, ASSUMP, {"stages[5].engine.isp_vac_s": 300.0})
+    assert "no stages[5]" in str(got.value) and "block" not in str(got.value)
+
+
+def test_no_shipped_engine_is_named_for_propellants_it_does_not_burn():
+    """C1 (REVIEW_6): 33 stages in 19 shipped designs were labelled "Generic LOX/RP-1 ... engine" on LH2, A-50, UDMH
+    and methane stages, into the reports and the KSP part names."""
+    import glob
+    import yaml
+    bad = []
+    for f in sorted(glob.glob(os.path.join(ROOT, "validation", "*.yaml")) + glob.glob(os.path.join(ROOT, "examples", "*.yaml"))):
+        with open(f, encoding="utf-8") as fh:
+            doc = yaml.safe_load(fh)
+        for i, st in enumerate(doc.get("stages") or []):
+            leaf = lambda x: x.get("v") if isinstance(x, dict) else x          # noqa: E731
+            nm = str(leaf((st.get("engine") or {}).get("name")) or "")
+            fu = str(leaf(st.get("fuel")) or "")
+            if nm.startswith("Generic LOX/RP-1") and fu != "RP-1":
+                bad.append((os.path.basename(f), i, nm, fu))
+    assert not bad, bad
+
+
+# ------------------------------------------------------------------------------------------- the seventh review
+def test_unfreezing_a_weak_stage_that_sets_its_thrust_per_engine_raises_each_engine():
+    """B1 (REVIEW_7): the combined unfreeze appeared only for a stage set by its T/W; all four frozen cases set their
+    thrust per engine and got the plain unfreeze, which reached orbit 0 times in 4."""
+    from types import SimpleNamespace as NS
+    from launch_vehicle import webgui
+    st2 = NS(index=2, is_solid=False, frozen={"thrust_vac_N": 100e3},
+             engine=NS(tw_ignition=None, thrust_vac_per_engine_N=50e3, n_engines=2))
+    fixes = webgui._upper_thrust_fix(st2, NS(index=2, tw_ignition=0.25, burn_time_s=900.0))
+    assert fixes[-1]["set"] == {"stages[1].frozen.enabled": False, "stages[1].engine.thrust_vac_per_engine_N": 100e3}
+
+
+# ------------------------------------------------------------------------------------------- the eighth review
+def test_the_delta_v_ceiling_refusal_offers_a_split_that_sizes():
+    """REVIEW_3 C5, open to REVIEW_8: "Give stage 1 a smaller share" named the field and set nothing."""
+    ov = {"vehicle.dv_fractions": [0.97, 0.03], "vehicle.optimise_dv_split": False}
+    with pytest.raises(SizingError) as got:
+        _size(DEFAULT, ov)
+    o = next(o for o in got.value.options if o.get("path") == "vehicle.dv_fractions")
+    assert abs(sum(o["value"]) - 1.0) < 1e-9 and o["value"][0] < 0.97
+    assert _size(DEFAULT, dict(ov, **{"vehicle.dv_fractions": o["value"]})).converged
+
+
+def test_a_booster_thrust_mode_in_capitals_is_the_mode_it_names():
+    """REVIEW_3 C7, open to REVIEW_8: "Thrust" was refused, and its fix switched to the burn-time mode."""
+    from launch_vehicle.config_io import _booster_thrust_mode
+    assert _booster_thrust_mode({"thrust_mode": " Thrust "}) == "thrust"
+    assert _booster_thrust_mode({"thrust_mode": "BURN_TIME"}) == "burn_time"
+    assert _booster_thrust_mode({}) == "burn_time"
+
+
+def test_two_weak_causes_get_one_button_for_both():
+    """REVIEW_8: a weak upper stage and a weak lift-off got separate buttons, neither reaching orbit alone."""
+    from types import SimpleNamespace as NS
+    from unittest import mock
+    from launch_vehicle import webgui, validation
+    st2 = NS(index=2, is_solid=False, frozen=None, engine=NS(tw_ignition=0.2, thrust_vac_per_engine_N=None))
+    res = NS(issues=[], liftoff_tw=0.9,
+             stages=[NS(index=1, tw_ignition=0.9, burn_time_s=150.0), NS(index=2, tw_ignition=0.2, burn_time_s=1800.0)],
+             spec=NS(mission={"loss_model": "edberg_costa"},
+                     stages=[NS(index=1, is_solid=False, engine=NS(tw_ignition=0.9)), st2]))
+    lift = [{"label": "Lift off at a T/W of 1.20", "path": "stages[0].engine.thrust_to_weight_ignition", "value": 1.2}]
+    with mock.patch.object(validation, "_twlift_fixes", return_value=lift):
+        iss, = webgui.orbit_issue({"reached": False, "verdict": "no_ascent", "headline": "x"}, res)
+    assert iss["options"][0]["set"] == {"stages[1].engine.thrust_to_weight_ignition": webgui.UPPER_TW_FIX,
+                                        "stages[0].engine.thrust_to_weight_ignition": 1.2}

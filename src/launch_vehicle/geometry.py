@@ -13,7 +13,7 @@ from .tank_sizing import InfeasibleGeometry
 
 @dataclass
 class Segment:
-    kind: str              # aft_skirt | tank | tank_bay (tanks side by side) | intertank | fwd_skirt | interstage | paf | fairing_cyl | fairing_nose
+    kind: str              # aft_skirt | tank | tank_bay (tanks side by side) | intertank | fwd_skirt | interstage | fwd_adapter | paf | fairing_boattail | fairing_cyl | fairing_nose
     name: str
     length: float
     d_bot: float
@@ -80,6 +80,11 @@ def seat_nozzle(stage, env) -> None:
     of it as the skirt is long counts as inside."""
     if stage.is_solid and env.length_m > 0:
         env.embed_fraction = max(env.embed_fraction, min(1.0, stage.aft_skirt_over_D * stage.diameter_m / env.length_m))
+
+
+def stage_cone_diameter(spec):
+    """The fairing diameter the top stage builds a forward adapter cone up to, or None when the taper is the fairing's."""
+    return spec.fairing.diameter_m if getattr(spec.fairing, "boattail", "fairing") == "stage" else None
 
 
 def adapter_cone_length(stage, fairing_diameter_m) -> float:
@@ -180,16 +185,22 @@ def booster_segments(spec, case, env_exit_d: float, nozzle_len: float) -> list:
 
 def paf_in_cone(spec, paf_length: float) -> float:
     """How much of the payload adapter stands inside the cone below the fairing [m]: nothing without one, or not nested."""
-    return min(paf_length, adapter_cone_length(spec.stages[-1], spec.fairing.diameter_m)) if nested(spec) else 0.0
+    return min(paf_length, adapter_cone_length(spec.stages[-1], spec.fairing.diameter_m)) if nested(spec) else 0.0  # either owner
 
 
 def fairing_segments(spec, paf_length: float) -> list:
     f = spec.fairing
     L_cyl = paf_length - paf_in_cone(spec, paf_length) + f.envelope_length_m + f.axial_clearance_m
     L_nose = f.nose_length_over_D * f.diameter_m
-    n = len(spec.stages)
-    return [Segment("fairing_cyl", "Fairing cylinder", L_cyl, f.diameter_m, f.diameter_m, 0),
+    segs = [Segment("fairing_cyl", "Fairing cylinder", L_cyl, f.diameter_m, f.diameter_m, 0),
             Segment("fairing_nose", "Fairing nose cone", L_nose, f.diameter_m, 0.0, 0)]
+    top = spec.stages[-1] if spec.stages else None
+    if top is not None and stage_cone_diameter(spec) is None and f.diameter_m > top.diameter_m + 1e-12:
+        # the taper down to a narrower stage is the fairing's own boattail skirt (Edberg & Costa p.5, Atlas V item 25):
+        # the same cone as the stage's adapter would be, but of the fairing's material and dropped with it
+        segs.insert(0, Segment("fairing_boattail", "Fairing boattail", adapter_cone_length(top, f.diameter_m),
+                               top.diameter_m, f.diameter_m, 0))
+    return segs
 
 
 @dataclass
@@ -229,12 +240,15 @@ def assemble(spec, stage_layouts: dict, paf_length: float, envs: dict | None = N
             z = seg.z1
             g.segments.append(seg)
         g.stage_top_z[st.index] = z
-    g.fairing_base_z = z
-    z_paf = z - paf_in_cone(spec, paf_length)
+    g.fairing_base_z = z                               # the fairing's base: its boattail's, when it has one
+    fsegs = fairing_segments(spec, paf_length)
+    # the payload adapter stands at the top of the cone, whoever carries it, and reaches down into it
+    cone_top = z + sum(s.length for s in fsegs if s.kind == "fairing_boattail")
+    z_paf = cone_top - paf_in_cone(spec, paf_length)
     g.paf_z0, g.paf_z1 = z_paf, z_paf + paf_length
     g.payload_z0 = g.paf_z1
     g.payload_z1 = g.payload_z0 + spec.fairing.envelope_length_m
-    for seg in fairing_segments(spec, paf_length):
+    for seg in fsegs:
         seg.z0, seg.z1 = z, z + seg.length
         z = seg.z1
         g.segments.append(seg)

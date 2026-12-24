@@ -102,11 +102,11 @@ A variant whose altitude at 83 s is below 13.57 km could not be flown through th
 
 | Design | Lift-off mass [t] | Diameter [m] | Nose L/D | Peak Cd | Drag loss, build-up [m/s] | Drag loss, Titan II curve [m/s] | Published [m/s] | Change in speed in hand [m/s] |
 |---|---|---|---|---|---|---|---|---|
-| `validation/saturn5.yaml` | 2,825.7 | 10.10 | 1.00 | 0.61 | 35 | 28 | 40 | -14 |
-| `validation/falcon9.yaml` | 645.7 | 3.70 | 1.20 | 0.72 | 33 | 20 |  | -19 |
-| `validation/electron.yaml` | 15.8 | 1.20 | 0.80 | 1.10 | 189 | 80 |  | -165 |
-| `validation/electron.yaml with the nose lengthened` | 16.0 | 1.20 | 2.00 | 0.57 | 87 | 79 |  | -12 |
-| `examples/example_solid_smallsat.yaml` | 15.8 | 1.30 | 1.20 | 0.97 | 321 | 176 |  | -231 |
-| `config/default_design.yaml` | 410.0 | 4.00 | 1.00 | 0.72 | 56 | 36 |  | -31 |
+| `validation/saturn5.yaml` | 2,819.1 | 10.10 | 1.00 | 0.61 | 36 | 28 | 40 | -14 |
+| `validation/falcon9.yaml` | 646.1 | 5.20 | 1.20 | 0.70 | 60 | 39 |  | -31 |
+| `validation/electron.yaml` | 15.3 | 1.20 | 0.80 | 1.09 | 194 | 82 |  | -167 |
+| `validation/electron.yaml with the nose lengthened` | 15.5 | 1.20 | 2.00 | 0.56 | 88 | 82 |  | -9 |
+| `examples/example_solid_smallsat.yaml` | 16.3 | 1.30 | 1.20 | 1.00 | 324 | 171 |  | -242 |
+| `config/default_design.yaml` | 409.4 | 4.00 | 1.00 | 0.72 | 56 | 36 |  | -31 |
 
 Published drag losses, Edberg & Costa Table 3.4 (p.180): Atlas I 110 m/s, Delta 7925 136 m/s, Space Shuttle 107 m/s, Saturn V 40 m/s, Titan IV/Centaur 156 m/s.

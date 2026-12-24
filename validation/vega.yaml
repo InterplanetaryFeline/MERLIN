@@ -316,6 +316,12 @@ fairing:
     d: Override fairing mass (null = MER x area)
     s: User
     t: user
+  boattail:
+    v: fairing
+    u: '-'
+    d: 'A fairing wider than the stage under it tapers down to that stage: fairing (the fairing''s own boattail skirt, of its material, dropped with it) | stage (a conical adapter on the upper stage, kept to orbit)'
+    s: 'Edberg & Costa p.5 (Atlas V, item 25): the trailing portion of the PLF that tapers down to the smaller diameter is the boattail skirt'
+    t: reference
 vehicle:
   paf_length_over_D:
     v: 0.25
@@ -1578,10 +1584,10 @@ stages:
       s: Edberg & Costa Sec. 8.7.7
       t: reference
     name:
-      v: Generic LOX/RP-1 vacuum engine
+      v: Generic N2O4/UDMH vacuum engine
       u: '-'
       d: Label
-      s: Representative placeholder
+      s: 'Representative placeholder, not a real engine datasheet: named from this stage''s propellants'
       t: assumed
     n_engines:
       v: 1

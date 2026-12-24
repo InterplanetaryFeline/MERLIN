@@ -241,7 +241,7 @@ The vehicle's outline, as drawn.
 | `total_length_m` | double | m | Overall length, nozzle exit to fairing tip. |
 | `max_diameter_m` | double | m | Largest core diameter. |
 | `max_span_m` | double | m | Overall width including strap-ons. |
-| `segments` | struct array | - | The core's outline, bottom to top, one element per segment: stage (double; 0 payload adapter, -1 fairing), kind (char: aft_skirt, tank, intertank, fwd_skirt, interstage, casing, fwd_adapter, paf, fairing_cyl, fairing_nose ...), name (char), z_bottom_m, z_top_m, length_m, diameter_bottom_m, diameter_top_m. |
+| `segments` | struct array | - | The core's outline, bottom to top, one element per segment: stage (double; 0 payload adapter, -1 fairing), kind (char: aft_skirt, tank, intertank, fwd_skirt, interstage, casing, fwd_adapter, paf, fairing_boattail, fairing_cyl, fairing_nose ...), name (char), z_bottom_m, z_top_m, length_m, diameter_bottom_m, diameter_top_m. |
 | `booster_segments` | struct array or [] | - | One booster's outline, same fields; [] without boosters. |
 | `engine_exit_z_m` | double row | m | Axial position of each stage's nozzle exit plane. |
 

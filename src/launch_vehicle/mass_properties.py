@@ -270,6 +270,10 @@ def build_ledger(res) -> list:
         m = res.fairing_mass_kg * a / sum(A)
         if x.kind == "fairing_cyl":
             add("Payload fairing (cylinder)", -1, "Fairing", m, x.z_mid, "area-weighted share; thin cylinder (Table 8.10)", "fairing", "thin cylinder (Table 8.10)", inr.cyl_shell(m, x.d_bot / 2, x.length))
+        elif x.kind == "fairing_boattail":
+            add("Payload fairing (boattail)", -1, "Fairing", m, x.z0 + _frustum_zc(x.length, x.d_bot / 2, x.d_top / 2),
+                "area-weighted share; CM per Table 8.10", "fairing", "thin frustum (Table 8.10)",
+                inr.frustum_shell(m, x.d_top / 2, x.d_bot / 2, x.length))
         else:
             add("Payload fairing (nose cone)", -1, "Fairing", m, x.z0 + x.length / 3.0, "area-weighted share; thin cone, CM at h/3 (Table 8.10)", "fairing", "thin cone (Table 8.10)", inr.cone_shell(m, x.d_bot / 2, x.length))
     return items

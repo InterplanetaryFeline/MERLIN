@@ -177,6 +177,7 @@ CREATABLE_LEAVES = {("engine", "from_database"): dict(u="-", d="Name a row from 
                     ("vehicle", "tw_bind_structure"): dict(u="-", d="Let each candidate's structure follow the loads it flies: every shell's mass is scaled by its required thickness (Edberg & Costa Chapter 10, from the flown loads) relative to the design as entered, so more thrust costs structure as well as engines. The design as entered keeps its mass relations exactly. Needs the simulated losses"),
                     ("vehicle", "tw_upper_range"): dict(u="-", d="Range the search may choose each upper stage's ignition thrust-to-weight from, [lowest, highest]"),
                     ("boosters", "core_throttle_fraction"): dict(u="-", d="Thrust of the core stage while the strap-ons burn, as a fraction of its full thrust, from the time below until the last strap-on burns out (1 = full thrust throughout). A core with strap-ons of its own size throttles down so that it outlasts them: Delta IV Heavy's core runs at about 58 % from some 50 s after lift-off. The throttled engine keeps its full-thrust Isp. A liquid core only"),
+                    ("fairing", "boattail"): dict(u="-", d="A fairing wider than the stage under it tapers down to that stage. fairing: the taper is the fairing's own boattail skirt, of the fairing's material, and is dropped with it, as on Atlas V and Falcon 9 (Edberg & Costa p.5). stage: it is a conical adapter on the upper stage, of the stages' skirt material, and stays on it to orbit"),
                     ("boosters", "n_engines"): dict(u="-", d="Engines (nozzles) on one booster, each of the nozzle exit diameter, in a ring: what the drawings, the CAD and the base drag show. The thrust and the mass do not depend on it"),
                     ("boosters", "thrust_mode"): dict(u="-", d="What sets the boosters' thrust: burn_time (the burn time given; thrust = propellant flow x Isp) | thrust (the vacuum thrust of one booster given; the burn time is then its propellant x g0 x vacuum Isp / thrust)"),
                     ("boosters", "thrust_vac_each_N"): dict(u="N", d="Vacuum thrust of one booster, read when thrust_mode is thrust. The burn time follows from it: propellant x g0 x vacuum Isp / thrust"),
@@ -188,6 +189,19 @@ CREATABLE_LEAVES = {("engine", "from_database"): dict(u="-", d="Name a row from 
 RECOVERY_KEYS = ("mode", "propellant_method", "propellant_fraction", "propellant_kg", "reserve_fraction", "q_limit_Pa",
                  "legs_fraction", "grid_fins", "other_hardware_kg", "entry_engines", "landing_engines")
 FROZEN_KEYS = ("enabled", "propellant_mass_kg", "dry_mass_kg", "thrust_vac_N")
+
+
+def _boattail(f: dict) -> str:
+    """fairing.boattail, 'fairing' when the file leaves it out (every design written before 2026-12-24)."""
+    v = f.get("boattail")
+    v = "fairing" if v in (None, "") else str(v).strip().lower()
+    if v not in ("fairing", "stage"):
+        ex = ConfigError(f"fairing.boattail: the taper under a wider fairing belongs to the fairing or to the stage (it is {f.get('boattail')!r})",
+                         field="fairing.boattail")
+        ex.options = [{"label": "Part of the fairing, dropped with it", "path": "fairing.boattail", "value": "fairing"},
+                      {"label": "Part of the upper stage, kept to orbit", "path": "fairing.boattail", "value": "stage"}]
+        raise ex
+    return v
 
 
 def _read_frozen(sd: dict, ctx: str):
@@ -267,8 +281,21 @@ def deep_set(d: dict, dotted: str, value):
     cur = d
     keys = re.sub(r"\[(\d+)\]", r".\1", str(dotted)).split(".")
     creatable_parent(d, keys)
-    for k in keys[:-1]:
-        cur = cur[int(k)] if isinstance(cur, list) else cur[k]
+    for n, k in enumerate(keys[:-1]):
+        # a block the design does not have (mission.wind on a design without one) is refused as an unknown leaf is,
+        # not raised as a bare KeyError (review/REVIEW_5.md A1: 2 of 2 through run_sizing)
+        try:
+            cur = cur[int(k)] if isinstance(cur, list) else cur[k]
+        except (KeyError, IndexError, ValueError, TypeError):
+            # spelled as the input register spells it, stages[5] not stages.5, and a stage is a stage, not a block
+            # (review/REVIEW_6.md C3)
+            have = re.sub(r"\.(\d+)(?=\.|$)", r"[\1]", ".".join(keys[:n + 1]))
+            what = "stage" if re.match(r"stages\[", have) else "block"
+            if what == "stage":
+                nst = len(d.get("stages") or [])
+                raise ConfigError(f"unknown parameter path '{dotted}': this design has no {have} - its stages are "
+                                  f"stages[0] to stages[{nst - 1}]" if nst else f"unknown parameter path '{dotted}'") from None
+            raise ConfigError(f"unknown parameter path '{dotted}': this design has no '{have}' block") from None
     last = keys[-1]
     if isinstance(cur, list):
         cur[int(last)] = value
@@ -350,11 +377,17 @@ BOOSTER_THRUST_MODES = ("burn_time", "thrust")
 BOOSTER_BURN_RANGE_S = (5.0, 600.0)
 
 
+def _booster_thrust_mode(bd: dict) -> str:
+    """The booster thrust mode, read as fairing.boattail is: "Thrust" and "BURN_TIME" are the modes they name. They
+    were refused, and the fix offered for "Thrust" switched to the other mode (review/REVIEW_3.md C7, open to REVIEW_8)."""
+    return str(bd.get("thrust_mode") or "burn_time").strip().lower()
+
+
 def _booster_burn_time(bd: dict, c: str = "boosters") -> float:
     """The burn time of one booster: the one given, or with `thrust_mode: thrust` the time its mission propellant
     lasts at the vacuum thrust given (t = m_prop g0 Isp_vac / F_vac, the same relation mass_budget uses the other way
     round), so the rest of the model sees a burn time either way."""
-    mode = bd.get("thrust_mode") or "burn_time"
+    mode = _booster_thrust_mode(bd)
     if mode not in BOOSTER_THRUST_MODES:
         ex = ConfigError(f"{c}.thrust_mode: '{mode}' is not one of {', '.join(BOOSTER_THRUST_MODES)}",
                          field=f"{c}.thrust_mode")
@@ -414,7 +447,7 @@ def _build_boosters(bd: dict) -> BoosterSpec:
         of_ratio=bd.get("mixture_ratio_OF"), isp_vac_s=_need(bd, "isp_vac_s", c), isp_sl_s=bd.get("isp_sl_s"),
         isp_mode=_need(bd, "isp_effective_mode", c), isp_weight_sl=bd.get("isp_sl_weight", 1.0 / 3.0),
         prop_mass_each_kg=_need(bd, "propellant_mass_each_kg", c), burn_time_s=_booster_burn_time(bd, c),
-        thrust_mode=bd.get("thrust_mode") or "burn_time", thrust_vac_each_N=bd.get("thrust_vac_each_N"),
+        thrust_mode=_booster_thrust_mode(bd), thrust_vac_each_N=bd.get("thrust_vac_each_N"),
         n_engines=_booster_engines(bd, c),
         residual_fraction=bd.get("residual_fraction", 0.0),
         inert_mass_method=_need(bd, "inert_mass_method", c), inert_mass_fraction=bd.get("inert_mass_fraction"),
@@ -492,7 +525,7 @@ def build_spec(design: dict, assump: dict, reg: list | None = None, name: str = 
         envelope_diameter_m=_need(m, "payload_envelope_diameter_m", "mission"),
         envelope_length_m=_need(m, "payload_envelope_length_m", "mission"),
         material=_need(f, "material", "fairing"), jettison_stage=int(_need(f, "jettison_at_stage_start", "fairing")),
-        mass_override_kg=f.get("mass_override_kg"))
+        mass_override_kg=f.get("mass_override_kg"), boattail=_boattail(f))
 
     props = {}
     for pname, p in _need(assump, "propellants", "assumptions").items():

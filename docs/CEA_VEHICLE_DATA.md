@@ -9,32 +9,32 @@ liquid core stage, against the published mass. (no orbit): it sizes but does not
 
 | Vehicle | Published [t] | Isp from the case file | Isp from CEA | Change |
 |---|---|---|---|---|
-| Ariane 5 ECA (2 x EAP + EPC + ESC-A) | 780.0 | 802.8 (+3 %) (no orbit) | 814.8 (+4 %) (no orbit) | +1.5 % |
-| Ariane 62 (2 x P120C + Vulcain 2.1 + Vinci) | 530.0 | 404.9 (-24 %) | 407.0 (-23 %) | +0.5 % |
-| Ariane 64 (4 x P120C + Vulcain 2.1 + Vinci) | 860.0 | 771.1 (-10 %) | 774.6 (-10 %) | +0.5 % |
-| Atlas V 551 (5 x AJ-60A + CCB + Centaur III) | 587.0 | 628.6 (+7 %) | 640.8 (+9 %) | +1.9 % |
-| CASC/SAST Long March 12 (2 kerolox stages) | 433.0 | 349.5 (-19 %) | 346.6 (-20 %) | -0.8 % |
-| Delta II 7920 (9 x GEM-40, 6 ground-lit + 3 air-lit) | 231.9 | 231.0 (-0 %) (no orbit) | 222.0 (-4 %) (no orbit) | -3.9 % |
-| Delta IV Heavy (3 x Common Booster Core + DCSS) | 733.0 | 715.3 (-2 %) (no orbit) | 718.9 (-2 %) (no orbit) | +0.5 % |
-| Firefly Alpha (LOX/RP-1, composite) | 54.0 | 57.3 (+6 %) | 46.3 (-14 %) | -19.1 % |
-| H-IIA 202 (2 x SRB-A + LE-7A core + LE-5B) | 285.0 | 289.6 (+2 %) | 303.4 (+6 %) | +4.8 % |
-| JAXA/MHI H3-24L (4 x SRB-3 + 2 x LE-9 + LE-5B-3) | 575.0 | 538.3 (-6 %) | 554.0 (-4 %) | +2.9 % |
-| LandSpace Zhuque-2 (LOX/CH4) | 219.0 | 175.7 (-20 %) (no orbit) | 153.9 (-30 %) (no orbit) | -12.4 % |
-| NASA SLS Block 1 (2 x five-segment SRB + 4 x RS-25 + ICPS) | 2,610.0 | 2,343.8 (-10 %) | 2,505.0 (-4 %) | +6.9 % |
-| Rocket Lab Electron (LOX/RP-1, composite) | 13.0 | 15.3 (+18 %) | 15.1 (+16 %) | -1.5 % |
-| Saturn V (RP-1/LOX, LH2/LOX, LH2/LOX) to TLI | 2,894.0 | 2,511.3 (-13 %) (no orbit) | 2,618.2 (-10 %) (no orbit) | +4.3 % |
-| Soyuz-2.1b (4 tapered strap-ons + Blok A + Blok I) | 312.0 | 300.7 (-4 %) | 313.6 (+1 %) | +4.3 % |
-| SpaceX Falcon 9 Block 5 (expendable, LOX/RP-1) | 549.1 | 627.1 (+14 %) | 609.1 (+11 %) | -2.9 % |
-| Titan II GLV (N2O4/Aerozine-50) | 154.0 | 178.3 (+16 %) | 172.5 (+12 %) (no orbit) | -3.3 % |
-| Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM) | 137.0 | 188.4 (+38 %) | 188.0 (+37 %) | -0.2 % |
-| Vega C (3 solid stages + AVUM+) | 210.0 | 287.8 (+37 %) | 287.4 (+37 %) | -0.2 % |
+| Ariane 5 ECA (2 x EAP + EPC + ESC-A) | 780.0 | 779.8 (-0 %) (no orbit) | 790.3 (+1 %) (no orbit) | +1.4 % |
+| Ariane 62 (2 x P120C + Vulcain 2.1 + Vinci) | 530.0 | 399.2 (-25 %) | 401.1 (-24 %) | +0.5 % |
+| Ariane 64 (4 x P120C + Vulcain 2.1 + Vinci) | 860.0 | 763.0 (-11 %) | 766.1 (-11 %) | +0.4 % |
+| Atlas V 551 (5 x AJ-60A + CCB + Centaur III) | 587.0 | 608.9 (+4 %) | 620.3 (+6 %) | +1.9 % |
+| CASC/SAST Long March 12 (2 kerolox stages) | 433.0 | 346.5 (-20 %) | 344.0 (-21 %) | -0.7 % |
+| Delta II 7920 (9 x GEM-40, 6 ground-lit + 3 air-lit) | 231.9 | 222.5 (-4 %) (no orbit) | 261.9 (+13 %) | +17.7 % |
+| Delta IV Heavy (3 x Common Booster Core + DCSS) | 733.0 | 714.2 (-3 %) (no orbit) | 717.7 (-2 %) (no orbit) | +0.5 % |
+| Firefly Alpha (LOX/RP-1, composite) | 54.1 | 56.8 (+5 %) | 46.2 (-15 %) | -18.7 % |
+| H-IIA 202 (2 x SRB-A + LE-7A core + LE-5B) | 285.0 | 286.8 (+1 %) | 297.1 (+4 %) | +3.6 % |
+| JAXA/MHI H3-24L (4 x SRB-3 + 2 x LE-9 + LE-5B-3) | 575.0 | 522.4 (-9 %) | 535.7 (-7 %) | +2.5 % |
+| LandSpace Zhuque-2 (LOX/CH4) | 219.0 | 174.9 (-20 %) (no orbit) | 153.1 (-30 %) (no orbit) | -12.4 % |
+| NASA SLS Block 1 (2 x five-segment SRB + 4 x RS-25 + ICPS) | 2,608.0 | 2,328.6 (-11 %) | 2,486.7 (-5 %) | +6.8 % |
+| Rocket Lab Electron (LOX/RP-1, composite) | 13.0 | 14.9 (+14 %) | 14.6 (+13 %) | -1.5 % |
+| Saturn V (RP-1/LOX, LH2/LOX, LH2/LOX) to TLI | 2,894.0 | 2,467.4 (-15 %) (no orbit) | 2,578.0 (-11 %) (no orbit) | +4.5 % |
+| Soyuz-2.1b (4 tapered strap-ons + Blok A + Blok I) | 312.0 | 291.1 (-7 %) | 302.5 (-3 %) | +3.9 % |
+| SpaceX Falcon 9 Block 5 (expendable, LOX/RP-1) | 549.1 | 646.1 (+18 %) | 627.5 (+14 %) | -2.9 % |
+| Titan II GLV (N2O4/Aerozine-50) | 154.0 | 177.5 (+15 %) | 171.8 (+12 %) (no orbit) | -3.3 % |
+| Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM) | 137.0 | 177.3 (+29 %) | 176.9 (+29 %) | -0.2 % |
+| Vega C (3 solid stages + AVUM+) | 210.0 | 187.4 (-11 %) | 187.1 (-11 %) | -0.2 % |
 
 Over the 19 vehicles that size both ways:
 
 | | Median \|error\| | Mean \|error\| | Bias | RMS | Within 10 % | Within 20 % | Worst |
 |---|---|---|---|---|---|---|---|
-| Isp from the case file | 10.3 % | 13.1 % | +1.6 % | 16.9 % | 8 | 16 | 38 % |
-| Isp from CEA | 9.9 % | 13.4 % | +0.7 % | 17.3 % | 10 | 15 | 37 % |
+| Isp from the case file | 10.8 % | 11.6 % | -2.6 % | 14.1 % | 8 | 16 | 29 % |
+| Isp from CEA | 10.9 % | 12.1 % | -2.5 % | 14.8 % | 7 | 15 | 30 % |
 
 ## Simulated (flown) losses
 
@@ -42,30 +42,30 @@ Over the 19 vehicles that size both ways:
 |---|---|---|---|---|
 | Ariane 5 ECA (2 x EAP + EPC + ESC-A) | 780.0 | does not size | does not size | - |
 | Ariane 62 (2 x P120C + Vulcain 2.1 + Vinci) | 530.0 | does not size | does not size | - |
-| Ariane 64 (4 x P120C + Vulcain 2.1 + Vinci) | 860.0 | 724.9 (-16 %) | 726.1 (-16 %) | +0.2 % |
-| Atlas V 551 (5 x AJ-60A + CCB + Centaur III) | 587.0 | 544.6 (-7 %) | 559.5 (-5 %) | +2.7 % |
+| Ariane 64 (4 x P120C + Vulcain 2.1 + Vinci) | 860.0 | 721.3 (-16 %) | 722.4 (-16 %) | +0.2 % |
+| Atlas V 551 (5 x AJ-60A + CCB + Centaur III) | 587.0 | 520.5 (-11 %) | 532.2 (-9 %) | +2.2 % |
 | CASC/SAST Long March 12 (2 kerolox stages) | 433.0 | does not size | does not size | - |
 | Delta II 7920 (9 x GEM-40, 6 ground-lit + 3 air-lit) | 231.9 | does not size | does not size | - |
 | Delta IV Heavy (3 x Common Booster Core + DCSS) | 733.0 | does not size | does not size | - |
-| Firefly Alpha (LOX/RP-1, composite) | 54.0 | 43.5 (-19 %) | 37.4 (-31 %) | -14.1 % |
-| H-IIA 202 (2 x SRB-A + LE-7A core + LE-5B) | 285.0 | 253.5 (-11 %) | 261.7 (-8 %) | +3.2 % |
-| JAXA/MHI H3-24L (4 x SRB-3 + 2 x LE-9 + LE-5B-3) | 575.0 | 473.7 (-18 %) | 477.9 (-17 %) | +0.9 % |
-| LandSpace Zhuque-2 (LOX/CH4) | 219.0 | 188.5 (-14 %) | 165.8 (-24 %) | -12.1 % |
-| NASA SLS Block 1 (2 x five-segment SRB + 4 x RS-25 + ICPS) | 2,610.0 | 2,025.6 (-22 %) | 2,073.4 (-21 %) | +2.4 % |
-| Rocket Lab Electron (LOX/RP-1, composite) | 13.0 | 14.2 (+9 %) | 13.8 (+6 %) | -2.8 % |
-| Saturn V (RP-1/LOX, LH2/LOX, LH2/LOX) to TLI | 2,894.0 | 2,941.8 (+2 %) | 2,937.4 (+2 %) | -0.1 % |
-| Soyuz-2.1b (4 tapered strap-ons + Blok A + Blok I) | 312.0 | 268.5 (-14 %) | 281.4 (-10 %) | +4.8 % |
-| SpaceX Falcon 9 Block 5 (expendable, LOX/RP-1) | 549.1 | 577.3 (+5 %) | 559.7 (+2 %) | -3.0 % |
-| Titan II GLV (N2O4/Aerozine-50) | 154.0 | 176.0 (+14 %) | 173.9 (+13 %) | -1.2 % |
-| Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM) | 137.0 | 131.1 (-4 %) | 130.9 (-4 %) | -0.2 % |
-| Vega C (3 solid stages + AVUM+) | 210.0 | 205.9 (-2 %) | 204.8 (-2 %) | -0.5 % |
+| Firefly Alpha (LOX/RP-1, composite) | 54.1 | 45.8 (-15 %) | 37.9 (-30 %) | -17.2 % |
+| H-IIA 202 (2 x SRB-A + LE-7A core + LE-5B) | 285.0 | 251.0 (-12 %) | 256.2 (-10 %) | +2.1 % |
+| JAXA/MHI H3-24L (4 x SRB-3 + 2 x LE-9 + LE-5B-3) | 575.0 | 467.5 (-19 %) | 471.4 (-18 %) | +0.8 % |
+| LandSpace Zhuque-2 (LOX/CH4) | 219.0 | 187.3 (-14 %) | 164.7 (-25 %) | -12.1 % |
+| NASA SLS Block 1 (2 x five-segment SRB + 4 x RS-25 + ICPS) | 2,608.0 | 2,010.3 (-23 %) | 2,056.7 (-21 %) | +2.3 % |
+| Rocket Lab Electron (LOX/RP-1, composite) | 13.0 | 13.7 (+6 %) | 13.3 (+3 %) | -2.7 % |
+| Saturn V (RP-1/LOX, LH2/LOX, LH2/LOX) to TLI | 2,894.0 | 2,938.5 (+2 %) | 2,934.1 (+1 %) | -0.1 % |
+| Soyuz-2.1b (4 tapered strap-ons + Blok A + Blok I) | 312.0 | 262.7 (-16 %) | 270.9 (-13 %) | +3.1 % |
+| SpaceX Falcon 9 Block 5 (expendable, LOX/RP-1) | 549.1 | 586.8 (+7 %) | 569.1 (+4 %) | -3.0 % |
+| Titan II GLV (N2O4/Aerozine-50) | 154.0 | 175.4 (+14 %) | 173.3 (+13 %) | -1.2 % |
+| Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM) | 137.0 | 124.4 (-9 %) | 124.2 (-9 %) | -0.2 % |
+| Vega C (3 solid stages + AVUM+) | 210.0 | 171.4 (-18 %) | 162.7 (-23 %) | -5.1 % |
 
 Over the 14 vehicles that size both ways:
 
 | | Median \|error\| | Mean \|error\| | Bias | RMS | Within 10 % | Within 20 % | Worst |
 |---|---|---|---|---|---|---|---|
-| Isp from the case file | 12.5 % | 11.2 % | -7.0 % | 12.9 % | 6 | 13 | 22 % |
-| Isp from CEA | 9.0 % | 11.4 % | -8.2 % | 14.4 % | 8 | 11 | 31 % |
+| Isp from the case file | 14.2 % | 13.0 % | -9.0 % | 14.1 % | 4 | 13 | 23 % |
+| Isp from CEA | 12.9 % | 13.9 % | -11.0 % | 16.2 % | 5 | 10 | 30 % |
 
 ## The Isp of each stage
 
@@ -85,15 +85,15 @@ Over the 14 vehicles that size both ways:
 | Delta II 7920 (9 x GEM-40, 6 ground-lit + 3 air-lit) | 2 | N2O4/A-50 | 1.9 | 0.90 | 65 | 319 | 324.5 | +5.5 | - | - |
 | Delta IV Heavy (3 x Common Booster Core + DCSS) | 1 | LOX/LH2 | 6 | 10.90 | 21.5 | 411.9 | 411.9 | +0.0 | 362.0 | 364.8 |
 | Delta IV Heavy (3 x Common Booster Core + DCSS) | 2 | LOX/LH2 | 5.5 | 4.40 | 280 | 465.5 | 452.4 | -13.1 | - | - |
-| Firefly Alpha (LOX/RP-1, composite) | 1 | LOX/RP-1 | 2.3 | 7.00 | 18 | 295.6 | 317.2 | +21.6 | 270.0 | 269.2 |
+| Firefly Alpha (LOX/RP-1, composite) | 1 | LOX/RP-1 | 2.3 | 7.00 | 18 | 296 | 317.2 | +21.2 | 270.0 | 269.2 |
 | Firefly Alpha (LOX/RP-1, composite) | 2 | LOX/RP-1 | 2.3 | 7.00 | 60 | 322 | 336 | +14.0 | - | - |
-| H-IIA 202 (2 x SRB-A + LE-7A core + LE-5B) | 1 | LOX/LH2 | 5.55 | 12.70 | 52 | 446 | 431.4 | -14.6 | 349.0 | 332.2 |
-| H-IIA 202 (2 x SRB-A + LE-7A core + LE-5B) | 2 | LOX/LH2 | 4.55 | 3.58 | 110 | 447 | 441.2 | -5.8 | - | - |
+| H-IIA 202 (2 x SRB-A + LE-7A core + LE-5B) | 1 | LOX/LH2 | 5.55 | 12.70 | 52 | 440 | 431.4 | -8.6 | 349.0 | 332.2 |
+| H-IIA 202 (2 x SRB-A + LE-7A core + LE-5B) | 2 | LOX/LH2 | 5 | 3.58 | 110 | 448 | 442 | -6.0 | - | - |
 | JAXA/MHI H3-24L (4 x SRB-3 + 2 x LE-9 + LE-5B-3) | 1 | LOX/LH2 | 5.9 | 10.00 | 37 | 426 | 423.9 | -2.1 | 350.0 | 335.3 |
 | JAXA/MHI H3-24L (4 x SRB-3 + 2 x LE-9 + LE-5B-3) | 2 | LOX/LH2 | 5.9 | 3.60 | 110 | 448 | 441 | -7.0 | - | - |
 | LandSpace Zhuque-2 (LOX/CH4) | 1 | LOX/LCH4 | 2.92 | 10.10 | 20 | 322.1 | 330.6 | +8.5 | 284.5 | 292.3 |
 | LandSpace Zhuque-2 (LOX/CH4) | 2 | LOX/LCH4 | 2.92 | 10.10 | 80 | 337 | 352.1 | +15.1 | - | - |
-| NASA SLS Block 1 (2 x five-segment SRB + 4 x RS-25 + ICPS) | 1 | LOX/LH2 | 6 | 20.64 | 69 | 452.3 | 435.1 | -17.2 | 369.1 | 354.9 |
+| NASA SLS Block 1 (2 x five-segment SRB + 4 x RS-25 + ICPS) | 1 | LOX/LH2 | 5.87 | 20.64 | 69 | 452.3 | 435.5 | -16.8 | 369.1 | 354.9 |
 | NASA SLS Block 1 (2 x five-segment SRB + 4 x RS-25 + ICPS) | 2 | LOX/LH2 | 5.88 | 4.40 | 280 | 465.5 | 452.3 | -13.2 | - | - |
 | Rocket Lab Electron (LOX/RP-1, composite) | 1 | LOX/RP-1 | 2.6 | 7.00 | 14 | 311 | 315 | +4.0 | 311.0 | 277.9 |
 | Rocket Lab Electron (LOX/RP-1, composite) | 2 | LOX/RP-1 | 2.6 | 7.00 | 100 | 343 | 349.1 | +6.1 | - | - |
@@ -109,4 +109,4 @@ Over the 14 vehicles that size both ways:
 | Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM) | 4 | N2O4/UDMH | 2 | 1.00 | 100 | 315.5 | 318.7 | +3.2 | - | - |
 | Vega C (3 solid stages + AVUM+) | 4 | N2O4/UDMH | 1.98 | 1.00 | 100 | 315.8 | 318.2 | +2.4 | - | - |
 
-37 stages: median difference 5.8 s, worst 21.6 s.
+37 stages: median difference 6.0 s, worst 21.2 s.

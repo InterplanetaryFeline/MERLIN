@@ -221,15 +221,17 @@ def build_parts(res, tag: str) -> tuple[list, dict]:
     pay = next((i for i in ledger if i.group == "Payload" and i.name == "Payload"), None)
     fair_items = [i for i in ledger if i.group == "Fairing"]
     base_h = 0.2
+    # a fairing with its own boattail sits on the stage at the stage's diameter and flares out above its base
+    base_d = min((s.d_bot for s in fair if s.kind == "fairing_boattail"), default=spec.fairing.diameter_m)
     base = KPart(key="fairing_base", title="Payload adapter and fairing base", kind="fairing_base", stage=0,
-                 z0=top.z1, z1=top.z1 + base_h, diameter=spec.fairing.diameter_m,
+                 z0=top.z1, z1=top.z1 + base_h, diameter=base_d,
                  dry_kg=paf.mass_kg if paf else 0.0, cm_z=paf.z_m if paf else top.z1 + base_h / 2,
                  items=[paf] if paf else [], parent=top.key, parent_node="top", own_node="bottom")
     if fair:
         z_tip = max(s.z1 for s in fair)
         prof = []
         for s in sorted(fair, key=lambda s: s.z0):
-            prof.append((s.z0 - base.z1, s.d_bot / 2))
+            prof.append((max(s.z0 - base.z1, 0.0), s.d_bot / 2))
         prof.append((z_tip - base.z1, max(fair[-1].d_top / 2, 0.05)))
         area = 0.0
         for (h0, r0), (h1, r1) in zip(prof, prof[1:]):

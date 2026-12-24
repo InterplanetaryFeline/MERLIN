@@ -48,7 +48,7 @@ def layout(key: str, ref: dict, overrides=None):
             tanks = sm.size_solid_stage(s, loaded, spec.solid_propellants) if s.is_solid else \
                 ts.size_stage_tanks(s, loaded, spec.propellants, spec.mer)
         lay[k] = geo.build_layout(s, tanks, spec.stages[k] if k < n else None, envs[k], envs.get(k + 1),
-                                  None if k < n else spec.fairing.diameter_m, geo.nested(spec))
+                                  None if k < n else geo.stage_cone_diameter(spec), geo.nested(spec))
     g = geo.assemble(spec, lay, spec.paf_length_over_D * spec.stages[-1].diameter_m, envs)
     own = {k: envs[k].protrusion_m + sum(x.length for x in lay[k] if x.kind not in ("interstage", "fwd_adapter")) for k in lay}
     return g.total_length, own, g

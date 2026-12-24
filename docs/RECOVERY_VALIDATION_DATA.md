@@ -19,14 +19,14 @@ Written by `tools/validate_recovery.py`; `docs/RECOVERY.md` discusses them.
 
 | | Published | MERLIN | Difference |
 |---|---|---|---|
-| Falcon 9 landing on a ship, 18.5 t: lift-off mass | 549.1 t | 543.4 t | -1 % |
-| its first stage, dry | 25.6 t | 15.9 t | -38 % |
-| its descent propellant | - | 11.0 t (3.1 %) | |
-| its first stage is dropped at | - | 2,100 m/s, 57 km | |
-| Falcon 9 landing on a ship at 549 t: payload | 18.5 t | 18.7 t | +1 % |
-| Falcon 9 expendable at 549 t: payload | 22.8 t | 21.6 t | -5 % |
-| Falcon 9 back to the launch site at 549 t: payload | - | 16.0 t | |
-| payload lost, ship / launch site | 19 % / - | 13 % / 26 % | |
+| Falcon 9 landing on a ship, 18.5 t: lift-off mass | 549.1 t | 555.8 t | +1 % |
+| its first stage, dry | 25.6 t | 16.1 t | -37 % |
+| its descent propellant | - | 12.0 t (3.3 %) | |
+| its first stage is dropped at | - | 2,078 m/s, 57 km | |
+| Falcon 9 landing on a ship at 549 t: payload | 18.5 t | 18.3 t | -1 % |
+| Falcon 9 expendable at 549 t: payload | 22.8 t | 21.1 t | -8 % |
+| Falcon 9 back to the launch site at 549 t: payload | - | 15.7 t | |
+| payload lost, ship / launch site | 19 % / - | 13 % / 25 % | |
 | RETALT1, 14.05 t to GTO: lift-off mass | 926.0 t | 730.3 t | -21 % |
 | its first stage, dry | 59.3 t | 45.6 t | -23 % |
 | its first stage, ascent propellant | 571.5 t | 442.6 t | -23 % |

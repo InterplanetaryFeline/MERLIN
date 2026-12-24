@@ -41,6 +41,35 @@ SEED_LOADED_FACTOR = 1.03
 SEED_LOSS_MPS = 1400.0    # first-pass ascent loss when the losses are simulated (path only)
 
 
+#: the share of its rocket-equation ceiling a stage is given by the delta-v ceiling refusal's split: ASSUMED, room for
+#: a structure heavier than the 10 % seed
+DV_CEILING_USE = 0.8
+
+
+def _split_under_ceilings(spec, dvs, j, isp_of):
+    """A delta-v split that brings stage j to DV_CEILING_USE of its ceiling and hands the rest to the other stages in
+    their present proportions, or None where that would push another stage past its own, the split is not by fractions
+    or a stage is frozen (its delta-v is not a share)."""
+    if spec.dv_mode != "fractions" or any(s.frozen for s in spec.stages):
+        return None
+    total = sum(dvs)
+    if total <= 0:
+        return None
+    cap = [DV_CEILING_USE * G0 * isp_of(s) * math.log(1.0 / SEED_S) for s in spec.stages]
+    fr = [d / total for d in dvs]
+    new_j = cap[j] / total
+    rest = sum(f for i, f in enumerate(fr) if i != j)
+    if rest <= 0 or new_j >= fr[j]:
+        return None
+    split = [new_j if i == j else f * (1.0 - new_j) / rest for i, f in enumerate(fr)]
+    if any(split[i] * total > cap[i] for i in range(len(split)) if i != j):
+        return None
+    split = [round(x, 3) for x in split]
+    k = max((i for i in range(len(split)) if i != j), key=lambda i: split[i])
+    split[k] = round(1.0 - sum(x for i, x in enumerate(split) if i != k), 3)
+    return split
+
+
 class SizingError(RuntimeError):
     """Sizing could not close.
 
@@ -544,7 +573,7 @@ def _stage_pass(spec, st, dv, U, dry_prev, wiring_kg, avionics_kg, next_stage, n
     else:
         tanks = ts.size_stage_tanks(st, loaded, spec.propellants, spec.mer)
     layout = geo.build_layout(st, tanks, next_stage, env, next_env,
-                              None if next_stage is not None else spec.fairing.diameter_m, geo.nested(spec))
+                              None if next_stage is not None else geo.stage_cone_diameter(spec), geo.nested(spec))
     stage_len = sum(sg.length for sg in layout)
     eng_each = gim_each = 0.0
     if st.structure_mode == "bottom_up":
@@ -733,10 +762,18 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
                      "note": "splitting the delta-v over more stages is the only way past this ceiling, "
                              "because it is the rocket equation and not a limit of the model"}]
             if N > 1:
-                opts.append({"label": f"Give stage {st.index} a smaller share of the delta-v",
-                             "path": "vehicle.dv_fractions",
-                             "note": f"it is carrying {100 * share:.0f} % of {sum(dvs):,.0f} m/s. Moving some "
-                                     "of that to another stage brings this one back inside the ceiling"})
+                o = {"label": f"Give stage {st.index} a smaller share of the delta-v",
+                     "path": "vehicle.dv_fractions",
+                     "note": f"it is carrying {100 * share:.0f} % of {sum(dvs):,.0f} m/s. Moving some "
+                             "of that to another stage brings this one back inside the ceiling"}
+                split = _split_under_ceilings(spec, dvs, j, isp_of)
+                if split:
+                    # a split worked out, not only the field: the refusal had no one-click fix in 2 of 2
+                    # (review/REVIEW_3.md C5, still open in REVIEW_8)
+                    o.update(label=f"Give stage {st.index} {100 * split[j]:.0f} % of the delta-v", value=split,
+                             note=o["note"] + f": {', '.join(f'{100 * x:.0f}' for x in split)} % puts every stage "
+                                              f"at no more than {100 * DV_CEILING_USE:.0f} % of its own ceiling")
+                opts.append(o)
             opts.append({"label": "Raise this stage's specific impulse",
                          "note": f"the ceiling scales with Isp: at {isp:.0f} s it is {ceiling:,.0f} m/s, and "
                                  f"reaching {dvs[j]:,.0f} m/s on one stage would need about "

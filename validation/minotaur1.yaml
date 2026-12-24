@@ -285,8 +285,8 @@ fairing:
     v: 1.27
     u: m
     d: Fairing outer diameter (must equal upper-stage diameter in v1)
-    s: 'ASSUMED: the Minotaur I 50-inch fairing. Not confirmed from the user''s guide, which was not reachable'
-    t: assumed
+    s: 'Northrop Grumman ''Minotaur I User''s Guide'' Release 3.3 (September 2020), Sec. 2: the baseline 50 in. (1.27 m) fairing'
+    t: reference
   nose_length_over_D:
     v: 1.2
     u: '-'
@@ -306,11 +306,11 @@ fairing:
     s: Assumed
     t: assumed
   material:
-    v: metal
+    v: composite
     u: '-'
     d: metal | composite (selects areal mass MER)
-    s: Assumed
-    t: assumed
+    s: 'Northrop Grumman ''Minotaur I User''s Guide'' Release 3.3 (September 2020), Sec. 5.1: ''two graphite composite halves''. Was an assumed metal until 2026-12-24'
+    t: reference
   jettison_at_stage_start:
     v: 3
     u: '-'
@@ -323,6 +323,12 @@ fairing:
     d: Override fairing mass (null = MER x area)
     s: User
     t: user
+  boattail:
+    v: fairing
+    u: '-'
+    d: 'A fairing wider than the stage under it tapers down to that stage: fairing (the fairing''s own boattail skirt, of its material, dropped with it) | stage (a conical adapter on the upper stage, kept to orbit)'
+    s: 'Edberg & Costa p.5 (Atlas V, item 25): the trailing portion of the PLF that tapers down to the smaller diameter is the boattail skirt'
+    t: reference
 vehicle:
   paf_length_over_D:
     v: 0.25

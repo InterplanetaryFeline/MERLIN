@@ -7,7 +7,7 @@ mission:
     v: 630.0
     u: kg
     d: Payload mass delivered to the injection orbit (excludes adapter and fairing)
-    s: 'Wikipedia ''Firefly Alpha'': 630 kg to 500 km SSO (infobox; the text quotes up to 745 kg)'
+    s: 'Firefly ''Alpha Payload User''s Guide'' 5.3, Table 1: 630 kg to 500 km SSO (the total payload mass, spacecraft, separation system and adapter)'
     t: reference
   payload_adapter_mass_kg:
     v: null
@@ -276,10 +276,10 @@ mission:
       t: assumed
 fairing:
   diameter_m:
-    v: 1.82
+    v: 2.2
     u: m
     d: Fairing outer diameter (must equal upper-stage diameter in v1)
-    s: 'Wikipedia ''Firefly Alpha'': vehicle diameter 1.82 m (fairing diameter not published)'
+    s: 'Firefly ''Alpha Payload User''s Guide'' 5.3, Fig. 2 and Sec. 3: fairing 2.2 m in diameter, 5 m high, carbon composite. Was the 1.82 m body diameter until 2026-12-24'
     t: reference
   nose_length_over_D:
     v: 1.2
@@ -303,8 +303,8 @@ fairing:
     v: composite
     u: '-'
     d: metal | composite (selects areal mass MER)
-    s: 'Wikipedia ''Firefly Alpha'': composite structure'
-    t: assumed
+    s: 'Firefly ''Alpha Payload User''s Guide'' 5.3, Fig. 2: ''Payload Fairing - Carbon Composite Structure'''
+    t: reference
   jettison_at_stage_start:
     v: 2
     u: '-'
@@ -317,6 +317,12 @@ fairing:
     d: Override fairing mass (null = MER x area)
     s: User
     t: user
+  boattail:
+    v: fairing
+    u: '-'
+    d: 'A fairing wider than the stage under it tapers down to that stage: fairing (the fairing''s own boattail skirt, of its material, dropped with it) | stage (a conical adapter on the upper stage, kept to orbit)'
+    s: 'Edberg & Costa p.5 (Atlas V, item 25): the trailing portion of the PLF that tapers down to the smaller diameter is the boattail skirt'
+    t: reference
 vehicle:
   paf_length_over_D:
     v: 0.25
@@ -498,7 +504,7 @@ stages:
     v: 1.82
     u: m
     d: Stage external diameter
-    s: 'Wikipedia ''Firefly Alpha'': 4 x Reaver, 736.1 kN total (sea level), Isp 295.6 s; vacuum thrust assumed 8 % higher'
+    s: 'Firefly ''Alpha Payload User''s Guide'' 5.3, Fig. 2: 4 x Reaver, 836.3 kN (vacuum), Isp 296 s (vacuum). Was 736.1 kN at sea level plus an assumed 8 % (Wikipedia) until 2026-12-24. Stage diameter 1.82 m from Wikipedia'
     t: reference
   structure_mode:
     v: bottom_up
@@ -725,13 +731,13 @@ stages:
       v: Generic LOX/RP-1 booster engine
       u: '-'
       d: Label
-      s: Representative placeholder, not a real engine datasheet
+      s: 'Representative placeholder, not a real engine datasheet: named from this stage''s propellants'
       t: assumed
     n_engines:
       v: 4
       u: '-'
       d: Number of engines (6 gives one-engine-out T/W margin, Edberg & Costa p.504)
-      s: 'Wikipedia ''Firefly Alpha'': 4 x Reaver, 736.1 kN total (sea level), Isp 295.6 s; vacuum thrust assumed 8 % higher'
+      s: 'Firefly ''Alpha Payload User''s Guide'' 5.3, Fig. 2: 4 x Reaver, 836.3 kN (vacuum), Isp 296 s (vacuum). Was 736.1 kN at sea level plus an assumed 8 % (Wikipedia) until 2026-12-24. Stage diameter 1.82 m from Wikipedia'
       t: reference
     thrust_to_weight_ignition:
       v: null
@@ -740,16 +746,16 @@ stages:
       s: fixed thrust mode
       t: user
     thrust_vac_per_engine_N:
-      v: 198747.0
+      v: 209075.0
       u: N
       d: 'Fixed-thrust mode: vacuum thrust per engine (null = use T/W)'
-      s: 'Wikipedia ''Firefly Alpha'': 4 x Reaver, 736.1 kN total (sea level), Isp 295.6 s; vacuum thrust assumed 8 % higher'
+      s: 'Firefly ''Alpha Payload User''s Guide'' 5.3, Fig. 2: 4 x Reaver, 836.3 kN (vacuum), Isp 296 s (vacuum). Was 736.1 kN at sea level plus an assumed 8 % (Wikipedia) until 2026-12-24. Stage diameter 1.82 m from Wikipedia'
       t: reference
     isp_vac_s:
-      v: 295.6
+      v: 296.0
       u: s
       d: Vacuum specific impulse
-      s: 'Wikipedia ''Firefly Alpha'': 4 x Reaver, 736.1 kN total (sea level), Isp 295.6 s; vacuum thrust assumed 8 % higher'
+      s: 'Firefly ''Alpha Payload User''s Guide'' 5.3, Fig. 2: 4 x Reaver, 836.3 kN (vacuum), Isp 296 s (vacuum). Was 736.1 kN at sea level plus an assumed 8 % (Wikipedia) until 2026-12-24. Stage diameter 1.82 m from Wikipedia'
       t: reference
     isp_sl_s:
       v: 270.0
@@ -893,7 +899,7 @@ stages:
     v: 1.82
     u: m
     d: Stage external diameter
-    s: 'Wikipedia ''Firefly Alpha'': 1 x Lightning, 70.1 kN, Isp 322 s'
+    s: 'Firefly ''Alpha Payload User''s Guide'' 5.3, Fig. 2: 1 x Lightning, 73.0 kN (vacuum), Isp 322 s. Was 70.1 kN (Wikipedia) until 2026-12-24'
     t: reference
   structure_mode:
     v: bottom_up
@@ -1120,13 +1126,13 @@ stages:
       v: Generic LOX/RP-1 vacuum engine
       u: '-'
       d: Label
-      s: Representative placeholder
+      s: 'Representative placeholder, not a real engine datasheet: named from this stage''s propellants'
       t: assumed
     n_engines:
       v: 1
       u: '-'
       d: Number of engines
-      s: 'Wikipedia ''Firefly Alpha'': 1 x Lightning, 70.1 kN, Isp 322 s'
+      s: 'Firefly ''Alpha Payload User''s Guide'' 5.3, Fig. 2: 1 x Lightning, 73.0 kN (vacuum), Isp 322 s. Was 70.1 kN (Wikipedia) until 2026-12-24'
       t: reference
     thrust_to_weight_ignition:
       v: null
@@ -1135,22 +1141,22 @@ stages:
       s: fixed thrust mode
       t: user
     thrust_vac_per_engine_N:
-      v: 70100.0
+      v: 73000.0
       u: N
       d: Fixed thrust mode (null = T/W)
-      s: 'Wikipedia ''Firefly Alpha'': 1 x Lightning, 70.1 kN, Isp 322 s'
+      s: 'Firefly ''Alpha Payload User''s Guide'' 5.3, Fig. 2: 1 x Lightning, 73.0 kN (vacuum), Isp 322 s. Was 70.1 kN (Wikipedia) until 2026-12-24'
       t: reference
     isp_vac_s:
       v: 322.0
       u: s
       d: Vacuum Isp
-      s: 'Wikipedia ''Firefly Alpha'': 1 x Lightning, 70.1 kN, Isp 322 s'
+      s: 'Firefly ''Alpha Payload User''s Guide'' 5.3, Fig. 2: 1 x Lightning, 73.0 kN (vacuum), Isp 322 s. Was 70.1 kN (Wikipedia) until 2026-12-24'
       t: reference
     isp_sl_s:
       v: null
       u: s
       d: Sea-level Isp (not applicable)
-      s: 'Wikipedia ''Firefly Alpha'': 1 x Lightning, 70.1 kN, Isp 322 s'
+      s: 'Firefly ''Alpha Payload User''s Guide'' 5.3, Fig. 2: 1 x Lightning, 73.0 kN (vacuum), Isp 322 s. Was 70.1 kN (Wikipedia) until 2026-12-24'
       t: assumed
     isp_effective_mode:
       v: vacuum

@@ -337,6 +337,7 @@ NOT_LEAF_KEYS = {
     "propellants", "solid_propellants", "tank_materials", "mer", "mer_scatter", "convergence",
     "cost",                   # the Cost tab's own block; its settings are made there (tests/test_cost.py)
     "frozen", "recovery",                 # a stage's freeze block; its four leaves are offered on every stage (tests/test_frozen_stage.py)
+    "v",                      # the value inside an annotated leaf, read through it (set_path's solid-stage check), not an input
 }
 
 

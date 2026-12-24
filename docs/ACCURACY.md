@@ -67,47 +67,94 @@ orbit when the design's own split does. [`ASCENT.md`](ASCENT.md) §5 has the tab
 
 The figures above, and §2, come from the split optimiser on its own, which is what attributes the errors cleanly. The app
 does more: it flies the optimum and, when that does not reach orbit and the design's own split does, sizes the design's
-own split. This is what *Size vehicle* gives on the same 24 case files (measured 2026-12-20, after stages were nested),
-with the case's own losses and with the simulated ones:
+own split. This is what *Size vehicle* gives on the same 24 case files (measured 2026-12-24 with `tools/measure_accuracy_record.py`,
+after the cases took their figures from the manufacturers' user manuals, and with the boattail described below), with the
+case's own losses and with the simulated ones:
 
 | Vehicle | Published [t] | Edberg & Costa losses [t] | Simulated losses [t] |
 |---|---|---|---|
-| Ariane 5 ECA (2 x EAP + EPC + ESC-A) | 780.0 | 787.0 (+0.9 %), no orbit | does not size |
-| Ariane 62 (2 x P120C + Vulcain 2.1 + Vinci) | 530.0 | 399.3 (-24.7 %) | does not size |
-| Ariane 64 (4 x P120C + Vulcain 2.1 + Vinci) | 860.0 | 763.2 (-11.3 %) | 721.2 (-16.1 %) |
-| Atlas V 551 (5 x AJ-60A + CCB + Centaur III) | 587.0 | 627.2 (+6.8 %) | 543.1 (-7.5 %) |
-| CASC/SAST Long March 12 (2 kerolox stages) | 433.0 | 347.1 (-19.8 %) | does not size |
-| Delta II 7920 (9 x GEM-40, 6 ground-lit + 3 air-lit) | 231.9 | 228.1 (-1.6 %), no orbit | does not size |
-| Delta IV Heavy (3 x Common Booster Core + DCSS) | 733.0 | 711.7 (-2.9 %), no orbit | does not size |
-| Epsilon (3 solid stages) | 95.4 | 76.1 (-20.2 %) | 71.6 (-25.0 %) |
-| Firefly Alpha (LOX/RP-1, composite) | 54.0 | 57.1 (+5.8 %) | 43.4 (-19.7 %) |
-| H-IIA 202 (2 x SRB-A + LE-7A core + LE-5B) | 285.0 | 285.8 (+0.3 %) | 250.3 (-12.2 %) |
-| JAXA/MHI H3-24L (4 x SRB-3 + 2 x LE-9 + LE-5B-3) | 575.0 | 522.7 (-9.1 %) | 467.5 (-18.7 %) |
-| LandSpace Zhuque-2 (LOX/CH4) | 219.0 | 175.1 (-20.0 %), no orbit | 187.9 (-14.2 %) |
-| M-V (3 solid stages) | 139.0 | 138.8 (-0.1 %) | 138.7 (-0.2 %) |
-| NASA SLS Block 1 (2 x five-segment SRB + 4 x RS-25 + ICPS) | 2,610.0 | 2,336.2 (-10.5 %) | 2,021.7 (-22.5 %) |
-| Orbital/Northrop Minotaur I (4 solid stages) | 36.2 | 31.2 (-13.9 %) | 30.8 (-14.8 %) |
-| Pegasus XL (3 solid stages, air-launched) | 23.1 | 19.0 (-17.9 %) | 17.0 (-26.3 %) |
-| Rocket Lab Electron (LOX/RP-1, composite) | 13.0 | 15.3 (+17.6 %) | 14.1 (+8.5 %) |
-| Saturn V (RP-1/LOX, LH2/LOX, LH2/LOX) to TLI | 2,894.0 | 2,472.9 (-14.5 %), no orbit | 2,939.1 (+1.6 %) |
-| Scout G-1 (4 solid stages) | 21.7 | 19.1 (-12.1 %) | 17.1 (-21.4 %) |
-| Soyuz-2.1b (4 tapered strap-ons + Blok A + Blok I) | 312.0 | 298.3 (-4.4 %) | 267.0 (-14.4 %) |
-| SpaceX Falcon 9 Block 5 (expendable, LOX/RP-1) | 549.1 | 626.7 (+14.1 %) | 576.6 (+5.0 %) |
-| Titan II GLV (N2O4/Aerozine-50) | 154.0 | 177.8 (+15.5 %) | 175.5 (+14.0 %) |
-| Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM) | 137.0 | 182.3 (+33.1 %) | 120.5 (-12.0 %) |
-| Vega C (3 solid stages + AVUM+) | 210.0 | 278.8 (+32.8 %) | 204.0 (-2.8 %) |
+| Ariane 5 ECA (2 x EAP + EPC + ESC-A) | 780.0 | 779.8 (-0.0 %), no orbit | does not size |
+| Ariane 62 (2 x P120C + Vulcain 2.1 + Vinci) | 530.0 | 399.2 (-24.7 %) | does not size |
+| Ariane 64 (4 x P120C + Vulcain 2.1 + Vinci) | 860.0 | 763.0 (-11.3 %) | 721.3 (-16.1 %) |
+| Atlas V 551 (5 x AJ-60A + CCB + Centaur III) | 587.0 | 608.9 (+3.7 %) | 520.6 (-11.3 %) |
+| CASC/SAST Long March 12 (2 kerolox stages) | 433.0 | 346.5 (-20.0 %) | does not size |
+| Delta II 7920 (9 x GEM-40, 6 ground-lit + 3 air-lit) | 231.9 | 222.5 (-4.1 %), no orbit | does not size |
+| Delta IV Heavy (3 x Common Booster Core + DCSS) | 733.0 | 714.2 (-2.6 %), no orbit | does not size |
+| Epsilon (3 solid stages, M-35) | 97.6 | 70.5 (-27.8 %), no orbit | 73.5 (-24.7 %) |
+| Firefly Alpha (LOX/RP-1, composite) | 54.1 | 56.8 (+5.0 %) | 45.8 (-15.4 %) |
+| H-IIA 202 (2 x SRB-A + LE-7A core + LE-5B) | 285.0 | 286.9 (+0.7 %) | 251.0 (-11.9 %) |
+| JAXA/MHI H3-24L (4 x SRB-3 + 2 x LE-9 + LE-5B-3) | 575.0 | 522.4 (-9.2 %) | 467.5 (-18.7 %) |
+| LandSpace Zhuque-2 (LOX/CH4) | 219.0 | 174.9 (-20.1 %), no orbit | 187.3 (-14.5 %) |
+| M-V (3 solid stages) | 139.0 | 135.8 (-2.3 %) | 135.8 (-2.3 %) |
+| NASA SLS Block 1 (2 x five-segment SRB + 4 x RS-25 + ICPS) | 2,608.0 | 2,328.7 (-10.7 %) | 2,010.2 (-22.9 %) |
+| Orbital/Northrop Minotaur I (4 solid stages) | 36.2 | 31.1 (-14.1 %) | 30.7 (-15.1 %) |
+| Pegasus XL (3 solid stages, air-launched) | 23.1 | 19.1 (-17.3 %) | 17.2 (-25.8 %) |
+| Rocket Lab Electron (LOX/RP-1, composite) | 13.0 | 14.9 (+14.3 %) | 13.7 (+5.5 %) |
+| Saturn V (RP-1/LOX, LH2/LOX, LH2/LOX) to TLI | 2,894.0 | 2,467.4 (-14.7 %), no orbit | 2,938.6 (+1.5 %) |
+| Scout G-1 (4 solid stages) | 21.7 | 19.4 (-10.8 %) | 17.3 (-20.5 %) |
+| Soyuz-2.1b (4 tapered strap-ons + Blok A + Blok I) | 312.0 | 291.1 (-6.7 %) | 262.7 (-15.8 %) |
+| SpaceX Falcon 9 Block 5 (expendable, LOX/RP-1) | 549.1 | 646.1 (+17.7 %) | 586.8 (+6.9 %) |
+| Titan II GLV (N2O4/Aerozine-50) | 154.0 | 177.5 (+15.3 %) | 175.4 (+13.9 %) |
+| Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM) | 137.0 | 177.3 (+29.4 %) | 124.4 (-9.2 %) |
+| Vega C (3 solid stages + AVUM+) | 210.0 | 187.4 (-10.8 %) | 171.4 (-18.4 %) |
+
+*What changed on 2026-12-23:* fifteen cases were checked against their manufacturers' user manuals and reference guides,
+and eleven of them changed an input (Ariane 62 and 64, Saturn V and Titan II only gained citations); Delta IV Heavy took
+ULA's cutaway (docs/CHANGELOG.md has each change and its measured effect). Epsilon's and Vega C's
+published payload and orbit changed with them, and Epsilon, SLS and Firefly Alpha were also given the published lift-off
+mass and stage masses from those documents. Over the 24, the median error with Edberg & Costa's losses went from 13.4 % to
+12.0 % and the mean from 12.9 % to 12.5 %; with simulated losses the median stayed at 14.5 % and the mean went from 13.5 %
+to 14.2 %. One more vehicle misses orbit under each: Epsilon with Edberg & Costa's losses, Vega C with simulated ones.
+Vega C moved most, +32.6 % to −4.0 % with Edberg & Costa's losses: the old case carried Wikipedia's 2,300 kg to 700 km, the
+manual tabulates 2,250 kg to 500 km at 88°. Two got worse, and each has a measured cause:
+
+* **Falcon 9, +14.0 % → +19.9 %** (+17.7 % since the boattail fix below). The fairing is now its real 5.2 m composite one
+  instead of a 3.7 m one the size of the stage. Sized at the same split, that cost 2.6 points (+0.5 t of fairing and +0.7 t
+  of conical adapter that stayed on stage 2 to orbit, where the real vehicle's taper is part of the fairing and is dropped
+  with it). The rest is the split:
+  the optimiser's 32 % / 68 % split, which the old case was sized at, now ends on a 132 x 200 km orbit when flown, so the
+  app sizes the case's own split, 43.4 % / 56.6 %, derived from the published stage masses. At that split both stages
+  carry about 24 % more propellant than published (496 t and 115 t against 396 t and 93 t) and stage 2 is 7.2 t empty
+  against 3.9 t. The old +14.0 % was the optimiser's split giving stage 2 178 t of propellant, almost twice the real
+  load: a closer total from a vehicle that was less like the real one. Unchanged: the vacuum delta-v asked for, 9,087 m/s
+  against the 9,031 m/s the published masses give.
+* **Epsilon, −20.3 % → −29.3 %, and now short of orbit.** The manual's mission is a lighter payload to a higher orbit,
+  1,190 kg to 250 x 2,000 km against Wikipedia's 1,500 kg to 250 x 500 km. Measured one change at a time on the new case,
+  the 310 kg less payload takes 16 t off, and the higher apogee puts 10 t back. The published mass rose from 95.4 to
+  97.6 t. The tool already asks for more delta-v than the real vehicle has (9,479 m/s against 8,836 m/s from the manual's
+  masses at the case's Isp), so the lightness is structural: the stages come out 3.6, 1.2 and 0.4 t empty against 8.7,
+  2.0 and 0.8 t published, 5.2 t against 11.5 t in all. That is §4.1 and §4.3, now measurable on this vehicle because the
+  manual gives every stage. The vehicle the tool sizes then falls short when flown, which is §4.2: the loss regression
+  was not fitted to small solids.
+
+*The boattail (2026-12-24).* A fairing wider than the stage under it used to taper down to that stage with a conical
+adapter built as part of the upper stage, which carried it to orbit. Edberg & Costa describe the taper as the fairing's own
+boattail skirt (p.5, Atlas V item 25), so it is now part of the fairing by default: of the fairing's material and dropped
+with it (`fairing.boattail`; `stage` keeps the old model). Twelve of the 24 cases have such a fairing, and every one came
+out lighter, because the cone no longer rides to orbit on the stage with the largest growth factor. Edberg & Costa losses:
+Falcon 9 +19.9 → +17.7 %, Vega +32.9 → +29.4 %, Firefly Alpha +10.8 → +5.0 %, Atlas V +5.9 → +3.7 %, Scout G-1 −12.7 →
+−10.8 %, Epsilon −29.3 → −27.8 %, Pegasus XL −18.1 → −17.3 %, Minotaur I −14.4 → −14.1 %; and the vehicles already too
+light got lighter: Vega C −4.0 → −10.8 % (its cone rode on the 0.7 t AVUM+), Soyuz-2.1b −4.5 → −6.7 %, M-V −0.3 → −2.3 %,
+Delta II −2.9 → −4.1 %. The median over the 24 went from 12.0 % to 11.1 % with Edberg & Costa's losses and from 14.5 % to
+15.1 % with simulated ones (mean 12.5 → 12.2 % and 14.2 % unchanged), and Vega C now reaches orbit with simulated losses.
+
+**Electron's published payload is delivered with its Kick Stage**, a small third
+stage (40 kg dry, 120 N Curie engine, about 320 s) that the case does not model, because its propellant load and
+propellants are not published: the case carries the 200 kg to 500 km SSO on two stages, so its second stage does work
+the real Kick Stage does.
 
 | | Vehicles that size | Reach orbit | Median \|error\| | Mean \|error\| | Within 10 % | Within 20 % |
 |---|---|---|---|---|---|---|
-| Edberg & Costa losses, all | 24 | 19 | 13.4 % | 12.9 % | 9 | 19 |
-| — liquid core stages | 17 | 12 | 10.5 % | 10.6 % | 8 | 15 |
-| — solid core stages | 7 | 7 | 18.1 % | 18.7 % | 1 | 4 |
-| Simulated losses, all | 19 | 19 | 14.5 % | 13.5 % | 6 | 15 |
-| — liquid core stages | 12 | 12 | 14.2 % | 12.9 % | 4 | 11 |
-| — solid core stages | 7 | 7 | 14.9 % | 14.6 % | 2 | 4 |
+| Edberg & Costa losses, all | 24 | 18 | 11.1 % | 12.2 % | 9 | 20 |
+| — liquid core stages | 17 | 12 | 10.7 % | 10.6 % | 8 | 15 |
+| — solid core stages | 7 | 6 | 14.1 % | 16.1 % | 1 | 5 |
+| Simulated losses, all | 19 | 19 | 15.1 % | 14.2 % | 5 | 15 |
+| — liquid core stages | 12 | 12 | 14.2 % | 12.9 % | 3 | 11 |
+| — solid core stages | 7 | 7 | 18.4 % | 16.6 % | 2 | 4 |
 
-This table is from 1.9.1 (`tools/measure_accuracy_record.py`, 2026-12-22; `config/accuracy_record.json` holds it for the Summary's
-*How far to trust this*), with the new default Earth: WGS-84's constants, and the Earth's bulge (J2) in the simulated
+This table is from 2026-12-24 (`tools/measure_accuracy_record.py`; `config/accuracy_record.json` holds it for the Summary's
+*How far to trust this*). Before the user-manual figures (2026-12-22) the same rows read 13.4 / 10.5 / 18.1 % and 14.5 / 14.2 /
+14.9 % at the median. The 2026-12-22 run was the first with the new default Earth: WGS-84's constants, and the Earth's bulge (J2) in the simulated
 ascent. Against v1.9's run of 2026-12-20 on Edberg & Costa's Earth, every vehicle moves by less than a per cent: WGS-84's gravity
 is 0.08 % weaker, which makes every vehicle 0.02 to 0.2 % lighter with the formula losses (Scout G1 0.7 %, -12.1 % to
 -12.8 %), and 15 of the 24 were already too light, so the median went from 13.0 % to 13.4 % with the mean unchanged at
@@ -118,10 +165,11 @@ mean went from 13.0 % to 12.9 %. The upper stages of Vega and Vega C now have th
 ones do: those stages come out 1.8 and 1.9 m tall (1.7 and 2.0 m published, 3.1 and 3.3 m stacked), but the skin around the
 tanks adds 1.5 % to lift-off mass. Lengths gained: with the masses taken as published, the median length error fell from 15 %
 to 10 % ([`LENGTH_VALIDATION.md`](LENGTH_VALIDATION.md)). As the app sizes them, lengths are off by 12.8 % at the median with Edberg &
-Costa's losses and 9.8 % with simulated ones (12.8 % and 9.7 % in 1.9.1). §2 and later sections are still v1.8.0's.
+Costa's losses and 9.8 % with simulated ones (12.8 % and 9.7 % on 2026-12-22, 12.8 % and 11.7 % on 2026-12-24). §2 and later
+sections are still v1.8.0's.
 
-The solid group is worse here than in §1 because Vega and Vega C fly at their own split and not at the optimum: §1's +0.5 %
-for Vega is a vehicle that does not reach orbit, and the +33.1 % here is one that does.
+The solid group is worse here than in §1 because Vega flies at its own split and not at the optimum: §1's +0.5 % for Vega is a
+vehicle that does not reach orbit, and the +29.4 % here is one that does.
 
 ---
 
@@ -207,7 +255,8 @@ on beyond modest dv gaps (+403 and +85 m/s). Neither optimised vehicle reaches o
 splits they do, at +37 % (§4.5).
 
 **Epsilon, −25.2 %.** No published per-stage inert masses, so no mass bias can be measured, and no dv gap either. Its
-sensitivity is 0.57. Why it comes out light is not measured here, and this document does not guess.
+sensitivity is 0.57. Why it comes out light is not measured here, and this document does not guess. *(2026-12-24: the Epsilon
+User's Manual now gives every stage, and §1 measures it: the stages come out less than half their published empty mass.)*
 
 **Pegasus XL, −17.6 %.** A **+485 m/s** dv gap and a **−23.2 %** mass bias pull in opposite directions, and the mass
 bias wins. The dv gap is an air-launch loss regression that was never fitted to air launch — the published errata

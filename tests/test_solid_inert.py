@@ -155,8 +155,13 @@ def test_the_component_build_up_is_suppressed_so_nothing_is_counted_twice():
 
 
 def test_the_published_relation_brings_the_small_solid_launchers_back_into_range():
-    """The result R18 exists for. Checked on two vehicles, not one."""
-    for case, ref_glom, book_floor in (("pegasus_xl", 23130, 1.40), ("epsilon", 95400, 1.40)):
+    """The result R18 exists for. Checked on two vehicles, not one.
+
+    Epsilon's reference is its User's Manual (97,590 kg with the 1,190 kg payload to 250 x 2,000 km) since 2026-12-23; it was
+    Wikipedia's 95,400 kg. Its floor is 1.30 since 2026-12-24: with the taper under its 2.6 m fairing dropped with the
+    fairing instead of carried by its 1.4 m third stage, the Edberg & Costa constant gives 133.1 t, 1.36 x published (145.9 t,
+    1.50 x, with the cone on the stage). Still the heavy one by a third, which is the finding."""
+    for case, ref_glom, book_floor in (("pegasus_xl", 23130, 1.40), ("epsilon", 97590, 1.30)):
         path = os.path.join(ROOT, "validation", case + ".yaml")
         spec0 = load_design(path, ASSUMP_)
         ov, book_ov = {}, {}

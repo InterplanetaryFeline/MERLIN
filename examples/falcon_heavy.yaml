@@ -276,11 +276,12 @@ mission:
       t: assumed
 fairing:
   diameter_m:
-    v: 3.7
+    v: 5.2
     u: m
     d: Fairing outer diameter (must equal upper-stage diameter in v1)
-    s: 'Model limitation: v1 requires fairing D = upper-stage D (real: 5.2 m, 13 m long per nextspaceflight)'
-    t: assumed
+    s: 'SpaceX ''Falcon User''s Guide'' (2025-05-09), Sec. 4: standard fairing 5.2 m outer diameter, 13.2 m high. Was forced to the 3.7 m stage diameter until 2026-12-23 by a model rule that no longer holds. It tapers down
+      to the 3.66 m stage with its own boattail, dropped with it (fairing.boattail, Edberg & Costa p.5)'
+    t: reference
   nose_length_over_D:
     v: 1.2
     u: '-'
@@ -300,10 +301,10 @@ fairing:
     s: Assumed
     t: assumed
   material:
-    v: metal
+    v: composite
     u: '-'
     d: metal | composite (selects areal mass MER)
-    s: Edberg & Costa Table 8.8 rows 1-2 (p.495)
+    s: 'SpaceX ''Falcon User''s Guide'' (2025-05-09), Sec. 5: ''a composite structure consisting of an aluminum honeycomb core in between carbon fiber face sheet plies'''
     t: reference
   jettison_at_stage_start:
     v: 2
@@ -317,6 +318,12 @@ fairing:
     d: Override fairing mass (null = MER x area)
     s: User
     t: user
+  boattail:
+    v: fairing
+    u: '-'
+    d: 'A fairing wider than the stage under it tapers down to that stage: fairing (the fairing''s own boattail skirt, of its material, dropped with it) | stage (a conical adapter on the upper stage, kept to orbit)'
+    s: 'Edberg & Costa p.5 (Atlas V, item 25): the trailing portion of the PLF that tapers down to the smaller diameter is the boattail skirt'
+    t: reference
 vehicle:
   paf_length_over_D:
     v: 0.25
@@ -496,10 +503,10 @@ stages:
     s: Edberg & Costa Table 8.3 (p.482)
     t: reference
   diameter_m:
-    v: 3.7
+    v: 3.66
     u: m
     d: Stage external diameter
-    s: 'wevolver Falcon 9 Block 5: vacuum thrust 8,227 kN (9 engines), SL 7,607 kN; orbitcodex: Isp 285 SL / 313 vac; diameter 3.7 m (NASA)'
+    s: 'SpaceX ''Falcon User''s Guide'' (2025-05-09), Sec. 2 vehicle table: diameter 3.66 m (12 ft). Was 3.7 m (NASA) until 2026-12-23'
     t: reference
   structure_mode:
     v: bottom_up
@@ -832,11 +839,11 @@ stages:
       s: User
       t: user
     throttle_min_fraction:
-      v: 1.0
+      v: 0.57
       u: '-'
       d: Minimum throttle, as a fraction of full thrust (1 = cannot throttle); below 1 the engines ease off to hold the acceleration limit
-      s: User
-      t: user
+      s: 'SpaceX ''Falcon User''s Guide'' (2025-05-09), Sec. 2: Merlin 1D throttles from 190,000 to 108,300 lbf at sea level. Was 1 (no throttle) until 2026-12-23'
+      t: reference
     from_database:
       v: null
       u: '-'
@@ -892,10 +899,10 @@ stages:
     s: Edberg & Costa Table 8.3 (p.482)
     t: reference
   diameter_m:
-    v: 3.7
+    v: 3.66
     u: m
     d: Stage external diameter
-    s: 'wevolver: 981 kN vacuum thrust; orbitcodex: Isp 348 s vacuum'
+    s: 'SpaceX ''Falcon User''s Guide'' (2025-05-09), Sec. 2 vehicle table: diameter 3.66 m (12 ft). Was 3.7 m (NASA) until 2026-12-23'
     t: reference
   structure_mode:
     v: bottom_up
@@ -1176,8 +1183,8 @@ stages:
       v: 165.0
       u: '-'
       d: Nozzle expansion ratio
-      s: Assumed (MVac)
-      t: assumed
+      s: 'SpaceX ''Falcon User''s Guide'' (2025-05-09), Sec. 2: MVac ''fixed 165:1 expansion nozzle'''
+      t: reference
     chamber_pressure_Pa:
       v: 9700000.0
       u: Pa
@@ -1227,11 +1234,11 @@ stages:
       s: User
       t: user
     throttle_min_fraction:
-      v: 1.0
+      v: 0.638
       u: '-'
       d: Informational
-      s: User
-      t: user
+      s: 'SpaceX ''Falcon User''s Guide'' (2025-05-09), Sec. 2: MVac throttles from 220,500 to 140,679 lbf. Was 1 (no throttle) until 2026-12-23'
+      t: reference
     from_database:
       v: null
       u: '-'

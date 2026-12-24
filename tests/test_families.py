@@ -143,7 +143,10 @@ def test_sizing_each_variant_on_its_own_under_predicts_the_smaller_members():
     """The §6b.3 shared-core finding, measured on a family rather than asserted. A sizer that gives every
     stage its own share of the delta-v gives every variant its own MINIMAL core, but a real family shares one
     core sized for its largest member - so the small variants must come out too light, and the error must
-    shrink towards the largest. Measured: Delta II 7320 -10.0 %, 7420 -6.9 %, 7920 +1.5 %."""
+    shrink towards the largest. Measured: Delta II 7320 -10.0 %, 7420 -6.9 %, 7920 +1.5 % when written; 7320 -14.4 %,
+    7420 -10.9 %, 7920 -1.1 % by 2026-12-23; and -15.2 %, -11.6 %, -1.5 % since 2026-12-24, when the taper under the 2.9 m
+    fairing became the fairing's boattail (dropped with it, not carried by the 2.44 m second stage). The Delta II manual's
+    figures (2026-12-23) moved them +1.2 points the other way."""
     rows = {r["key"]: r for r in sized_family("delta_ii")}
     for r in rows.values():
         assert not r["error"], f"{r['label']}: {r['error']}"
@@ -151,9 +154,9 @@ def test_sizing_each_variant_on_its_own_under_predicts_the_smaller_members():
     assert err["7320"] < err["7420"] < err["7920"], \
         f"the error must shrink as the variant grows, got {err}"
     assert err["7320"] < 0 and err["7420"] < 0, "the small variants must be under-predicted"
-    assert err["7320"] == pytest.approx(-0.100, abs=0.05)
-    assert err["7420"] == pytest.approx(-0.069, abs=0.05)
-    assert err["7920"] == pytest.approx(+0.015, abs=0.05)
+    assert err["7320"] == pytest.approx(-0.152, abs=0.05)
+    assert err["7420"] == pytest.approx(-0.116, abs=0.05)
+    assert err["7920"] == pytest.approx(-0.015, abs=0.05)
 
 
 def test_the_same_ordering_holds_on_a_second_family():

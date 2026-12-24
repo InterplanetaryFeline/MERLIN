@@ -59,6 +59,7 @@ STATIC_CHOICES: dict = {
                                        ("mer", "Mass relationship (Table 8.8)"),
                                        ("fraction", "Fraction of payload (0.15)")],
     "fairing.material": [("metal", "Metal"), ("composite", "Composite")],
+    "fairing.boattail": [("fairing", "Part of the fairing, dropped with it"), ("stage", "Part of the upper stage, kept to orbit")],
     # what a library propellant is used as: two answers, so a dropdown rather than a free word to mistype
     "propellants.*.role": [("fuel", "Fuel"), ("oxidizer", "Oxidiser")],
     # units.EARTH_MODELS; Edberg & Costa's values are its Eq. 3:1 (p.156): g0 R^2 with R = 6,378 km
@@ -587,6 +588,7 @@ PATH_LABELS: dict = {
     "fairing.axial_clearance_m": "Payload clearance, axial",
     "fairing.radial_clearance_m": "Payload clearance, radial",
     "fairing.material": "Fairing material",
+    "fairing.boattail": "Taper down to a narrower stage",
     "fairing.jettison_at_stage_start": "Fairing jettisoned at ignition of stage",
     "fairing.mass_override_kg": "Fairing mass (override)",
     "stages.*.max_length_m": "Maximum stage length",

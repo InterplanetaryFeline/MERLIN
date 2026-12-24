@@ -317,6 +317,12 @@ fairing:
     d: Override fairing mass (null = MER x area)
     s: User
     t: user
+  boattail:
+    v: fairing
+    u: '-'
+    d: 'A fairing wider than the stage under it tapers down to that stage: fairing (the fairing''s own boattail skirt, of its material, dropped with it) | stage (a conical adapter on the upper stage, kept to orbit)'
+    s: 'Edberg & Costa p.5 (Atlas V, item 25): the trailing portion of the PLF that tapers down to the smaller diameter is the boattail skirt'
+    t: reference
 vehicle:
   paf_length_over_D:
     v: 0.25
@@ -499,7 +505,8 @@ stages:
     v: 3.05
     u: m
     d: Stage external diameter
-    s: 'Wikipedia LR-87 (per thrust chamber, 2 per stage): 946.7 kN SL / 1,086 kN vac, Isp 258 / 296 s; Titan II GLV 1,900 kN SL'
+    s: 'Wikipedia LR-87 (per thrust chamber, 2 per stage): 946.7 kN SL / 1,086 kN vac, Isp 258 / 296 s; Titan II GLV 1,900 kN SL. NASA ''Project Gemini'' (NTRS 19670001419): ''its two first-stage engines produce 430,000 pounds
+      of thrust'' (1,913 kN), ''second-stage engine ... 100,000 pounds'', 109 ft overall with Gemini, 10 ft diameter'
     t: reference
   structure_mode:
     v: bottom_up
@@ -723,16 +730,17 @@ stages:
       s: Edberg & Costa Sec. 8.7.7
       t: reference
     name:
-      v: Generic LOX/RP-1 booster engine
+      v: Generic N2O4/A-50 booster engine
       u: '-'
       d: Label
-      s: Representative placeholder, not a real engine datasheet
+      s: 'Representative placeholder, not a real engine datasheet: named from this stage''s propellants'
       t: assumed
     n_engines:
       v: 2
       u: '-'
       d: Number of engines (6 gives one-engine-out T/W margin, Edberg & Costa p.504)
-      s: 'Wikipedia LR-87 (per thrust chamber, 2 per stage): 946.7 kN SL / 1,086 kN vac, Isp 258 / 296 s; Titan II GLV 1,900 kN SL'
+      s: 'Wikipedia LR-87 (per thrust chamber, 2 per stage): 946.7 kN SL / 1,086 kN vac, Isp 258 / 296 s; Titan II GLV 1,900 kN SL. NASA ''Project Gemini'' (NTRS 19670001419): ''its two first-stage engines produce 430,000
+        pounds of thrust'' (1,913 kN), ''second-stage engine ... 100,000 pounds'', 109 ft overall with Gemini, 10 ft diameter'
       t: reference
     thrust_to_weight_ignition:
       v: 1.258
@@ -750,13 +758,15 @@ stages:
       v: 296.0
       u: s
       d: Vacuum specific impulse
-      s: 'Wikipedia LR-87 (per thrust chamber, 2 per stage): 946.7 kN SL / 1,086 kN vac, Isp 258 / 296 s; Titan II GLV 1,900 kN SL'
+      s: 'Wikipedia LR-87 (per thrust chamber, 2 per stage): 946.7 kN SL / 1,086 kN vac, Isp 258 / 296 s; Titan II GLV 1,900 kN SL. NASA ''Project Gemini'' (NTRS 19670001419): ''its two first-stage engines produce 430,000
+        pounds of thrust'' (1,913 kN), ''second-stage engine ... 100,000 pounds'', 109 ft overall with Gemini, 10 ft diameter'
       t: reference
     isp_sl_s:
       v: 258.0
       u: s
       d: Sea-level specific impulse
-      s: 'Wikipedia LR-87 (per thrust chamber, 2 per stage): 946.7 kN SL / 1,086 kN vac, Isp 258 / 296 s; Titan II GLV 1,900 kN SL'
+      s: 'Wikipedia LR-87 (per thrust chamber, 2 per stage): 946.7 kN SL / 1,086 kN vac, Isp 258 / 296 s; Titan II GLV 1,900 kN SL. NASA ''Project Gemini'' (NTRS 19670001419): ''its two first-stage engines produce 430,000
+        pounds of thrust'' (1,913 kN), ''second-stage engine ... 100,000 pounds'', 109 ft overall with Gemini, 10 ft diameter'
       t: reference
     isp_effective_mode:
       v: weighted
@@ -1118,10 +1128,10 @@ stages:
       s: Edberg & Costa Sec. 8.7.7
       t: reference
     name:
-      v: Generic LOX/RP-1 vacuum engine
+      v: Generic N2O4/A-50 vacuum engine
       u: '-'
       d: Label
-      s: Representative placeholder
+      s: 'Representative placeholder, not a real engine datasheet: named from this stage''s propellants'
       t: assumed
     n_engines:
       v: 1

@@ -320,6 +320,12 @@ fairing:
     d: Override fairing mass (null = MER x area)
     s: User
     t: user
+  boattail:
+    v: fairing
+    u: '-'
+    d: 'A fairing wider than the stage under it tapers down to that stage: fairing (the fairing''s own boattail skirt, of its material, dropped with it) | stage (a conical adapter on the upper stage, kept to orbit)'
+    s: 'Edberg & Costa p.5 (Atlas V, item 25): the trailing portion of the PLF that tapers down to the smaller diameter is the boattail skirt'
+    t: reference
 vehicle:
   paf_length_over_D:
     v: 0.25
@@ -477,12 +483,10 @@ stages:
       gross 730,000 kg each; ICPS empty 3,490 kg, gross 32,066 kg: both liquid stages are LH2/LOX'
     t: reference
   mixture_ratio_OF:
-    v: 6.0
+    v: 5.867
     u: '-'
     d: O/F = m_ox / m_fuel (Edberg & Costa's f = m_fuel/m_ox = 1/OF)
-    s: 'braeunig.us/space/specs/sls.htm (secondary compilation): SRB each 731,885 kg total / 631,495 kg PBAN propellant / 16,000 kN max / Isp 268 s vac / 126 s burn / 3.71 m diameter; core 4 x RS-25D/E, 8.4 m, 64.6 m long,
-      dry 85,275 kg, 979,452 kg useable propellant, 7,440 kN SL / 9,116 kN vac; ICPS 1 x RL10B-2, 5.0 m, 26,853 kg useable propellant, 110.1 kN vac. The core propellant agrees with the Wikipedia infobox''s 984,000 kg to 0.5
-      %; the two disagree on core dry mass (85,275 vs 97,940 kg), and the infobox figure is used because it is consistent with its own gross mass. RS-25E mixture ratio is published as 5.85 to 6.10; the midpoint is used'
+    s: 'NASA ''Space Launch System Reference Guide'' (2022), ''SLS Block 1 by the Numbers'': the core holds 143.8 t of LH2 and 843.7 t of LOX, O/F 5.87. Was 6.0, the midpoint of the RS-25''s published 5.85-6.10, until 2026-12-24'
     t: reference
   residual_fraction:
     v: 0.02
@@ -641,12 +645,12 @@ stages:
       t: user
     order_bottom_to_top:
       v:
-      - oxidizer
       - fuel
+      - oxidizer
       u: '-'
       d: Tank order from the engine end upward
-      s: 'Model simplification: the real SLS core carries LOX FORWARD and LH2 aft, the opposite of this; the tool''s layout puts the dense propellant aft and the difference is in the length, not the mass'
-      t: assumed
+      s: 'NASA ''Space Launch System Reference Guide'' (2022): the core stage is ''engine section, liquid hydrogen tank, intertank, liquid oxygen tank, forward skirt''. Was LOX aft, a simplification, until 2026-12-24'
+      t: reference
     dome_aspect_ratio:
       v: 1.41421356
       u: '-'
@@ -733,10 +737,10 @@ stages:
       s: Edberg & Costa Sec. 8.7.7
       t: reference
     name:
-      v: Generic LOX/RP-1 booster engine
+      v: Generic LOX/LH2 booster engine
       u: '-'
       d: Label
-      s: Representative placeholder, not a real engine datasheet
+      s: 'Representative placeholder, not a real engine datasheet: named from this stage''s propellants'
       t: assumed
     n_engines:
       v: 4
@@ -1054,8 +1058,8 @@ stages:
       - fuel
       u: '-'
       d: Tank order from engine end upward
-      s: 'Model simplification: the real SLS core carries LOX FORWARD and LH2 aft, the opposite of this; the tool''s layout puts the dense propellant aft and the difference is in the length, not the mass'
-      t: assumed
+      s: 'The ICPS is a modified Delta Cryogenic Second Stage (NASA ''Space Launch System Reference Guide'' (2022)): its LH2 tank above its LOX tank, as the Delta IV user''s guide describes the DCSS'
+      t: reference
     dome_aspect_ratio:
       v: 1.41421356
       u: '-'
@@ -1142,11 +1146,11 @@ stages:
       s: Edberg & Costa Sec. 8.7.7
       t: reference
     name:
-      v: Generic LOX/RP-1 vacuum engine
+      v: RL10B-2
       u: '-'
       d: Label
-      s: Representative placeholder
-      t: assumed
+      s: the database engine this stage names (engine.from_database)
+      t: reference
     n_engines:
       v: 1
       u: '-'
@@ -1273,37 +1277,41 @@ boosters:
     v: Five-segment SRB
     u: '-'
     d: Booster label
-    s: 'braeunig.us/space/specs/sls.htm (secondary compilation): SRB each 731,885 kg total / 631,495 kg PBAN propellant / 16,000 kN max / Isp 268 s vac / 126 s burn / 3.71 m diameter; core 4 x RS-25D/E, 8.4 m, 64.6 m long,
-      dry 85,275 kg, 979,452 kg useable propellant, 7,440 kN SL / 9,116 kN vac; ICPS 1 x RL10B-2, 5.0 m, 26,853 kg useable propellant, 110.1 kN vac. The core propellant agrees with the Wikipedia infobox''s 984,000 kg to 0.5
-      %; the two disagree on core dry mass (85,275 vs 97,940 kg), and the infobox figure is used because it is consistent with its own gross mass. Inert mass DERIVED: 731,885 kg total minus 631,495 kg of propellant = 100,390
-      kg each. Sea-level Isp 242 s ASSUMED - the sources give one Isp of 268 s without an altitude, the same gap as the H-IIA SRB-A and Ariane P120C cases'
+    s: 'NASA ''Space Launch System Reference Guide'' (2022), ''SLS Block 1 by the Numbers'': each booster 726 t loaded, 99.3 t empty (so 626.7 t of propellant), 3.7 m, 16,014 kN vacuum, 126 s. Was 731,885 / 631,495 / 100,390
+      kg from braeunig.us/space/specs/sls.htm (secondary compilation): SRB each 731,885 kg total / 631,495 kg PBAN propellant / 16,000 kN max / Isp 268 s vac / 126 s burn / 3.71 m diameter; core 4 x RS-25D/E, 8.4 m, 64.6 m
+      long, dry 85,275 kg, 979,452 kg useable propellant, 7,440 kN SL / 9,116 kN vac; ICPS 1 x RL10B-2, 5.0 m, 26,853 kg useable propellant, 110.1 kN vac. The core propellant agrees with the Wikipedia infobox''s 984,000 kg
+      to 0.5 %; the two disagree on core dry mass (85,275 vs 97,940 kg), and the infobox figure is used because it is consistent with its own gross mass until 2026-12-24. Sea-level Isp 242 s ASSUMED - the sources give one
+      Isp of 268 s without an altitude, the same gap as the H-IIA SRB-A and Ariane P120C cases'
     t: reference
   type:
     v: solid
     u: '-'
     d: solid | liquid
-    s: 'braeunig.us/space/specs/sls.htm (secondary compilation): SRB each 731,885 kg total / 631,495 kg PBAN propellant / 16,000 kN max / Isp 268 s vac / 126 s burn / 3.71 m diameter; core 4 x RS-25D/E, 8.4 m, 64.6 m long,
-      dry 85,275 kg, 979,452 kg useable propellant, 7,440 kN SL / 9,116 kN vac; ICPS 1 x RL10B-2, 5.0 m, 26,853 kg useable propellant, 110.1 kN vac. The core propellant agrees with the Wikipedia infobox''s 984,000 kg to 0.5
-      %; the two disagree on core dry mass (85,275 vs 97,940 kg), and the infobox figure is used because it is consistent with its own gross mass. Inert mass DERIVED: 731,885 kg total minus 631,495 kg of propellant = 100,390
-      kg each. Sea-level Isp 242 s ASSUMED - the sources give one Isp of 268 s without an altitude, the same gap as the H-IIA SRB-A and Ariane P120C cases'
+    s: 'NASA ''Space Launch System Reference Guide'' (2022), ''SLS Block 1 by the Numbers'': each booster 726 t loaded, 99.3 t empty (so 626.7 t of propellant), 3.7 m, 16,014 kN vacuum, 126 s. Was 731,885 / 631,495 / 100,390
+      kg from braeunig.us/space/specs/sls.htm (secondary compilation): SRB each 731,885 kg total / 631,495 kg PBAN propellant / 16,000 kN max / Isp 268 s vac / 126 s burn / 3.71 m diameter; core 4 x RS-25D/E, 8.4 m, 64.6 m
+      long, dry 85,275 kg, 979,452 kg useable propellant, 7,440 kN SL / 9,116 kN vac; ICPS 1 x RL10B-2, 5.0 m, 26,853 kg useable propellant, 110.1 kN vac. The core propellant agrees with the Wikipedia infobox''s 984,000 kg
+      to 0.5 %; the two disagree on core dry mass (85,275 vs 97,940 kg), and the infobox figure is used because it is consistent with its own gross mass until 2026-12-24. Sea-level Isp 242 s ASSUMED - the sources give one
+      Isp of 268 s without an altitude, the same gap as the H-IIA SRB-A and Ariane P120C cases'
     t: reference
   n_total:
     v: 2
     u: '-'
     d: Number of strap-on boosters
-    s: 'braeunig.us/space/specs/sls.htm (secondary compilation): SRB each 731,885 kg total / 631,495 kg PBAN propellant / 16,000 kN max / Isp 268 s vac / 126 s burn / 3.71 m diameter; core 4 x RS-25D/E, 8.4 m, 64.6 m long,
-      dry 85,275 kg, 979,452 kg useable propellant, 7,440 kN SL / 9,116 kN vac; ICPS 1 x RL10B-2, 5.0 m, 26,853 kg useable propellant, 110.1 kN vac. The core propellant agrees with the Wikipedia infobox''s 984,000 kg to 0.5
-      %; the two disagree on core dry mass (85,275 vs 97,940 kg), and the infobox figure is used because it is consistent with its own gross mass. Inert mass DERIVED: 731,885 kg total minus 631,495 kg of propellant = 100,390
-      kg each. Sea-level Isp 242 s ASSUMED - the sources give one Isp of 268 s without an altitude, the same gap as the H-IIA SRB-A and Ariane P120C cases'
+    s: 'NASA ''Space Launch System Reference Guide'' (2022), ''SLS Block 1 by the Numbers'': each booster 726 t loaded, 99.3 t empty (so 626.7 t of propellant), 3.7 m, 16,014 kN vacuum, 126 s. Was 731,885 / 631,495 / 100,390
+      kg from braeunig.us/space/specs/sls.htm (secondary compilation): SRB each 731,885 kg total / 631,495 kg PBAN propellant / 16,000 kN max / Isp 268 s vac / 126 s burn / 3.71 m diameter; core 4 x RS-25D/E, 8.4 m, 64.6 m
+      long, dry 85,275 kg, 979,452 kg useable propellant, 7,440 kN SL / 9,116 kN vac; ICPS 1 x RL10B-2, 5.0 m, 26,853 kg useable propellant, 110.1 kN vac. The core propellant agrees with the Wikipedia infobox''s 984,000 kg
+      to 0.5 %; the two disagree on core dry mass (85,275 vs 97,940 kg), and the infobox figure is used because it is consistent with its own gross mass until 2026-12-24. Sea-level Isp 242 s ASSUMED - the sources give one
+      Isp of 268 s without an altitude, the same gap as the H-IIA SRB-A and Ariane P120C cases'
     t: reference
   n_ground_lit:
     v: 2
     u: '-'
     d: How many ignite at lift-off (the rest ignite at ground-lit burnout)
-    s: 'braeunig.us/space/specs/sls.htm (secondary compilation): SRB each 731,885 kg total / 631,495 kg PBAN propellant / 16,000 kN max / Isp 268 s vac / 126 s burn / 3.71 m diameter; core 4 x RS-25D/E, 8.4 m, 64.6 m long,
-      dry 85,275 kg, 979,452 kg useable propellant, 7,440 kN SL / 9,116 kN vac; ICPS 1 x RL10B-2, 5.0 m, 26,853 kg useable propellant, 110.1 kN vac. The core propellant agrees with the Wikipedia infobox''s 984,000 kg to 0.5
-      %; the two disagree on core dry mass (85,275 vs 97,940 kg), and the infobox figure is used because it is consistent with its own gross mass. Inert mass DERIVED: 731,885 kg total minus 631,495 kg of propellant = 100,390
-      kg each. Sea-level Isp 242 s ASSUMED - the sources give one Isp of 268 s without an altitude, the same gap as the H-IIA SRB-A and Ariane P120C cases'
+    s: 'NASA ''Space Launch System Reference Guide'' (2022), ''SLS Block 1 by the Numbers'': each booster 726 t loaded, 99.3 t empty (so 626.7 t of propellant), 3.7 m, 16,014 kN vacuum, 126 s. Was 731,885 / 631,495 / 100,390
+      kg from braeunig.us/space/specs/sls.htm (secondary compilation): SRB each 731,885 kg total / 631,495 kg PBAN propellant / 16,000 kN max / Isp 268 s vac / 126 s burn / 3.71 m diameter; core 4 x RS-25D/E, 8.4 m, 64.6 m
+      long, dry 85,275 kg, 979,452 kg useable propellant, 7,440 kN SL / 9,116 kN vac; ICPS 1 x RL10B-2, 5.0 m, 26,853 kg useable propellant, 110.1 kN vac. The core propellant agrees with the Wikipedia infobox''s 984,000 kg
+      to 0.5 %; the two disagree on core dry mass (85,275 vs 97,940 kg), and the infobox figure is used because it is consistent with its own gross mass until 2026-12-24. Sea-level Isp 242 s ASSUMED - the sources give one
+      Isp of 268 s without an altitude, the same gap as the H-IIA SRB-A and Ariane P120C cases'
     t: reference
   attach_stage:
     v: 1
@@ -1339,19 +1347,21 @@ boosters:
     v: 268.0
     u: s
     d: Vacuum Isp of one booster
-    s: 'braeunig.us/space/specs/sls.htm (secondary compilation): SRB each 731,885 kg total / 631,495 kg PBAN propellant / 16,000 kN max / Isp 268 s vac / 126 s burn / 3.71 m diameter; core 4 x RS-25D/E, 8.4 m, 64.6 m long,
-      dry 85,275 kg, 979,452 kg useable propellant, 7,440 kN SL / 9,116 kN vac; ICPS 1 x RL10B-2, 5.0 m, 26,853 kg useable propellant, 110.1 kN vac. The core propellant agrees with the Wikipedia infobox''s 984,000 kg to 0.5
-      %; the two disagree on core dry mass (85,275 vs 97,940 kg), and the infobox figure is used because it is consistent with its own gross mass. Inert mass DERIVED: 731,885 kg total minus 631,495 kg of propellant = 100,390
-      kg each. Sea-level Isp 242 s ASSUMED - the sources give one Isp of 268 s without an altitude, the same gap as the H-IIA SRB-A and Ariane P120C cases'
+    s: 'NASA ''Space Launch System Reference Guide'' (2022), ''SLS Block 1 by the Numbers'': each booster 726 t loaded, 99.3 t empty (so 626.7 t of propellant), 3.7 m, 16,014 kN vacuum, 126 s. Was 731,885 / 631,495 / 100,390
+      kg from braeunig.us/space/specs/sls.htm (secondary compilation): SRB each 731,885 kg total / 631,495 kg PBAN propellant / 16,000 kN max / Isp 268 s vac / 126 s burn / 3.71 m diameter; core 4 x RS-25D/E, 8.4 m, 64.6 m
+      long, dry 85,275 kg, 979,452 kg useable propellant, 7,440 kN SL / 9,116 kN vac; ICPS 1 x RL10B-2, 5.0 m, 26,853 kg useable propellant, 110.1 kN vac. The core propellant agrees with the Wikipedia infobox''s 984,000 kg
+      to 0.5 %; the two disagree on core dry mass (85,275 vs 97,940 kg), and the infobox figure is used because it is consistent with its own gross mass until 2026-12-24. Sea-level Isp 242 s ASSUMED - the sources give one
+      Isp of 268 s without an altitude, the same gap as the H-IIA SRB-A and Ariane P120C cases'
     t: reference
   isp_sl_s:
     v: 242.0
     u: s
     d: Sea-level Isp of one booster
-    s: 'braeunig.us/space/specs/sls.htm (secondary compilation): SRB each 731,885 kg total / 631,495 kg PBAN propellant / 16,000 kN max / Isp 268 s vac / 126 s burn / 3.71 m diameter; core 4 x RS-25D/E, 8.4 m, 64.6 m long,
-      dry 85,275 kg, 979,452 kg useable propellant, 7,440 kN SL / 9,116 kN vac; ICPS 1 x RL10B-2, 5.0 m, 26,853 kg useable propellant, 110.1 kN vac. The core propellant agrees with the Wikipedia infobox''s 984,000 kg to 0.5
-      %; the two disagree on core dry mass (85,275 vs 97,940 kg), and the infobox figure is used because it is consistent with its own gross mass. Inert mass DERIVED: 731,885 kg total minus 631,495 kg of propellant = 100,390
-      kg each. Sea-level Isp 242 s ASSUMED - the sources give one Isp of 268 s without an altitude, the same gap as the H-IIA SRB-A and Ariane P120C cases'
+    s: 'NASA ''Space Launch System Reference Guide'' (2022), ''SLS Block 1 by the Numbers'': each booster 726 t loaded, 99.3 t empty (so 626.7 t of propellant), 3.7 m, 16,014 kN vacuum, 126 s. Was 731,885 / 631,495 / 100,390
+      kg from braeunig.us/space/specs/sls.htm (secondary compilation): SRB each 731,885 kg total / 631,495 kg PBAN propellant / 16,000 kN max / Isp 268 s vac / 126 s burn / 3.71 m diameter; core 4 x RS-25D/E, 8.4 m, 64.6 m
+      long, dry 85,275 kg, 979,452 kg useable propellant, 7,440 kN SL / 9,116 kN vac; ICPS 1 x RL10B-2, 5.0 m, 26,853 kg useable propellant, 110.1 kN vac. The core propellant agrees with the Wikipedia infobox''s 984,000 kg
+      to 0.5 %; the two disagree on core dry mass (85,275 vs 97,940 kg), and the infobox figure is used because it is consistent with its own gross mass until 2026-12-24. Sea-level Isp 242 s ASSUMED - the sources give one
+      Isp of 268 s without an altitude, the same gap as the H-IIA SRB-A and Ariane P120C cases'
     t: assumed
   isp_effective_mode:
     v: weighted
@@ -1366,22 +1376,24 @@ boosters:
     s: Edberg & Costa Eq. 4:18
     t: reference
   propellant_mass_each_kg:
-    v: 631495.0
+    v: 626700.0
     u: kg
     d: Mission propellant per booster
-    s: 'braeunig.us/space/specs/sls.htm (secondary compilation): SRB each 731,885 kg total / 631,495 kg PBAN propellant / 16,000 kN max / Isp 268 s vac / 126 s burn / 3.71 m diameter; core 4 x RS-25D/E, 8.4 m, 64.6 m long,
-      dry 85,275 kg, 979,452 kg useable propellant, 7,440 kN SL / 9,116 kN vac; ICPS 1 x RL10B-2, 5.0 m, 26,853 kg useable propellant, 110.1 kN vac. The core propellant agrees with the Wikipedia infobox''s 984,000 kg to 0.5
-      %; the two disagree on core dry mass (85,275 vs 97,940 kg), and the infobox figure is used because it is consistent with its own gross mass. Inert mass DERIVED: 731,885 kg total minus 631,495 kg of propellant = 100,390
-      kg each. Sea-level Isp 242 s ASSUMED - the sources give one Isp of 268 s without an altitude, the same gap as the H-IIA SRB-A and Ariane P120C cases'
+    s: 'NASA ''Space Launch System Reference Guide'' (2022), ''SLS Block 1 by the Numbers'': each booster 726 t loaded, 99.3 t empty (so 626.7 t of propellant), 3.7 m, 16,014 kN vacuum, 126 s. Was 731,885 / 631,495 / 100,390
+      kg from braeunig.us/space/specs/sls.htm (secondary compilation): SRB each 731,885 kg total / 631,495 kg PBAN propellant / 16,000 kN max / Isp 268 s vac / 126 s burn / 3.71 m diameter; core 4 x RS-25D/E, 8.4 m, 64.6 m
+      long, dry 85,275 kg, 979,452 kg useable propellant, 7,440 kN SL / 9,116 kN vac; ICPS 1 x RL10B-2, 5.0 m, 26,853 kg useable propellant, 110.1 kN vac. The core propellant agrees with the Wikipedia infobox''s 984,000 kg
+      to 0.5 %; the two disagree on core dry mass (85,275 vs 97,940 kg), and the infobox figure is used because it is consistent with its own gross mass until 2026-12-24. Sea-level Isp 242 s ASSUMED - the sources give one
+      Isp of 268 s without an altitude, the same gap as the H-IIA SRB-A and Ariane P120C cases'
     t: reference
   burn_time_s:
     v: 126.0
     u: s
     d: Booster burn time
-    s: 'braeunig.us/space/specs/sls.htm (secondary compilation): SRB each 731,885 kg total / 631,495 kg PBAN propellant / 16,000 kN max / Isp 268 s vac / 126 s burn / 3.71 m diameter; core 4 x RS-25D/E, 8.4 m, 64.6 m long,
-      dry 85,275 kg, 979,452 kg useable propellant, 7,440 kN SL / 9,116 kN vac; ICPS 1 x RL10B-2, 5.0 m, 26,853 kg useable propellant, 110.1 kN vac. The core propellant agrees with the Wikipedia infobox''s 984,000 kg to 0.5
-      %; the two disagree on core dry mass (85,275 vs 97,940 kg), and the infobox figure is used because it is consistent with its own gross mass. Inert mass DERIVED: 731,885 kg total minus 631,495 kg of propellant = 100,390
-      kg each. Sea-level Isp 242 s ASSUMED - the sources give one Isp of 268 s without an altitude, the same gap as the H-IIA SRB-A and Ariane P120C cases'
+    s: 'NASA ''Space Launch System Reference Guide'' (2022), ''SLS Block 1 by the Numbers'': each booster 726 t loaded, 99.3 t empty (so 626.7 t of propellant), 3.7 m, 16,014 kN vacuum, 126 s. Was 731,885 / 631,495 / 100,390
+      kg from braeunig.us/space/specs/sls.htm (secondary compilation): SRB each 731,885 kg total / 631,495 kg PBAN propellant / 16,000 kN max / Isp 268 s vac / 126 s burn / 3.71 m diameter; core 4 x RS-25D/E, 8.4 m, 64.6 m
+      long, dry 85,275 kg, 979,452 kg useable propellant, 7,440 kN SL / 9,116 kN vac; ICPS 1 x RL10B-2, 5.0 m, 26,853 kg useable propellant, 110.1 kN vac. The core propellant agrees with the Wikipedia infobox''s 984,000 kg
+      to 0.5 %; the two disagree on core dry mass (85,275 vs 97,940 kg), and the infobox figure is used because it is consistent with its own gross mass until 2026-12-24. Sea-level Isp 242 s ASSUMED - the sources give one
+      Isp of 268 s without an altitude, the same gap as the H-IIA SRB-A and Ariane P120C cases'
     t: reference
   residual_fraction:
     v: 0.0
@@ -1402,13 +1414,14 @@ boosters:
     s: n/a
     t: user
   inert_mass_each_kg:
-    v: 100390.0
+    v: 99300.0
     u: kg
     d: Inert mass per booster
-    s: 'braeunig.us/space/specs/sls.htm (secondary compilation): SRB each 731,885 kg total / 631,495 kg PBAN propellant / 16,000 kN max / Isp 268 s vac / 126 s burn / 3.71 m diameter; core 4 x RS-25D/E, 8.4 m, 64.6 m long,
-      dry 85,275 kg, 979,452 kg useable propellant, 7,440 kN SL / 9,116 kN vac; ICPS 1 x RL10B-2, 5.0 m, 26,853 kg useable propellant, 110.1 kN vac. The core propellant agrees with the Wikipedia infobox''s 984,000 kg to 0.5
-      %; the two disagree on core dry mass (85,275 vs 97,940 kg), and the infobox figure is used because it is consistent with its own gross mass. Inert mass DERIVED: 731,885 kg total minus 631,495 kg of propellant = 100,390
-      kg each. Sea-level Isp 242 s ASSUMED - the sources give one Isp of 268 s without an altitude, the same gap as the H-IIA SRB-A and Ariane P120C cases'
+    s: 'NASA ''Space Launch System Reference Guide'' (2022), ''SLS Block 1 by the Numbers'': each booster 726 t loaded, 99.3 t empty (so 626.7 t of propellant), 3.7 m, 16,014 kN vacuum, 126 s. Was 731,885 / 631,495 / 100,390
+      kg from braeunig.us/space/specs/sls.htm (secondary compilation): SRB each 731,885 kg total / 631,495 kg PBAN propellant / 16,000 kN max / Isp 268 s vac / 126 s burn / 3.71 m diameter; core 4 x RS-25D/E, 8.4 m, 64.6 m
+      long, dry 85,275 kg, 979,452 kg useable propellant, 7,440 kN SL / 9,116 kN vac; ICPS 1 x RL10B-2, 5.0 m, 26,853 kg useable propellant, 110.1 kN vac. The core propellant agrees with the Wikipedia infobox''s 984,000 kg
+      to 0.5 %; the two disagree on core dry mass (85,275 vs 97,940 kg), and the infobox figure is used because it is consistent with its own gross mass until 2026-12-24. Sea-level Isp 242 s ASSUMED - the sources give one
+      Isp of 268 s without an altitude, the same gap as the H-IIA SRB-A and Ariane P120C cases'
     t: reference
   inert_mass_margin_fraction:
     v: 0.0
@@ -1420,10 +1433,11 @@ boosters:
     v: 3.71
     u: m
     d: Booster external diameter
-    s: 'braeunig.us/space/specs/sls.htm (secondary compilation): SRB each 731,885 kg total / 631,495 kg PBAN propellant / 16,000 kN max / Isp 268 s vac / 126 s burn / 3.71 m diameter; core 4 x RS-25D/E, 8.4 m, 64.6 m long,
-      dry 85,275 kg, 979,452 kg useable propellant, 7,440 kN SL / 9,116 kN vac; ICPS 1 x RL10B-2, 5.0 m, 26,853 kg useable propellant, 110.1 kN vac. The core propellant agrees with the Wikipedia infobox''s 984,000 kg to 0.5
-      %; the two disagree on core dry mass (85,275 vs 97,940 kg), and the infobox figure is used because it is consistent with its own gross mass. Inert mass DERIVED: 731,885 kg total minus 631,495 kg of propellant = 100,390
-      kg each. Sea-level Isp 242 s ASSUMED - the sources give one Isp of 268 s without an altitude, the same gap as the H-IIA SRB-A and Ariane P120C cases'
+    s: 'NASA ''Space Launch System Reference Guide'' (2022), ''SLS Block 1 by the Numbers'': each booster 726 t loaded, 99.3 t empty (so 626.7 t of propellant), 3.7 m, 16,014 kN vacuum, 126 s. Was 731,885 / 631,495 / 100,390
+      kg from braeunig.us/space/specs/sls.htm (secondary compilation): SRB each 731,885 kg total / 631,495 kg PBAN propellant / 16,000 kN max / Isp 268 s vac / 126 s burn / 3.71 m diameter; core 4 x RS-25D/E, 8.4 m, 64.6 m
+      long, dry 85,275 kg, 979,452 kg useable propellant, 7,440 kN SL / 9,116 kN vac; ICPS 1 x RL10B-2, 5.0 m, 26,853 kg useable propellant, 110.1 kN vac. The core propellant agrees with the Wikipedia infobox''s 984,000 kg
+      to 0.5 %; the two disagree on core dry mass (85,275 vs 97,940 kg), and the infobox figure is used because it is consistent with its own gross mass until 2026-12-24. Sea-level Isp 242 s ASSUMED - the sources give one
+      Isp of 268 s without an altitude, the same gap as the H-IIA SRB-A and Ariane P120C cases'
     t: reference
   dome_aspect_ratio:
     v: 1.0

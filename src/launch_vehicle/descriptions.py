@@ -315,6 +315,10 @@ DESCRIPTIONS.update({
     "fairing.axial_clearance_m": "Gap above the payload envelope inside the fairing, added to its length.",
     "fairing.nose_length_over_D": "Length of the fairing's nose divided by the fairing diameter.",
     "fairing.material": "Metal or composite fairing, which selects the areal mass the fairing mass relation uses.",
+    "fairing.boattail": "Only matters when the fairing is wider than the stage under it. Part of the fairing: the taper is the "
+                        "fairing's boattail skirt, of its material, and is dropped with it, as on Atlas V and Falcon 9. "
+                        "Part of the upper stage: it is a conical adapter of the skirts' material that the stage carries "
+                        "to orbit.",
     "fairing.mass_override_kg": "A fairing mass that replaces the mass relation. Empty uses the relation (areal "
                                 "mass times area).",
     "fairing.jettison_at_stage_start": "The stage at whose ignition the fairing is dropped; until then its mass is "

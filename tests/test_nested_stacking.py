@@ -35,9 +35,11 @@ def test_the_nozzle_above_uses_the_skirt_below():
 
 def test_the_adapter_stands_in_the_cone_and_the_fairing_shrinks_by_as_much():
     a, b = _case("vega", False), _case("vega", True)
-    cone = _len(b, 4, "fwd_adapter")
+    cone = _len(b, 0, "fairing_boattail")              # the fairing's own boattail by default (Edberg & Costa p.5)
+    assert cone > 0 and _len(b, 4, "fwd_adapter") == 0
     inside = min(cone, b.geometry.paf_z1 - b.geometry.paf_z0)
-    assert cone > 0 and b.geometry.fairing_base_z - b.geometry.paf_z0 == pytest.approx(inside)
+    cone_top = next(s.z1 for s in b.geometry.segments if s.kind == "fairing_boattail")
+    assert cone_top - b.geometry.paf_z0 == pytest.approx(inside)
     cyl = lambda r: sum(s.length for s in r.geometry.segments if s.kind == "fairing_cyl")       # noqa: E731
     assert cyl(a) - cyl(b) == pytest.approx(inside)
     assert b.geometry.payload_z1 + b.spec.fairing.axial_clearance_m == pytest.approx(
@@ -82,7 +84,9 @@ def test_the_layout_is_closer_to_real_vehicles():
     old = [abs(v.layout(k, ref[k], {"mer.nested_stacking": False})[0] / ref[k]["length"][0] - 1) for k in ("vega", "h2a_202", "titan2", "m_v")]
     now = [abs(v.layout(k, ref[k])[0] / ref[k]["length"][0] - 1) for k in ("vega", "h2a_202", "titan2", "m_v")]
     assert all(n < o for n, o in zip(now, old))
-    assert new["n"] == 16 and new["median_abs"] < 0.11 and new["within_10"] >= 8
+    # 17 since 2026-12-24: Epsilon joined when its user's manual gave every stage's propellant. The median rose from
+    # under 11 % to 11.1 % with it (Epsilon +11.6 %) and with Falcon 9's real 5.2 m fairing: sourced inputs, not the layout
+    assert new["n"] == 17 and new["median_abs"] < 0.115 and new["within_10"] >= 8
 
 
 def test_the_method_is_registered():

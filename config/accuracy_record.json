@@ -1,16 +1,21 @@
 {
- "measured": "2026-12-22",
+ "measured": "2026-12-24",
  "version": "1.9.0",
  "how": "tools/measure_accuracy_record.py: every validation case sized as the Size button sizes it; (MERLIN - published) / published",
  "vehicles": {
   "sls_block1": {
    "title": "NASA SLS Block 1 (2 x five-segment SRB + 4 x RS-25 + ICPS)",
-   "glom_t": 2610.0,
-   "length_m": 98.1,
+   "glom_t": 2608.0,
+   "length_m": 98.3,
    "formula": {
-    "glom": -0.1054,
-    "length": -0.0495,
-    "stages": {},
+    "glom": -0.1071,
+    "length": -0.0434,
+    "stages": {
+     "1": {
+      "prop": -0.2239,
+      "dry": -0.3587
+     }
+    },
     "reaches": true
    },
    "kind": {
@@ -21,9 +26,14 @@
     ]
    },
    "simulated": {
-    "glom": -0.2256,
-    "length": -0.1545,
-    "stages": {},
+    "glom": -0.2292,
+    "length": -0.1527,
+    "stages": {
+     "1": {
+      "prop": -0.5588,
+      "dry": -0.5617
+     }
+    },
     "reaches": true
    }
   },
@@ -101,24 +111,24 @@
    "glom_t": 36.2,
    "length_m": 19.21,
    "formula": {
-    "glom": -0.14,
-    "length": 0.1591,
+    "glom": -0.1414,
+    "length": 0.1584,
     "stages": {
      "1": {
-      "prop": -0.3193,
-      "dry": 0.0014
+      "prop": -0.3206,
+      "dry": -0.0003
      },
      "2": {
-      "prop": -0.0517,
-      "dry": 0.3149
+      "prop": -0.0535,
+      "dry": 0.3128
      },
      "3": {
-      "prop": 0.2517,
-      "dry": 0.0113
+      "prop": 0.2536,
+      "dry": 0.0128
      },
      "4": {
-      "prop": 0.905,
-      "dry": 0.042
+      "prop": 0.9018,
+      "dry": 0.0403
      }
     },
     "reaches": true
@@ -129,24 +139,24 @@
     "fuels": []
    },
    "simulated": {
-    "glom": -0.1494,
-    "length": 0.1326,
+    "glom": -0.1506,
+    "length": 0.1323,
     "stages": {
      "1": {
-      "prop": -0.3135,
-      "dry": 0.012
+      "prop": -0.3144,
+      "dry": 0.0108
      },
      "2": {
-      "prop": 0.1118,
-      "dry": 0.4935
+      "prop": 0.1115,
+      "dry": 0.4929
      },
      "3": {
-      "prop": -0.0991,
-      "dry": -0.2657
+      "prop": -0.1045,
+      "dry": -0.2699
      },
      "4": {
-      "prop": 0.7209,
-      "dry": -0.0536
+      "prop": 0.7378,
+      "dry": -0.0448
      }
     },
     "reaches": true
@@ -178,16 +188,16 @@
    "glom_t": 13.0,
    "length_m": 18.0,
    "formula": {
-    "glom": 0.1748,
-    "length": 0.0904,
+    "glom": 0.1426,
+    "length": 0.0061,
     "stages": {
      "1": {
-      "prop": 0.1373,
-      "dry": -0.0458
+      "prop": 0.1057,
+      "dry": -0.0724
      },
      "2": {
-      "prop": 0.7277,
-      "dry": 0.3523
+      "prop": 0.7233,
+      "dry": 0.2895
      }
     },
     "reaches": true
@@ -200,16 +210,16 @@
     ]
    },
    "simulated": {
-    "glom": 0.0832,
-    "length": 0.0323,
+    "glom": 0.0553,
+    "length": -0.0493,
     "stages": {
      "1": {
-      "prop": 0.1225,
-      "dry": -0.0567
+      "prop": 0.0936,
+      "dry": -0.082
      },
      "2": {
-      "prop": 0.2267,
-      "dry": 0.1731
+      "prop": 0.2249,
+      "dry": 0.1155
      }
     },
     "reaches": true
@@ -220,16 +230,16 @@
    "glom_t": 549.054,
    "length_m": 70.0,
    "formula": {
-    "glom": 0.1399,
-    "length": 0.1495,
+    "glom": 0.1767,
+    "length": 0.246,
     "stages": {
      "1": {
-      "prop": 0.0142,
-      "dry": -0.0185
+      "prop": 0.2304,
+      "dry": 0.1202
      },
      "2": {
-      "prop": 0.9212,
-      "dry": 1.3778
+      "prop": 0.2085,
+      "dry": 0.6527
      }
     },
     "reaches": true
@@ -242,16 +252,16 @@
     ]
    },
    "simulated": {
-    "glom": 0.0493,
-    "length": 0.0838,
+    "glom": 0.0688,
+    "length": 0.1656,
     "stages": {
      "1": {
-      "prop": 0.1179,
-      "dry": 0.0394
+      "prop": 0.137,
+      "dry": 0.0526
      },
      "2": {
-      "prop": -0.0455,
-      "dry": 0.3965
+      "prop": -0.0188,
+      "dry": 0.4218
      }
     },
     "reaches": true
@@ -379,20 +389,20 @@
    "glom_t": 23.13,
    "length_m": 17.6,
    "formula": {
-    "glom": -0.1805,
-    "length": 0.0166,
+    "glom": -0.1726,
+    "length": 0.0234,
     "stages": {
      "1": {
-      "prop": -0.2182,
-      "dry": -0.2776
+      "prop": -0.2151,
+      "dry": -0.2748
      },
      "2": {
-      "prop": -0.0233,
-      "dry": -0.2057
+      "prop": -0.0083,
+      "dry": -0.1938
      },
      "3": {
-      "prop": 0.7128,
-      "dry": -0.0578
+      "prop": 0.7708,
+      "dry": -0.0276
      }
     },
     "reaches": true
@@ -403,20 +413,20 @@
     "fuels": []
    },
    "simulated": {
-    "glom": -0.2615,
-    "length": -0.0446,
+    "glom": -0.2581,
+    "length": -0.0432,
     "stages": {
      "1": {
-      "prop": -0.2957,
-      "dry": -0.3483
+      "prop": -0.2728,
+      "dry": -0.3274
      },
      "2": {
-      "prop": -0.1339,
-      "dry": -0.2932
+      "prop": -0.2233,
+      "dry": -0.3639
      },
      "3": {
-      "prop": 0.5443,
-      "dry": -0.1454
+      "prop": 0.623,
+      "dry": -0.1044
      }
     },
     "reaches": true
@@ -427,24 +437,24 @@
    "glom_t": 137.0,
    "length_m": 30.0,
    "formula": {
-    "glom": 0.3286,
-    "length": 0.4015,
+    "glom": 0.294,
+    "length": 0.3801,
     "stages": {
      "1": {
-      "prop": 0.3643,
-      "dry": 0.3629
+      "prop": 0.3288,
+      "dry": 0.3276
      },
      "2": {
-      "prop": 0.3084,
-      "dry": 0.3432
+      "prop": 0.2744,
+      "dry": 0.3085
      },
      "3": {
-      "prop": 0.2465,
-      "dry": 0.2034
+      "prop": 0.2141,
+      "dry": 0.1725
      },
      "4": {
-      "prop": 0.0552,
-      "dry": 4.1156
+      "prop": -0.0119,
+      "dry": 3.0181
      }
     },
     "reaches": true
@@ -457,42 +467,51 @@
     ]
    },
    "simulated": {
-    "glom": -0.1165,
-    "length": 0.1212,
+    "glom": -0.092,
+    "length": 0.1586,
     "stages": {
      "1": {
-      "prop": -0.0787,
-      "dry": -0.0784
+      "prop": -0.108,
+      "dry": -0.1076
      },
      "2": {
-      "prop": -0.2672,
-      "dry": -0.2438
+      "prop": -0.0542,
+      "dry": -0.0265
      },
      "3": {
-      "prop": -0.111,
-      "dry": -0.1375
+      "prop": -0.0063,
+      "dry": -0.0377
      },
      "4": {
-      "prop": 0.7567,
-      "dry": 4.4069
+      "prop": -0.0961,
+      "dry": 2.9796
      }
     },
     "reaches": true
    }
   },
   "epsilon": {
-   "title": "Epsilon (3 solid stages)",
-   "glom_t": 95.4,
+   "title": "Epsilon (3 solid stages, M-35)",
+   "glom_t": 97.59,
    "length_m": 26.0,
    "formula": {
-    "glom": -0.2035,
-    "length": 0.0325,
+    "glom": -0.2776,
+    "length": 0.0445,
     "stages": {
      "1": {
-      "prop": -0.1446
+      "prop": -0.3257,
+      "dry": -0.5724
+     },
+     "2": {
+      "prop": -0.0578,
+      "dry": -0.4061
+     },
+     "3": {
+      "prop": 0.7965,
+      "dry": -0.5182
      }
     },
-    "reaches": true
+    "reaches": false
    },
    "kind": {
     "kind": "solid",
@@ -500,11 +519,20 @@
     "fuels": []
    },
    "simulated": {
-    "glom": -0.2505,
-    "length": 0.0172,
+    "glom": -0.2471,
+    "length": 0.0331,
     "stages": {
      "1": {
-      "prop": -0.2371
+      "prop": -0.26,
+      "dry": -0.531
+     },
+     "2": {
+      "prop": -0.0159,
+      "dry": -0.38
+     },
+     "3": {
+      "prop": -0.0954,
+      "dry": -0.7519
      }
     },
     "reaches": true
@@ -515,24 +543,24 @@
    "glom_t": 21.708,
    "length_m": 22.9,
    "formula": {
-    "glom": -0.1281,
-    "length": 0.0788,
+    "glom": -0.1084,
+    "length": 0.0822,
     "stages": {
      "1": {
-      "prop": -0.1381,
-      "dry": -0.0669
+      "prop": -0.1174,
+      "dry": -0.0461
      },
      "2": {
-      "prop": -0.0942,
-      "dry": -0.3125
+      "prop": -0.0554,
+      "dry": -0.2915
      },
      "3": {
-      "prop": -0.2434,
-      "dry": -0.7311
+      "prop": -0.2398,
+      "dry": -0.7299
      },
      "4": {
-      "prop": 1.477,
-      "dry": 0.2504
+      "prop": 1.099,
+      "dry": 0.0772
      }
     },
     "reaches": true
@@ -543,27 +571,27 @@
     "fuels": []
    },
    "simulated": {
-    "glom": -0.215,
-    "length": -0.008,
+    "glom": -0.2049,
+    "length": -0.0065,
     "stages": {
      "1": {
-      "prop": -0.2164,
-      "dry": -0.146
+      "prop": -0.201,
+      "dry": -0.1309
      },
      "2": {
-      "prop": -0.2366,
-      "dry": -0.3895
+      "prop": -0.2431,
+      "dry": -0.393
      },
      "3": {
-      "prop": -0.239,
-      "dry": -0.7297
+      "prop": -0.2379,
+      "dry": -0.7293
      },
      "4": {
-      "prop": 0.9758,
-      "dry": 0.0205
+      "prop": 0.905,
+      "dry": -0.0121
      }
     },
-    "fails_check": "stage 3: 1 engine(s) of exit diameter 0.79 m do not fit a single ring in 0.79 m (interstage diameter)",
+    "fails_check": "stage 3: the motor's nozzle exit, 0.792 m across, does not fit in 0.790 m (the interstage diameter)",
     "reaches": true
    }
   },
@@ -572,24 +600,24 @@
    "glom_t": 210.0,
    "length_m": 34.8,
    "formula": {
-    "glom": 0.3257,
-    "length": 0.3779,
+    "glom": -0.1077,
+    "length": 0.1289,
     "stages": {
      "1": {
-      "prop": 0.3468,
-      "dry": 0.4097
+      "prop": -0.1143,
+      "dry": -0.0719
      },
      "2": {
-      "prop": 0.3191,
-      "dry": 0.2311
+      "prop": -0.0766,
+      "dry": -0.1362
      },
      "3": {
-      "prop": 0.3239,
-      "dry": 0.2659
+      "prop": -0.0734,
+      "dry": -0.1097
      },
      "4": {
-      "prop": 0.166,
-      "dry": 0.228
+      "prop": 0.0003,
+      "dry": -0.182
      }
     },
     "reaches": true
@@ -602,27 +630,26 @@
     ]
    },
    "simulated": {
-    "glom": -0.0285,
-    "length": 0.1852,
+    "glom": -0.1837,
+    "length": 0.119,
     "stages": {
      "1": {
-      "prop": -0.0491,
-      "dry": -0.0038
+      "prop": -0.2722,
+      "dry": -0.2369
      },
      "2": {
-      "prop": 0.0276,
-      "dry": -0.0395
+      "prop": 0.081,
+      "dry": 0.0101
      },
      "3": {
-      "prop": 0.1339,
-      "dry": 0.0864
+      "prop": 0.0989,
+      "dry": 0.0532
      },
      "4": {
-      "prop": 0.0785,
-      "dry": 0.2185
+      "prop": 0.1357,
+      "dry": -0.1672
      }
     },
-    "fails_check": "liftoff T/W 1.17 below minimum 1.2",
     "reaches": true
    }
   },
@@ -631,20 +658,20 @@
    "glom_t": 139.0,
    "length_m": 30.8,
    "formula": {
-    "glom": -0.0028,
-    "length": 0.0947,
+    "glom": -0.0233,
+    "length": 0.0811,
     "stages": {
      "1": {
-      "prop": 0.0902,
-      "dry": -0.0309
+      "prop": 0.0675,
+      "dry": -0.05
      },
      "2": {
-      "prop": -0.0944,
-      "dry": 0.4258
+      "prop": -0.1126,
+      "dry": 0.399
      },
      "3": {
-      "prop": -0.0024,
-      "dry": 0.9574
+      "prop": -0.0269,
+      "dry": 0.8605
      }
     },
     "reaches": true
@@ -655,20 +682,20 @@
     "fuels": []
    },
    "simulated": {
-    "glom": -0.003,
-    "length": 0.097,
+    "glom": -0.0229,
+    "length": 0.0839,
     "stages": {
      "1": {
-      "prop": 0.1274,
-      "dry": -0.0016
+      "prop": 0.1028,
+      "dry": -0.0222
      },
      "2": {
-      "prop": -0.2325,
-      "dry": 0.2353
+      "prop": -0.2425,
+      "dry": 0.2206
      },
      "3": {
-      "prop": 0.1666,
-      "dry": 1.1975
+      "prop": 0.1373,
+      "dry": 1.0929
      }
     },
     "reaches": true
@@ -676,11 +703,11 @@
   },
   "firefly_alpha": {
    "title": "Firefly Alpha (LOX/RP-1, composite)",
-   "glom_t": 54.0,
-   "length_m": 29.0,
+   "glom_t": 54.12,
+   "length_m": 29.48,
    "formula": {
-    "glom": 0.0556,
-    "length": 0.1298,
+    "glom": 0.0497,
+    "length": 0.1312,
     "stages": {},
     "reaches": true
    },
@@ -692,8 +719,8 @@
     ]
    },
    "simulated": {
-    "glom": -0.1976,
-    "length": -0.0534,
+    "glom": -0.154,
+    "length": -0.0141,
     "stages": {},
     "reaches": true
    }
@@ -703,16 +730,16 @@
    "glom_t": 231.87,
    "length_m": 38.9,
    "formula": {
-    "glom": -0.0173,
-    "length": 0.3723,
+    "glom": -0.0406,
+    "length": 0.3162,
     "stages": {
      "1": {
-      "prop": -0.3813,
-      "dry": -0.2039
+      "prop": -0.4246,
+      "dry": -0.2342
      },
      "2": {
-      "prop": 5.5826,
-      "dry": 1.528
+      "prop": 5.4099,
+      "dry": 1.3282
      }
     },
     "reaches": false
@@ -726,7 +753,7 @@
     ]
    },
    "simulated": {
-    "failed": "the simulated ascent of this vehicle does not close, so there are no losses to size it with: why it did not close: stage 2 ignites at a thrust-to-weight of 0.27 and burns for 12 minutes. It falls fast"
+    "failed": "the simulated ascent of this vehicle does not close, so there are no losses to size it with: why it did not close: stage 2 ignites at a thrust-to-weight of 0.26 and burns for 12 minutes. It falls fast"
    }
   },
   "atlas5_551": {
@@ -734,16 +761,16 @@
    "glom_t": 587.0,
    "length_m": 58.3,
    "formula": {
-    "glom": 0.0672,
-    "length": 0.2169,
+    "glom": 0.0373,
+    "length": 0.1603,
     "stages": {
      "1": {
-      "prop": 0.1726,
-      "dry": -0.0229
+      "prop": 0.1165,
+      "dry": -0.0536
      },
      "2": {
-      "prop": 0.0396,
-      "dry": 0.5684
+      "prop": -0.0066,
+      "dry": 0.1162
      }
     },
     "reaches": true
@@ -757,16 +784,16 @@
     ]
    },
    "simulated": {
-    "glom": -0.0755,
-    "length": 0.0856,
+    "glom": -0.1132,
+    "length": -0.007,
     "stages": {
      "1": {
-      "prop": -0.1138,
-      "dry": -0.1797
+      "prop": -0.1672,
+      "dry": -0.209
      },
      "2": {
-      "prop": -0.0104,
-      "dry": 0.5361
+      "prop": -0.305,
+      "dry": -0.0768
      }
     },
     "reaches": true
@@ -777,16 +804,16 @@
    "glom_t": 780.0,
    "length_m": 52.0,
    "formula": {
-    "glom": 0.0083,
-    "length": 0.4373,
+    "glom": -0.0003,
+    "length": 0.4174,
     "stages": {
      "1": {
-      "prop": -0.1197,
-      "dry": -0.0155
+      "prop": -0.1543,
+      "dry": -0.0417
      },
      "2": {
-      "prop": 3.1823,
-      "dry": 0.3
+      "prop": 3.144,
+      "dry": 0.291
      }
     },
     "reaches": false
@@ -799,7 +826,7 @@
     ]
    },
    "simulated": {
-    "failed": "the simulated ascent of this vehicle does not close, so there are no losses to size it with: why it did not close: stage 2 ignites at a thrust-to-weight of 0.16 and burns for 30 minutes. It falls fast"
+    "failed": "the simulated ascent of this vehicle does not close, so there are no losses to size it with: why it did not close: stage 2 ignites at a thrust-to-weight of 0.17 and burns for 30 minutes. It falls fast"
    }
   },
   "h2a_202": {
@@ -807,16 +834,16 @@
    "glom_t": 285.0,
    "length_m": 53.0,
    "formula": {
-    "glom": 0.0021,
-    "length": 0.0943,
+    "glom": 0.0065,
+    "length": 0.0911,
     "stages": {
      "1": {
-      "prop": -0.0639,
-      "dry": -0.1153
+      "prop": -0.051,
+      "dry": -0.106
      },
      "2": {
-      "prop": -0.1361,
-      "dry": -0.215
+      "prop": -0.1418,
+      "dry": -0.2301
      }
     },
     "reaches": true
@@ -829,16 +856,16 @@
     ]
    },
    "simulated": {
-    "glom": -0.122,
-    "length": -0.0662,
+    "glom": -0.1194,
+    "length": -0.0704,
     "stages": {
      "1": {
-      "prop": -0.3848,
-      "dry": -0.3114
+      "prop": -0.378,
+      "dry": -0.3058
      },
      "2": {
-      "prop": -0.1913,
-      "dry": -0.2382
+      "prop": -0.1895,
+      "dry": -0.2494
      }
     },
     "reaches": true
@@ -849,16 +876,16 @@
    "glom_t": 312.0,
    "length_m": 46.1,
    "formula": {
-    "glom": -0.0447,
-    "length": -0.0652,
+    "glom": -0.0671,
+    "length": -0.0898,
     "stages": {
      "1": {
-      "prop": -0.0559,
-      "dry": -0.0561
+      "prop": -0.1187,
+      "dry": -0.0915
      },
      "2": {
-      "prop": -0.0605,
-      "dry": 0.1219
+      "prop": -0.1025,
+      "dry": -0.0804
      }
     },
     "reaches": true
@@ -871,16 +898,16 @@
     ]
    },
    "simulated": {
-    "glom": -0.1457,
-    "length": -0.1551,
+    "glom": -0.158,
+    "length": -0.1507,
     "stages": {
      "1": {
-      "prop": -0.445,
-      "dry": -0.2757
+      "prop": -0.5542,
+      "dry": -0.3373
      },
      "2": {
-      "prop": 0.0991,
-      "dry": 0.1935
+      "prop": 0.3438,
+      "dry": 0.1197
      }
     },
     "reaches": true
@@ -891,19 +918,19 @@
    "glom_t": 733.0,
    "length_m": 70.7,
    "formula": {
-    "glom": -0.0294,
-    "length": -0.0114,
+    "glom": -0.0257,
+    "length": -0.0078,
     "stages": {
      "1": {
-      "prop": -0.1064,
-      "dry": -0.2436
+      "prop": -0.0978,
+      "dry": -0.2273
      },
      "2": {
-      "prop": -0.0601,
-      "dry": -0.0417
+      "prop": -0.0598,
+      "dry": -0.0416
      }
     },
-    "fails_check": "the core stage burn time 197 s does not exceed the strap-on burn time 242 s",
+    "fails_check": "the core stage burn time 199 s does not exceed the strap-on burn time 242 s",
     "reaches": false
    },
    "kind": {

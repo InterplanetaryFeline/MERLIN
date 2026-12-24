@@ -317,6 +317,12 @@ fairing:
     d: Override fairing mass (null = MER x area)
     s: User
     t: user
+  boattail:
+    v: fairing
+    u: '-'
+    d: 'A fairing wider than the stage under it tapers down to that stage: fairing (the fairing''s own boattail skirt, of its material, dropped with it) | stage (a conical adapter on the upper stage, kept to orbit)'
+    s: 'Edberg & Costa p.5 (Atlas V, item 25): the trailing portion of the PLF that tapers down to the smaller diameter is the boattail skirt'
+    t: reference
 vehicle:
   paf_length_over_D:
     v: 0.25
@@ -631,12 +637,12 @@ stages:
       t: assumed
     order_bottom_to_top:
       v:
-      - oxidizer
       - fuel
+      - oxidizer
       u: '-'
       d: Tank order from the engine end upward
-      s: Assumed LOX aft
-      t: assumed
+      s: 'MHI ''H-IIA User''s Manual'' Ver. 4.0 (February 2015), Sec. 1.3: ''LE-7A engine, engine section, LH2 tank, center body section, LOX tank and interstage section''. Was LOX aft (assumed) until 2026-12-24'
+      t: reference
     dome_aspect_ratio:
       v: 1.41421356
       u: '-'
@@ -723,10 +729,10 @@ stages:
       s: Edberg & Costa Sec. 8.7.7
       t: reference
     name:
-      v: Generic LOX/RP-1 booster engine
+      v: Generic LOX/LH2 booster engine
       u: '-'
       d: Label
-      s: Representative placeholder, not a real engine datasheet
+      s: 'Representative placeholder, not a real engine datasheet: named from this stage''s propellants'
       t: assumed
     n_engines:
       v: 1
@@ -747,7 +753,7 @@ stages:
       s: 'spaceflight101.com ''H-IIA 202 Launch Vehicle'' (read 2026-10-17): LE-7A 1,098 kN vac, Isp 349/446 s, Pc 12.7 MPa, area ratio 52; stage propellant 102,800 kg, inert ~11,200 kg, 390 s burn, 37.2 m long'
       t: reference
     isp_vac_s:
-      v: 446.0
+      v: 440.0
       u: s
       d: Vacuum specific impulse
       s: 'spaceflight101.com ''H-IIA 202 Launch Vehicle'' (read 2026-10-17): LE-7A 1,098 kN vac, Isp 349/446 s, Pc 12.7 MPa, area ratio 52; stage propellant 102,800 kg, inert ~11,200 kg, 390 s burn, 37.2 m long'
@@ -867,10 +873,10 @@ stages:
     s: 'spaceflight101.com ''H-IIA 202 Launch Vehicle'' (read 2026-10-17): both stages are LH2/LOX'
     t: reference
   mixture_ratio_OF:
-    v: 4.55
+    v: 5.0
     u: '-'
     d: O/F = m_ox / m_fuel
-    s: 'spaceflight101.com ''H-IIA 202 Launch Vehicle'' (read 2026-10-17): 14,100 kg LOX / 3,100 kg LH2'
+    s: 'MHI ''H-IIA User''s Manual'' Ver. 4.0 (February 2015), Sec. 1.3 vehicle data: LE-5B ''MR 5.0''. Was 4.55 from the propellant masses on spaceflight101 until 2026-12-24'
     t: reference
   residual_fraction:
     v: 0.02
@@ -1032,8 +1038,8 @@ stages:
       - fuel
       u: '-'
       d: Tank order from engine end upward
-      s: Assumed LOX aft
-      t: assumed
+      s: 'MHI ''H-IIA User''s Manual'' Ver. 4.0 (February 2015), Sec. 1.3 cutaway: second stage LH2 tank above the LOX tank'
+      t: reference
     dome_aspect_ratio:
       v: 1.41421356
       u: '-'
@@ -1120,10 +1126,10 @@ stages:
       s: Edberg & Costa Sec. 8.7.7
       t: reference
     name:
-      v: Generic LOX/RP-1 vacuum engine
+      v: Generic LOX/LH2 vacuum engine
       u: '-'
       d: Label
-      s: Representative placeholder
+      s: 'Representative placeholder, not a real engine datasheet: named from this stage''s propellants'
       t: assumed
     n_engines:
       v: 1
@@ -1146,7 +1152,7 @@ stages:
         by the tool''s own MERs'
       t: reference
     isp_vac_s:
-      v: 447.0
+      v: 448.0
       u: s
       d: Vacuum Isp
       s: 'spaceflight101.com ''H-IIA 202 Launch Vehicle'' (read 2026-10-17): LE-5B 137 kN, Isp 447 s, Pc 3.58 MPa; stage propellant 16,600 kg, 9.2 m long. The page does NOT give the second stage''s empty mass, so it is sized
@@ -1254,29 +1260,33 @@ boosters:
     v: SRB-A
     u: '-'
     d: Booster label
-    s: 'spaceflight101.com ''H-IIA 202 Launch Vehicle'' (read 2026-10-17): SRB-A propellant 65,040 kg, launch mass 76,400 kg (so 11,360 kg inert), 2,260 kN, 100 s, 2.5 m diameter, Pc 11.8 MPa. Sea-level Isp 250 s ASSUMED;
-      the page gives one Isp of 280 s without an altitude. Zandbergen (2026) lists the same motor at 65.04 t propellant and 10.5 t inert, the difference being attach hardware'
+    s: 'MHI ''H-IIA User''s Manual'' Ver. 4.0 (February 2015), Sec. 1.3: SRB-A (H2A202) 65 t of HTPB propellant, 2,520 kN max, Isp 283 s in vacuum (was 280 s until 2026-12-24), 100 s, 2.5 m, monolithic CFRP case. spaceflight101.com
+      ''H-IIA 202 Launch Vehicle'' (read 2026-10-17): SRB-A propellant 65,040 kg, launch mass 76,400 kg (so 11,360 kg inert), 2,260 kN, 100 s, 2.5 m diameter, Pc 11.8 MPa. Sea-level Isp 250 s ASSUMED; the page gives one Isp
+      of 280 s without an altitude. Zandbergen (2026) lists the same motor at 65.04 t propellant and 10.5 t inert, the difference being attach hardware'
     t: reference
   type:
     v: solid
     u: '-'
     d: solid | liquid
-    s: 'spaceflight101.com ''H-IIA 202 Launch Vehicle'' (read 2026-10-17): SRB-A propellant 65,040 kg, launch mass 76,400 kg (so 11,360 kg inert), 2,260 kN, 100 s, 2.5 m diameter, Pc 11.8 MPa. Sea-level Isp 250 s ASSUMED;
-      the page gives one Isp of 280 s without an altitude. Zandbergen (2026) lists the same motor at 65.04 t propellant and 10.5 t inert, the difference being attach hardware'
+    s: 'MHI ''H-IIA User''s Manual'' Ver. 4.0 (February 2015), Sec. 1.3: SRB-A (H2A202) 65 t of HTPB propellant, 2,520 kN max, Isp 283 s in vacuum (was 280 s until 2026-12-24), 100 s, 2.5 m, monolithic CFRP case. spaceflight101.com
+      ''H-IIA 202 Launch Vehicle'' (read 2026-10-17): SRB-A propellant 65,040 kg, launch mass 76,400 kg (so 11,360 kg inert), 2,260 kN, 100 s, 2.5 m diameter, Pc 11.8 MPa. Sea-level Isp 250 s ASSUMED; the page gives one Isp
+      of 280 s without an altitude. Zandbergen (2026) lists the same motor at 65.04 t propellant and 10.5 t inert, the difference being attach hardware'
     t: reference
   n_total:
     v: 2
     u: '-'
     d: Number of strap-on boosters
-    s: 'spaceflight101.com ''H-IIA 202 Launch Vehicle'' (read 2026-10-17): SRB-A propellant 65,040 kg, launch mass 76,400 kg (so 11,360 kg inert), 2,260 kN, 100 s, 2.5 m diameter, Pc 11.8 MPa. Sea-level Isp 250 s ASSUMED;
-      the page gives one Isp of 280 s without an altitude. Zandbergen (2026) lists the same motor at 65.04 t propellant and 10.5 t inert, the difference being attach hardware'
+    s: 'MHI ''H-IIA User''s Manual'' Ver. 4.0 (February 2015), Sec. 1.3: SRB-A (H2A202) 65 t of HTPB propellant, 2,520 kN max, Isp 283 s in vacuum (was 280 s until 2026-12-24), 100 s, 2.5 m, monolithic CFRP case. spaceflight101.com
+      ''H-IIA 202 Launch Vehicle'' (read 2026-10-17): SRB-A propellant 65,040 kg, launch mass 76,400 kg (so 11,360 kg inert), 2,260 kN, 100 s, 2.5 m diameter, Pc 11.8 MPa. Sea-level Isp 250 s ASSUMED; the page gives one Isp
+      of 280 s without an altitude. Zandbergen (2026) lists the same motor at 65.04 t propellant and 10.5 t inert, the difference being attach hardware'
     t: reference
   n_ground_lit:
     v: 2
     u: '-'
     d: How many ignite at lift-off (the rest ignite at ground-lit burnout)
-    s: 'spaceflight101.com ''H-IIA 202 Launch Vehicle'' (read 2026-10-17): SRB-A propellant 65,040 kg, launch mass 76,400 kg (so 11,360 kg inert), 2,260 kN, 100 s, 2.5 m diameter, Pc 11.8 MPa. Sea-level Isp 250 s ASSUMED;
-      the page gives one Isp of 280 s without an altitude. Zandbergen (2026) lists the same motor at 65.04 t propellant and 10.5 t inert, the difference being attach hardware'
+    s: 'MHI ''H-IIA User''s Manual'' Ver. 4.0 (February 2015), Sec. 1.3: SRB-A (H2A202) 65 t of HTPB propellant, 2,520 kN max, Isp 283 s in vacuum (was 280 s until 2026-12-24), 100 s, 2.5 m, monolithic CFRP case. spaceflight101.com
+      ''H-IIA 202 Launch Vehicle'' (read 2026-10-17): SRB-A propellant 65,040 kg, launch mass 76,400 kg (so 11,360 kg inert), 2,260 kN, 100 s, 2.5 m diameter, Pc 11.8 MPa. Sea-level Isp 250 s ASSUMED; the page gives one Isp
+      of 280 s without an altitude. Zandbergen (2026) lists the same motor at 65.04 t propellant and 10.5 t inert, the difference being attach hardware'
     t: reference
   attach_stage:
     v: 1
@@ -1309,18 +1319,20 @@ boosters:
     s: n/a
     t: user
   isp_vac_s:
-    v: 280.0
+    v: 283.0
     u: s
     d: Vacuum Isp of one booster
-    s: 'spaceflight101.com ''H-IIA 202 Launch Vehicle'' (read 2026-10-17): SRB-A propellant 65,040 kg, launch mass 76,400 kg (so 11,360 kg inert), 2,260 kN, 100 s, 2.5 m diameter, Pc 11.8 MPa. Sea-level Isp 250 s ASSUMED;
-      the page gives one Isp of 280 s without an altitude. Zandbergen (2026) lists the same motor at 65.04 t propellant and 10.5 t inert, the difference being attach hardware'
+    s: 'MHI ''H-IIA User''s Manual'' Ver. 4.0 (February 2015), Sec. 1.3: SRB-A (H2A202) 65 t of HTPB propellant, 2,520 kN max, Isp 283 s in vacuum (was 280 s until 2026-12-24), 100 s, 2.5 m, monolithic CFRP case. spaceflight101.com
+      ''H-IIA 202 Launch Vehicle'' (read 2026-10-17): SRB-A propellant 65,040 kg, launch mass 76,400 kg (so 11,360 kg inert), 2,260 kN, 100 s, 2.5 m diameter, Pc 11.8 MPa. Sea-level Isp 250 s ASSUMED; the page gives one Isp
+      of 280 s without an altitude. Zandbergen (2026) lists the same motor at 65.04 t propellant and 10.5 t inert, the difference being attach hardware'
     t: reference
   isp_sl_s:
     v: 250.0
     u: s
     d: Sea-level Isp of one booster
-    s: 'spaceflight101.com ''H-IIA 202 Launch Vehicle'' (read 2026-10-17): SRB-A propellant 65,040 kg, launch mass 76,400 kg (so 11,360 kg inert), 2,260 kN, 100 s, 2.5 m diameter, Pc 11.8 MPa. Sea-level Isp 250 s ASSUMED;
-      the page gives one Isp of 280 s without an altitude. Zandbergen (2026) lists the same motor at 65.04 t propellant and 10.5 t inert, the difference being attach hardware'
+    s: 'MHI ''H-IIA User''s Manual'' Ver. 4.0 (February 2015), Sec. 1.3: SRB-A (H2A202) 65 t of HTPB propellant, 2,520 kN max, Isp 283 s in vacuum (was 280 s until 2026-12-24), 100 s, 2.5 m, monolithic CFRP case. spaceflight101.com
+      ''H-IIA 202 Launch Vehicle'' (read 2026-10-17): SRB-A propellant 65,040 kg, launch mass 76,400 kg (so 11,360 kg inert), 2,260 kN, 100 s, 2.5 m diameter, Pc 11.8 MPa. Sea-level Isp 250 s ASSUMED; the page gives one Isp
+      of 280 s without an altitude. Zandbergen (2026) lists the same motor at 65.04 t propellant and 10.5 t inert, the difference being attach hardware'
     t: assumed
   isp_effective_mode:
     v: weighted
@@ -1338,15 +1350,17 @@ boosters:
     v: 65040.0
     u: kg
     d: Mission propellant per booster
-    s: 'spaceflight101.com ''H-IIA 202 Launch Vehicle'' (read 2026-10-17): SRB-A propellant 65,040 kg, launch mass 76,400 kg (so 11,360 kg inert), 2,260 kN, 100 s, 2.5 m diameter, Pc 11.8 MPa. Sea-level Isp 250 s ASSUMED;
-      the page gives one Isp of 280 s without an altitude. Zandbergen (2026) lists the same motor at 65.04 t propellant and 10.5 t inert, the difference being attach hardware'
+    s: 'MHI ''H-IIA User''s Manual'' Ver. 4.0 (February 2015), Sec. 1.3: SRB-A (H2A202) 65 t of HTPB propellant, 2,520 kN max, Isp 283 s in vacuum (was 280 s until 2026-12-24), 100 s, 2.5 m, monolithic CFRP case. spaceflight101.com
+      ''H-IIA 202 Launch Vehicle'' (read 2026-10-17): SRB-A propellant 65,040 kg, launch mass 76,400 kg (so 11,360 kg inert), 2,260 kN, 100 s, 2.5 m diameter, Pc 11.8 MPa. Sea-level Isp 250 s ASSUMED; the page gives one Isp
+      of 280 s without an altitude. Zandbergen (2026) lists the same motor at 65.04 t propellant and 10.5 t inert, the difference being attach hardware'
     t: reference
   burn_time_s:
     v: 100.0
     u: s
     d: Booster burn time
-    s: 'spaceflight101.com ''H-IIA 202 Launch Vehicle'' (read 2026-10-17): SRB-A propellant 65,040 kg, launch mass 76,400 kg (so 11,360 kg inert), 2,260 kN, 100 s, 2.5 m diameter, Pc 11.8 MPa. Sea-level Isp 250 s ASSUMED;
-      the page gives one Isp of 280 s without an altitude. Zandbergen (2026) lists the same motor at 65.04 t propellant and 10.5 t inert, the difference being attach hardware'
+    s: 'MHI ''H-IIA User''s Manual'' Ver. 4.0 (February 2015), Sec. 1.3: SRB-A (H2A202) 65 t of HTPB propellant, 2,520 kN max, Isp 283 s in vacuum (was 280 s until 2026-12-24), 100 s, 2.5 m, monolithic CFRP case. spaceflight101.com
+      ''H-IIA 202 Launch Vehicle'' (read 2026-10-17): SRB-A propellant 65,040 kg, launch mass 76,400 kg (so 11,360 kg inert), 2,260 kN, 100 s, 2.5 m diameter, Pc 11.8 MPa. Sea-level Isp 250 s ASSUMED; the page gives one Isp
+      of 280 s without an altitude. Zandbergen (2026) lists the same motor at 65.04 t propellant and 10.5 t inert, the difference being attach hardware'
     t: reference
   residual_fraction:
     v: 0.0
@@ -1370,8 +1384,9 @@ boosters:
     v: 11360.0
     u: kg
     d: Inert mass per booster
-    s: 'spaceflight101.com ''H-IIA 202 Launch Vehicle'' (read 2026-10-17): SRB-A propellant 65,040 kg, launch mass 76,400 kg (so 11,360 kg inert), 2,260 kN, 100 s, 2.5 m diameter, Pc 11.8 MPa. Sea-level Isp 250 s ASSUMED;
-      the page gives one Isp of 280 s without an altitude. Zandbergen (2026) lists the same motor at 65.04 t propellant and 10.5 t inert, the difference being attach hardware'
+    s: 'MHI ''H-IIA User''s Manual'' Ver. 4.0 (February 2015), Sec. 1.3: SRB-A (H2A202) 65 t of HTPB propellant, 2,520 kN max, Isp 283 s in vacuum (was 280 s until 2026-12-24), 100 s, 2.5 m, monolithic CFRP case. spaceflight101.com
+      ''H-IIA 202 Launch Vehicle'' (read 2026-10-17): SRB-A propellant 65,040 kg, launch mass 76,400 kg (so 11,360 kg inert), 2,260 kN, 100 s, 2.5 m diameter, Pc 11.8 MPa. Sea-level Isp 250 s ASSUMED; the page gives one Isp
+      of 280 s without an altitude. Zandbergen (2026) lists the same motor at 65.04 t propellant and 10.5 t inert, the difference being attach hardware'
     t: reference
   inert_mass_margin_fraction:
     v: 0.0
@@ -1383,8 +1398,9 @@ boosters:
     v: 2.5
     u: m
     d: Booster external diameter
-    s: 'spaceflight101.com ''H-IIA 202 Launch Vehicle'' (read 2026-10-17): SRB-A propellant 65,040 kg, launch mass 76,400 kg (so 11,360 kg inert), 2,260 kN, 100 s, 2.5 m diameter, Pc 11.8 MPa. Sea-level Isp 250 s ASSUMED;
-      the page gives one Isp of 280 s without an altitude. Zandbergen (2026) lists the same motor at 65.04 t propellant and 10.5 t inert, the difference being attach hardware'
+    s: 'MHI ''H-IIA User''s Manual'' Ver. 4.0 (February 2015), Sec. 1.3: SRB-A (H2A202) 65 t of HTPB propellant, 2,520 kN max, Isp 283 s in vacuum (was 280 s until 2026-12-24), 100 s, 2.5 m, monolithic CFRP case. spaceflight101.com
+      ''H-IIA 202 Launch Vehicle'' (read 2026-10-17): SRB-A propellant 65,040 kg, launch mass 76,400 kg (so 11,360 kg inert), 2,260 kN, 100 s, 2.5 m diameter, Pc 11.8 MPa. Sea-level Isp 250 s ASSUMED; the page gives one Isp
+      of 280 s without an altitude. Zandbergen (2026) lists the same motor at 65.04 t propellant and 10.5 t inert, the difference being attach hardware'
     t: reference
   dome_aspect_ratio:
     v: 1.0

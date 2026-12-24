@@ -58,7 +58,7 @@ def predicted_stage_inert(path, stage_index, m_prop_kg):
     nxt = spec.stages[stage_index + 1] if stage_index + 1 < len(spec.stages) else None
     nxt_env = prop.envelope(nxt, 1.0) if nxt is not None else None
     layout = geo.build_layout(st, tanks, nxt, env, nxt_env,
-                              None if nxt is not None else spec.fairing.diameter_m)
+                              None if nxt is not None else geo.stage_cone_diameter(spec))
     comps = mb.solid_stage_components(spec, st, tanks[0], layout, 0.0, 0.0)
     base = sum(comps.values())
     return base * (1.0 + st.inert_margin_fraction)

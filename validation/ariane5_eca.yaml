@@ -44,13 +44,13 @@ mission:
       v: 250.0
       u: km
       d: Injection (perigee) altitude
-      s: ASSUMED standard Ariane GTO perigee
-      t: assumed
+      s: 'Arianespace ''Ariane 5 User''s Manual'' Issue 5 Rev 2 (October 2016), Sec. 2.4.1: standard GTO perigee 250 km'
+      t: reference
     apogee_altitude_km:
       v: 35786.0
       u: km
       d: Apogee altitude (null for circular orbits)
-      s: Geostationary altitude
+      s: 'Arianespace ''Ariane 5 User''s Manual'' Issue 5 Rev 2 (October 2016), Sec. 2.4.1: 35,786 km at first apogee'
       t: reference
     eccentricity:
       v: null
@@ -62,8 +62,8 @@ mission:
       v: 6.0
       u: deg
       d: 'Orbital inclination (ignored for SSO: computed)'
-      s: ASSUMED standard Ariane GTO inclination
-      t: assumed
+      s: 'Arianespace ''Ariane 5 User''s Manual'' Issue 5 Rev 2 (October 2016), Sec. 2.4.1: inclination 6 deg'
+      t: reference
   launch_site:
     site:
       v: null
@@ -148,7 +148,7 @@ mission:
       v: 1485.0
       u: s
       d: Ascent time used by the loss regression
-      s: EPC 540 s + ESC-A 945 s (Wikipedia Ariane 5 ECA burn times)
+      s: 'EPC 540 s + ESC-A 945 s: Arianespace ''Ariane 5 User''s Manual'' Issue 5 Rev 2 (October 2016), Sec. 1 (combustion times)'
       t: reference
   atmosphere_model:
     v: book_exponential
@@ -302,8 +302,8 @@ fairing:
     v: composite
     u: '-'
     d: metal | composite (selects areal mass MER)
-    s: Assumed
-    t: assumed
+    s: 'Arianespace ''Ariane 5 User''s Manual'' Issue 5 Rev 2 (October 2016), Sec. 1: fairing 5.4 m x 17 m, 2,675 kg, sandwich CFRP sheets and aluminium honeycomb core'
+    t: reference
   jettison_at_stage_start:
     v: 2
     u: '-'
@@ -316,6 +316,12 @@ fairing:
     d: Override fairing mass (null = MER x area)
     s: User
     t: user
+  boattail:
+    v: fairing
+    u: '-'
+    d: 'A fairing wider than the stage under it tapers down to that stage: fairing (the fairing''s own boattail skirt, of its material, dropped with it) | stage (a conical adapter on the upper stage, kept to orbit)'
+    s: 'Edberg & Costa p.5 (Atlas V, item 25): the trailing portion of the PLF that tapers down to the smaller diameter is the boattail skirt'
+    t: reference
 vehicle:
   paf_length_over_D:
     v: 0.25
@@ -722,10 +728,10 @@ stages:
       s: Edberg & Costa Sec. 8.7.7
       t: reference
     name:
-      v: Generic LOX/RP-1 booster engine
+      v: Generic LOX/LH2 booster engine
       u: '-'
       d: Label
-      s: Representative placeholder, not a real engine datasheet
+      s: 'Representative placeholder, not a real engine datasheet: named from this stage''s propellants'
       t: assumed
     n_engines:
       v: 1
@@ -1117,10 +1123,10 @@ stages:
       s: Edberg & Costa Sec. 8.7.7
       t: reference
     name:
-      v: Generic LOX/RP-1 vacuum engine
+      v: Generic LOX/LH2 vacuum engine
       u: '-'
       d: Label
-      s: Representative placeholder
+      s: 'Representative placeholder, not a real engine datasheet: named from this stage''s propellants'
       t: assumed
     n_engines:
       v: 1
@@ -1247,25 +1253,29 @@ boosters:
     v: EAP P241
     u: '-'
     d: Booster label
-    s: 'Wikipedia ''Ariane 5'' (ECA): EAP gross 273,000 kg, empty 33,000 kg, 140 s; diameter 3.05 m; sea-level Isp 250 s from Edberg & Costa Table 4.8 (Ariane V EAP), vacuum Isp 275 s ASSUMED'
+    s: 'Arianespace ''Ariane 5 User''s Manual'' Issue 5 Rev 2 (October 2016), Sec. 1: EAP 3.05 m x 31.6 m, 240 t of propellant, mean thrust 7,000 kN (vacuum), Isp 274.5 s, combustion time 130 s (was 140 s and 275 s from Wikipedia
+      until 2026-12-23). Wikipedia ''Ariane 5'' (ECA): empty 33,000 kg. Sea-level Isp 250 s from Edberg & Costa Table 4.8 (Ariane V EAP)'
     t: reference
   type:
     v: solid
     u: '-'
     d: solid | liquid
-    s: 'Wikipedia ''Ariane 5'' (ECA): EAP gross 273,000 kg, empty 33,000 kg, 140 s; diameter 3.05 m; sea-level Isp 250 s from Edberg & Costa Table 4.8 (Ariane V EAP), vacuum Isp 275 s ASSUMED'
+    s: 'Arianespace ''Ariane 5 User''s Manual'' Issue 5 Rev 2 (October 2016), Sec. 1: EAP 3.05 m x 31.6 m, 240 t of propellant, mean thrust 7,000 kN (vacuum), Isp 274.5 s, combustion time 130 s (was 140 s and 275 s from Wikipedia
+      until 2026-12-23). Wikipedia ''Ariane 5'' (ECA): empty 33,000 kg. Sea-level Isp 250 s from Edberg & Costa Table 4.8 (Ariane V EAP)'
     t: reference
   n_total:
     v: 2
     u: '-'
     d: Number of strap-on boosters
-    s: 'Wikipedia ''Ariane 5'' (ECA): EAP gross 273,000 kg, empty 33,000 kg, 140 s; diameter 3.05 m; sea-level Isp 250 s from Edberg & Costa Table 4.8 (Ariane V EAP), vacuum Isp 275 s ASSUMED'
+    s: 'Arianespace ''Ariane 5 User''s Manual'' Issue 5 Rev 2 (October 2016), Sec. 1: EAP 3.05 m x 31.6 m, 240 t of propellant, mean thrust 7,000 kN (vacuum), Isp 274.5 s, combustion time 130 s (was 140 s and 275 s from Wikipedia
+      until 2026-12-23). Wikipedia ''Ariane 5'' (ECA): empty 33,000 kg. Sea-level Isp 250 s from Edberg & Costa Table 4.8 (Ariane V EAP)'
     t: reference
   n_ground_lit:
     v: 2
     u: '-'
     d: How many ignite at lift-off (the rest ignite at ground-lit burnout)
-    s: 'Wikipedia ''Ariane 5'' (ECA): EAP gross 273,000 kg, empty 33,000 kg, 140 s; diameter 3.05 m; sea-level Isp 250 s from Edberg & Costa Table 4.8 (Ariane V EAP), vacuum Isp 275 s ASSUMED'
+    s: 'Arianespace ''Ariane 5 User''s Manual'' Issue 5 Rev 2 (October 2016), Sec. 1: EAP 3.05 m x 31.6 m, 240 t of propellant, mean thrust 7,000 kN (vacuum), Isp 274.5 s, combustion time 130 s (was 140 s and 275 s from Wikipedia
+      until 2026-12-23). Wikipedia ''Ariane 5'' (ECA): empty 33,000 kg. Sea-level Isp 250 s from Edberg & Costa Table 4.8 (Ariane V EAP)'
     t: reference
   attach_stage:
     v: 1
@@ -1298,16 +1308,18 @@ boosters:
     s: n/a
     t: user
   isp_vac_s:
-    v: 275.0
+    v: 274.5
     u: s
     d: Vacuum Isp of one booster
-    s: 'Wikipedia ''Ariane 5'' (ECA): EAP gross 273,000 kg, empty 33,000 kg, 140 s; diameter 3.05 m; sea-level Isp 250 s from Edberg & Costa Table 4.8 (Ariane V EAP), vacuum Isp 275 s ASSUMED'
+    s: 'Arianespace ''Ariane 5 User''s Manual'' Issue 5 Rev 2 (October 2016), Sec. 1: EAP 3.05 m x 31.6 m, 240 t of propellant, mean thrust 7,000 kN (vacuum), Isp 274.5 s, combustion time 130 s (was 140 s and 275 s from Wikipedia
+      until 2026-12-23). Wikipedia ''Ariane 5'' (ECA): empty 33,000 kg. Sea-level Isp 250 s from Edberg & Costa Table 4.8 (Ariane V EAP)'
     t: reference
   isp_sl_s:
     v: 250.0
     u: s
     d: Sea-level Isp of one booster
-    s: 'Wikipedia ''Ariane 5'' (ECA): EAP gross 273,000 kg, empty 33,000 kg, 140 s; diameter 3.05 m; sea-level Isp 250 s from Edberg & Costa Table 4.8 (Ariane V EAP), vacuum Isp 275 s ASSUMED'
+    s: 'Arianespace ''Ariane 5 User''s Manual'' Issue 5 Rev 2 (October 2016), Sec. 1: EAP 3.05 m x 31.6 m, 240 t of propellant, mean thrust 7,000 kN (vacuum), Isp 274.5 s, combustion time 130 s (was 140 s and 275 s from Wikipedia
+      until 2026-12-23). Wikipedia ''Ariane 5'' (ECA): empty 33,000 kg. Sea-level Isp 250 s from Edberg & Costa Table 4.8 (Ariane V EAP)'
     t: assumed
   isp_effective_mode:
     v: weighted
@@ -1325,13 +1337,15 @@ boosters:
     v: 240000.0
     u: kg
     d: Mission propellant per booster
-    s: 'Wikipedia ''Ariane 5'' (ECA): EAP gross 273,000 kg, empty 33,000 kg, 140 s; diameter 3.05 m; sea-level Isp 250 s from Edberg & Costa Table 4.8 (Ariane V EAP), vacuum Isp 275 s ASSUMED'
+    s: 'Arianespace ''Ariane 5 User''s Manual'' Issue 5 Rev 2 (October 2016), Sec. 1: EAP 3.05 m x 31.6 m, 240 t of propellant, mean thrust 7,000 kN (vacuum), Isp 274.5 s, combustion time 130 s (was 140 s and 275 s from Wikipedia
+      until 2026-12-23). Wikipedia ''Ariane 5'' (ECA): empty 33,000 kg. Sea-level Isp 250 s from Edberg & Costa Table 4.8 (Ariane V EAP)'
     t: reference
   burn_time_s:
-    v: 140.0
+    v: 130.0
     u: s
     d: Booster burn time
-    s: 'Wikipedia ''Ariane 5'' (ECA): EAP gross 273,000 kg, empty 33,000 kg, 140 s; diameter 3.05 m; sea-level Isp 250 s from Edberg & Costa Table 4.8 (Ariane V EAP), vacuum Isp 275 s ASSUMED'
+    s: 'Arianespace ''Ariane 5 User''s Manual'' Issue 5 Rev 2 (October 2016), Sec. 1: EAP 3.05 m x 31.6 m, 240 t of propellant, mean thrust 7,000 kN (vacuum), Isp 274.5 s, combustion time 130 s (was 140 s and 275 s from Wikipedia
+      until 2026-12-23). Wikipedia ''Ariane 5'' (ECA): empty 33,000 kg. Sea-level Isp 250 s from Edberg & Costa Table 4.8 (Ariane V EAP)'
     t: reference
   residual_fraction:
     v: 0.0
@@ -1355,7 +1369,8 @@ boosters:
     v: 33000.0
     u: kg
     d: Inert mass per booster
-    s: 'Wikipedia ''Ariane 5'' (ECA): EAP gross 273,000 kg, empty 33,000 kg, 140 s; diameter 3.05 m; sea-level Isp 250 s from Edberg & Costa Table 4.8 (Ariane V EAP), vacuum Isp 275 s ASSUMED'
+    s: 'Arianespace ''Ariane 5 User''s Manual'' Issue 5 Rev 2 (October 2016), Sec. 1: EAP 3.05 m x 31.6 m, 240 t of propellant, mean thrust 7,000 kN (vacuum), Isp 274.5 s, combustion time 130 s (was 140 s and 275 s from Wikipedia
+      until 2026-12-23). Wikipedia ''Ariane 5'' (ECA): empty 33,000 kg. Sea-level Isp 250 s from Edberg & Costa Table 4.8 (Ariane V EAP)'
     t: reference
   inert_mass_margin_fraction:
     v: 0.0
@@ -1367,7 +1382,8 @@ boosters:
     v: 3.05
     u: m
     d: Booster external diameter
-    s: 'Wikipedia ''Ariane 5'' (ECA): EAP gross 273,000 kg, empty 33,000 kg, 140 s; diameter 3.05 m; sea-level Isp 250 s from Edberg & Costa Table 4.8 (Ariane V EAP), vacuum Isp 275 s ASSUMED'
+    s: 'Arianespace ''Ariane 5 User''s Manual'' Issue 5 Rev 2 (October 2016), Sec. 1: EAP 3.05 m x 31.6 m, 240 t of propellant, mean thrust 7,000 kN (vacuum), Isp 274.5 s, combustion time 130 s (was 140 s and 275 s from Wikipedia
+      until 2026-12-23). Wikipedia ''Ariane 5'' (ECA): empty 33,000 kg. Sea-level Isp 250 s from Edberg & Costa Table 4.8 (Ariane V EAP)'
     t: reference
   dome_aspect_ratio:
     v: 1.0

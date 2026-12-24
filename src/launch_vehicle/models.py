@@ -231,6 +231,10 @@ class FairingSpec:
     material: str                              # metal | composite
     jettison_stage: int                        # jettisoned at the START of this stage's burn
     mass_override_kg: Optional[float] = None
+    #: a fairing wider than the stage under it: where the taper between them belongs. fairing - the fairing's own boattail
+    #: skirt (Edberg & Costa p.5, Atlas V item 25), of its material and dropped with it; stage - a conical adapter that is
+    #: part of the upper stage and stays on it to orbit (the model before 2026-12-24)
+    boattail: str = "fairing"
 
 
 @dataclass

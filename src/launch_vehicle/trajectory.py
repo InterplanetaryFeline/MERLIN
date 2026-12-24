@@ -634,14 +634,25 @@ def ascent_vehicle_from_result(res, drag: aero.DragModel | None = None, atmosphe
                          fairing_kg=res.fairing_mass_kg, drag_by_burn=by_burn)
 
 
+#: an upper stage that lights below this thrust-to-weight and burns longer than UNDERPOWERED_BURN_S falls faster than it
+#: gains speed in the simulated ascent (the reason _diagnose gives). ASSUMED thresholds, set when the diagnosis was written
+UNDERPOWERED_TW = 0.35
+UNDERPOWERED_BURN_S = 600.0
+
+
+def underpowered_stages(res) -> list:
+    """The upper stages too weak for the simulated ascent to close, as _diagnose names them: no split moves this, so a
+    new split is not a fix for it (review/REVIEW_4.md B4: 6 of 6 "optimise on the simulated flight" refused)."""
+    return [s for s in res.stages[1:] if s.tw_ignition < UNDERPOWERED_TW and s.burn_time_s > UNDERPOWERED_BURN_S]
+
+
 def _diagnose(res, veh: AscentVehicle, out: TrajectoryResult) -> str:
     """Say why an ascent would not close, in terms the designer can act on."""
     bits = []
-    for s in res.stages[1:]:
-        if s.tw_ignition < 0.35 and s.burn_time_s > 600.0:
-            bits.append(f"stage {s.index} ignites at a thrust-to-weight of {s.tw_ignition:.2f} and burns for "
-                        f"{s.burn_time_s / 60.0:.0f} minutes. It falls faster than it gains speed: give it more thrust, or "
-                        f"move delta-v to the stage below so that it starts closer to orbital speed")
+    for s in underpowered_stages(res):
+        bits.append(f"stage {s.index} ignites at a thrust-to-weight of {s.tw_ignition:.2f} and burns for "
+                    f"{s.burn_time_s / 60.0:.0f} minutes. It falls faster than it gains speed: give it more thrust, or "
+                    f"move delta-v to the stage below so that it starts closer to orbital speed")
     b0 = veh.burns[0] if veh.burns else None
     if b0 is not None and not res.spec.mission.get("air_launch"):
         tw = max(b0.thrust_vac_N - b0.exit_area_m2 * P0_PA, 0.0) / (veh.m0_kg * G0)
