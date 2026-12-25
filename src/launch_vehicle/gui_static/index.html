@@ -4953,7 +4953,10 @@ function render() {
       else if (S.tab === "structure" && ss) structureTab(v, ss);
       else if (S.tab === "ballistics" && ss) ballisticsTab(v, ss);
       else if (ss) {
-        const rows = Object.entries(ss).filter(([, x]) => x !== null && x !== undefined && typeof x !== "object")
+        if (S.tab === "uncertainty" && ss.failed_note)
+          v.append(el("p", {class: "msg warn", text: ss.failed_note}));
+        const rows = Object.entries(ss).filter(([k, x]) => x !== null && x !== undefined && typeof x !== "object"
+          && !(S.tab === "uncertainty" && k === "failed_note"))
           .map(([k, x]) => [(SUMMARY_LABELS[k] || k.replace(/_/g, " "))
                               .replace("the first cutoff", ss.converged === false ? "the end of the flight shown" : "the first cutoff"),
                             typeof x === "number" ? fmt(x, Number.isInteger(x) || Math.abs(x) >= 100 ? 0 : 2)

@@ -264,6 +264,9 @@ def _studies(design, assump, spec, res, outdir, figs, want, n_mc, verbose, appli
             if verbose:
                 print(f"    GLOM {mc['p05']:,.0f} / {mc['p50']:,.0f} / {mc['p95']:,.0f} kg "
                       f"(5 / 50 / 95 %), {mc['n_converged']}/{mc['n_requested']} samples converged")
+                from .uncertainty import failed_note
+                if failed_note(mc):
+                    print(f"    {failed_note(mc)}")
         except Exception as ex:                                  # noqa: BLE001
             print(f"    uncertainty study skipped: {type(ex).__name__}: {ex}", file=sys.stderr)
     return extras

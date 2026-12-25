@@ -84,3 +84,14 @@ def test_a_design_with_no_scatter_block_is_refused_clearly():
         unc.monte_carlo(DESIGN, ASSUMP, n=4, seed=1,
                         overrides={f"assumptions.mer_scatter.{k}": 0.0
                                    for k in mc()["sigma"]})
+
+
+def test_the_share_that_did_not_size_is_said_beside_the_percentiles():
+    """The percentiles are of the samples that sized; the share that did not is said next to them (the owner's
+    choice, 2026-12-25), and nothing is said when every sample sized."""
+    from launch_vehicle.uncertainty import failed_note
+    assert failed_note({"n_failed": 0, "n_requested": 200}) is None
+    note = failed_note({"n_failed": 24, "n_requested": 200})
+    assert note.startswith("12 % of samples did not size (24 of 200)")
+    assert "176 that did" in note
+    assert failed_note({"n_failed": 1, "n_requested": 200}).startswith("0.5 %")

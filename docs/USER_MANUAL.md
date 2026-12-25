@@ -1084,7 +1084,8 @@ tool's own validation puts the median GLOM error at 13 % for liquid vehicles. Th
 (`mer_scatter` in the assumptions file — every value an **assumption**, documented there), draws log-normal
 multipliers, and re-sizes the vehicle for each sample. You get the distribution, the 5/50/95 percentiles, and a
 one-at-a-time tornado of what the spread is made of. On the default design: 367 / 417 / 497 t. Samples that fail to converge are counted and
-reported, not dropped — a design that falls apart under plausible scatter is a finding. `--mc-samples N` sets the
+reported, not dropped; the percentiles are of the samples that sized, and when any did not, the share that did
+not is said beside them — a design that falls apart under plausible scatter is a finding. `--mc-samples N` sets the
 count (default 200, about 25 s); set any group's sigma to 0 to freeze it.
 
 **`--staging` — is the stage split right.**

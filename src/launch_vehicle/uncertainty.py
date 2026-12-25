@@ -112,6 +112,18 @@ def _lognormal(rng: random.Random, sigma: float) -> float:
     return math.exp(rng.gauss(-0.5 * s * s, s)) * math.exp(0.5 * s * s)
 
 
+def failed_note(mc: dict) -> str | None:
+    """The share of samples that did not size, said beside the percentiles, which are of the samples that did; None
+    when every sample sized. The owner's choice (2026-12-25): keep the percentiles, and show the share next to them."""
+    f, n = int(mc.get("n_failed") or 0), int(mc.get("n_requested") or 0)
+    if f <= 0 or n <= 0:
+        return None
+    pct = 100.0 * f / n
+    share = f"{pct:.0f}" if pct >= 1 else f"{pct:.1f}"
+    return (f"{share} % of samples did not size ({f:,} of {n:,}). The percentiles are of the {n - f:,} that did; "
+            "the ones that did not are left out of them.")
+
+
 def monte_carlo(design_path: str, assumptions_path: str, n: int = 200, seed: int = 0,
                 overrides: dict | None = None, progress=None, base_spec=None) -> dict:
     """Re-size the vehicle `n` times with the MER coefficients drawn from their scatter.

@@ -895,6 +895,10 @@ def _study_summary(extras):
             nominal_glom_kg=unc.get("nominal_glom_kg"), p05_glom_kg=unc.get("p05"), p50_glom_kg=unc.get("p50"),
             p95_glom_kg=unc.get("p95"), n=unc.get("n_converged"), n_failed=unc.get("n_failed")).items()
             if v is not None}
+        from .uncertainty import failed_note
+        if failed_note(unc):
+            # beside the percentiles, which leave the failed samples out (the owner's choice, 2026-12-25)
+            out["uncertainty"]["failed_note"] = failed_note(unc)
     bal = extras.get("ballistics")
     if bal:
         keys = ("stage", "propellant", "grain", "n", "Kn_min", "Kn_max", "Kn_start", "design_thrust_N", "design_burn_time_s",

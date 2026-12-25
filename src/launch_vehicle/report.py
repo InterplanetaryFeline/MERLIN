@@ -1425,6 +1425,9 @@ def _uncertainty(res, extras, figures):
             ["Samples converged", f"{mc['n_converged']:,} of {mc['n_requested']:,}",
              f"{mc['n_failed']:,} failed"]]
     out.append(_tbl(["Quantity", "GLOM [kg]", "Relative to nominal"], rows, numeric=(1, 2)))
+    from .uncertainty import failed_note
+    if failed_note(mc):
+        out.append(f'<p class="small"><b>{_e(failed_note(mc))}</b></p>')
     out.append(f'<p><b>Quote this design as {nom:,.0f} kg with a 90 % interval of '
                f'{lo:,.0f} to {hi:,.0f} kg</b> ({100 * (lo / nom - 1):+.0f} % / {100 * (hi / nom - 1):+.0f} %), '
                f'and remember that the interval covers MER scatter only - not a trajectory, loads or a '

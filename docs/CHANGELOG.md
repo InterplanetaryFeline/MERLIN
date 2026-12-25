@@ -5,6 +5,8 @@ was true of that version. [`ACCURACY.md`](ACCURACY.md) has the current measureme
 
 **Not yet released**
 
+- **Uncertainty: the share of samples that did not size is said beside the percentiles** (the owner's choice, 2026-12-25). The percentiles stay those of the samples that sized; when any did not, the Uncertainty tab, the report and the command line say, for example, *12 % of samples did not size (24 of 200). The percentiles are of the 176 that did*. Before, the count was a row in the table and the report, with no share and nothing beside the percentiles.
+
 - **Thirteenth review (review/REVIEW_13.md, 34 cases before the deadline: 11 converged, 23 refused, none crashed):** a
   fixed allocation replaced by the split optimiser is now said in the optimiser's own Summary line too (the warning
   alone went unseen); a tank wider than its stage is offered *Tanks as wide as the stage* and *Widen the stage*.
