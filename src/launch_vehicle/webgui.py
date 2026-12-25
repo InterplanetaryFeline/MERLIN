@@ -519,6 +519,16 @@ def design_inputs(design_path, assump_path, describe: bool = False):
             items.append({"path": path, "value": val, "units": units,
                           "description": _creatable_meta(["aerodynamics", key])["d"], "source": src,
                           "provenance": "assumed", "group": _group_of(path), "type": typ, "required": False})
+    # the adapter mass method, missing from examples/example_3stage_leo.yaml, so 'Mass I give' could not be chosen there
+    # (review/REVIEW_14.md B3). Its value is what the sizing reads when the entry is absent
+    if "vehicle.payload_adapter_method" not in declared:
+        _given = next((it.get("value") for it in items if it.get("path") == "mission.payload_adapter_mass_kg"), None)
+        items.append({"path": "vehicle.payload_adapter_method", "value": "user" if _given is not None else "mer",
+                      "units": "-", "description": _creatable_meta(["vehicle", "payload_adapter_method"])["d"],
+                      "source": "Not stated in the design file: " + ("the mass given" if _given is not None else
+                                                                      "Edberg & Costa's relation (Table 8.8)"),
+                      "provenance": "assumed", "group": _group_of("vehicle.payload_adapter_method"), "type": "text",
+                      "required": False})
     # the atmosphere and the dynamic-pressure limit, missing from some shipped designs (review/REVIEW_11.md B3)
     for path, val, units, typ, src in (
             ("mission.atmosphere_model", "book_exponential", "-", "text", "Not stated in the design file: Edberg & Costa's model"),
@@ -541,11 +551,14 @@ def design_inputs(design_path, assump_path, describe: bool = False):
         at = next((k for k, it in enumerate(items) if it.get("path") == "mission.aerodynamics.drag_model"), None)
         items.insert(len(items) if at is None else at + 1, row)
     if "mission.aerodynamics.cd_table_power_off" not in declared:
-        items.append({"path": "mission.aerodynamics.cd_table_power_off", "value": None, "units": "-",
-                      "description": _creatable_meta(["aerodynamics", "cd_table_power_off"])["d"],
-                      "source": "Not stated in the design file: the one table is used powered and coasting",
-                      "provenance": "assumed", "group": _group_of("mission.aerodynamics.cd_table_power_off"),
-                      "type": "list", "required": False})
+        row = {"path": "mission.aerodynamics.cd_table_power_off", "value": None, "units": "-",
+               "description": _creatable_meta(["aerodynamics", "cd_table_power_off"])["d"],
+               "source": "Not stated in the design file: the one table is used powered and coasting",
+               "provenance": "assumed", "group": _group_of("mission.aerodynamics.cd_table_power_off"),
+               "type": "list", "required": False}
+        # beside the engines-on table, not below the rows after it (review/REVIEW_14.md)
+        at = next((k for k, it in enumerate(items) if it.get("path") == "mission.aerodynamics.cd_table"), None)
+        items.insert(len(items) if at is None else at + 1, row)
     # an empty length limit is still a number: typed as one, the page refuses '12 m' at once rather than sending text
     # that crashed the sizing (review/REVIEW_9.md A1)
     for it in items:
@@ -2077,7 +2090,7 @@ class Handler(BaseHTTPRequestHandler):
             b = self._body()
             if u.path == "/api/drag_csv":
                 # a Mach-Cd table from a CSV file the page has read (drag_csv): the page writes it into the design's
-                # mach_table and cd_table and turns the drag model to "table"
+                # mach_table and cd_table, its name into csv_file, and sets the drag model to "csv"
                 from . import drag_csv
                 try:
                     return self._send(200, drag_csv.parse(b.get("text")))

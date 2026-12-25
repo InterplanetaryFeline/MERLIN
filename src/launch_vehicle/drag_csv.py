@@ -56,7 +56,8 @@ def _is_cd(h: str) -> bool:
 
 
 def _off(h: str) -> bool:
-    return bool(re.search(r"\boff\b|power[ _-]?off|unpowered|coast", _norm(h)))
+    # an underscore is a separator here: "Cd_off" is the likeliest spreadsheet spelling (review/REVIEW_14.md B2)
+    return bool(re.search(r"(^|[^a-z0-9])off([^a-z0-9]|$)|power[ _-]?off|unpowered|coast", _norm(h)))
 
 
 def _num(s: str, decimal_comma: bool):

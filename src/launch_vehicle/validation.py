@@ -442,6 +442,11 @@ def _check_length_limits(spec, E) -> None:
           options=opts)
 
 
+#: the heaviest adapter 'Mass I give' takes, as a multiple of the payload: ASSUMED. Real adapters are a few per cent
+#: of the payload; 10^12 kg diverged with no refusal (review/REVIEW_14.md)
+PAF_MAX_PAYLOAD_RATIO = 10.0
+
+
 def _check_drag(aero: dict, E) -> None:
     """The drag inputs, read when the design is: the sizing does not fly them unless the losses are simulated, so a bad
     table sized, the orbit check then had no verdict and the GMAT export raised (review/REVIEW_5.md A2), and a negative
@@ -582,6 +587,15 @@ def validate_spec(spec) -> list:
     _check_cryogen_insulation(spec, W)
     _check_insulation_unused(spec, warns)
     _check_drag(spec.mission.get("aerodynamics") or {}, E)
+    _aero = spec.mission.get("aerodynamics") or {}
+    if str(_aero.get("drag_model") or "").lower() == "csv" and not str(_aero.get("csv_file") or "").strip() \
+            and _aero.get("mach_table") and _aero.get("cd_table"):
+        # the owner asked that a table in plain view be flown, file or not (2026-12-25); every shipped design carries a
+        # placeholder table, which was then flown without a word (review/REVIEW_14.md B1)
+        W("DRAGCSV", "the drag model is a table from a CSV file, but no file has been loaded: the table already in the "
+                     "fields is flown (in a shipped design, a placeholder to replace)",
+          field="mission.aerodynamics.csv_file",
+          options=[_set("Use the drag from this vehicle's geometry", "mission.aerodynamics.drag_model", "geometry")])
     _check_length_limits(spec, E)
     _check_wind_and_cost(spec, E)
     if spec.dv_mode == "fixed" and getattr(spec, "optimise_dv", False):
@@ -641,13 +655,26 @@ def validate_spec(spec) -> list:
           options=[_set("Use Edberg & Costa's adapter relation (Table 8.8)", "vehicle.payload_adapter_method", "mer")])
     elif spec.paf_method == "user":
         v = spec.paf_mass_override_kg
-        if not (_finite(v) and v >= 0.0):
-            mer = spec.mer.get("paf_a", 0.0755) * spec.payload_mass_kg + spec.mer.get("paf_b", 50.0)
-            E("PAFUSER", f"the payload adapter mass method is 'Mass I give', and the mass is {v!r}: give a mass in kg, "
-                         "0 or more", field="mission.payload_adapter_mass_kg",
-              options=[_set(f"Give it {mer:,.0f} kg", "mission.payload_adapter_mass_kg", round(mer),
-                            "what Edberg & Costa's adapter relation (Table 8.8) gives for this payload"),
-                       _set("Use Edberg & Costa's adapter relation (Table 8.8)", "vehicle.payload_adapter_method", "mer")])
+        top = PAF_MAX_PAYLOAD_RATIO * max(float(spec.payload_mass_kg or 0.0), 1.0)
+        if not (_finite(v) and 0.0 <= v <= top):
+            # the fix is what the automatic method gives: Table 8.8 offered Electron 65 kg where its own method gave 30
+            # (review/REVIEW_14.md)
+            import copy as _copy
+            from .mass_budget import paf_mass as _paf
+            a = _copy.copy(spec)
+            a.paf_method = "auto"
+            try:
+                auto = float(_paf(a))
+            except (KeyError, TypeError, ValueError):
+                auto = None
+            why = ("give a mass in kg, 0 or more" if not (_finite(v) and v >= 0.0) else
+                   f"that is more than {PAF_MAX_PAYLOAD_RATIO:g} times the payload, and the sizing does not close on it")
+            E("PAFUSER", f"the payload adapter mass method is 'Mass I give', and the mass is {v!r}: {why}",
+              field="mission.payload_adapter_mass_kg",
+              options=([_set(f"Give it {auto:,.0f} kg", "mission.payload_adapter_mass_kg", round(auto),
+                             "what the automatic method gives for this payload: Edberg & Costa's relation (Table 8.8), "
+                             "or 0.15 x the payload below the small-payload threshold")] if auto is not None else [])
+                      + [_set("Use the automatic method", "vehicle.payload_adapter_method", "auto")])
     if spec.mission.get("loss_model") not in ("book_penalty", "book_k1k2", "book_simple", "simulated", "user"):
         E("LOSSMODEL", f"unknown loss model '{spec.mission.get('loss_model')}' "
                        "(book_penalty | book_k1k2 | book_simple | simulated | user)", field="mission.losses.model",

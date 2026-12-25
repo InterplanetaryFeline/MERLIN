@@ -329,15 +329,27 @@ def _seed_from_offer(spec, ex):
         fr = (o.get("set") or {}).get("vehicle.dv_fractions") if isinstance(o, dict) else None
         if not fr:
             continue
-        s = copy.copy(spec)
-        s.dv_fractions = list(fr)
-        try:
-            res = size(s, False)
-        except (SizingError, InputError):
-            continue
-        if res.converged:
-            return wide(res)
+        own = list(spec.dv_fractions or [])
+        tries = [list(fr)]
+        if len(own) == len(fr):
+            # with strap-ons the offered share can be below what the boosters already give stage 1, and is refused
+            # (Delta IV Heavy, Atlas V: review/REVIEW_14.md B4); then shares stepping up towards the design's own
+            tries += [[a + k / SEED_STEPS * (b - a) for a, b in zip(fr, own)] for k in range(1, SEED_STEPS)]
+        for f in tries:
+            s = copy.copy(spec)
+            s.dv_fractions = f
+            try:
+                res = size(s, False)
+            except (SizingError, InputError):
+                continue
+            if res.converged:
+                return wide(res)
     return None
+
+
+#: the shares tried between the offered split and the design's own when the offered one does not land: ASSUMED, each is a
+#: sizing with a flown landing (about 30 s)
+SEED_STEPS = 4
 
 
 def wide(res) -> Ratio:
@@ -381,7 +393,18 @@ def size(spec, keep_history: bool = True):
     expendable = {"label": "Make the stage expendable", "path": f"{ctx}.recovery.mode", "value": "expendable"}
     while True:
         rounds += 1
-        res = size_vehicle(with_ratio(spec, ratio), keep_history)
+        try:
+            res = size_vehicle(with_ratio(spec, ratio), keep_history)
+        except SizingError as ex:
+            # an unburned fraction that leaves no usable propellant, or an ascent time that diverges, carried no fix with
+            # a value on five strap-on vehicles landing (review/REVIEW_14.md B5): the stage is set to land, so landing
+            # elsewhere or not at all are the ways out
+            if any(isinstance(o, dict) and ("value" in o or o.get("set")) for o in (getattr(ex, "options", None) or [])):
+                raise
+            raise SizingError(f"{str(ex).rstrip('. ')}. Stage {st.index} is set to land ({r['mode']}): the propellant it keeps for that is "
+                              "part of why", field=f"{ctx}.recovery.mode",
+                              options=list(getattr(ex, "options", None) or []) + ([ship] if r["mode"] == "rtls" else [])
+                              + ([to_fraction] if r.get("propellant_method") == "simulated" else []) + [expendable]) from ex
         if not res.converged:
             raise SizingError(f"no vehicle closes with stage {st.index} landing from this split: it is dropped so fast that the "
                               "propellant it must keep to land makes it grow without end", field=f"{ctx}.recovery.mode",

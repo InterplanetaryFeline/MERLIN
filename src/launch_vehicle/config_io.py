@@ -187,6 +187,8 @@ CREATABLE_LEAVES = {("engine", "from_database"): dict(u="-", d="Name a row from 
                     ("aerodynamics", "cd_table"): dict(u="-", d="Drag coefficient at each Mach number of mach_table with the engines on, for drag_model table or csv; with no engines-off table, used with the engines off too"),
                     # rows some shipped designs lacked, so the atmosphere could not be chosen and the T/W search's dynamic-
                     # pressure bind had no limit there (review/REVIEW_11.md B3)
+                    # a design with no method entry could not be given 'Mass I give' (review/REVIEW_14.md B3)
+                    ("vehicle", "payload_adapter_method"): dict(u="-", d="How the payload adapter's mass is found: mer (Edberg & Costa Table 8.8) | fraction (0.15 x payload) | auto (the fraction below the small-payload threshold, the relation above it) | user (the mass you give)"),
                     ("mission", "atmosphere_model"): dict(u="-", d="book_exponential (Eqs. 6:50/6:53, h0 = 7.64 km, with US76 temperature for the speed of sound) | us76 (the 1976 standard throughout)"),
                     ("constraints", "max_dynamic_pressure_Pa"): dict(u="Pa", d="Dynamic pressure the vehicle may be flown to, held by the thrust-to-weight search when it binds dynamic pressure. Empty: no limit"),
                     ("aerodynamics", "cd_table_power_off"): dict(u="-", d="Drag coefficient at each Mach number of mach_table with the engines off (a coast), for drag_model table or csv. Empty: the one table is used powered and coasting"),

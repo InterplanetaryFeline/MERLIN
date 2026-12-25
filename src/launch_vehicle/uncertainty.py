@@ -119,8 +119,10 @@ def failed_note(mc: dict) -> str | None:
     if f <= 0 or n <= 0:
         return None
     pct = 100.0 * f / n
-    share = f"{pct:.0f}" if pct >= 1 else f"{pct:.1f}"
-    return (f"{share} % of samples did not size ({f:,} of {n:,}). The percentiles are of the {n - f:,} that did; "
+    share = f"{pct:.0f} %" if pct >= 1 else (f"{pct:.1f} %" if pct >= 0.1 else "under 0.1 %")
+    if f >= n:
+        return f"None of the {n:,} samples sized, so there are no percentiles."
+    return (f"{share} of samples did not size ({f:,} of {n:,}). The percentiles are of the {n - f:,} that did; "
             "the ones that did not are left out of them.")
 
 

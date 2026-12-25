@@ -95,3 +95,5 @@ def test_the_share_that_did_not_size_is_said_beside_the_percentiles():
     assert note.startswith("12 % of samples did not size (24 of 200)")
     assert "176 that did" in note
     assert failed_note({"n_failed": 1, "n_requested": 200}).startswith("0.5 %")
+    assert failed_note({"n_failed": 1, "n_requested": 5000}).startswith("under 0.1 % of samples")
+    assert failed_note({"n_failed": 40, "n_requested": 40}).startswith("None of the 40 samples sized")

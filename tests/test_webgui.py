@@ -1156,5 +1156,9 @@ def test_the_adapter_mass_is_the_method_mass_i_give():
     with pytest.raises(InputError) as ei:
         validate_spec(load_design(D, A, {"vehicle.payload_adapter_method": "user"}))
     assert "PAFUSER" in str(ei.value) or "Mass I give" in str(ei.value)
+    # the fix is the automatic method's value: Table 8.8 above the small-payload threshold, here 805 kg
     assert any(o.get("path") == "mission.payload_adapter_mass_kg" and o.get("value") == 805
                for o in getattr(ei.value, "options", []) or [])
+    with pytest.raises(InputError) as ei:
+        validate_spec(load_design(D, A, {"vehicle.payload_adapter_method": "user", "mission.payload_adapter_mass_kg": 1e12}))
+    assert "more than 10 times the payload" in str(ei.value)

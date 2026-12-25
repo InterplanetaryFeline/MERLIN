@@ -919,3 +919,47 @@ def test_the_landing_search_starts_from_the_split_its_refusal_offers():
     with mock.patch.object(R, "size") as sz:
         assert R._seed_from_offer(spec, SizingError("no split", options=[])) is None
         sz.assert_not_called()
+
+
+# ---- REVIEW_14
+def test_r14_a_cd_off_header_is_the_power_off_column():
+    from launch_vehicle import drag_csv
+    t = drag_csv.parse("Mach\tCd_on\tCd_off\n0\t0.30\t0.35\n2\t0.40\t0.45\n")
+    assert t["cd"] == [0.30, 0.40] and t["cd_off"] == [0.35, 0.45]
+
+
+def test_r14_csv_drag_with_no_file_flies_the_table_and_says_so():
+    from launch_vehicle.validation import validate_spec
+    sp = load_design(DEFAULT, ASSUMP, {"mission.aerodynamics.drag_model": "csv"})
+    issues = validate_spec(sp) or []
+    assert any(getattr(i, "code", "") == "DRAGCSV" for i in issues)
+    sp = load_design(DEFAULT, ASSUMP, {"mission.aerodynamics.drag_model": "csv", "mission.aerodynamics.csv_file": "a.csv"})
+    assert not any(getattr(i, "code", "") == "DRAGCSV" for i in (validate_spec(sp) or []))
+
+
+def test_r14_the_adapter_method_has_a_row_on_a_design_without_one():
+    import os as _os
+    from launch_vehicle import webgui
+    path = _os.path.join(ROOT, "examples", "example_3stage_leo.yaml")
+    rows = webgui.design_inputs(path, ASSUMP)
+    rows = rows["items"] if isinstance(rows, dict) else rows
+    row = next(r for r in rows if r["path"] == "vehicle.payload_adapter_method")
+    assert row["value"] == "mer"
+    sp = load_design(path, ASSUMP, {"vehicle.payload_adapter_method": "user", "mission.payload_adapter_mass_kg": 300.0})
+    assert sp.paf_method == "user"
+
+
+def test_r14_a_landing_refusal_with_no_values_is_given_the_landing_ways_out():
+    """REVIEW_14 B5: an unburned fraction leaving no usable propellant, on a core landing back at the site, had no fix."""
+    from unittest import mock
+    from launch_vehicle import recovery as R
+    from launch_vehicle.convergence import SizingError
+    sp = load_design(DEFAULT, ASSUMP, {"stages[0].recovery.mode": "rtls",
+                                       "stages[0].recovery.propellant_method": "simulated"})
+    with mock.patch("launch_vehicle.convergence.size_vehicle",
+                    side_effect=SizingError("infeasible: unburned-propellant fraction 0.225 leaves no usable propellant")):
+        with pytest.raises(SizingError) as ei:
+            R.size(sp, False)
+    labels = [o["label"] for o in ei.value.options]
+    assert "Land on a ship instead" in labels and "Make the stage expendable" in labels
+    assert ei.value.field == "stages[0].recovery.mode"
