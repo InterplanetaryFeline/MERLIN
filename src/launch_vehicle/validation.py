@@ -1204,7 +1204,7 @@ def _check_solid_stage(st, spec, E, W) -> list:
           options=[_set(f"{words[usable[0]]} (its value is set)", f"{fp}.motor.thrust_mode", usable[0])] if usable else
                   [_go("Pick how the thrust is set", f"{fp}.motor.thrust_mode")])
     for m, v in given.items():
-        if v is not None and not (_finite(v) and v > 0):
+        if m == mo.thrust_mode and v is not None and not (_finite(v) and v > 0):
             # a T/W of -1 was accepted on a solid stage (review/REVIEW_16.md), as 0 had been on a liquid one
             E("SOLIDTHRUST", f"{p}: {leaf[m].replace('_', ' ')} is {v!r}: it is a number above 0",
               field=f"{fp}.motor.{leaf[m]}",

@@ -25,6 +25,7 @@ from .atmosphere import P0_PA
 
 MODES = ("expendable", "ship", "rtls")
 METHODS = ("simulated", "fraction", "user")
+PROPELLANT_FRACTION_MAX = 0.5
 DEFAULTS = {"mode": "expendable", "propellant_method": "simulated", "propellant_fraction": 0.085, "propellant_kg": None,
             "reserve_fraction": 0.14, "q_limit_Pa": 100e3, "legs_fraction": 0.09, "grid_fins": 4, "other_hardware_kg": 0.0,
             "entry_engines": None, "landing_engines": None}
@@ -59,7 +60,9 @@ def read(block: dict | None, ctx: str) -> dict | None:
     if b.get("mode", "expendable") == "expendable":
         return None
     out = dict(DEFAULTS, **b)
-    num = {"propellant_fraction": (0.0, 1.0), "reserve_fraction": (0.0, 2.0), "q_limit_Pa": (5e3, 1e6),
+    # the fraction's ceiling was 1.0, and 1.0 then left no usable propellant with no fix (review/REVIEW_17.md B3):
+    # PROPELLANT_FRACTION_MAX is ASSUMED, some six times the 8.5 % Goldyn et al. advise for a downrange landing
+    num = {"propellant_fraction": (0.0, PROPELLANT_FRACTION_MAX), "reserve_fraction": (0.0, 2.0), "q_limit_Pa": (5e3, 1e6),
            "legs_fraction": (0.0, 1.0), "grid_fins": (0, 12), "other_hardware_kg": (0.0, 1e6), "propellant_kg": (0.0, 1e7),
            "entry_engines": (1, 99), "landing_engines": (1, 99)}
     if out["mode"] not in MODES:
@@ -81,8 +84,11 @@ def read(block: dict | None, ctx: str) -> dict | None:
             d = DEFAULTS[k]
             raise RecoveryError(f"{ctx}: recovery {k.replace('_', ' ')} must be between {lo:g} and {hi:g}, not {out[k]}",
                                 f"{ctx}.recovery.{k}",
-                                [{"label": "Put back the usual value" if d is not None else "Leave it blank",
-                                  "path": f"{ctx}.recovery.{k}", "value": d}])
+                                [{"label": "Put back the usual value", "path": f"{ctx}.recovery.{k}", "value": d}]
+                                if d is not None else
+                                # "Leave it blank" was refused next under the method that needs it (review/REVIEW_17.md B2)
+                                [{"label": "Simulate the landing instead", "path": f"{ctx}.recovery.propellant_method",
+                                  "value": "simulated"}])
     if out["propellant_method"] == "user" and out["propellant_kg"] is None:
         raise RecoveryError(f"{ctx}: type the descent propellant, or let it be simulated", f"{ctx}.recovery.propellant_kg",
                             [{"label": "Simulate the landing", "path": f"{ctx}.recovery.propellant_method", "value": "simulated"}])

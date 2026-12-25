@@ -250,8 +250,11 @@ def _share_fixes(spec, st, dv, dv_min, mdot_now=None, mdot_max=None, isp_ref=Non
         aim = (dv_min - LIMIT_FOLLOWS * dv) / (1.0 - LIMIT_FOLLOWS) if dv_min > dv else dv_min
         want = min(0.9, fr[j] * aim * SHARE_HEADROOM / dv)
         rest = 1.0 - fr[j]
-        new_split = (want, [round(want if i == j else (x * (1.0 - want) / rest if rest > 0 else (1.0 - want) / (n - 1)), 4)
-                            for i, x in enumerate(fr)])
+        # at the 90 % ceiling the offer was the share the stage already had, and offered itself again (Ariane 5 ECA,
+        # review/REVIEW_17.md B1): a share that changes nothing is not offered
+        if want > fr[j] + 0.005:
+            new_split = (want, [round(want if i == j else (x * (1.0 - want) / rest if rest > 0 else (1.0 - want) / (n - 1)), 4)
+                                for i, x in enumerate(fr)])
     if mode == "tw" and tw_new is None:
         # No lift-off T/W both leaves the pad and slows the core enough, and a larger share chases itself (the core's
         # thrust follows its mass). Neither a share nor a fixed full core thrust settles either: tried 2026-12-12 on

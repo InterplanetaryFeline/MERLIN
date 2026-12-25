@@ -1016,7 +1016,8 @@ def test_r16_a_negative_solid_tw_is_refused():
     from launch_vehicle.validation import InputError, validate_spec
     path = os.path.join(ROOT, "examples", "example_solid_smallsat.yaml")
     with pytest.raises(InputError) as ei:
-        validate_spec(load_design(path, ASSUMP, {"stages[0].motor.thrust_to_weight_ignition": -1.0}))
+        validate_spec(load_design(path, ASSUMP, {"stages[0].motor.thrust_mode": "tw_ignition",
+                                                 "stages[0].motor.thrust_to_weight_ignition": -1.0}))
     assert "above 0" in str(ei.value)
 
 
@@ -1042,3 +1043,23 @@ def test_r16_no_split_search_is_offered_when_one_stage_is_left_open():
         out = webgui.orbit_issue({"reached": False, "verdict": "suborbital", "headline": "x"}, res)
     labels = [o["label"] for o in (out[0]["options"] or [])]
     assert "Optimise the split on losses from the simulated flight" not in labels
+
+
+
+# ---- REVIEW_17
+def test_r17_recovery_fixes_and_bounds():
+    from launch_vehicle import recovery as R
+    with pytest.raises(R.RecoveryError) as ei:
+        R.read({"mode": "ship", "propellant_method": "user", "propellant_kg": -5.0}, "stages[0]")
+    assert ei.value.options[0]["value"] == "simulated"
+    with pytest.raises(R.RecoveryError):
+        R.read({"mode": "ship", "propellant_method": "fraction", "propellant_fraction": 1.0}, "stages[0]")
+    assert R.read({"mode": "ship", "propellant_method": "fraction", "propellant_fraction": 0.2}, "stages[0]")
+
+
+def test_r17_an_unread_solid_thrust_input_is_not_checked():
+    from launch_vehicle.validation import validate_spec
+    path = os.path.join(ROOT, "examples", "example_solid_smallsat.yaml")
+    sp = load_design(path, ASSUMP, {"stages[0].motor.thrust_mode": "burn_time", "stages[0].motor.burn_time_s": 60.0,
+                                    "stages[0].motor.thrust_vac_total_N": 0.0})
+    validate_spec(sp)
