@@ -1954,6 +1954,15 @@ class Handler(BaseHTTPRequestHandler):
         u = urlparse(self.path)
         try:
             b = self._body()
+            if u.path == "/api/drag_csv":
+                # a Mach-Cd table from a CSV file the page has read (drag_csv): the page writes it into the design's
+                # mach_table and cd_table and turns the drag model to "table"
+                from . import drag_csv
+                try:
+                    return self._send(200, drag_csv.parse(b.get("text")))
+                except drag_csv.DragCsvError as ex:
+                    return self._send(400, {"error": f"The drag table could not be read: {ex}",
+                                            "field": "mission.aerodynamics.mach_table"})
             if u.path == "/api/size":
                 p = _safe_design_path(b.get("path") or "config/default_design.yaml")
                 token = b.get("token") or os.urandom(6).hex()

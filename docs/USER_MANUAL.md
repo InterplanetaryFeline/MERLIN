@@ -1260,7 +1260,10 @@ Edberg & Costa's Titan II curve is still available as `book_titan2`: Fig. 6.13 p
 not read off a plot), and until v1.1 every design was flown on it whatever its shape. `table` flies your own
 data: put the Mach numbers in `mach_table` and the drag coefficient at each in `cd_table`. The design ships with the
 Titan II curve sampled at eight points as a placeholder to overwrite. Cd is interpolated between your points and
-held beyond the first and last. `constant` uses one Cd (`constant_cd`) at every Mach number; no real vehicle
+held beyond the first and last. **load a CSV table**, beside the drag model, reads a file with Mach in one column and
+Cd (or Cx) in another: a header naming them, or none (then Mach first); commas, or semicolons or tabs with decimal
+commas; rows in any order (sorted, and said). It fills both tables and sets the model to `table`. The geometry
+model's surface roughness, nose shape and nose tip bluntness fold with the assumed values, as few designs change them. `constant` uses one Cd (`constant_cd`) at every Mach number; no real vehicle
 behaves like that, and it is there for reproducing hand calculations and for sensitivity checks.
 
 **Atmosphere**: `book_exponential` (Eqs. 6:50/6:53, h0 = 7.64 km) by default. Edberg & Costa's model has no

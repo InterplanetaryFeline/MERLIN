@@ -1,0 +1,96 @@
+"""A drag table loaded from a CSV file (asked 2026-12-24): Mach in one column, Cd or Cx in another."""
+import json
+import os
+import threading
+import urllib.error
+import urllib.request
+
+import pytest
+
+from launch_vehicle import drag_csv
+from launch_vehicle.config_io import load_design
+from launch_vehicle.convergence import size_vehicle
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ASSUMP = os.path.join(ROOT, "config", "engineering_assumptions.yaml")
+DEFAULT = os.path.join(ROOT, "config", "default_design.yaml")
+INDEX = os.path.join(ROOT, "src", "launch_vehicle", "gui_static", "index.html")
+
+
+def test_a_headed_comma_file():
+    t = drag_csv.parse("Mach,Cd\n0,0.30\n0.8,0.35\n1.2,0.55\n3,0.30\n")
+    assert t["mach"] == [0.0, 0.8, 1.2, 3.0] and t["cd"] == [0.30, 0.35, 0.55, 0.30] and t["notes"] == []
+
+
+def test_a_cx_column_found_by_name_among_others():
+    t = drag_csv.parse("alpha,Cx,Mach [-]\n0,0.3,0.2\n0,0.5,1.1\n0,0.25,4\n")
+    assert t["mach"] == [0.2, 1.1, 4.0] and t["cd"] == [0.3, 0.5, 0.25]
+    assert any("other columns ignored" in n for n in t["notes"])
+
+
+def test_semicolons_with_decimal_commas_and_no_header():
+    t = drag_csv.parse("\ufeff# from the tunnel\n0,5;0,32\n\n1,0;0,61\n2,0;0,40\n")
+    assert t["mach"] == [0.5, 1.0, 2.0] and t["cd"] == [0.32, 0.61, 0.40]
+    assert any("starts at Mach 0.5" in n for n in t["notes"]) and any("ends at Mach 2" in n for n in t["notes"])
+
+
+def test_tabs_and_unsorted_rows_are_sorted_and_said():
+    t = drag_csv.parse("M\tCD\n2\t0.4\n0\t0.3\n1\t0.6\n")
+    assert t["mach"] == [0.0, 1.0, 2.0] and t["cd"] == [0.3, 0.6, 0.4]
+    assert any("sorted" in n for n in t["notes"])
+
+
+@pytest.mark.parametrize("text, said", [
+    ("", "empty"),
+    ("# only a comment\n", "no rows"),
+    ("speed,drag force\n1,2\n2,3\n", "names no Mach"),
+    ("Mach,Cd\n0,0.3\n", "at least 2"),
+    ("Mach,Cd\n0,0.3\n1,x\n", "not both numbers"),
+    ("Mach,Cd\n0,0.3\n1,-0.2\n", "not negative"),
+    ("Mach,Cd\n0,0.3\n1,0.4\n1,0.5\n", "both at Mach 1"),
+    ("Mach,Cd\n0,0.3\n1\n", "column"),
+])
+def test_a_file_it_cannot_read_is_refused_with_the_reason(text, said):
+    with pytest.raises(drag_csv.DragCsvError) as ex:
+        drag_csv.parse(text)
+    assert said in str(ex.value)
+
+
+def test_the_table_read_sizes_as_the_table_drag_model():
+    t = drag_csv.parse("Mach,Cd\n0,0.30\n0.8,0.35\n1.2,0.55\n3,0.30\n6,0.20\n")
+    sp = load_design(DEFAULT, ASSUMP, {"mission.aerodynamics.drag_model": "table",
+                                       "mission.aerodynamics.mach_table": t["mach"],
+                                       "mission.aerodynamics.cd_table": t["cd"], "vehicle.optimise_dv_split": False})
+    res = size_vehicle(sp, keep_history=False)
+    assert res.converged
+
+
+def test_the_endpoint_reads_and_refuses():
+    from http.server import ThreadingHTTPServer
+    from launch_vehicle import webgui
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), webgui.Handler)      # the drag endpoint writes nothing
+    th = threading.Thread(target=srv.serve_forever, daemon=True)
+    th.start()
+    try:
+        url = f"http://127.0.0.1:{srv.server_address[1]}/api/drag_csv"
+
+        def post(text):
+            req = urllib.request.Request(url, data=json.dumps({"text": text}).encode(),
+                                         headers={"Content-Type": "application/json"})
+            try:
+                with urllib.request.urlopen(req, timeout=30) as r:
+                    return r.status, json.loads(r.read())
+            except urllib.error.HTTPError as e:
+                return e.code, json.loads(e.read())
+        ok = post("Mach,Cx\n0,0.3\n2,0.4\n")
+        assert ok[0] == 200 and ok[1]["mach"] == [0.0, 2.0]
+        bad = post("Mach,Cd\n0,0.3\n")
+        assert bad[0] == 400 and "could not be read" in bad[1]["error"]
+    finally:
+        srv.shutdown()
+
+
+def test_the_page_offers_the_csv_button_and_folds_the_geometry_details():
+    page = open(INDEX, encoding="utf-8").read()
+    assert "load a CSV table" in page and "/api/drag_csv" in page
+    assert "surface_roughness_m|nose_shape|nose_bluntness" in page

@@ -5,6 +5,10 @@ was true of that version. [`ACCURACY.md`](ACCURACY.md) has the current measureme
 
 **Not yet released**
 
+- **A drag table from a CSV file:** *load a CSV table*, beside the drag model, reads Mach and Cd (or Cx) columns,
+  with or without a header, comma- or semicolon-separated (decimal commas read), and sets the model to the table. A file
+  it cannot read is refused with the row at fault (`drag_csv.py`, `/api/drag_csv`). The geometry drag model's surface
+  roughness, nose shape and nose tip bluntness now fold with the assumed values (asked 2026-12-24).
 - **Length limits for a vehicle carried in pieces:** each stage's *Maximum stage length* (under the stage's
   Layout) now offers fixes when it is broken: a higher limit, and a wider stage that fits, found by sizing (the default
   design's stage 1 at a 30 m limit: 4.56 m wide, 29.79 m long). The interstage above a stage counts with it, and the

@@ -1310,6 +1310,37 @@ const MODEL_FIELD_RE = /^mission\.(aerodynamics\.drag_model|atmosphere_model)$/;
    fixed Cd or a Mach table to a design that is flying on its geometry. */
 const DRAG_INPUT_MODEL = {surface_roughness_m: "geometry", nose_shape: "geometry", nose_bluntness: "geometry",
                           constant_cd: "constant", mach_table: "table", cd_table: "table"};
+/* The geometry model's finer inputs: few designs change them (asked 2026-12-24), so they fold with the assumptions
+   even when the geometry model is chosen, unless changed here or named by a refusal */
+const DRAG_DETAIL_RE = /^mission\.aerodynamics\.(surface_roughness_m|nose_shape|nose_bluntness)$/;
+/* A Mach-Cd table from a CSV file (drag_csv.py reads it): Mach in one column, Cd or Cx in the other. It is written
+   into the two table inputs and the drag model is set to "table"; a power-off table of another length is cleared. */
+function dragCsvButton() {
+  const A = "mission.aerodynamics.";
+  if (!S.items.some(i => i.path === A + "mach_table") || !S.items.some(i => i.path === A + "cd_table")) return [];
+  const pick = el("input", {type: "file", accept: ".csv,.txt,.tsv,text/csv,text/plain", style: "display:none",
+    onchange: async ev => {
+      const f = ev.target.files && ev.target.files[0]; ev.target.value = "";
+      if (!f) return;
+      let out;
+      try {
+        out = await api("/api/drag_csv", {method: "POST", headers: {"Content-Type": "application/json"},
+                                           body: JSON.stringify({text: await f.text()})});
+      } catch (e) { alert(e.message); return; }
+      setVal(A + "drag_model", "table");
+      setVal(A + "mach_table", out.mach);
+      setVal(A + "cd_table", out.cd);
+      const off = S.items.find(i => i.path === A + "cd_table_power_off");
+      const offNow = off ? valueOf(off.path) : null;
+      if (off && Array.isArray(offNow) && offNow.length && offNow.length !== out.mach.length) setVal(off.path, null);
+      S.rowNotes[A + "mach_table"] = `Read from ${f.name}: ${out.mach.length} points, Mach ${out.mach[0]} to `
+        + `${out.mach[out.mach.length - 1]}` + (out.notes.length ? ". " + out.notes.join("; ") : "") + ".";
+      renderInputs(); countOverrides();
+    }});
+  return [pick, el("button", {class: "textlink", text: "load a CSV table",
+    title: "Mach in one column, Cd (or Cx) in another, with or without a header. Sets the drag model to the table",
+    onclick: ev => { ev.stopPropagation(); pick.click(); }})];
+}
 /* An input that is read only under one setting of a choice beside it (the server says which: gui_meta.SHOWN_WHEN)
    is not shown under any other. The fixed thrust of a stage sized by ratio, the tank mass you would type if
    the method were "mass I give": showing those invited a number that changes nothing. */
@@ -2033,7 +2064,8 @@ function fieldControl(it) {
   const cm = CEA_RE.exec(it.path);
   const est = cm && !isLocked(it.path) ? [el("button", {class: "textlink", text: "estimate",
     title: "Opens the same dialog as 'Estimate the engine', at the top of the Engine section",
-    onclick: ev => { ev.stopPropagation(); openCea(Number(cm[1])); }})] : [];
+    onclick: ev => { ev.stopPropagation(); openCea(Number(cm[1])); }})]
+    : it.path === "mission.aerodynamics.drag_model" && !isLocked(it.path) ? dragCsvButton() : [];
   return it.path in S.overrides
     ? [ctl, ...est, el("button", {class: "revert", title: "Put this back to the file value",
                           text: "↺", onclick: () => { revertField(it.path); renderInputs(); countOverrides(); }})]
@@ -2421,7 +2453,7 @@ function specRows(rows, drag) {
   // `reference`, so grouping by `user` would hide the payload mass and the Isp and show nothing but the
   // empty optional overrides. The specification is anything you changed, plus anything that HAS a value
   // and came from a person or a source. Assumptions, and optional fields left empty, fold.
-  return rows.filter(r => r.path in S.overrides ||
+  return rows.filter(r => r.path in S.overrides || (DRAG_DETAIL_RE.test(r.path) ? errs.has(r.path) || !!S.rowNotes[r.path] :
     /* the design brief, every choice (a dropdown is a decision, not a gap the model filled), every input the current
        choices require, and every input a current refusal names - never folded away */
     r.brief || r.keep || !!r.choices || promoted(r) || errs.has(r.path) ||
@@ -2434,14 +2466,14 @@ function specRows(rows, drag) {
        honestly tagged `assumed`, which used to drop it into the "assumed or unused" fold. */
     SHAPE_FIELD_RE.test(r.path) ||
     // the model choices, and the inputs of the drag model that is selected, are what the user is here for
-    MODEL_FIELD_RE.test(r.path) || dragInputFor(r.path) === drag ||
+    MODEL_FIELD_RE.test(r.path) || (dragInputFor(r.path) === drag && !DRAG_DETAIL_RE.test(r.path)) ||
     // a choice other inputs hang on, and the inputs it has just brought into play, stay in view
     r.controls || !!r.shown_when ||
     // a row carrying a note is one the page has just said something about; it must not be folded away
     !!S.rowNotes[r.path] ||
     /* the limits are requirements the design is checked against - and the acceleration limit binds the T/W search -
        so each is in view whatever its provenance, never folded among the assumptions */
-    r.path.startsWith("constraints."));
+    r.path.startsWith("constraints.")));
 }
 function topicCard(topic, rows, drag, open) {
   const spec = specRows(rows, drag);

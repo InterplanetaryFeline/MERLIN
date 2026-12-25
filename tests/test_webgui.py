@@ -788,7 +788,8 @@ def test_the_drag_model_dropdown_is_never_folded_away_and_only_its_own_inputs_sh
     from launch_vehicle import paths as _paths
     with open(os.path.join(os.path.dirname(webgui.__file__), "gui_static", "index.html"), encoding="utf-8") as fh:
         page = fh.read()
-    assert "MODEL_FIELD_RE.test(r.path) || dragInputFor(r.path) === drag" in page
+    # the selected model's inputs are in view, except the geometry model's finer ones, which fold (asked 2026-12-24)
+    assert "MODEL_FIELD_RE.test(r.path) || (dragInputFor(r.path) === drag && !DRAG_DETAIL_RE.test(r.path))" in page
     assert "if (needs && needs !== drag) continue;" in page
     block = _re.search(r"const DRAG_INPUT_MODEL = \{(.*?)\};", page, _re.S).group(1)
     named = dict(_re.findall(r'(\w+): "(\w+)"', block))
