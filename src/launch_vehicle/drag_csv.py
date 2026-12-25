@@ -4,31 +4,53 @@ Asked for 2026-12-24: a wind-tunnel or CFD table usually arrives as a spreadshee
 two comma lists invites a slip. What it accepts:
 
 * a comma, semicolon or tab between the columns; with semicolons or tabs a decimal comma is read too (``0,35``), as a
-  European spreadsheet writes it;
-* a header row or none. With a header, the Mach column is the one named Mach (or M), and the coefficient the one named
-  Cd, Cx, CD0 or drag; without one, the first column is Mach and the second the coefficient;
+  European spreadsheet writes it. Excel's ``sep=;`` first line names the separator;
+* a header row or none. With a header, the Mach column is the first whose name starts with Mach or M (``M_inf``,
+  ``Mach No.``), and the coefficient the first starting with Cd, C_D, Cx, Cw (German), CA (axial) or "drag coef". A
+  second coefficient column whose name says "off" (``Cd power off``) fills the power-off table. Without a header the
+  first column is Mach and the second the coefficient;
+* title lines above the header and a units row under it (``-,-``), skipped and said;
 * blank lines and lines starting with ``#``, skipped;
 * rows in any order: they are sorted by Mach, and the note says so. Two rows at the same Mach are refused, since the
   table could only keep one of them.
 
-What it gives is `{"mach": [...], "cd": [...], "notes": [...]}`, for `mission.aerodynamics.mach_table` and
-`cd_table`. A file it cannot read is refused with the line at fault (DragCsvError).
+What it gives is `{"mach": [...], "cd": [...], "cd_off": [...] or None, "notes": [...]}`, for
+`mission.aerodynamics.mach_table`, `cd_table` and `cd_table_power_off`. A file it cannot read is refused with the row
+at fault (DragCsvError). The fixes after the first review are review/REVIEW_9.md A2 and B3-B5.
 """
 from __future__ import annotations
 
 import csv
 import io
+import math
 import re
 
 MAX_ROWS = 2000                      # a drag table, not a trajectory log: refuse something that is plainly not one
+#: the highest coefficient read, as validation.CD_MAX (assumed, generous: a launch vehicle's Cd is about 0.2-1.5)
+CD_MAX = 10.0
 
 
 class DragCsvError(ValueError):
     pass
 
 
-_MACH = re.compile(r"^(mach|m|ma|mach number|mach_number)(\s*[\[(].*)?$", re.I)
-_CD = re.compile(r"^(cd|cx|c_d|c_x|cd0|cx0|drag|drag coefficient|drag_coefficient|cd total|cd_total)(\s*[\[(].*)?$", re.I)
+def _norm(h: str) -> str:
+    return re.sub(r"\s+", " ", str(h).strip().strip('"').lower())
+
+
+def _is_mach(h: str) -> bool:
+    n = _norm(h)
+    return n.startswith("mach") or bool(re.match(r"^(m|ma)([^a-z]|$)", n))
+
+
+def _is_cd(h: str) -> bool:
+    n = _norm(h)
+    return bool(re.match(r"^(c_?d|c_?x|c_?w|c_?a)([^a-z]|$)", n) or re.match(r"^(cd0|cx0)", n)
+                or n.startswith("drag coef") or n in ("drag", "drag_coefficient"))
+
+
+def _off(h: str) -> bool:
+    return bool(re.search(r"\boff\b|power[ _-]?off|unpowered|coast", _norm(h)))
 
 
 def _num(s: str, decimal_comma: bool):
@@ -45,13 +67,21 @@ def parse(text: str) -> dict:
     lines = [ln for ln in text.splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
     if not lines:
         raise DragCsvError("the file has no rows, only comments or blank lines")
+    notes = []
+    delim = None
+    m = re.match(r"^\s*sep=(.)\s*$", lines[0], re.I)
+    if m:                                   # Excel's separator line
+        delim = m.group(1)
+        lines = lines[1:]
+        if not lines:
+            raise DragCsvError("the file has a sep= line and nothing else")
     if len(lines) > MAX_ROWS + 1:
         raise DragCsvError(f"the file has {len(lines)} rows; a drag table of more than {MAX_ROWS} is not expected")
-    first = lines[0]
-    delim = "\t" if "\t" in first else ";" if ";" in first else ","
+    if delim is None:
+        sample = "\n".join(lines[:20])
+        delim = "\t" if "\t" in sample else ";" if ";" in sample else ","
     rows = [[c.strip() for c in r] for r in csv.reader(io.StringIO("\n".join(lines)), delimiter=delim)]
     decimal_comma = delim != ","
-    notes = []
 
     def numeric(r):
         try:
@@ -60,32 +90,72 @@ def parse(text: str) -> dict:
         except ValueError:
             return False
 
-    im, ic, body, start = 0, 1, rows, 1
-    if not numeric(rows[0]):
-        head = rows[0]
-        im = next((i for i, h in enumerate(head) if _MACH.match(h)), None)
-        ic = next((i for i, h in enumerate(head) if _CD.match(h)), None)
-        if im is None or ic is None:
-            missing = " and ".join(w for w, i in (("Mach", im), ("Cd (or Cx)", ic)) if i is None)
-            raise DragCsvError(f"the header {', '.join(head)!s} names no {missing} column; name them Mach and Cd, or "
-                               "leave the header out and put Mach first and Cd second")
-        body, start = rows[1:], 2
-    elif len(rows[0]) > 2:
-        notes.append(f"no header: column 1 is read as Mach and column 2 as Cd; the other {len(rows[0]) - 2} ignored")
-    if len(rows[0]) > 2 and start == 2:
-        notes.append(f"Mach from the column '{rows[0][im]}' and Cd from '{rows[0][ic]}'; the other columns ignored")
+    # the header: the last non-numeric row before the first numeric one; rows above it are titles
+    first = next((k for k, r in enumerate(rows) if numeric(r)), None)
+    if first is None:
+        raise DragCsvError("the file has no row of numbers: " + (f"its first row is {', '.join(rows[0])}" if rows else ""))
+    head, skipped = None, []
+    for k in range(first - 1, -1, -1):
+        r = rows[k]
+        if any(_is_mach(h) for h in r) and any(_is_cd(h) for h in r):
+            head = r
+            skipped = rows[:k]
+            units = rows[k + 1:first]
+            break
+    else:
+        units = []
+        if first:
+            found = "; ".join(", ".join(r) for r in rows[:first])
+            raise DragCsvError(f"no row names a Mach column and a Cd (or Cx) column; the rows above the numbers are: "
+                               f"{found}. Name the columns Mach and Cd, or leave the header out and put Mach first")
+    if skipped:
+        notes.append(f"{len(skipped)} line{'s' if len(skipped) > 1 else ''} above the header skipped")
+    if units:
+        notes.append(f"the row under the header ({', '.join(units[0])}) read as units and skipped")
+    body = rows[first:]
+    ioff = None
+    if head is not None:
+        im = next(i for i, h in enumerate(head) if _is_mach(h))
+        cds = [i for i, h in enumerate(head) if i != im and _is_cd(h)]
+        ic = next((i for i in cds if not _off(head[i])), cds[0])
+        ioff = next((i for i in cds if i != ic and _off(head[i])), None)
+        used = {im, ic} | ({ioff} if ioff is not None else set())
+        if len(head) > len(used):
+            notes.append(f"Mach from the column '{head[im]}' and Cd from '{head[ic]}'"
+                         + (f", power-off Cd from '{head[ioff]}'" if ioff is not None else "")
+                         + "; the other columns ignored")
+        elif ioff is not None:
+            notes.append(f"the power-off Cd from the column '{head[ioff]}'")
+    else:
+        im, ic = 0, 1
+        width = len(body[0])
+        if delim == "," and width >= 4 and width % 2 == 0 and all(len(r) == width for r in body) \
+                and all(re.fullmatch(r"-?\d+", r[k]) for r in body for k in range(0, width, 2)):
+            raise DragCsvError("this looks like decimal commas in a comma-separated file (each row splits into "
+                               f"{width} pieces, like {','.join(body[0])}); save it with semicolons between the "
+                               "columns, or with decimal points")
+        if width > 2:
+            notes.append(f"no header: column 1 is read as Mach and column 2 as Cd; the other {width - 2} ignored")
+    if head is not None and delim == "," and len(body[0]) > len(head):
+        raise DragCsvError(f"the header has {len(head)} columns and the first row of numbers {len(body[0])}: decimal "
+                           "commas in a comma-separated file split every number in two. Save it with semicolons "
+                           "between the columns, or with decimal points")
     pts = []
-    for k, r in enumerate(body, start=start):
-        if len(r) <= max(im, ic):
-            raise DragCsvError(f"data row {k} has {len(r)} column{'s' if len(r) != 1 else ''}, not the "
-                               f"{max(im, ic) + 1} the table needs")
+    for k, r in enumerate(body, start=first + 1):
+        need = max(im, ic, ioff if ioff is not None else 0)
+        if len(r) <= need:
+            raise DragCsvError(f"line {k} has {len(r)} column{'s' if len(r) != 1 else ''}, not the {need + 1} the "
+                               "table needs")
         try:
-            m, c = _num(r[im], decimal_comma), _num(r[ic], decimal_comma)
+            vals = [_num(r[i], decimal_comma) for i in (im, ic) + ((ioff,) if ioff is not None else ())]
         except ValueError:
-            raise DragCsvError(f"data row {k}: '{r[im]}' and '{r[ic]}' are not both numbers") from None
-        if not (m >= 0 and c >= 0) or m != m or c != c or m == float("inf") or c == float("inf"):
-            raise DragCsvError(f"data row {k}: Mach {r[im]} and Cd {r[ic]} must both be finite and not negative")
-        pts.append((m, c, k))
+            raise DragCsvError(f"line {k}: {', '.join(r)} - the Mach and Cd are not both numbers") from None
+        if not all(math.isfinite(v) and v >= 0 for v in vals):
+            raise DragCsvError(f"line {k}: {', '.join(r)} - the Mach and Cd must be finite and not negative")
+        if any(v > CD_MAX for v in vals[1:]):
+            raise DragCsvError(f"line {k}: a Cd of {max(vals[1:]):g} is above {CD_MAX:g}, more than any launch "
+                               "vehicle's (about 0.2 to 1.5): is the column in other units, or a force?")
+        pts.append((vals[0], vals[1], vals[2] if len(vals) > 2 else None, k))
     if len(pts) < 2:
         raise DragCsvError(f"the file has {len(pts)} data row{'s' if len(pts) != 1 else ''}; a drag table needs at least 2")
     if any(b[0] < a[0] for a, b in zip(pts, pts[1:])):
@@ -93,9 +163,10 @@ def parse(text: str) -> dict:
         notes.append("the rows were not in rising Mach and have been sorted")
     for a, b in zip(pts, pts[1:]):
         if b[0] == a[0]:
-            raise DragCsvError(f"rows {a[2]} and {b[2]} are both at Mach {a[0]:g}; keep one of them")
+            raise DragCsvError(f"lines {a[3]} and {b[3]} are both at Mach {a[0]:g}; keep one of them")
     if pts[0][0] > 0.3:
         notes.append(f"the table starts at Mach {pts[0][0]:g}: below that the first Cd is held")
     if pts[-1][0] < 3.0:
         notes.append(f"the table ends at Mach {pts[-1][0]:g}: above that the last Cd is held")
-    return {"mach": [p[0] for p in pts], "cd": [p[1] for p in pts], "notes": notes}
+    return {"mach": [p[0] for p in pts], "cd": [p[1] for p in pts],
+            "cd_off": [p[2] for p in pts] if ioff is not None else None, "notes": notes}

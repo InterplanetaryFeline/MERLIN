@@ -63,6 +63,17 @@ PENALTY = 1e12
 PENALTY_ERRORS = 1e3          # sized and converged, but validation reports an ERROR
 PENALTY_NO_CONVERGE = 1e4     # sized, did not converge
 PENALTY_NO_SIZE = 1e5         # refused to size at all
+#: ERRORs no split can change, so they do not make a split infeasible: a booster's length follows its own propellant,
+#: an input, and with a booster length limit every split was counted infeasible and the design's own split sized
+#: instead (Delta II +26 %, review/REVIEW_9.md B1). They are still reported on the result.
+SPLIT_BLIND_ERRORS = ("BOOSTLEN",)
+#: length limits a split can meet or miss: a search that finds no split names them rather than saying the vehicle
+#: "cannot fly this mission"
+LENGTH_LIMIT_ERRORS = ("STAGELEN", "VEHLEN")
+
+
+def _split_errors(res):
+    return [i for i in res.issues if i.level == "ERROR" and i.code not in SPLIT_BLIND_ERRORS]
 
 #: Exploration is adaptive: sample in batches until there are enough feasible points to seed the local
 #: searches, then stop. An easy two-stage vehicle finds its feasible band almost immediately and should not
@@ -276,7 +287,7 @@ def evaluate(spec, fractions, objective: str = "glom", glom_cap_kg: float | None
         if res is None:
             return dict(fractions=list(fractions), tw=tw, rung=3, value=None, glom_kg=None, payload_kg=None,
                         cost_usd=None, errors=[], why="no payload at all fits under the lift-off mass cap")
-        errs = [i for i in res.issues if i.level == "ERROR"]
+        errs = _split_errors(res)
         over, msg = _over_accel(res, accel_limit_g)
         oq, mq = _over_q(spec, fractions, tw, q_limit_pa, qalpha_limit)
         over, msg = over + oq, "; ".join(x for x in (msg, mq) if x) or None
@@ -295,7 +306,7 @@ def evaluate(spec, fractions, objective: str = "glom", glom_cap_kg: float | None
     if not res.converged:
         return dict(fractions=list(fractions), tw=tw, rung=2, value=None, glom_kg=res.glom_kg, payload_kg=None,
                     cost_usd=None, errors=[], why="the sizing loop did not converge")
-    errs = [i for i in res.issues if i.level == "ERROR"]
+    errs = _split_errors(res)
     value = res.glom_kg if objective == "glom" else _cost_usd(res)
     if value is None:
         return dict(fractions=list(fractions), tw=tw, rung=2, value=None, glom_kg=res.glom_kg, payload_kg=None,
@@ -435,8 +446,12 @@ def optimize_dv_split(spec, lo: float = 0.05, hi: float = 0.95, objective: str =
                     glom_kg=None, baseline_glom_kg=(baseline or {}).get("glom_kg"), evaluations=n_eval,
                     success=False, objective=objective, starts=[], spread_rel=None, active_constraints=[],
                     note=("No allocation of the delta-v between these stages produces a vehicle that sizes, "
-                          f"out of {len(seen)} tried. This is not a search that failed - it is a vehicle "
-                          "that cannot fly this mission as specified. "
+                          f"out of {len(seen)} tried. "
+                          + (("A length limit is among the reasons: no split tried keeps every stage and the "
+                              "vehicle within its limit. Raising the limit, or widening the stage, lets more splits "
+                              "size. ") if any(c in k for k in why for c in LENGTH_LIMIT_ERRORS) else
+                             "This is not a search that failed - it is a vehicle that cannot fly this mission as "
+                             "specified. ")
                           + "; ".join(f"{v}x {k}" for k, v in sorted(why.items(), key=lambda kv: -kv[1]))
                           + (". A tank too wide for its propellant is a property of the splits the search tried, "
                              "not only of your own: narrowing that stage's tanks (tank.diameter_m) or flattening its "

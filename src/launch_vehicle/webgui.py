@@ -296,7 +296,10 @@ def design_inputs(design_path, assump_path, describe: bool = False):
     items = []
     for r in spec.inputs_register:
         v = r["value"]
-        items.append({"path": r["path"], "value": v, "units": r["units"], "description": r["description"],
+        # the engine database registers what it fills as stages.N.…; every other row, and the page, spell it stages[N].…,
+        # so a database engine's cycle came out as two rows, one empty (review/REVIEW_9.md B6)
+        path = _re.sub(r"^stages\.(\d+)\.", r"stages[\1].", r["path"])
+        items.append({"path": path, "value": v, "units": r["units"], "description": r["description"],
                       "source": r["source"], "provenance": r["provenance"], "group": _group_of(r["path"]),
                       "type": ("list" if isinstance(v, list) else
                                "bool" if isinstance(v, bool) else
@@ -496,6 +499,31 @@ def design_inputs(design_path, assump_path, describe: bool = False):
                           "source": "Your choice: not frozen unless you freeze it", "provenance": "user",
                           "group": _group_of(path), "type": typ if (typ == "bool" or val is None) else "number",
                           "required": False})
+
+    # A design without an aerodynamics block flies on its geometry; without the rows its drag model could not be changed
+    # nor a CSV table loaded (review/REVIEW_9.md B2). The values are what the sizing uses when the block is absent.
+    if "mission.aerodynamics.drag_model" not in declared:
+        from .drag_buildup import BuildupOptions as _BO
+        _d = _BO()
+        for key, val, units, typ, src in (
+                ("drag_model", "geometry", "-", "text", "Not stated in the design file: the geometry drag model"),
+                ("constant_cd", 0.29, "-", "number", "Not stated in the design file: the constant model's default"),
+                ("mach_table", None, "-", "list", "Not stated in the design file"),
+                ("cd_table", None, "-", "list", "Not stated in the design file"),
+                ("surface_roughness_m", _d.roughness_m, "m", "number", "Not stated in the design file: the default"),
+                ("nose_shape", _d.nose_shape, "-", "text", "Not stated in the design file: the default"),
+                ("nose_bluntness", _d.nose_bluntness, "-", "number", "Not stated in the design file: the default")):
+            path = f"mission.aerodynamics.{key}"
+            if path in declared:
+                continue
+            items.append({"path": path, "value": val, "units": units,
+                          "description": _creatable_meta(["aerodynamics", key])["d"], "source": src,
+                          "provenance": "assumed", "group": _group_of(path), "type": typ, "required": False})
+    # an empty length limit is still a number: typed as one, the page refuses '12 m' at once rather than sending text
+    # that crashed the sizing (review/REVIEW_9.md A1)
+    for it in items:
+        if str(it.get("path", "")).endswith("max_length_m") and it.get("type") == "null":
+            it["type"] = "number"
 
     for key, val, units, typ in (("deorbit_last_stage", False, "-", "bool"), ("deorbit_perigee_m", 50e3, "m", "number")):
         if f"mission.{key}" in declared:
@@ -1136,9 +1164,13 @@ def _land_fixes(design_path, assump_path, overrides, options, message=None):
                 break
             except (SizingError, ConfigError, InputError, ValueError) as ex2:
                 after = str(ex2)
-                o2 = next((o2 for o2 in (getattr(ex2, "options", None) or []) if isinstance(o2, dict)
-                           and _changes(o2) and {_fix_family(p) for p in _changes(o2)} <= fam
-                           and any(merged.get(p) != v for p, v in _changes(o2).items())), None)
+                # the next fix of the same family, the one with the same label first ("No power cycle" for the next
+                # stage too, not its first offer): two unknown cycles gave "No power cycle" with stage 2 set to a gas
+                # generator, because a path not yet set read as None and None was taken as set (review/REVIEW_9.md B9)
+                cands = [o2 for o2 in (getattr(ex2, "options", None) or []) if isinstance(o2, dict)
+                         and _changes(o2) and {_fix_family(p) for p in _changes(o2)} <= fam
+                         and any(p not in merged or merged[p] != v for p, v in _changes(o2).items())]
+                o2 = next((c for c in cands if c.get("label") == o.get("label")), cands[0] if cands else None)
                 if not o2 or time.time() - t0 > LAND_FIXES_BUDGET_S:
                     break
                 merged.update(_changes(o2))
@@ -1329,7 +1361,8 @@ def _part_length(res, code, j):
         nose = (getattr(res.spec.boosters, "nose_length_over_D", 0.0) or 0.0) * b.diameter_m
         return b.length_m, max(b.length_m - nose, 1e-3)
     s = res.stages[j]
-    tanks = sum(g.length for g in s.layout if "tank" in getattr(g, "name", "").lower()) or s.length_m
+    tanks = sum(g.length for g in s.layout if any(w in getattr(g, "name", "").lower() for w in ("tank", "casing"))) \
+        or s.length_m
     return s.length_m, tanks
 
 
@@ -1357,9 +1390,13 @@ def _widen_fixes(design_path, assump_path, overrides, issues, res):
         L, Lvar = _part_length(res, code, j)
         if not (lim and D and L > lim):
             continue
-        fit = None
+        fit, why, L0, best = None, None, L, (L, D)
         for _ in range(WIDEN_TRIES):
-            if time.time() - t0 > WIDEN_BUDGET_S or Lvar <= L - lim:
+            if time.time() - t0 > WIDEN_BUDGET_S:
+                why = "the time for the search ran out"
+                break
+            if Lvar <= L - lim:
+                why = f"at {D:.2f} m the domes take up the length and no barrel is left to shorten"
                 break
             D = math.ceil(D * math.sqrt(Lvar / (Lvar - (L - lim))) * 1.01 * 100) / 100
             try:
@@ -1367,11 +1404,25 @@ def _widen_fixes(design_path, assump_path, overrides, issues, res):
                 if code == "STAGELEN":
                     sp, _n = apply_optimum(sp)
                 r2 = size_vehicle(sp, keep_history=False)
-            except (SizingError, ConfigError, InputError, ValueError):
+            except (SizingError, ConfigError, InputError, ValueError) as ex:
+                msg = _re.sub(r"^infeasible design at iteration \d+: ", "", str(ex))
+                why = f"at {D:.2f} m it does not size ({msg.split('. ')[0][:160]})"
                 break
             if not getattr(r2, "converged", True):
+                why = f"at {D:.2f} m the sizing does not converge"
                 break
+            Lprev = L
             L, Lvar = _part_length(r2, code, j)
+            if L < best[0]:
+                best = (L, D)
+            if L >= Lprev:
+                # a solid stage of the smallsat example: at 1.30 m its casing was 0.53 m shorter but its skirts and the
+                # interstage to a narrower stage above grew more (measured 2026-12-25)
+                why = (f"the shortest was {best[0]:.2f} m, at {best[1]:.2f} m wide; wider than that it grows again"
+                       + (", as the skirts and the interstage grow with the diameter faster than the "
+                          + ("motor casing" if res.stages[j].is_solid else "tanks") + " shorten"
+                          if code == "STAGELEN" else ""))
+                break
             if L <= lim:
                 fit = (D, L, r2.glom_kg if code == "STAGELEN" else None)
                 break
@@ -1380,6 +1431,11 @@ def _widen_fixes(design_path, assump_path, overrides, issues, res):
                 {"label": f"Widen {what} to {fit[0]:.2f} m", "path": dpath, "value": fit[0]},
                 f"checked: {what} is then {fit[1]:.2f} m long"
                 + (f" and the vehicle {fit[2] / 1e3:,.1f} t at lift-off" if fit[2] else "; a wider booster is heavier"))]
+        else:
+            # said rather than left out: on H-IIA's stage 1 cut to 70 % the domes left no barrel at 6.58 m and nothing
+            # said why "Widen" was missing (review/REVIEW_9.md B8)
+            it["message"] += (f". No wider {'stage' if code == 'STAGELEN' else 'booster'} was found that fits: "
+                              + (why or f"{WIDEN_TRIES} widths were tried and the best was {L:.2f} m long, from {L0:.2f} m"))
 
 
 def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), n_mc=200):

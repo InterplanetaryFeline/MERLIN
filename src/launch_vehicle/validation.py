@@ -276,8 +276,38 @@ def _go(label, field, note=None):
     return o
 
 
-def _num(x) -> bool:
+#: the highest drag coefficient a constant or table drag model may give. Assumed, and generous: a launch vehicle's Cd
+#: is about 0.2-1.5; a flat plate's is 1.2-2. A Cd of 1e10 sized and then the orbit check had no verdict and the GMAT
+#: export raised IndexError (review/REVIEW_9.md A2); a column in the wrong units is caught too
+CD_MAX = 10.0
+
+
+def _finite(x) -> bool:
     return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+
+def _limit_number(v):
+    """A limit typed as text ('12 m', '12,5') read as the number it names, or None."""
+    m = re.match(r"^\s*([0-9]+(?:[.,][0-9]+)?)\s*(m|metres|meters)?\s*$", str(v))
+    return float(m.group(1).replace(",", ".")) if m else None
+
+
+def _check_length_limits(spec, E) -> None:
+    """The three length limits are numbers above 0 or empty. Text crashed the sizing ('12' > a float, TypeError), 0 was
+    ignored and -5 sized and was reported 'over its -5 m limit' (review/REVIEW_9.md A1, B7)."""
+    rows = [(f"stages[{st.index - 1}].max_length_m", f"stage {st.index}'s maximum length", st, "max_length_m")
+            for st in spec.stages]
+    if spec.boosters is not None:
+        rows.append(("boosters.max_length_m", "the maximum booster length", spec.boosters, "max_length_m"))
+    rows.append(("constraints.max_vehicle_length_m", "the maximum vehicle length", spec.constraints, None))
+    for path, what, obj, attr in rows:
+        v = obj.get("max_vehicle_length_m") if attr is None else getattr(obj, attr, None)
+        if v is None or (_finite(v) and v > 0):
+            continue
+        n = _limit_number(v)
+        opts = ([_set(f"Set it to {n:g} m", path, n)] if n and n > 0 else []) + [_set("No limit", path, None)]
+        E("LENLIMIT", f"{what} is {v!r}: it is a length in metres above 0, or empty for no limit", field=path,
+          options=opts)
 
 
 def _check_drag(aero: dict, E) -> None:
@@ -296,7 +326,7 @@ def _check_drag(aero: dict, E) -> None:
                  d.nose_bluntness),
                 ("surface_roughness_m", lambda v: v >= 0.0, "a height, 0 or more", d.roughness_m)):
             v = aero.get(key)
-            if v is not None and not (_num(v) and ok(v)):
+            if v is not None and not (_finite(v) and ok(v)):
                 E("DRAGMODEL", f"the {key.replace('_', ' ')} is {v!r}: it is {why}", field=A + key,
                   options=[_set(f"Use {default:g}, the default", A + key, default)])
         shape = aero.get("nose_shape")
@@ -306,9 +336,9 @@ def _check_drag(aero: dict, E) -> None:
         return
     if kind == "constant":
         cd = aero.get("constant_cd", 0.29)
-        if not (_num(cd) and cd > 0.0):
+        if not (_finite(cd) and 0.0 < cd <= CD_MAX):
             E("DRAGMODEL", f"the constant drag coefficient is {cd!r}: it is a number above 0 (drag pushes back, it does "
-                           f"not pull)", field=A + "constant_cd",
+                           f"not pull) and at most {CD_MAX:g}", field=A + "constant_cd",
               options=[_set("Use a Cd of 0.29", A + "constant_cd", 0.29,
                             "the value a constant model uses when none is given"), geo])
         return
@@ -317,7 +347,7 @@ def _check_drag(aero: dict, E) -> None:
         bad = None
         if not isinstance(mach, list) or len(mach) < 2:
             bad = (A + "mach_table", "the Mach table needs at least two Mach numbers")
-        elif not all(_num(m) and m >= 0.0 for m in mach):
+        elif not all(_finite(m) and m >= 0.0 for m in mach):
             bad = (A + "mach_table", f"every Mach number is a number, 0 or more: {mach}")
         elif any(b <= a for a, b in zip(mach, mach[1:])):
             bad = (A + "mach_table", f"the Mach numbers must rise from one to the next: {mach}")
@@ -328,8 +358,9 @@ def _check_drag(aero: dict, E) -> None:
                 if not isinstance(tab, list) or len(tab) != len(mach):
                     bad = (A + key, f"the {key.replace('_', ' ')} needs one drag coefficient for each of the "
                                     f"{len(mach)} Mach numbers, not {len(tab) if isinstance(tab, list) else 0}")
-                elif not all(_num(c) and c >= 0.0 for c in tab):
-                    bad = (A + key, f"every drag coefficient in the {key.replace('_', ' ')} is a number, 0 or more: {tab}")
+                elif not all(_finite(c) and 0.0 <= c <= CD_MAX for c in tab):
+                    bad = (A + key, f"every drag coefficient in the {key.replace('_', ' ')} is a number from 0 to "
+                                    f"{CD_MAX:g}: {tab}")
                 if bad:
                     break
         if bad:
@@ -381,6 +412,7 @@ def validate_spec(spec) -> list:
     _check_cryogen_insulation(spec, W)
     _check_insulation_unused(spec, warns)
     _check_drag(spec.mission.get("aerodynamics") or {}, E)
+    _check_length_limits(spec, E)
     if spec.dv_mode not in ("fractions", "fixed"):
         E("DVMODE", "dv_allocation_mode must be 'fractions' or 'fixed'", field="vehicle.dv_allocation_mode",
           options=[_set("Split the delta-v by fractions", "vehicle.dv_allocation_mode", "fractions")])

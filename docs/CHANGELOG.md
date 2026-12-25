@@ -5,6 +5,23 @@ was true of that version. [`ACCURACY.md`](ACCURACY.md) has the current measureme
 
 **Not yet released**
 
+- **Ninth review (review/REVIEW_9.md, 100 designs: 70 converged, 29 refused, 1 crashed), and what it found fixed:**
+  - *Length limits:* text such as `12,5` crashed the sizing, 0 was ignored and -5 reported 'over its -5 m limit'.
+    All three limits are now numbers above 0 or empty (LENLIMIT, with *Set it to 12.5 m* and *No limit*), and the
+    empty rows are typed as numbers. A booster limit no longer stops the split optimiser (no split can change a
+    booster's length; Delta II had grown from 222.5 to 281.4 t); a search stopped by a stage or vehicle limit says so
+    instead of 'cannot fly this mission'. When no wider stage or booster fits, the refusal says why (domes leave no
+    barrel, or a wider solid stage is longer as its skirts and interstage grow).
+  - *Drag:* a Cd above 10 (assumed ceiling) is refused in the CSV reader and the drag inputs; 1e10 had sized with no
+    orbit verdict and an IndexError from the GMAT export. The CSV reader takes more headers (M_inf, Mach No., cw, CA,
+    Drag coeff., quoted names), a power-on/power-off pair (filling the power-off table), Excel's `sep=` line, title
+    lines and a units row, and refuses decimal commas in a comma-separated file instead of misreading them. A CSV
+    load always replaces the power-off table. The four examples with no aerodynamics block get the drag rows.
+  - *Engine database rows* are spelt `stages[N]` like every other, so a database engine's cycle is one row, not two.
+  - *Fixes:* two unknown cycles gave a duplicate button, the first setting stage 2 to a gas generator.
+  - *Found while fixing:* a second `_num` in validation.py shadowed the formatter, so the ENGDBOVR and ENGDBSKIP
+    messages printed True/False instead of the values.
+
 - **A drag table from a CSV file:** *load a CSV table*, beside the drag model, reads Mach and Cd (or Cx) columns,
   with or without a header, comma- or semicolon-separated (decimal commas read), and sets the model to the table. A file
   it cannot read is refused with the row at fault (`drag_csv.py`, `/api/drag_csv`). The geometry drag model's surface

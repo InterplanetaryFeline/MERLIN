@@ -715,3 +715,65 @@ def test_electric_pump_is_not_a_power_cycle_choice():
     assert "electric_pump" not in names and "gas_generator" in names
     assert "electric_pump" not in engine_db.cycles()
     assert all(r.get("cycle") != "electric_pump" for r in engine_db.entries())
+
+
+# ---------------------------------------------------------------- review/REVIEW_9.md
+def test_r9_a_booster_length_limit_does_not_stop_the_split_optimiser():
+    """B1: every split broke the booster limit, none was feasible, and Delta II grew from 222.5 to 281.4 t."""
+    from launch_vehicle import optimization as O
+    from types import SimpleNamespace as N
+    res = N(issues=[N(level="ERROR", code="BOOSTLEN"), N(level="WARNING", code="X"), N(level="ERROR", code="VEHLEN")])
+    assert [i.code for i in O._split_errors(res)] == ["VEHLEN"]
+
+
+def test_r9_a_design_without_aerodynamics_gets_the_drag_rows_and_they_size():
+    """B2: four shipped examples had no aerodynamics block, so no drag model to change and no CSV link."""
+    from launch_vehicle import webgui
+    d = os.path.join(ROOT, "examples", "example_design.yaml")
+    rows = {i["path"]: i for i in webgui.design_inputs(d, ASSUMP, describe=True)["items"]}
+    assert rows["mission.aerodynamics.drag_model"]["value"] == "geometry"
+    assert rows["mission.aerodynamics.mach_table"]["type"] == "list"
+    ov = {"mission.aerodynamics.drag_model": "table", "mission.aerodynamics.mach_table": [0.0, 1.2, 4.0],
+          "mission.aerodynamics.cd_table": [0.3, 0.6, 0.3], "vehicle.optimise_dv_split": False}
+    sp = load_design(d, ASSUMP, ov)
+    assert sp.mission["aerodynamics"]["drag_model"] == "table"
+
+
+def test_r9_a_database_engine_has_one_cycle_row():
+    """B6: stages.0.engine.cycle from the database beside an empty stages[0].engine.cycle."""
+    from launch_vehicle import webgui
+    items = webgui.design_inputs(os.path.join(ROOT, "examples", "example_htp_kerolox.yaml"), ASSUMP)["items"]
+    paths = [i["path"] for i in items]
+    assert len(paths) == len(set(paths)) and not any(p.startswith("stages.") for p in paths)
+    assert [i["value"] for i in items if i["path"] == "stages[0].engine.cycle"] == ["staged_combustion"]
+
+
+def test_r9_two_unknown_cycles_give_two_distinct_fixes():
+    """B9: "No power cycle (and 1 more like it)" twice, the first setting stage 2 to a gas generator."""
+    from launch_vehicle import webgui
+    ov = {"stages[0].engine.cycle": "electric_pump", "stages[1].engine.cycle": "electric_pump",
+          "vehicle.optimise_dv_split": False}
+    with pytest.raises(V.InputError) as ex:
+        size_vehicle(load_design(DEFAULT, ASSUMP, ov), keep_history=False)
+    opts = webgui._land_fixes(DEFAULT, ASSUMP, ov, ex.value.options, str(ex.value))
+    got = [webgui._changes(o) for o in opts]
+    assert {"stages[0].engine.cycle": None, "stages[1].engine.cycle": None} in got
+    assert {"stages[0].engine.cycle": "gas_generator", "stages[1].engine.cycle": "gas_generator"} in got
+    assert len(got) == 2
+
+
+def test_r9_when_no_width_fits_the_refusal_says_why():
+    """B8: "Widen" was missing with no word why; a wider solid stage here is longer, its skirts growing."""
+    import tempfile
+    from launch_vehicle import webgui
+    out = webgui.run_sizing(os.path.join(ROOT, "examples", "example_solid_smallsat.yaml"), ASSUMP,
+                            {"stages[0].max_length_m": 5.0, "vehicle.optimise_dv_split": False}, tempfile.mkdtemp(), "r9")
+    i = next(i for i in out["issues"] if i["code"] == "STAGELEN")
+    assert "No wider stage was found that fits" in i["message"] and "shortest was" in i["message"]
+
+
+def test_r9_database_override_messages_print_the_values():
+    """Found while fixing REVIEW_9: a second _num (a finiteness test) shadowed the formatter, so ENGDBOVR read 'True'."""
+    from launch_vehicle import validation as V
+    assert V._num(1234.5) == "1,234" or V._num(1234.5) == "1,235"
+    assert V._num("LOX") == "'LOX'"

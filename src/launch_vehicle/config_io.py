@@ -178,6 +178,15 @@ CREATABLE_LEAVES = {("engine", "from_database"): dict(u="-", d="Name a row from 
                     ("vehicle", "tw_upper_range"): dict(u="-", d="Range the search may choose each upper stage's ignition thrust-to-weight from, [lowest, highest]"),
                     ("boosters", "core_throttle_fraction"): dict(u="-", d="Thrust of the core stage while the strap-ons burn, as a fraction of its full thrust, from the time below until the last strap-on burns out (1 = full thrust throughout). A core with strap-ons of its own size throttles down so that it outlasts them: Delta IV Heavy's core runs at about 58 % from some 50 s after lift-off. The throttled engine keeps its full-thrust Isp. A liquid core only"),
                     ("fairing", "boattail"): dict(u="-", d="A fairing wider than the stage under it tapers down to that stage. fairing: the taper is the fairing's own boattail skirt, of the fairing's material, and is dropped with it, as on Atlas V and Falcon 9 (Edberg & Costa p.5). stage: it is a conical adapter on the upper stage, of the stages' skirt material, and stays on it to orbit"),
+                    # a design without an aerodynamics block flies the geometry drag model; these let the GUI change
+                    # it, and load a CSV table, there too (review/REVIEW_9.md B2)
+                    ("aerodynamics", "drag_model"): dict(u="-", d="How the drag coefficient is worked out: geometry (from this vehicle's own shape, against Mach), book_titan2 (Edberg & Costa's Titan II curve), table (your Mach and Cd tables) or constant (one Cd at every Mach)"),
+                    ("aerodynamics", "constant_cd"): dict(u="-", d="The drag coefficient at every Mach number, for drag_model constant"),
+                    ("aerodynamics", "mach_table"): dict(u="-", d="Mach numbers for drag_model table, in rising order"),
+                    ("aerodynamics", "cd_table"): dict(u="-", d="Drag coefficient at each Mach number of mach_table, for drag_model table"),
+                    ("aerodynamics", "surface_roughness_m"): dict(u="m", d="Equivalent sand-grain roughness of the skin, for the geometry drag model"),
+                    ("aerodynamics", "nose_shape"): dict(u="-", d="cone | ogive - shape of the fairing nose, for the geometry drag model"),
+                    ("aerodynamics", "nose_bluntness"): dict(u="-", d="Diameter of a spherical nose tip over the fairing diameter, for the geometry drag model"),
                     ("boosters", "max_length_m"): dict(u="m", d="Longest one booster may be, nose included (a road or rail limit). A longer booster is refused, offered a higher limit or a wider booster that fits. Empty means no limit"),
                     ("boosters", "n_engines"): dict(u="-", d="Engines (nozzles) on one booster, each of the nozzle exit diameter, in a ring: what the drawings, the CAD and the base drag show. The thrust and the mass do not depend on it"),
                     ("boosters", "thrust_mode"): dict(u="-", d="What sets the boosters' thrust: burn_time (the burn time given; thrust = propellant flow x Isp) | thrust (the vacuum thrust of one booster given; the burn time is then its propellant x g0 x vacuum Isp / thrust)"),
@@ -257,6 +266,9 @@ def creatable_parent(node, keys) -> None:
             raise ConfigError(f"unknown parameter path '{'.'.join(keys)}'")
         if not isinstance(node["mission"].get("cost"), dict):
             node["mission"]["cost"] = {}
+    if len(keys) == 3 and list(keys[:2]) == ["mission", "aerodynamics"] and creatable_leaf(keys) \
+            and isinstance(node.get("mission"), dict) and not isinstance(node["mission"].get("aerodynamics"), dict):
+        node["mission"]["aerodynamics"] = {}
 
 
 def assumptions_doc(assumptions_path, design_path=None) -> dict:

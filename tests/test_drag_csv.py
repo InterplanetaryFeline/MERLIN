@@ -43,12 +43,15 @@ def test_tabs_and_unsorted_rows_are_sorted_and_said():
 @pytest.mark.parametrize("text, said", [
     ("", "empty"),
     ("# only a comment\n", "no rows"),
-    ("speed,drag force\n1,2\n2,3\n", "names no Mach"),
+    ("speed,drag force\n1,2\n2,3\n", "no row names a Mach column"),
     ("Mach,Cd\n0,0.3\n", "at least 2"),
     ("Mach,Cd\n0,0.3\n1,x\n", "not both numbers"),
     ("Mach,Cd\n0,0.3\n1,-0.2\n", "not negative"),
     ("Mach,Cd\n0,0.3\n1,0.4\n1,0.5\n", "both at Mach 1"),
     ("Mach,Cd\n0,0.3\n1\n", "column"),
+    ("Mach,Cd\n0,0.3\n1,1e10\n", "above 10"),
+    ("0,5,0,3\n1,5,0,6\n2,5,0,4\n", "decimal commas"),
+    ("Mach,Cd\n0,5,0,3\n1,5,0,6\n", "decimal commas"),
 ])
 def test_a_file_it_cannot_read_is_refused_with_the_reason(text, said):
     with pytest.raises(drag_csv.DragCsvError) as ex:
@@ -94,3 +97,22 @@ def test_the_page_offers_the_csv_button_and_folds_the_geometry_details():
     page = open(INDEX, encoding="utf-8").read()
     assert "load a CSV table" in page and "/api/drag_csv" in page
     assert "surface_roughness_m|nose_shape|nose_bluntness" in page
+
+
+# ---- after the first review of the reader (review/REVIEW_9.md A2, B3-B5)
+@pytest.mark.parametrize("head", ["M_inf,Cd", "M\u221e,Cd", "Mach No.,Cd", "Mach,cw", "Mach,CA", "Mach,Drag coeff.",
+                                  '"Mach, free stream","Cd, total"'])
+def test_more_header_spellings_are_read(head):
+    t = drag_csv.parse(head + "\n0,0.3\n2,0.4\n")
+    assert t["mach"] == [0.0, 2.0] and t["cd"] == [0.3, 0.4]
+
+
+def test_a_power_on_and_off_pair_fills_both_tables():
+    t = drag_csv.parse("Mach,Cd power on,Cd power off\n0,0.30,0.35\n2,0.40,0.48\n")
+    assert t["cd"] == [0.30, 0.40] and t["cd_off"] == [0.35, 0.48]
+
+
+def test_excel_lines_are_skipped_and_said():
+    t = drag_csv.parse("sep=;\nDrag table, Falcon-like\nMach;Cd\n-;-\n0,0;0,30\n2,0;0,40\n")
+    assert t["mach"] == [0.0, 2.0] and t["cd"] == [0.30, 0.40] and t["cd_off"] is None
+    assert any("above the header" in n for n in t["notes"]) and any("units" in n for n in t["notes"])
