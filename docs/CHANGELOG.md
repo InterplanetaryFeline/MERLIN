@@ -5,6 +5,19 @@ was true of that version. [`ACCURACY.md`](ACCURACY.md) has the current measureme
 
 **Not yet released**
 
+- **Eleventh review (review/REVIEW_11.md, 100 cases on the least-tested designs and side routes: 44 converged, 1 did
+  not converge, 48 refused, 7 crashed), and what it found fixed:**
+  - *Crashes:* a gimbal method 'user' with no gimbal mass (GIMB, with Table 8.9 or no gimbal as fixes); strap-ons
+    sized by an inert fraction with none given (BOOSTINERT, with 0.12, assumed, as the fix); fixed stage delta-v values
+    that do not add up to the need, which follows the losses (a refusal offering the last stage the rest, or the same
+    proportions as fractions); a bad stage index or type on the stage-type route.
+  - *No orbit verdict on a result that did not converge:* a 19,351 t M-V that did not converge had been called
+    'reached'.
+  - *Library checks* now cover a tank material's safety factor (1 or more), a propellant density's upper bound
+    (5,000 kg/m^3, assumed), the solid propellants the vehicle burns, and the reference Isp of a combination a stage
+    names.
+  - *Rows:* every design gets the atmosphere model and the maximum dynamic pressure rows.
+
 - **Tenth review (review/REVIEW_10.md, 100 designs across the whole app through the GUI's routes: 77 converged, 23
   refused, none crashed; 2,273 export calls without a crash), and what it found fixed:**
   - *Library values* the stages use (a propellant's density, a tank material's allowable stress and density) are numbers

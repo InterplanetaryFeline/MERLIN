@@ -688,7 +688,10 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
 
     def allocate(total):
         if not frozen_idx:
-            return staging.allocate_dv(total, N, spec.dv_mode, spec.dv_fractions, spec.dv_fixed)
+            try:
+                return staging.allocate_dv(total, N, spec.dv_mode, spec.dv_fractions, spec.dv_fixed)
+            except staging.StagingError as ex:              # a refusal with its fixes, not a raw StagingError
+                raise SizingError(str(ex), field=getattr(ex, "field", None), options=getattr(ex, "options", None)) from ex
         if all_frozen:
             return [dv_fz[j] for j in range(N)]
         open_ = [j for j in range(N) if j not in dv_fz]

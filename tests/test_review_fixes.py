@@ -819,3 +819,47 @@ def test_r10_the_tank_method_refusal_names_the_tank_and_the_methods():
         size_vehicle(load_design(DEFAULT, ASSUMP, {"stages[0].tank.mass_method_fuel": "user",
                                                    "vehicle.optimise_dv_split": False}), keep_history=False)
     assert "stage 1 fuel tank" in str(ex.value) and "user_mass" in str(ex.value)
+
+
+# ---------------------------------------------------------------- review/REVIEW_11.md
+def test_r11_strap_on_mass_fraction_without_a_fraction_is_refused_with_a_value():
+    """A2: a raw ValueError naming casing_mass_fraction, which is not the input."""
+    d = os.path.join(ROOT, "examples", "example_boosters.yaml")
+    with pytest.raises(V.InputError) as ex:
+        load_design(d, ASSUMP, {"boosters.inert_mass_method": "mass_fraction", "boosters.inert_mass_fraction": None,
+                                "vehicle.optimise_dv_split": False}) and size_vehicle(
+            load_design(d, ASSUMP, {"boosters.inert_mass_method": "mass_fraction", "boosters.inert_mass_fraction": None,
+                                    "vehicle.optimise_dv_split": False}), keep_history=False)
+    assert ex.value.field == "boosters.inert_mass_fraction" and ex.value.options[0]["value"] == 0.12
+
+
+def test_r11_fixed_delta_v_that_does_not_add_up_is_a_refusal_with_fixes():
+    """A3: a raw StagingError; the need follows the losses, so the fixes are ones that hold whatever it comes to."""
+    ov = {"vehicle.dv_allocation_mode": "fixed", "vehicle.dv_fixed_mps": [5000.0, 5000.0],
+          "vehicle.optimise_dv_split": False}
+    with pytest.raises(SizingError) as ex:
+        size_vehicle(load_design(DEFAULT, ASSUMP, ov), keep_history=False)
+    assert "add up to 10,000.0 m/s" in str(ex.value)
+    labels = [o["label"] for o in ex.value.options]
+    assert "Give stage 2 what the others leave" in labels and any("fractions" in x for x in labels)
+    rest = next(o for o in ex.value.options if o.get("path") == "vehicle.dv_fixed_mps")
+    assert rest["value"] == [5000.0, None]
+
+
+def test_r11_a_result_that_did_not_converge_gets_no_orbit_verdict():
+    """B1: a 19,351 t M-V that did not converge was called "reached"."""
+    from types import SimpleNamespace as N
+    from launch_vehicle import trajectory as T
+    oc = T.orbit_check(N(converged=False))
+    assert oc["reached"] is False and oc["verdict"] == "not_checked"
+
+
+def test_r11_designs_missing_the_atmosphere_and_max_q_rows_get_them():
+    """B3: example_3stage_leo had no atmosphere row, example_boosters no max dynamic pressure row."""
+    from launch_vehicle import webgui
+    for name in ("example_3stage_leo.yaml", "example_boosters.yaml"):
+        paths = {i["path"] for i in webgui.design_inputs(os.path.join(ROOT, "examples", name), ASSUMP)["items"]}
+        assert {"mission.atmosphere_model", "constraints.max_dynamic_pressure_Pa"} <= paths, name
+    sp = load_design(os.path.join(ROOT, "examples", "example_boosters.yaml"), ASSUMP,
+                     {"constraints.max_dynamic_pressure_Pa": 40000.0, "mission.atmosphere_model": "us76"})
+    assert sp.constraints["max_dynamic_pressure_Pa"] == 40000.0 and sp.mission["atmosphere_model"] == "us76"

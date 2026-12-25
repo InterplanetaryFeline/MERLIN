@@ -519,6 +519,15 @@ def design_inputs(design_path, assump_path, describe: bool = False):
             items.append({"path": path, "value": val, "units": units,
                           "description": _creatable_meta(["aerodynamics", key])["d"], "source": src,
                           "provenance": "assumed", "group": _group_of(path), "type": typ, "required": False})
+    # the atmosphere and the dynamic-pressure limit, missing from some shipped designs (review/REVIEW_11.md B3)
+    for path, val, units, typ, src in (
+            ("mission.atmosphere_model", "book_exponential", "-", "text", "Not stated in the design file: Edberg & Costa's model"),
+            ("constraints.max_dynamic_pressure_Pa", None, "Pa", "number", "Not stated in the design file: no limit")):
+        if path not in declared:
+            k = path.split(".")
+            items.append({"path": path, "value": val, "units": units, "description": _creatable_meta(k)["d"],
+                          "source": src, "provenance": "assumed", "group": _group_of(path), "type": typ,
+                          "required": False})
     # the power-off drag table, which no shipped design carries: without its row the CSV reader's power-off column never
     # reached a sizing (review/REVIEW_10.md B4)
     if "mission.aerodynamics.cd_table_power_off" not in declared:
@@ -1813,7 +1822,9 @@ class Handler(BaseHTTPRequestHandler):
     def _err(self, ex, code=400):
         from .orbit import OrbitError
         from .launch_sites import LaunchSiteError
-        known = isinstance(ex, (ConfigError, InputError, SizingError, OrbitError, LaunchSiteError))
+        from .stage_type import StageTypeError
+        # StageTypeError added after a bad stage index or type came back with a Python trace (review/REVIEW_11.md A4)
+        known = isinstance(ex, (ConfigError, InputError, SizingError, OrbitError, LaunchSiteError, StageTypeError))
         # An error that knows which input caused it, and how to fix it, should say so: the page turns `field`
         # into a jump and each option into a button, instead of leaving the user to read a sentence and work
         # out which of a few hundred inputs it means.

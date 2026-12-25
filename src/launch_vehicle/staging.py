@@ -83,6 +83,18 @@ def allocate_dv(total_dv: float, n: int, mode: str, fractions: list | None = Non
         if any(v is None or v <= 0 for v in vals):
             raise StagingError("fixed stage delta-v entries must be positive")
         if abs(sum(vals) - total_dv) > 1.0:
-            raise StagingError(f"fixed stage delta-v sum {sum(vals):.1f} m/s differs from requirement {total_dv:.1f} m/s")
+            # the requirement follows the losses and the orbit, so a sum typed to match it rarely does: the fixes are
+            # ones that hold whatever it comes to (review/REVIEW_11.md A3: 5 x 1,880 m/s against 9,352.5 m/s)
+            ex = StagingError(f"the fixed stage delta-v values add up to {sum(vals):,.1f} m/s, and this mission needs "
+                              f"{total_dv:,.1f} m/s (within 1 m/s). The need follows the losses and the orbit")
+            ex.field = "vehicle.dv_fixed_mps"
+            s = sum(vals)
+            ex.options = [{"label": f"Give stage {n} what the others leave", "path": "vehicle.dv_fixed_mps",
+                           "value": list(fixed[:-1]) + [None],
+                           "note": "the last entry left empty takes the rest of the need, whatever it comes to"},
+                          {"label": "Split it in the same proportions, as fractions",
+                           "set": {"vehicle.dv_allocation_mode": "fractions",
+                                   "vehicle.dv_fractions": [round(v / s, 4) for v in vals]}}]
+            raise ex
         return vals
     raise StagingError(f"unknown allocation mode '{mode}'")

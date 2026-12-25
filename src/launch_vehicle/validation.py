@@ -287,6 +287,9 @@ def _finite(x) -> bool:
 
 
 _SHIPPED = {}
+#: the densest propellant a design may name: the densest in the library is about 1,950 kg/m^3 (a solid); assumed, and
+#: generous. LOX at 1e9 kg/m^3 was refused only by a tank relation, as "87719198 % away" (review/REVIEW_11.md B2)
+DENSITY_MAX = 5000.0
 
 
 def _shipped(section, name, key):
@@ -325,10 +328,11 @@ def _check_library(spec, E) -> None:
     for name in sorted(used):
         p = (spec.propellants or {}).get(name)
         v = getattr(p, "density_kg_m3", None) if p is not None else None
-        if p is not None and not (_finite(v) and v > 0):
+        if p is not None and not (_finite(v) and 0 < v <= DENSITY_MAX):
             path = f"propellants.{name}.density_kg_m3"
             ship = _shipped("propellants", name, "density_kg_m3")
-            E("LIBVAL", f"the density of {name} is {v!r}: a density is a number above 0, in kg/m^3", field=path,
+            E("LIBVAL", f"the density of {name} is {v!r}: a propellant's density is a number above 0 and at most "
+                        f"{DENSITY_MAX:,.0f} kg/m^3", field=path,
               options=[_set(f"Put back the shipped {ship:g} kg/m^3", path, ship)] if ship else None)
     seen = set()
     for st in spec.stages:
@@ -340,14 +344,48 @@ def _check_library(spec, E) -> None:
         # the spec keeps the material's label; its library key is the one whose label it is (or the label itself)
         key0 = next((k for k, v in (_SHIPPED.get("tank_materials") or {}).items()
                      if isinstance(v, dict) and (v.get("name") or {}).get("v") == mat.name), mat.name)
-        for key, what, units in (("sigma_allow_Pa", "allowable stress", "Pa"), ("rho_kg_m3", "density", "kg/m^3")):
+        for key, what, units, lo in (("sigma_allow_Pa", "allowable stress", "Pa", 0.0), ("rho_kg_m3", "density", "kg/m^3", 0.0),
+                                     ("safety_factor", "safety factor", "", 1.0)):
             v = getattr(mat, key, None)
-            if not (_finite(v) and v > 0):
+            if not (_finite(v) and (v >= lo if lo else v > 0)):
                 path = f"tank_materials.{key0}.{key}"
                 ship = _shipped("tank_materials", key0, key)
-                E("LIBVAL", f"the {what} of the tank material {mat.name} is {v!r}: it is a number above 0, in {units}",
+                E("LIBVAL", f"the {what} of the tank material {mat.name} is {v!r}: it is "
+                            + ("1 or more (below 1 the wall is thinner than the load needs)" if lo else
+                               f"a number above 0, in {units}"),
                   field=path, options=[_set("Put back the shipped " + (f"{ship / 1e6:g} MPa" if units == "Pa" else
-                                                                      f"{ship:g} {units}"), path, ship)] if ship else None)
+                                                                      f"{ship:g} {units}".strip()), path, ship)] if ship else None)
+
+
+def _check_solid_and_combination_library(spec, E) -> None:
+    """The solid propellants the solid stages and strap-ons burn: a density above 0 and at most DENSITY_MAX
+    (review/REVIEW_11.md B2: -5 sized without a word). And the reference Isp of a combination a stage names: a number
+    above 0 ('x' sized without a word)."""
+    used = {st.propellant for st in spec.stages if getattr(st, "is_solid", False) and getattr(st, "propellant", None)}
+    if spec.boosters is not None and spec.boosters.kind == "solid" and spec.boosters.propellant:
+        used.add(spec.boosters.propellant)
+    for name in sorted(used):
+        p = (spec.solid_propellants or {}).get(name)
+        v = getattr(p, "density_kg_m3", None) if p is not None else None
+        if p is not None and not (_finite(v) and 0 < v <= DENSITY_MAX):
+            path = f"solid_propellants.{name}.density_kg_m3"
+            ship = _shipped("solid_propellants", name, "density_kg_m3")
+            E("LIBVAL", f"the density of the solid propellant {name} is {v!r}: it is a number above 0 and at most "
+                        f"{DENSITY_MAX:,.0f} kg/m^3", field=path,
+              options=[_set(f"Put back the shipped {ship:g} kg/m^3", path, ship)] if ship else None)
+    for st in spec.stages:
+        name = getattr(st, "propellant_combination", None)
+        c = (spec.propellant_combinations or {}).get(name) if name else None
+        if c is None:
+            continue
+        for attr in ("isp_ref_s", "isp_vac_s", "isp_sl_s"):
+            v = getattr(c, attr, None) if not isinstance(c, dict) else c.get(attr)
+            if v is not None and not (_finite(v) and v > 0):
+                path = f"propellant_combinations.{name}.{attr}"
+                ship = _shipped("propellant_combinations", name, attr)
+                E("LIBVAL", f"the {attr.replace('_', ' ')} of the combination {name} is {v!r}: it is a number above 0, "
+                            "in seconds", field=path,
+                  options=[_set(f"Put back the shipped {ship:g} s", path, ship)] if ship else None)
 
 
 def _check_wind_and_cost(spec, E) -> None:
@@ -492,6 +530,7 @@ def validate_spec(spec) -> list:
     def W(c, m, field=None, options=None): warns.append(Issue("WARNING", c, m, field or infer_field(c, m), options))
     # the libraries first: a density typed as text crashed the checks below with a TypeError (review/REVIEW_10.md A1)
     _check_library(spec, E)
+    _check_solid_and_combination_library(spec, E)
     if errs:
         _raise_input(errs)
     N = len(spec.stages)
@@ -805,6 +844,11 @@ def validate_spec(spec) -> list:
               options=[_go("Pick a real engine (fills the expansion ratio)", f"{fp}.engine.from_database"),
                        _set("Give the engine's mass myself instead", f"{fp}.engine.mass_method", "user",
                             "Edberg & Costa's engine relation needs the expansion ratio; a mass you give does not")])
+        if e.gimbal_method == "user" and not (_finite(e.gimbal_user_kg) and e.gimbal_user_kg >= 0):
+            # it crashed in the mass budget with a TypeError (review/REVIEW_11.md A1)
+            E("GIMB", f"{p}: the gimbal method 'user' needs the gimbal mass per engine", field=f"{fp}.engine.gimbal_user_per_engine_kg",
+              options=[_set("Gimbal mass from Edberg & Costa's relation (Table 8.9)", f"{fp}.engine.gimbal_method", "mer"),
+                       _set("No separate gimbal mass", f"{fp}.engine.gimbal_method", "none")])
         if e.gimbal_method == "mer" and not e.chamber_pressure_Pa:
             E("GIMB", f"{p}: the gimbal MER (Table 8.9) needs a chamber pressure" + _db_hint(e, "chamber_pressure_Pa")
                       + "; give one in the design file or set gimbal_method to 'none'", field=f"{fp}.engine.chamber_pressure_Pa",
@@ -1204,6 +1248,13 @@ def _check_boosters(spec, E, W) -> None:
         E("BOOSTMASS", "booster propellant mass and burn time must be positive",
           field="boosters.prop_mass_each_kg" if b.prop_mass_each_kg <= 0 else "boosters.burn_time_s",
           options=[_go("Pick a real booster (fills its propellant and burn time)", "boosters.from_database")])
+    if b.inert_mass_method == "mass_fraction" and not (_finite(b.inert_mass_fraction) and 0 < b.inert_mass_fraction < 1):
+        # a raw ValueError naming casing_mass_fraction, which is not the input (review/REVIEW_11.md A2). 0.12 is a
+        # typical strap-on inert fraction (GEM-63 about 0.11, P120C about 0.08 - assumed as a starting value)
+        E("BOOSTINERT", "the strap-ons' inert mass as a fraction needs the fraction, above 0 and below 1",
+          field="boosters.inert_mass_fraction",
+          options=[_set("Use a fraction of 0.12", "boosters.inert_mass_fraction", 0.12,
+                        "a typical strap-on's inert mass over its loaded propellant; assumed, change it to your motor's")])
     if b.inert_mass_method == "user_mass" and b.inert_mass_each_kg is None:
         E("BOOSTINERT", "inert_mass_method 'user_mass' needs inert_mass_each_kg", field="boosters.inert_mass_each_kg",
           options=[_set("Inert mass as a fraction instead", "boosters.inert_mass_method", "mass_fraction")])

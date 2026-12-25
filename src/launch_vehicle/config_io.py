@@ -184,6 +184,10 @@ CREATABLE_LEAVES = {("engine", "from_database"): dict(u="-", d="Name a row from 
                     ("aerodynamics", "constant_cd"): dict(u="-", d="The drag coefficient at every Mach number, for drag_model constant"),
                     ("aerodynamics", "mach_table"): dict(u="-", d="Mach numbers for drag_model table, in rising order"),
                     ("aerodynamics", "cd_table"): dict(u="-", d="Drag coefficient at each Mach number of mach_table, for drag_model table"),
+                    # rows some shipped designs lacked, so the atmosphere could not be chosen and the T/W search's dynamic-
+                    # pressure bind had no limit there (review/REVIEW_11.md B3)
+                    ("mission", "atmosphere_model"): dict(u="-", d="book_exponential (Eqs. 6:50/6:53, h0 = 7.64 km, with US76 temperature for the speed of sound) | us76 (the 1976 standard throughout)"),
+                    ("constraints", "max_dynamic_pressure_Pa"): dict(u="Pa", d="Dynamic pressure the vehicle may be flown to, held by the thrust-to-weight search when it binds dynamic pressure. Empty: no limit"),
                     ("aerodynamics", "cd_table_power_off"): dict(u="-", d="Drag coefficient at each Mach number of mach_table with the engines off (a coast), for drag_model table. Empty: the one table is used powered and coasting"),
                     ("aerodynamics", "surface_roughness_m"): dict(u="m", d="Equivalent sand-grain roughness of the skin, for the geometry drag model"),
                     ("aerodynamics", "nose_shape"): dict(u="-", d="cone | ogive - shape of the fairing nose, for the geometry drag model"),

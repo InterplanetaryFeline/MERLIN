@@ -955,6 +955,11 @@ def orbit_check(res, traj=None, root: str = "") -> dict | None:
     gave a three-stage vehicle a 38 s first stage on Edberg & Costa's loss regression, and the Summary said "Converged"
     over a vehicle whose stage 2 lit at a few kilometres at a thrust-to-weight of 1.0 and came back down. `traj` is
     the trajectory analysis's flight when it was run; otherwise the vehicle is flown here (about 2 s)."""
+    if not getattr(res, "converged", True):
+        # a 19,351 t M-V that did not converge, with 29 m nozzles, was called "reached" (review/REVIEW_11.md B1)
+        return {"reached": False, "verdict": "not_checked", "status": "",
+                "headline": "The sizing did not converge, so whether this vehicle reaches its orbit was not checked.",
+                "diagnosis": []}
     if traj is None:
         try:
             drag = aero.model_from_config(res.spec.mission.get("aerodynamics"), root=root)
