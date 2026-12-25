@@ -114,6 +114,7 @@ STATIC_CHOICES: dict = {
     "mission.aerodynamics.drag_model": [("geometry", "From this vehicle's geometry (varies with Mach)"),
                                         ("book_titan2", "Edberg & Costa Titan II curve (varies with Mach, Fig. 6.13)"),
                                         ("table", "Your own table of Cd against Mach"),
+                                        ("csv", "A table of Cd against Mach from a CSV file"),
                                         ("constant", "One fixed Cd at every Mach (hand checks only)")],
     "mission.aerodynamics.nose_shape": [("cone", "Cone"), ("ogive", "Tangent ogive")],
 }
@@ -433,7 +434,7 @@ LEAF_LABELS: dict = {
     "poisson": "Poisson's ratio",
 
     # mission
-    "payload_mass_kg": "Payload mass", "payload_adapter_mass_kg": "Payload adapter mass",
+    "payload_mass_kg": "Payload mass", "payload_adapter_mass_kg": "Payload adapter mass (empty: from the method)",
     "payload_envelope_diameter_m": "Payload envelope diameter",
     "payload_envelope_length_m": "Payload envelope length",
     "delta_v_override_mps": "Total delta-v required (override)",
@@ -453,6 +454,7 @@ LEAF_LABELS: dict = {
     "constant_cd": "Fixed drag coefficient",
     "mach_table": "Mach numbers of your drag table", "cd_table": "Cd at each of those Mach numbers",
     "cd_table_power_off": "Cd at each of those Mach numbers, engines off",
+    "csv_file": "The CSV file of Cd against Mach",
     "surface_roughness_m": "Surface roughness (geometry drag)", "nose_shape": "Nose shape (geometry drag)",
     "nose_bluntness": "Nose tip bluntness (geometry drag)",
     "gust_increment_mps": "Gust increment", "kind": "Kind",
@@ -718,11 +720,19 @@ _STAGE_MASS_KEYS = ("feed_system_mass_per_engine_kg", "pressurant_mass_fraction_
                     "avionics_mass_override_kg")
 
 
+#: every input of the payload adapter, wherever the design file keeps it
+_ADAPTER_PATHS = ("mission.payload_adapter_mass_kg", "vehicle.payload_adapter_method", "vehicle.paf_length_over_D")
+
+
 def place(path: str) -> tuple:
     """(section, topic) for an input path. The section is the big heading, the topic the fold inside it."""
     n = normalise(path)
     # work on the dotted spelling throughout, so stages[0]. and stages.0. route identically
     p = re.sub(r"\[(\d+)\]", r".\1", str(path))
+    if p in _ADAPTER_PATHS:
+        # the adapter's mass sits in the mission block of the file and its shape and method in the vehicle block; on the
+        # page they are one fold (asked 2026-12-25: they were split between the Mission and Vehicle tabs)
+        return "Vehicle", "Payload adapter"
     if p.startswith("mission."):
         rest = p[len("mission."):]
         for pre, topic in _MISSION_TOPICS:
@@ -740,7 +750,7 @@ def place(path: str) -> tuple:
     if p.startswith("fairing."):
         return "Payload fairing", "Fairing"
     if p.startswith("vehicle."):
-        return "Vehicle", "Staging and adapter"
+        return "Vehicle", "Staging"
     if p.startswith("constraints."):
         return "Limits to respect", "Limits"
     if p.startswith("boosters."):

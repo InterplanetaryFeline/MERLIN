@@ -789,10 +789,11 @@ def test_the_drag_model_dropdown_is_never_folded_away_and_only_its_own_inputs_sh
     with open(os.path.join(os.path.dirname(webgui.__file__), "gui_static", "index.html"), encoding="utf-8") as fh:
         page = fh.read()
     # the selected model's inputs are in view, except the geometry model's finer ones, which fold (asked 2026-12-24)
-    assert "MODEL_FIELD_RE.test(r.path) || (dragInputFor(r.path) === drag && !DRAG_DETAIL_RE.test(r.path))" in page
-    assert "if (needs && needs !== drag) continue;" in page
+    assert ("MODEL_FIELD_RE.test(r.path) || ((dragInputFor(r.path) || []).includes(drag) && "
+            "!DRAG_DETAIL_RE.test(r.path))") in page
+    assert "if (needs && !needs.includes(drag)) continue;" in page
     block = _re.search(r"const DRAG_INPUT_MODEL = \{(.*?)\};", page, _re.S).group(1)
-    named = dict(_re.findall(r'(\w+): "(\w+)"', block))
+    named = {k: _re.findall(r'"(\w+)"', v) for k, v in _re.findall(r'(\w+): \[([^\]]*)\]', block)}
     out = webgui.design_inputs(os.path.join(_paths.ROOT, "config", "default_design.yaml"),
                                os.path.join(_paths.ROOT, "config", "engineering_assumptions.yaml"))
     items = out["items"] if isinstance(out, dict) else out
@@ -800,8 +801,8 @@ def test_the_drag_model_dropdown_is_never_folded_away_and_only_its_own_inputs_sh
     assert set(named) <= set(aero_inputs), set(named) - set(aero_inputs)
     from launch_vehicle import gui_meta as _meta
     models = {value for value, _label in _meta.STATIC_CHOICES["mission.aerodynamics.drag_model"]}
-    assert set(named.values()) <= models
-    assert models == {"geometry", "book_titan2", "table", "constant"}
+    assert {m for ms in named.values() for m in ms} <= models
+    assert models == {"geometry", "book_titan2", "table", "csv", "constant"}
 
 
 def test_the_hidden_tabs_are_hidden_and_nothing_else_is():
@@ -1120,3 +1121,13 @@ def test_installing_into_a_folder_that_is_not_ksp_is_refused_with_a_reason():
         _post("/api/ksp_install", {"token": r["token"], "ksp_dir": os.path.join(ROOT, "no_such_ksp"), "save": ""})
     assert e.value.code == 400
     assert "not a Kerbal Space Program folder" in json.loads(e.value.read())["error"]
+
+
+def test_every_payload_adapter_input_is_in_one_fold():
+    """The adapter's mass is in the mission block of the file and its method and shape in the vehicle block; the page
+    split them between the Mission and Vehicle tabs (reported 2026-12-25). They are one fold now."""
+    from launch_vehicle import gui_meta as _meta
+    for p in ("mission.payload_adapter_mass_kg", "vehicle.payload_adapter_method", "vehicle.paf_length_over_D"):
+        assert _meta.place(p) == ("Vehicle", "Payload adapter"), p
+    assert _meta.place("vehicle.dv_fractions") == ("Vehicle", "Staging")
+    assert _meta.place("mission.payload_mass_kg") == ("Mission", "Payload and orbit")

@@ -180,15 +180,16 @@ CREATABLE_LEAVES = {("engine", "from_database"): dict(u="-", d="Name a row from 
                     ("fairing", "boattail"): dict(u="-", d="A fairing wider than the stage under it tapers down to that stage. fairing: the taper is the fairing's own boattail skirt, of the fairing's material, and is dropped with it, as on Atlas V and Falcon 9 (Edberg & Costa p.5). stage: it is a conical adapter on the upper stage, of the stages' skirt material, and stays on it to orbit"),
                     # a design without an aerodynamics block flies the geometry drag model; these let the GUI change
                     # it, and load a CSV table, there too (review/REVIEW_9.md B2)
-                    ("aerodynamics", "drag_model"): dict(u="-", d="How the drag coefficient is worked out: geometry (from this vehicle's own shape, against Mach), book_titan2 (Edberg & Costa's Titan II curve), table (your Mach and Cd tables) or constant (one Cd at every Mach)"),
+                    ("aerodynamics", "drag_model"): dict(u="-", d="How the drag coefficient is worked out: geometry (from this vehicle's own shape, against Mach), book_titan2 (Edberg & Costa's Titan II curve), table (your Mach and Cd tables) csv (the same table, read from a CSV file) or constant (one Cd at every Mach)"),
+                    ("aerodynamics", "csv_file"): dict(u="-", d="The CSV file the drag table was read from, for drag_model csv: Mach in one column, Cd or Cx in another, with or without a header. Its values are written into mach_table and cd_table (and the power-off table, from a power-off column), so the design keeps them without the file"),
                     ("aerodynamics", "constant_cd"): dict(u="-", d="The drag coefficient at every Mach number, for drag_model constant"),
-                    ("aerodynamics", "mach_table"): dict(u="-", d="Mach numbers for drag_model table, in rising order"),
-                    ("aerodynamics", "cd_table"): dict(u="-", d="Drag coefficient at each Mach number of mach_table, for drag_model table"),
+                    ("aerodynamics", "mach_table"): dict(u="-", d="Mach numbers for drag_model table or csv, in rising order"),
+                    ("aerodynamics", "cd_table"): dict(u="-", d="Drag coefficient at each Mach number of mach_table, for drag_model table or csv"),
                     # rows some shipped designs lacked, so the atmosphere could not be chosen and the T/W search's dynamic-
                     # pressure bind had no limit there (review/REVIEW_11.md B3)
                     ("mission", "atmosphere_model"): dict(u="-", d="book_exponential (Eqs. 6:50/6:53, h0 = 7.64 km, with US76 temperature for the speed of sound) | us76 (the 1976 standard throughout)"),
                     ("constraints", "max_dynamic_pressure_Pa"): dict(u="Pa", d="Dynamic pressure the vehicle may be flown to, held by the thrust-to-weight search when it binds dynamic pressure. Empty: no limit"),
-                    ("aerodynamics", "cd_table_power_off"): dict(u="-", d="Drag coefficient at each Mach number of mach_table with the engines off (a coast), for drag_model table. Empty: the one table is used powered and coasting"),
+                    ("aerodynamics", "cd_table_power_off"): dict(u="-", d="Drag coefficient at each Mach number of mach_table with the engines off (a coast), for drag_model table or csv. Empty: the one table is used powered and coasting"),
                     ("aerodynamics", "surface_roughness_m"): dict(u="m", d="Equivalent sand-grain roughness of the skin, for the geometry drag model"),
                     ("aerodynamics", "nose_shape"): dict(u="-", d="cone | ogive - shape of the fairing nose, for the geometry drag model"),
                     ("aerodynamics", "nose_bluntness"): dict(u="-", d="Diameter of a spherical nose tip over the fairing diameter, for the geometry drag model"),

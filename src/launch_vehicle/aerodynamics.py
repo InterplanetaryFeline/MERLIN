@@ -167,17 +167,21 @@ def model_from_config(cfg: dict | None, root: str = "") -> DragModel:
         return book_titan2_model()
     if kind == "constant":
         return constant_model(float(cfg.get("constant_cd", 0.29)))
-    if kind == "table":
+    if kind in ("table", "csv"):
+        # csv is the same table, read from a file by the GUI into mach_table and cd_table; csv_file names the file
         mach, cd = cfg.get("mach_table"), cfg.get("cd_table")
         if not mach or not cd:
-            raise ValueError("drag_model 'table' needs mach_table and cd_table: the Mach numbers and the "
-                             "drag coefficient at each, under mission.aerodynamics")
-        return table_model(mach, cd, cfg.get("cd_table_power_off"),
-                           source=cfg.get("table_source") or "user table (design file)")
+            raise ValueError(("drag_model 'csv' needs a CSV file loaded: Mach in one column, Cd or Cx in another"
+                              if kind == "csv" else
+                              "drag_model 'table' needs mach_table and cd_table: the Mach numbers and the "
+                              "drag coefficient at each, under mission.aerodynamics"))
+        src = cfg.get("table_source") or (f"table read from {cfg.get('csv_file')}" if kind == "csv" and cfg.get("csv_file")
+                                          else "user table (design file)")
+        return table_model(mach, cd, cfg.get("cd_table_power_off"), source=src)
     if kind in ("zoom_ld", "zoom"):
         raise ValueError("drag_model 'zoom_ld' was removed in v1.1: put the file's Mach numbers and drag "
                          "coefficients in mach_table and cd_table and use drag_model 'table'")
-    raise ValueError(f"unknown drag_model '{kind}' (geometry | book_titan2 | table | constant)")
+    raise ValueError(f"unknown drag_model '{kind}' (geometry | book_titan2 | table | csv | constant)")
 
 
 # ===========================================================================================================

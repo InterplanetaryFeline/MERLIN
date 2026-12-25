@@ -474,9 +474,15 @@ def _check_drag(aero: dict, E) -> None:
               options=[_set("Use a Cd of 0.29", A + "constant_cd", 0.29,
                             "the value a constant model uses when none is given"), geo])
         return
-    if kind == "table":
+    if kind in ("table", "csv"):
         mach, cd, off = aero.get("mach_table"), aero.get("cd_table"), aero.get("cd_table_power_off")
         bad = None
+        if kind == "csv" and not str(aero.get("csv_file") or "").strip():
+            # chosen in the dropdown and no file loaded yet: the refusal points at the row that loads one. The tables
+            # alone do not count: most designs ship a placeholder table, which would be flown as if it were the file
+            E("DRAGMODEL", "the drag model is a table from a CSV file, and no file has been loaded: load one (Mach in one "
+                           "column, Cd or Cx in another)", field=A + "csv_file", options=[geo])
+            return
         if not isinstance(mach, list) or len(mach) < 2:
             bad = (A + "mach_table", "the Mach table needs at least two Mach numbers")
         elif not all(_finite(m) and m >= 0.0 for m in mach):

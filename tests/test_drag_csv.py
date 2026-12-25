@@ -94,9 +94,39 @@ def test_the_endpoint_reads_and_refuses():
 
 
 def test_the_page_offers_the_csv_button_and_folds_the_geometry_details():
+    """The loader is a choice in the drag-model dropdown, with a row that loads the file (asked 2026-12-25), not a
+    link beside the dropdown."""
     page = open(INDEX, encoding="utf-8").read()
-    assert "load a CSV table" in page and "/api/drag_csv" in page
+    assert "Load a CSV file" in page and "/api/drag_csv" in page and "load a CSV table" not in page
+    assert 'setVal(A + "drag_model", "csv");' in page and 'csv_file: ["csv"]' in page
     assert "surface_roughness_m|nose_shape|nose_bluntness" in page
+    assert 'it.path === "mission.aerodynamics.drag_model" && !isLocked(it.path) ? dragCsvButton()' not in page
+
+
+def test_the_csv_drag_model_is_a_choice_and_flies_the_table_it_read():
+    from launch_vehicle import aerodynamics as aero, gui_meta, webgui
+    assert "csv" in {v for v, _ in gui_meta.STATIC_CHOICES["mission.aerodynamics.drag_model"]}
+    m = aero.model_from_config({"drag_model": "csv", "csv_file": "wind_tunnel.csv",
+                                "mach_table": [0.0, 1.0, 5.0], "cd_table": [0.2, 0.6, 0.25]})
+    t = aero.model_from_config({"drag_model": "table", "mach_table": [0.0, 1.0, 5.0], "cd_table": [0.2, 0.6, 0.25]})
+    assert m.kind == "table" and "wind_tunnel.csv" in m.source
+    assert [m.cd(x, 0.0) for x in (0.5, 1.0, 3.0)] == [t.cd(x, 0.0) for x in (0.5, 1.0, 3.0)]
+    rows = webgui.design_inputs(DEFAULT, ASSUMP)
+    rows = rows["items"] if isinstance(rows, dict) else rows
+    assert any(r["path"] == "mission.aerodynamics.csv_file" for r in rows)
+
+
+def test_the_csv_drag_model_with_no_file_loaded_is_refused_at_the_load_row():
+    from launch_vehicle.validation import InputError, validate_spec
+    sp = load_design(DEFAULT, ASSUMP, {"mission.aerodynamics.drag_model": "csv"})
+    with pytest.raises(InputError) as ei:
+        validate_spec(sp)
+    assert "no file has been loaded" in str(ei.value)
+    assert ei.value.field == "mission.aerodynamics.csv_file"
+    sp = load_design(DEFAULT, ASSUMP, {"mission.aerodynamics.drag_model": "csv", "mission.aerodynamics.csv_file": "a.csv",
+                                       "mission.aerodynamics.mach_table": [0.0, 2.0],
+                                       "mission.aerodynamics.cd_table": [0.3, 0.4]})
+    validate_spec(sp)
 
 
 # ---- after the first review of the reader (review/REVIEW_9.md A2, B3-B5)

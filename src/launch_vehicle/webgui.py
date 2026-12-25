@@ -530,6 +530,16 @@ def design_inputs(design_path, assump_path, describe: bool = False):
                           "required": False})
     # the power-off drag table, which no shipped design carries: without its row the CSV reader's power-off column never
     # reached a sizing (review/REVIEW_10.md B4)
+    # the row that loads a CSV drag table, read when the drag model is csv (asked 2026-12-25: a choice in the dropdown,
+    # then a row to load the file, as the table's rows appear for "Your own table")
+    if "mission.aerodynamics.csv_file" not in declared:
+        row = {"path": "mission.aerodynamics.csv_file", "value": None, "units": "-",
+               "description": _creatable_meta(["aerodynamics", "csv_file"])["d"],
+               "source": "No file loaded yet", "provenance": "user",
+               "group": _group_of("mission.aerodynamics.csv_file"), "type": "text", "required": False}
+        # straight under the drag model, above the table it fills
+        at = next((k for k, it in enumerate(items) if it.get("path") == "mission.aerodynamics.drag_model"), None)
+        items.insert(len(items) if at is None else at + 1, row)
     if "mission.aerodynamics.cd_table_power_off" not in declared:
         items.append({"path": "mission.aerodynamics.cd_table_power_off", "value": None, "units": "-",
                       "description": _creatable_meta(["aerodynamics", "cd_table_power_off"])["d"],

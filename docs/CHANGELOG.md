@@ -5,6 +5,8 @@ was true of that version. [`ACCURACY.md`](ACCURACY.md) has the current measureme
 
 **Not yet released**
 
+- **The CSV drag table is a choice in the drag model dropdown** (asked 2026-12-25): *A table of Cd against Mach from a CSV file* (`drag_model: csv`) brings in a **CSV file** row with a *Load a CSV file…* button, as *Your own table* brings in its table rows; the file's values go into `mach_table` and `cd_table`, its name into `csv_file`. Chosen with no file loaded, it is refused at that row. Before, the loader was a link beside the dropdown.
+- **The payload adapter's inputs are in one fold**, *Payload adapter* on the Vehicle & fairing tab (reported 2026-12-25): its mass had been under Mission, its mass method and height under Vehicle. The design file is unchanged; the mass row is labelled *(empty: from the method)*.
 - **Uncertainty: the share of samples that did not size is said beside the percentiles** (the owner's choice, 2026-12-25). The percentiles stay those of the samples that sized; when any did not, the Uncertainty tab, the report and the command line say, for example, *12 % of samples did not size (24 of 200). The percentiles are of the 176 that did*. Before, the count was a row in the table and the report, with no share and nothing beside the percentiles.
 
 - **Thirteenth review (review/REVIEW_13.md, 34 cases before the deadline: 11 converged, 23 refused, none crashed):** a
