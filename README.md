@@ -151,9 +151,7 @@ So expect a liquid launcher within about 20 %, and treat an all-solid one with m
 lightest, <!--v:app.ariane62.formula-->-24.7 %<!--/v-->, and Falcon 9 the heaviest, <!--v:app.falcon9.formula-->+17.7 %<!--/v-->. The Summary shows these errors beside
 every result, for the vehicles most like yours. [`docs/ACCURACY.md`](docs/ACCURACY.md) names the vehicles that size without reaching
 orbit and the ones that do not size with simulated losses, and attributes each error to its cause; its tables and this one
-are written from `config/accuracy_record.json` by `tools/doc_tables.py`. Measured <!--v:measured-->2026-12-25<!--/v-->, after the cases took their
-figures from the manufacturers' user manuals wherever one was found, and with the taper under a wider fairing dropped with
-the fairing as its boattail. No input was tuned to match a vehicle.
+are written from `config/accuracy_record.json` by `tools/doc_tables.py`. No input was tuned to match a vehicle.
 
 ## Documentation
 
@@ -198,7 +196,6 @@ The others, and what they are used for:
 | E. L. Fleeman, *Tactical Missile Design* (AIAA, 2001), and the OpenRocket technical documentation (S. Niskanen) | drag from the vehicle's shape |
 | Arianespace, *Ariane 6 User's Manual*, Issue 2 (2021) | the heating limit for fairing jettison, and fairing venting |
 | P. Goldyn et al., *Preliminary Design of Expendable and Reusable Mixed-Staged Launch Vehicles* (J. Spacecraft and Rockets, 2025), with two RETALT papers of the FAR 2022 conference | landing a first stage: the descent, its legs, fins and reserve |
-| European Spaceflight, *The case of the missing Vega AVUM propellant tanks* (2023) | the four side-by-side tanks of Vega's upper stage |
 | [GMAT](https://sourceforge.net/projects/gmat/) R2026a and its help files (NASA) | the GMAT export and its check |
 | US Standard Atmosphere 1976 | air temperature and speed of sound |
 | NIMA TR8350.2, *Department of Defense World Geodetic System 1984*, 3rd ed. (2000) | the Earth's size, gravity, rotation and bulge (J2), the default Earth since 1.9.1 |
