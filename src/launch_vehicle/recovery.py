@@ -292,8 +292,12 @@ def optimise(spec, verify: bool = True, **kw):
     try:
         res = size(spec, False)
         ratio = wide(res) if res.converged else None
-    except (SizingError, InputError):
-        pass                                                    # its own split cannot land: the search may find one that can
+    except (SizingError, InputError) as ex:
+        # its own split cannot land: the search may find one that can, starting from the landing propellant flown at
+        # the split its refusal offers. The first guess alone (fitted without strap-ons) was 2.7 times what the core of
+        # examples/example_boosters.yaml burns landing back at the site, and every split the search tried was refused
+        # though a typed 28 % landed (review/REVIEW_12.md B3, measured 2026-12-25)
+        ratio = _seed_from_offer(spec, ex)
     ratio = ratio or first_guess(r)
     for _ in range(3):
         s, note = op.apply_optimum(with_ratio(spec, ratio), verify, **kw)
@@ -315,6 +319,25 @@ def optimise(spec, verify: bool = True, **kw):
     if not note.get("applied"):
         return spec, note
     return with_ratio(s, None), note
+
+
+def _seed_from_offer(spec, ex):
+    """The ratio from a landing flown at the split a refusal offers ("Give stage N X % of the delta-v"), or None."""
+    from .convergence import SizingError
+    from .validation import InputError
+    for o in getattr(ex, "options", None) or []:
+        fr = (o.get("set") or {}).get("vehicle.dv_fractions") if isinstance(o, dict) else None
+        if not fr:
+            continue
+        s = copy.copy(spec)
+        s.dv_fractions = list(fr)
+        try:
+            res = size(s, False)
+        except (SizingError, InputError):
+            continue
+        if res.converged:
+            return wide(res)
+    return None
 
 
 def wide(res) -> Ratio:

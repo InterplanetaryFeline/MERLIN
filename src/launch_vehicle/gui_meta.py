@@ -850,6 +850,10 @@ def describe_inputs(items: list, assump: dict | None = None) -> list:
     return order_for_display(out)
 
 
+#: inputs that override what the rest of their fold works out: shown last in it
+_TAIL_LEAVES = ("delta_v_override_mps",)
+
+
 def order_for_display(rows: list) -> list:
     """Put the shape-deciding control at the top of its stage, leaving everything else as it was.
 
@@ -897,7 +901,9 @@ def order_for_display(rows: list) -> list:
                     put(d)
         for r in rest:
             put(r)
-        out.extend(lead + placed)
+        # an override of what the rest of the fold works out goes last (asked 2026-12-25: the total delta-v)
+        tail = [r for r in placed if r["path"].rsplit(".", 1)[-1] in _TAIL_LEAVES]
+        out.extend(lead + [r for r in placed if r not in tail] + tail)
     return out
 
 

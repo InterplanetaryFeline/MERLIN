@@ -898,3 +898,24 @@ def test_r13_a_tank_wider_than_its_stage_is_offered_both_plain_fixes():
         size_vehicle(load_design(DEFAULT, ASSUMP, ov), keep_history=False)
     got = {o["path"]: o["value"] for o in ex.value.options}
     assert got.get("stages[0].tank.diameter_m", "x") is None and got.get("stages[0].diameter_m") == 3.4
+
+
+def test_the_landing_search_starts_from_the_split_its_refusal_offers():
+    """REVIEW_12 B3: a core with strap-ons whose own split cannot land started the search from the first guess, 2.7
+    times the landing propellant its core burns, and every split was refused though a typed 28 % landed (measured
+    2026-12-25 on examples/example_boosters.yaml, RTLS: with the seed the search lands at 29.1 %, 534.7 t). The seed is
+    the landing flown at the offered split; a refusal with no split to offer leaves the first guess."""
+    from unittest import mock
+    from launch_vehicle import recovery as R
+    from launch_vehicle.convergence import SizingError
+    spec = mock.Mock(dv_fractions=[0.44, 0.56])
+    ex = SizingError("no vehicle closes", options=[{"label": "Land on a ship instead", "path": "x", "value": "ship"},
+                                                   {"label": "Give stage 1 28 %", "set": {"vehicle.dv_fractions": [0.28, 0.72]}}])
+    flown = mock.Mock(converged=True)
+    with mock.patch.object(R, "size", return_value=flown) as sz, mock.patch.object(R, "wide", return_value="ratio") as wd:
+        assert R._seed_from_offer(spec, ex) == "ratio"
+        assert sz.call_args[0][0].dv_fractions == [0.28, 0.72]
+        wd.assert_called_once_with(flown)
+    with mock.patch.object(R, "size") as sz:
+        assert R._seed_from_offer(spec, SizingError("no split", options=[])) is None
+        sz.assert_not_called()

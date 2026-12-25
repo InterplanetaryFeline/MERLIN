@@ -5,6 +5,8 @@ was true of that version. [`ACCURACY.md`](ACCURACY.md) has the current measureme
 
 **Not yet released**
 
+- **"Let MERLIN find a split that lands" works on a core with strap-ons** (REVIEW_12 B3). When the design's own split cannot land, the search now starts from the landing flown at the split the refusal offers ("Give stage 1 X %"), not from the first guess, which was 2.7 times the landing propellant the core of `example_boosters` burns coming back to the site. Measured 2026-12-25 on that case: refused at all 201 splits before; now it lands at 29.1 % / 70.9 %, 534.7 t (a typed 28 % gives 539.0 t), in 176 s.
+- *Total delta-v required (override)* is the last row of the Orbit fold.
 - **Payload adapter mass is a method, *Mass I give*** (asked 2026-12-25): choosing it in *Payload adapter mass method* brings in the mass row, as a tank's *Mass I give* does; under the other methods the mass is not read. With no mass it is refused (PAFUSER), offered the Table 8.8 value for the payload. A file that gives a mass and names no method is read as before. No shipped design sets an adapter mass, so no result moves.
 - **Total delta-v required (override)** is in the *Orbit* fold; *Payload and orbit* is now *Payload*.
 - **Drag tables say engines on and engines off**; a CSV drag model with a table already in its fields flies it, file or not (refused before, though the table was in view); with no table at all it is refused at the load row.

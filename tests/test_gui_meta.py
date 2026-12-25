@@ -425,3 +425,14 @@ def test_the_page_hides_what_the_chosen_method_does_not_read():
     assert "function hiddenByChoice(it)" in page and "if (hiddenByChoice(it)) continue;" in page
     assert "r.controls || !!r.shown_when" in page
     assert "it.shown_when.required && isBlank(v)" in page and "const needs = needsValue(it);" in page
+
+
+def test_the_total_delta_v_override_is_last_in_the_orbit_fold():
+    """Asked 2026-12-25: the override of the whole budget goes after the orbit's own inputs."""
+    rows = [{"path": p, "section": "Mission", "topic": "Orbit"} for p in
+            ("mission.delta_v_override_mps", "mission.orbit.type", "mission.orbit.perigee_altitude_m",
+             "mission.orbit.eccentricity")]
+    out = M.order_for_display(rows)
+    assert out[-1]["path"] == "mission.delta_v_override_mps"
+    assert [r["path"] for r in out[:3]] == ["mission.orbit.type", "mission.orbit.perigee_altitude_m",
+                                             "mission.orbit.eccentricity"]
