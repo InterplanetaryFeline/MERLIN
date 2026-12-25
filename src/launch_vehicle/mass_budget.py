@@ -38,10 +38,12 @@ def paf_mass(spec) -> float:
                  0.15 m_PL for payload mounts below 20 kg.
     'auto'     : the fraction form below the small-launcher payload threshold, the MER above it.
     """
-    if spec.paf_mass_override_kg is not None:
-        return spec.paf_mass_override_kg
-    m, pl = spec.mer, spec.payload_mass_kg
     method = spec.paf_method
+    if method == "user":
+        # 'Mass I give': mission.payload_adapter_mass_kg. Under any other method that input is not read (2026-12-25:
+        # it had been an override beside the method, in another tab)
+        return float(spec.paf_mass_override_kg)
+    m, pl = spec.mer, spec.payload_mass_kg
     mer_val = m["paf_a"] * pl + m["paf_b"]
     frac_val = m["paf_small_payload_fraction"] * pl
     if method == "mer":
@@ -50,7 +52,7 @@ def paf_mass(spec) -> float:
         return frac_val
     if method == "auto":
         return frac_val if pl < m["paf_fraction_payload_threshold_kg"] else mer_val
-    raise ValueError(f"unknown payload-adapter method '{method}' (use mer, fraction or auto)")
+    raise ValueError(f"unknown payload-adapter method '{method}' (use mer, fraction, auto or user)")
 
 
 def fairing_mass(spec, fairing_segs: list) -> float:

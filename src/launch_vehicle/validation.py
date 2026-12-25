@@ -477,11 +477,12 @@ def _check_drag(aero: dict, E) -> None:
     if kind in ("table", "csv"):
         mach, cd, off = aero.get("mach_table"), aero.get("cd_table"), aero.get("cd_table_power_off")
         bad = None
-        if kind == "csv" and not str(aero.get("csv_file") or "").strip():
-            # chosen in the dropdown and no file loaded yet: the refusal points at the row that loads one. The tables
-            # alone do not count: most designs ship a placeholder table, which would be flown as if it were the file
-            E("DRAGMODEL", "the drag model is a table from a CSV file, and no file has been loaded: load one (Mach in one "
-                           "column, Cd or Cx in another)", field=A + "csv_file", options=[geo])
+        if kind == "csv" and not (isinstance(mach, list) and mach and isinstance(cd, list) and cd):
+            # chosen in the dropdown with no file loaded and no table to fly: the refusal points at the row that loads
+            # one. A table already in the fields is flown as it stands, file or not (asked 2026-12-25: refusing a table
+            # in plain view was inconsistent)
+            E("DRAGMODEL", "the drag model is a table from a CSV file, and there is no table yet: load a file (Mach in "
+                           "one column, Cd or Cx in another)", field=A + "csv_file", options=[geo])
             return
         if not isinstance(mach, list) or len(mach) < 2:
             bad = (A + "mach_table", "the Mach table needs at least two Mach numbers")
@@ -635,9 +636,18 @@ def validate_spec(spec) -> list:
                              "dynamic deflection and acoustic blankets - so shrink it knowingly"})
         E("FAIRFIT", f"payload envelope plus radial clearance ({need:.2f} m) does not fit inside the "
                      f"{f.diameter_m:.2f} m fairing", field="fairing.diameter_m", options=opts)
-    if spec.paf_method not in ("mer", "fraction", "auto"):
-        E("PAFMETH", "vehicle.payload_adapter_method must be mer, fraction or auto", field="vehicle.payload_adapter_method",
+    if spec.paf_method not in ("mer", "fraction", "auto", "user"):
+        E("PAFMETH", "vehicle.payload_adapter_method must be mer, fraction, auto or user", field="vehicle.payload_adapter_method",
           options=[_set("Use Edberg & Costa's adapter relation (Table 8.8)", "vehicle.payload_adapter_method", "mer")])
+    elif spec.paf_method == "user":
+        v = spec.paf_mass_override_kg
+        if not (_finite(v) and v >= 0.0):
+            mer = spec.mer.get("paf_a", 0.0755) * spec.payload_mass_kg + spec.mer.get("paf_b", 50.0)
+            E("PAFUSER", f"the payload adapter mass method is 'Mass I give', and the mass is {v!r}: give a mass in kg, "
+                         "0 or more", field="mission.payload_adapter_mass_kg",
+              options=[_set(f"Give it {mer:,.0f} kg", "mission.payload_adapter_mass_kg", round(mer),
+                            "what Edberg & Costa's adapter relation (Table 8.8) gives for this payload"),
+                       _set("Use Edberg & Costa's adapter relation (Table 8.8)", "vehicle.payload_adapter_method", "mer")])
     if spec.mission.get("loss_model") not in ("book_penalty", "book_k1k2", "book_simple", "simulated", "user"):
         E("LOSSMODEL", f"unknown loss model '{spec.mission.get('loss_model')}' "
                        "(book_penalty | book_k1k2 | book_simple | simulated | user)", field="mission.losses.model",
@@ -1560,7 +1570,7 @@ def _result_field(issue, spec):
 _CODE_FIELD = {
     "ORBIT": "mission.orbit.type", "SITEALT": "mission.launch_site.altitude_m",
     "SITELAT": "mission.launch_site.latitude_deg", "DVMODE": "vehicle.dv_allocation_mode",
-    "PAFMETH": "vehicle.payload_adapter_method", "LOSSMODEL": "mission.losses.model",
+    "PAFMETH": "vehicle.payload_adapter_method", "PAFUSER": "mission.payload_adapter_mass_kg", "LOSSMODEL": "mission.losses.model",
     "ASCTIME": "mission.losses.ascent_time_override_s", "AIRLAUNCH": "mission.losses.model",
     "OPTOBJ": "vehicle.optimise_objective", "OPTONE": "vehicle.optimise_dv_split",
     "OPTMODE": "vehicle.optimise_dv_split", "ACCEL": "constraints.max_accel_g",

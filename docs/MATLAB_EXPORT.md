@@ -131,7 +131,7 @@ Vehicle-level choices that are not one stage's.
 | `dv_fractions` | double row | - | Share of the total delta-v given to each stage, as sized (sums to 1). |
 | `optimise_dv_split` | logical | - | Whether the design asks for the split to be optimised before sizing. |
 | `optimise_objective` | char | - | glom / cost / payload. |
-| `payload_adapter_method` | char | - | mer / fraction / auto. |
+| `payload_adapter_method` | char | - | mer / fraction / auto / user. |
 | `constraints` | struct | - | The limits the design must respect, as written in it (field names as in the YAML). |
 | `convergence_tol` | double | - | Sizing-loop relative tolerance. |
 | `convergence_max_iter` | double | - | Sizing-loop iteration limit. |

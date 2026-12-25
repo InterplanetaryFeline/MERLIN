@@ -24,7 +24,8 @@ def custom_spec(modify):
 
 def book_tsto_overrides():
     """Edberg & Costa Example 1 (p.480): Isp 291/340 s, dv 3757/4842 m/s, s 0.08/0.10, 10 t payload; no PAF/fairing/start-up."""
-    o = {"mission.delta_v_override_mps": 8599.0, "mission.payload_adapter_mass_kg": 0.0, "fairing.mass_override_kg": 0.0,
+    o = {"mission.delta_v_override_mps": 8599.0, "mission.payload_adapter_mass_kg": 0.0,
+         "vehicle.payload_adapter_method": "user", "fairing.mass_override_kg": 0.0,
          "vehicle.dv_allocation_mode": "fixed", "vehicle.dv_fixed_mps": [3757.0, 4842.0],
          "stages.0.engine.isp_effective_mode": "user", "stages.0.engine.isp_effective_user_s": 291.0,
          "stages.0.structure_mode": "aggregate_s", "stages.0.structural_factor_s": 0.08,

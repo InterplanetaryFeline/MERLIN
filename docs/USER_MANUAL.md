@@ -203,7 +203,7 @@ Overrides on the command line and in code use dotted paths into the *unwrapped* 
 | Field | Meaning |
 |---|---|
 | `payload_mass_kg` | Payload delivered to the injection orbit (adapter and fairing are separate). |
-| `payload_adapter_mass_kg` | PAF mass; `null` uses the MER `0.0755 m_PL + 50 kg` (Table 8.8). |
+| `payload_adapter_mass_kg` | PAF mass, read when `vehicle.payload_adapter_method` is `user` (*Mass I give*); under `mer`, `fraction` or `auto` it is not read. A file that gives a mass and names no method is read as `user`. In the GUI it is in the *Payload adapter* fold of Vehicle & fairing, with the method and the height. |
 | `payload_envelope_diameter_m`, `payload_envelope_length_m` | Static envelope; must fit inside the fairing with the radial clearance. |
 | `delta_v_override_mps` | Replaces the whole budget with one number (study/testing only). |
 | `orbit.type` | `LEO`, `SSO`, `GTO`, `GEO_VIA_GTO`, `GEO_DIRECT`, `CUSTOM`. |

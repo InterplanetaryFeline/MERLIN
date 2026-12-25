@@ -116,12 +116,16 @@ def test_the_csv_drag_model_is_a_choice_and_flies_the_table_it_read():
     assert any(r["path"] == "mission.aerodynamics.csv_file" for r in rows)
 
 
-def test_the_csv_drag_model_with_no_file_loaded_is_refused_at_the_load_row():
+def test_the_csv_drag_model_with_no_table_is_refused_at_the_load_row():
+    """With no table at all it is refused at the load row; a table already in the fields is flown, file or not (asked
+    2026-12-25)."""
     from launch_vehicle.validation import InputError, validate_spec
-    sp = load_design(DEFAULT, ASSUMP, {"mission.aerodynamics.drag_model": "csv"})
+    validate_spec(load_design(DEFAULT, ASSUMP, {"mission.aerodynamics.drag_model": "csv"}))
+    sp = load_design(DEFAULT, ASSUMP, {"mission.aerodynamics.drag_model": "csv", "mission.aerodynamics.mach_table": None,
+                                       "mission.aerodynamics.cd_table": None})
     with pytest.raises(InputError) as ei:
         validate_spec(sp)
-    assert "no file has been loaded" in str(ei.value)
+    assert "there is no table yet" in str(ei.value)
     assert ei.value.field == "mission.aerodynamics.csv_file"
     sp = load_design(DEFAULT, ASSUMP, {"mission.aerodynamics.drag_model": "csv", "mission.aerodynamics.csv_file": "a.csv",
                                        "mission.aerodynamics.mach_table": [0.0, 2.0],

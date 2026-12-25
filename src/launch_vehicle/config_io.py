@@ -184,7 +184,7 @@ CREATABLE_LEAVES = {("engine", "from_database"): dict(u="-", d="Name a row from 
                     ("aerodynamics", "csv_file"): dict(u="-", d="The CSV file the drag table was read from, for drag_model csv: Mach in one column, Cd or Cx in another, with or without a header. Its values are written into mach_table and cd_table (and the power-off table, from a power-off column), so the design keeps them without the file"),
                     ("aerodynamics", "constant_cd"): dict(u="-", d="The drag coefficient at every Mach number, for drag_model constant"),
                     ("aerodynamics", "mach_table"): dict(u="-", d="Mach numbers for drag_model table or csv, in rising order"),
-                    ("aerodynamics", "cd_table"): dict(u="-", d="Drag coefficient at each Mach number of mach_table, for drag_model table or csv"),
+                    ("aerodynamics", "cd_table"): dict(u="-", d="Drag coefficient at each Mach number of mach_table with the engines on, for drag_model table or csv; with no engines-off table, used with the engines off too"),
                     # rows some shipped designs lacked, so the atmosphere could not be chosen and the T/W search's dynamic-
                     # pressure bind had no limit there (review/REVIEW_11.md B3)
                     ("mission", "atmosphere_model"): dict(u="-", d="book_exponential (Eqs. 6:50/6:53, h0 = 7.64 km, with US76 temperature for the speed of sound) | us76 (the 1976 standard throughout)"),
@@ -635,7 +635,9 @@ def build_spec(design: dict, assump: dict, reg: list | None = None, name: str = 
     spec = VehicleSpec(
         name=name, mission=mission, payload_mass_kg=_need(m, "payload_mass_kg", "mission"),
         paf_mass_override_kg=m.get("payload_adapter_mass_kg"), paf_length_over_D=_need(vh, "paf_length_over_D", "vehicle"),
-        paf_method=vh.get("payload_adapter_method", "mer"),
+        # an adapter mass in a file that names no method is the mass given, as it was read before "user" existed
+        paf_method=vh.get("payload_adapter_method",
+                          "user" if m.get("payload_adapter_mass_kg") is not None else "mer"),
         fairing=fairing, stages=stages, dv_mode=_need(vh, "dv_allocation_mode", "vehicle"),
         dv_fractions=vh.get("dv_fractions"), dv_fixed=vh.get("dv_fixed_mps"),
         optimise_dv=bool(vh.get("optimise_dv_split", False)),

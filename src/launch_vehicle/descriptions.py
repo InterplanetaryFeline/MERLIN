@@ -304,6 +304,15 @@ DESCRIPTIONS.update({
     "mission.losses.steering_mps": "Delta-v lost to steering (thrust not along the velocity), used only when the "
                                    "loss model is your own estimates.",
     "mission.losses.other_allowance_mps": "Any extra delta-v allowance added on top of the loss model.",
+    "mission.payload_adapter_mass_kg": "Mass of the payload adapter (payload attach fitting), read when its mass method "
+                                       "is 'Mass I give'.",
+    "vehicle.payload_adapter_method": "How the payload adapter's mass is found: Edberg & Costa's relation (Table 8.8, "
+                                      "0.0755 x payload + 50 kg), 0.15 x payload for small payloads, the one that fits the "
+                                      "payload, or a mass you give.",
+    "mission.aerodynamics.cd_table": "Drag coefficient at each Mach number of the table, with the engines on. With no "
+                                     "engines-off table it is used with the engines off too.",
+    "mission.aerodynamics.cd_table_power_off": "Drag coefficient at each Mach number of the table with the engines off "
+                                               "(a coast). Empty: the engines-on table is used throughout.",
     "mission.delta_v_override_mps": "A total delta-v that replaces the whole budget, for studies and tests. Empty "
                                     "builds the budget from the orbit and the losses.",
     "mission.air_launch.release_altitude_m": "Altitude at which the carrier aircraft releases the rocket.",
@@ -406,6 +415,11 @@ _LIBS = ("propellants", "propellant_combinations", "solid_propellants", "tank_ma
 _STOP = {"the", "of", "a", "an", "s", "isp", "not", "applicable", "to", "in", "for", "per"}
 
 
+#: inputs whose text in the design files no longer holds: the adapter mass was an override beside the method ("null =
+#: use MER") until it became the method 'Mass I give' (2026-12-25)
+_FILE_TEXT_OUTDATED = {"mission.payload_adapter_mass_kg"}
+
+
 def key_of(path: str) -> str:
     """`stages[1].engine.isp_vac_s` -> `stages.*.engine.isp_vac_s`; `propellants.LOX.role` -> `propellants.*.role`."""
     t = re.sub(r"\[(\d+)\]", r".\1", str(path))
@@ -430,6 +444,8 @@ def describe(path: str, label: str, file_d: str | None) -> tuple:
     mean = DESCRIPTIONS.get(key_of(path))
     if not mean:
         return file_d or "", None
+    if key_of(path) in _FILE_TEXT_OUTDATED:
+        return mean, None
     fd = (file_d or "").strip()
     w = _words(fd)
     # a note that is mostly the label or the meaning again says nothing new

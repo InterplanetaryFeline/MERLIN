@@ -126,7 +126,7 @@ CONFIG = ("vehicle.configuration", "Vehicle-level choices that are not one stage
     F("dv_fractions", "double row", "-", "Share of the total delta-v given to each stage, as sized (sums to 1)."),
     F("optimise_dv_split", "logical", "-", "Whether the design asks for the split to be optimised before sizing."),
     F("optimise_objective", "char", "-", "glom | cost | payload."),
-    F("payload_adapter_method", "char", "-", "mer | fraction | auto."),
+    F("payload_adapter_method", "char", "-", "mer | fraction | auto | user."),
     F("constraints", "struct", "-", "The limits the design must respect, as written in it (field names as in the YAML)."),
     F("convergence_tol", "double", "-", "Sizing-loop relative tolerance."),
     F("convergence_max_iter", "double", "-", "Sizing-loop iteration limit."),

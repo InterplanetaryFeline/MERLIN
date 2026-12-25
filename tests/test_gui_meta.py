@@ -51,7 +51,7 @@ def test_a_stage_field_lands_in_its_stage_whichever_spelling_is_used():
 
 
 def test_mission_splits_into_what_the_mission_is_and_how_it_is_flown():
-    assert M.place("mission.payload_mass_kg") == ("Mission", "Payload and orbit")
+    assert M.place("mission.payload_mass_kg") == ("Mission", "Payload")
     assert M.place("mission.orbit.inclination_deg") == ("Mission", "Orbit")
     assert M.place("mission.launch_site.latitude_deg") == ("Mission", "Launch site")
     assert M.place("mission.wind.profile") == ("Mission", "Winds aloft")

@@ -1130,4 +1130,31 @@ def test_every_payload_adapter_input_is_in_one_fold():
     for p in ("mission.payload_adapter_mass_kg", "vehicle.payload_adapter_method", "vehicle.paf_length_over_D"):
         assert _meta.place(p) == ("Vehicle", "Payload adapter"), p
     assert _meta.place("vehicle.dv_fractions") == ("Vehicle", "Staging")
-    assert _meta.place("mission.payload_mass_kg") == ("Mission", "Payload and orbit")
+    assert _meta.place("mission.payload_mass_kg") == ("Mission", "Payload")
+
+
+def test_the_adapter_mass_is_the_method_mass_i_give():
+    """The adapter mass is read only under the method 'Mass I give', which brings its row in, as a tank's 'Mass I give'
+    does (asked 2026-12-25); with no mass it is refused with the relation's value as the fix."""
+    from launch_vehicle import gui_meta as _meta
+    from launch_vehicle.config_io import load_design
+    from launch_vehicle.convergence import size_vehicle
+    from launch_vehicle.mass_budget import paf_mass
+    from launch_vehicle.validation import InputError, validate_spec
+    from launch_vehicle import paths as _paths
+    D = os.path.join(_paths.ROOT, "config", "default_design.yaml")
+    A = os.path.join(_paths.ROOT, "config", "engineering_assumptions.yaml")
+    assert ("user", "Mass I give") in _meta.STATIC_CHOICES["vehicle.payload_adapter_method"]
+    rule = _meta.shown_when("mission.payload_adapter_mass_kg", {"vehicle.payload_adapter_method"})
+    assert rule == {"path": "vehicle.payload_adapter_method", "values": ["user"], "required": True}
+    assert _meta.place("mission.delta_v_override_mps") == ("Mission", "Orbit")
+    given = load_design(D, A, {"vehicle.payload_adapter_method": "user", "mission.payload_adapter_mass_kg": 400.0})
+    assert paf_mass(given) == 400.0
+    # a mass left in the field is not read under another method
+    mer = load_design(D, A, {"vehicle.payload_adapter_method": "mer", "mission.payload_adapter_mass_kg": 400.0})
+    assert abs(paf_mass(mer) - (0.0755 * mer.payload_mass_kg + 50.0)) < 1e-6
+    with pytest.raises(InputError) as ei:
+        validate_spec(load_design(D, A, {"vehicle.payload_adapter_method": "user"}))
+    assert "PAFUSER" in str(ei.value) or "Mass I give" in str(ei.value)
+    assert any(o.get("path") == "mission.payload_adapter_mass_kg" and o.get("value") == 805
+               for o in getattr(ei.value, "options", []) or [])

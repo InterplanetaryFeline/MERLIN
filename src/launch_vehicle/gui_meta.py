@@ -57,7 +57,8 @@ STATIC_CHOICES: dict = {
                                    ("payload", "Most payload at the same lift-off mass")],
     "vehicle.payload_adapter_method": [("auto", "Automatic (MER, or fraction for small payloads)"),
                                        ("mer", "Mass relationship (Table 8.8)"),
-                                       ("fraction", "Fraction of payload (0.15)")],
+                                       ("fraction", "Fraction of payload (0.15)"),
+                                       ("user", "Mass I give")],
     "fairing.material": [("metal", "Metal"), ("composite", "Composite")],
     "fairing.boattail": [("fairing", "Part of the fairing, dropped with it"), ("stage", "Part of the upper stage, kept to orbit")],
     # what a library propellant is used as: two answers, so a dropdown rather than a free word to mistype
@@ -434,7 +435,7 @@ LEAF_LABELS: dict = {
     "poisson": "Poisson's ratio",
 
     # mission
-    "payload_mass_kg": "Payload mass", "payload_adapter_mass_kg": "Payload adapter mass (empty: from the method)",
+    "payload_mass_kg": "Payload mass", "payload_adapter_mass_kg": "Payload adapter mass",
     "payload_envelope_diameter_m": "Payload envelope diameter",
     "payload_envelope_length_m": "Payload envelope length",
     "delta_v_override_mps": "Total delta-v required (override)",
@@ -452,8 +453,8 @@ LEAF_LABELS: dict = {
     "ascent_profile": "Way to orbit", "parking_altitude_m": "Altitude of the first insertion",
     "last_ascent_stage": "Last stage flown in the ascent (blank = all)", "drag_model": "Drag model",
     "constant_cd": "Fixed drag coefficient",
-    "mach_table": "Mach numbers of your drag table", "cd_table": "Cd at each of those Mach numbers",
-    "cd_table_power_off": "Cd at each of those Mach numbers, engines off",
+    "mach_table": "Mach numbers of your drag table", "cd_table": "Cd at each of those Mach numbers, engines on",
+    "cd_table_power_off": "Cd at each of those Mach numbers, engines off (empty: as engines on)",
     "csv_file": "The CSV file of Cd against Mach",
     "surface_roughness_m": "Surface roughness (geometry drag)", "nose_shape": "Nose shape (geometry drag)",
     "nose_bluntness": "Nose tip bluntness (geometry drag)",
@@ -742,11 +743,13 @@ def place(path: str) -> tuple:
             return "Mission", "Trajectory model"
         if rest.startswith("deorbit_"):
             return "Mission", "After the mission"
+        if rest == "delta_v_override_mps":
+            return "Mission", "Orbit"                # the delta-v the orbit needs, typed instead of worked out
         if rest == "pad_height_m":
             return "Mission", "Winds aloft"          # it raises the vehicle into the ground-wind profile
         if rest == "cost_year" or rest.startswith("cost."):
             return "Mission", "Cost"                 # shown on the Cost tab, not in the input list
-        return "Mission", "Payload and orbit"
+        return "Mission", "Payload"
     if p.startswith("fairing."):
         return "Payload fairing", "Fairing"
     if p.startswith("vehicle."):
@@ -921,6 +924,9 @@ SHOWN_WHEN: dict = {
     "stages.*.motor.thrust_vac_total_N": ("thrust_mode", ("fixed_thrust",), True),
     "stages.*.motor.burn_time_s": ("thrust_mode", ("burn_time",), True),
     "mission.deorbit_perigee_m": ("deorbit_last_stage", (True,), False),
+    # the one rule across blocks: the adapter's mass is in the mission block, its method in the vehicle block. A
+    # controlling choice with a dot in it is a full path
+    "mission.payload_adapter_mass_kg": ("vehicle.payload_adapter_method", ("user",), True),
     "stages.*.recovery.propellant_method": ("mode", ("ship", "rtls"), False),
     "stages.*.recovery.propellant_fraction": ("propellant_method", ("fraction",), False),
     "stages.*.recovery.propellant_kg": ("propellant_method", ("user",), True),
@@ -1010,7 +1016,7 @@ def shown_when(path: str, have: set):
     rule = SHOWN_WHEN.get(normalise(path))
     if not rule:
         return None
-    ctrl = str(path).rsplit(".", 1)[0] + "." + rule[0]
+    ctrl = rule[0] if "." in rule[0] else str(path).rsplit(".", 1)[0] + "." + rule[0]
     if ctrl not in have:
         return None
     return {"path": ctrl, "values": list(rule[1]), "required": bool(rule[2])}
