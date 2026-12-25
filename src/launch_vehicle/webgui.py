@@ -967,7 +967,7 @@ def _study_summary(extras):
             speed_gain_mps=ao.get("speed_gain_mps"), payload_gain_kg=ao.get("payload_gain_kg"),
             handover_km=best["handover_h_m"] / 1e3 if best.get("handover_h_m") else None,
             vertical_rise_s=best.get("vertical_rise_s"), stopped_by=(ao.get("binding") or {}).get("detail"),
-            binding=ao.get("binding")).items() if v is not None}
+            binding=ao.get("binding"), found=bool(ao.get("ok")), notes=ao.get("notes") or None).items() if v is not None}
     return out
 
 

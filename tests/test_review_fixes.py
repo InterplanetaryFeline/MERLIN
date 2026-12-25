@@ -1117,3 +1117,18 @@ def test_launched_from_heads_the_launch_site_fold():
         fold = [r["path"] for r in rows if r.get("topic") == "Launch site"]
         assert fold[0] == "mission.launch_site.launched_from", (design, fold)
         assert all(p.startswith("mission.air_launch.") for p in fold[1:4]), (design, fold)
+
+
+def test_every_results_tab_has_a_theme():
+    """The results come in themes, a row of them and the chosen theme's tabs under it (asked 2026-12-25); a tab with no
+    theme would land in "Other"."""
+    import re as _re
+    page = open(os.path.join(ROOT, "src", "launch_vehicle", "gui_static", "index.html"), encoding="utf-8").read()
+    groups = page[page.index("const TAB_GROUPS = ["):page.index("];", page.index("const TAB_GROUPS = ["))]
+    themed = set(_re.findall(r'"([a-z_]+)"', groups.split("\n", 1)[1]))
+    study = page[page.index("const STUDY_TABS = {"):page.index("};", page.index("const STUDY_TABS = {"))]
+    tabs = set(_re.findall(r"^\s+([a-z_]+): \[", study, _re.M))
+    base = page[page.index("function TABS() {"):page.index("return base;", page.index("function TABS() {"))]
+    tabs |= set(_re.findall(r'\["([a-z_]+)", "', base)) - {"architecture", "model"}      # the two hidden tabs
+    assert tabs <= themed, tabs - themed
+    assert '["Programme", ["cost"]]' in groups and '<nav id="subtabs" class="sub"></nav>' in page

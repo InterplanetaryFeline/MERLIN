@@ -172,6 +172,27 @@ def optimise(res, drag=None, atmosphere: str = "book_exponential", limits: Ascen
         return c
 
     base = at(ascent.HANDOVER_H_M, baseline_vertical_rise_s)
+    # A limit broken by every programme is not the programme's to fix: the axial load of a solid motor near burnout,
+    # which cannot throttle, is its thrust against the mass left, whatever the steering. Searched with it, nothing was
+    # feasible and the tab came back empty for Scout G-1 and Minotaur I (asked 2026-12-25). It is set aside, and said.
+    set_aside = []
+    for name, key, text in (("max_axial_g", "axial acceleration", "the axial acceleration"),
+                            ("max_q_Pa", "max-q", "the dynamic pressure"),
+                            ("max_q_alpha_Pa_deg", "q.alpha", "the q.alpha load")):
+        if base.feasible or getattr(limits, name) is None or not any(key in v for v in base.violations):
+            continue
+        probes = [at(h, baseline_vertical_rise_s) for h in handover_bounds_m]
+        if all(c is not None and c.result is not None and any(key in v for v in c.violations) for c in probes):
+            worst = next(v for v in base.violations if key in v)
+            set_aside.append(f"{text[0].upper() + text[1:]} is over its limit on every pitch programme tried ({worst}), "
+                             + ("so steering cannot bring it under: it is the motors' thrust against the mass left near "
+                                "burnout, and a solid motor cannot throttle." if key == "axial acceleration" else
+                                "from the lowest hand-over in the search to the highest, so no programme here brings it "
+                                "under: the vehicle's thrust and mass set it.")
+                             + " The search leaves that limit out; the vehicle still exceeds it.")
+            limits = replace(limits, **{name: None})
+            cache.clear()
+            base = at(ascent.HANDOVER_H_M, baseline_vertical_rise_s)
     best = base if base.feasible else None
     if best is None:
         for h in (80_000.0, 40_000.0, 25_000.0):
@@ -182,8 +203,8 @@ def optimise(res, drag=None, atmosphere: str = "book_exponential", limits: Ascen
     if best is None:
         return dict(ok=False, baseline=base.summary(), best=None, sweep=[], evaluations=evals,
                     limits=_limits_dict(limits),
-                    notes=["No pitch programme in the search box met the limits, so there is nothing to "
-                           "optimise. The baseline's own violations are listed with it."])
+                    notes=set_aside + ["No pitch programme in the search box met the limits, so there is nothing to "
+                                       "optimise. The baseline breaks: " + "; ".join(base.violations) + "."])
 
     step = [20_000.0, 6.0]                                       # hand-over [m], rise [s]
     floor = [1_000.0, 0.5]
@@ -214,7 +235,7 @@ def optimise(res, drag=None, atmosphere: str = "book_exponential", limits: Ascen
     gain = best.objective_mps - base.objective_mps if base.feasible else float("nan")
     return dict(ok=True, baseline=base.summary(), best=best.summary(), sweep=sweep, evaluations=evals,
                 limits=_limits_dict(limits), binding=binding, speed_gain_mps=gain,
-                notes=_notes(base, best, binding, limits, gain))
+                notes=set_aside + _notes(base, best, binding, limits, gain))
 
 
 def _limits_dict(limits: AscentLimits) -> dict:

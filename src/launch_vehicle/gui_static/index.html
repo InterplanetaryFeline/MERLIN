@@ -195,6 +195,10 @@ details.fold>summary{padding:3px 0;font-size:11px;color:var(--muted);font-weight
 nav{display:flex;gap:2px;background:#dde4ec;padding:6px 8px 0;border-bottom:1px solid var(--line);overflow-x:auto}
 nav button{border-radius:3px 3px 0 0;border-bottom:none;background:#eef2f7;white-space:nowrap;padding:4px 10px}
 nav button.on{background:#fff;font-weight:600;color:var(--accent-ink)}
+/* the second row: the tabs of the theme chosen above (asked 2026-12-25: thematic, not one row of 21) */
+nav.sub{background:#fff;padding:5px 8px;gap:4px}
+nav.sub button{border-radius:3px;border:1px solid var(--line);background:#f6f8fa;font-size:12px;padding:3px 10px}
+nav.sub button.on{background:var(--accent2,#2f6db5);border-color:var(--accent2,#2f6db5);color:#fff;font-weight:600}
 #view{flex:1;overflow:auto;padding:14px 17px;background:#fff}
 h2.sect{font-size:14px;margin:0 0 9px;font-weight:600}
 h3.sect{font-size:12.5px;margin:16px 0 5px;font-weight:600;color:#2c3e55}
@@ -313,6 +317,9 @@ html[data-theme="dark"] #cfgtabs,html[data-theme="dark"] nav{background:#161c23}
 html[data-theme="dark"] #cfgtabs button,html[data-theme="dark"] nav button{background:#1f262f}
 html[data-theme="dark"] #cfgtabs button.on{background:var(--desk);color:var(--accent-ink)}
 html[data-theme="dark"] nav button.on{background:var(--paper);color:var(--accent-ink)}
+html[data-theme="dark"] nav.sub{background:var(--paper)}
+html[data-theme="dark"] nav.sub button{background:#1f262f}
+html[data-theme="dark"] nav.sub button.on{background:#3a6fb8;border-color:#5b8fd6;color:#fff}
 html[data-theme="dark"] .secblock>h3,html[data-theme="dark"] .card>.cardhead,html[data-theme="dark"] h3.sect,
 html[data-theme="dark"] details.top>summary,html[data-theme="dark"] .poster .pctl label.f{color:#b9c7d6}
 html[data-theme="dark"] .card>.cardhead,html[data-theme="dark"] details.sec>summary{background:#212932}
@@ -402,6 +409,7 @@ html[data-theme="dark"] #view iframe{filter:invert(.9) hue-rotate(180deg)}
   <div id="drag"></div>
   <section id="right">
     <nav id="tabs"></nav>
+    <nav id="subtabs" class="sub"></nav>
     <div id="view"></div>
   </section>
 </main>
@@ -3037,7 +3045,7 @@ const SUMMARY_LABELS = {
   nominal_glom_kg: "Lift-off mass as sized [kg]",
   payload_kg: "Payload at the optimum [kg]", gain_kg: "Payload gained [kg]", binding: "Binding limit",
   attempted: "Flown", status: "Outcome", drag_loss_mps: "Drag loss to the first cutoff [m/s]",
-  peak_cd: "Peak drag coefficient", drag_shape: "Shape at lift-off",
+  peak_cd: "Peak drag coefficient", drag_shape: "Shape at lift-off", found: "A programme found within the limits steering can meet",
 };
 
 const STUDY_TABS = {
@@ -3880,10 +3888,40 @@ function plainTable(headers, rows, numeric) {
   t.append(b);
   return t;
 }
+/* The results by theme (asked 2026-12-25): a row of themes, and under it the tabs of the one chosen. A tab that is not
+   on offer for this result (an analysis not run, no landing stage) drops out, and a theme with none left with it. */
+const TAB_GROUPS = [
+  ["Overview", ["summary", "checks"]],
+  ["Vehicle", ["stages", "mass", "geometry", "drawings", "recovery"]],
+  ["Performance", ["budget", "performance", "staging"]],
+  ["Flight", ["trajectory", "ascent_optimum", "stability", "ballistics"]],
+  ["Loads & structure", ["loads", "structure", "payload_env"]],
+  ["Trades", ["studies", "sensitivity", "uncertainty"]],
+  ["Programme", ["cost"]],
+  ["Outputs", ["poster", "report"]],
+];
+function tabGroups() {
+  const have = new Map(TABS());
+  const seen = new Set();
+  const out = TAB_GROUPS.map(([g, keys]) => [g, keys.filter(k => have.has(k)).map(k => { seen.add(k); return [k, have.get(k)]; })])
+    .filter(([, t]) => t.length);
+  const rest = [...have].filter(([k]) => !seen.has(k));
+  if (rest.length) out.push(["Other", rest]);                     // a tab added later and not yet given a theme
+  return out;
+}
 function renderTabs() {
+  const groups = tabGroups();
+  const mine = groups.find(([, t]) => t.some(([k]) => k === S.tab)) || groups[0];
+  S.groupTab = S.groupTab || {};
+  if (mine) S.groupTab[mine[0]] = S.tab;
   const n = $("#tabs"); n.textContent = "";
-  for (const [k, lab] of TABS())
-    n.append(el("button", {class: k === S.tab ? "on" : "", text: lab, onclick: () => { S.tab = k; renderTabs(); render(); }}));
+  for (const [g, tabs] of groups)
+    n.append(el("button", {class: mine && g === mine[0] ? "on" : "", text: g, onclick: () => {
+      const last = S.groupTab[g];
+      S.tab = tabs.some(([k]) => k === last) ? last : tabs[0][0]; renderTabs(); render(); }}));
+  const s = $("#subtabs"); s.textContent = "";
+  for (const [k, lab] of (mine ? mine[1] : []))
+    s.append(el("button", {class: k === S.tab ? "on" : "", text: lab, onclick: () => { S.tab = k; renderTabs(); render(); }}));
 }
 
 /* The drag coefficient this ascent flew with, term by term: the geometry build-up is an estimate, and the only
@@ -5099,6 +5137,10 @@ function render() {
       else if (S.tab === "structure" && ss) structureTab(v, ss);
       else if (S.tab === "ballistics" && ss) ballisticsTab(v, ss);
       else if (ss) {
+        /* what the search found or why it found nothing: an empty tab said neither (asked 2026-12-25, Scout G-1) */
+        if (S.tab === "ascent_optimum")
+          for (const n of ss.notes || [])
+            v.append(el("p", {class: ss.found === false ? "msg warn" : "small", text: n}));
         if (S.tab === "uncertainty" && ss.failed_note)
           v.append(el("p", {class: "msg warn", text: ss.failed_note}));
         const rows = Object.entries(ss).filter(([k, x]) => x !== null && x !== undefined && typeof x !== "object"

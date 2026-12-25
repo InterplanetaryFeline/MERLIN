@@ -715,6 +715,10 @@ structure is worth on your vehicle.
 
 ## 7. Outputs
 
+In the app the results come in themes: a row of them (Overview, Vehicle, Performance, Flight, Loads & structure, Trades,
+Programme, Outputs) and, under it, the tabs of the theme chosen. A theme whose analyses were not run is not shown; tick
+them in *Analyses…*.
+
 | File | Content |
 |---|---|
 | `launch_vehicle_sizing_workbook.xlsx` | The engineering workbook (sheets below). |
@@ -1533,6 +1537,12 @@ with the optimum pinned to the qα limit and the hand-over at 14 km. That is the
 
 **One result worth knowing before you tune anything.** With the kick searched again, the vertical rise time barely matters;
 the kick simply moves to compensate. The hand-over altitude is the parameter that actually does something.
+
+**A limit no programme can meet is set aside, and said.** When every programme from the lowest hand-over in the search to
+the highest breaks the same limit, steering is not what decides it: on a solid stage, which cannot throttle, the axial
+load near burnout is the motor's thrust against the mass left. The search then runs without that limit, the tab names it
+first and says the vehicle still exceeds it, and *A programme found within the limits steering can meet* reads yes. Scout
+G-1 and Minotaur I are such cases; before 2026-12-25 their tab came back empty.
 
 ### 7.12 Static stability and control authority
 

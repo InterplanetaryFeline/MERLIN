@@ -175,12 +175,14 @@ def test_without_limits_the_result_says_it_means_nothing():
     assert any("UNCONSTRAINED" in n for n in out["notes"])
 
 
-def test_an_impossible_limit_reports_failure_rather_than_a_number():
+def test_an_impossible_limit_is_set_aside_and_said_never_passed_as_met():
+    """A limit every programme breaks is not steering's to meet. Until 2026-12-25 the search then returned nothing and
+    the Pitch programme tab was empty (Scout G-1, Minotaur I); now it searches without that limit and says so."""
     r, _, _ = vehicle()
     out = ao.optimise(r, limits=ao.AscentLimits(max_q_Pa=1.0), dt=0.6, max_evaluations=12)
-    assert not out["ok"]
-    assert out["best"] is None
-    assert out["baseline"]["violations"]
+    said = [n for n in out["notes"] if "on every pitch programme tried" in n]
+    assert said and "still exceeds it" in said[0] and "max-q" in said[0]
+    assert out["limits"]["max_q_Pa"] is None                       # what the optimum was searched against
 
 
 def test_the_trade_sweep_spans_the_box_and_shows_the_trade():
