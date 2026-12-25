@@ -286,6 +286,92 @@ def _finite(x) -> bool:
     return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
 
 
+_SHIPPED = {}
+
+
+def _shipped(section, name, key):
+    """The shipped library's value (config/engineering_assumptions.yaml), for a fix that puts it back; None if absent."""
+    if not _SHIPPED:
+        try:
+            import os
+            import yaml
+            from .paths import ROOT
+            with open(os.path.join(ROOT, "config", "engineering_assumptions.yaml"), encoding="utf-8") as fh:
+                _SHIPPED.update(yaml.safe_load(fh) or {})
+        except Exception:
+            _SHIPPED["_failed"] = True
+    leaf = ((_SHIPPED.get(section) or {}).get(name) or {}).get(key)
+    v = leaf.get("v") if isinstance(leaf, dict) else leaf
+    try:
+        v = float(v)                      # safe_load reads 250.0e6 (no exponent sign) as text
+    except (TypeError, ValueError):
+        return None
+    return v if _finite(v) else None
+
+
+def _check_library(spec, E) -> None:
+    """Library values the stages use are numbers above 0: a density, an allowable stress, a material density. 'abc' gave
+    a raw TypeError, and a density of 0 or -1 a tank-relation warning about being '100 % away' (review/REVIEW_10.md
+    A1). The fix puts the shipped value back where there is one."""
+    used = set()
+    for st in spec.stages:
+        for k in ("fuel", "oxidizer", "propellant"):
+            if getattr(st, k, None):
+                used.add(getattr(st, k))
+    if spec.boosters is not None:
+        for k in ("fuel", "oxidizer"):
+            if getattr(spec.boosters, k, None):
+                used.add(getattr(spec.boosters, k))
+    for name in sorted(used):
+        p = (spec.propellants or {}).get(name)
+        v = getattr(p, "density_kg_m3", None) if p is not None else None
+        if p is not None and not (_finite(v) and v > 0):
+            path = f"propellants.{name}.density_kg_m3"
+            ship = _shipped("propellants", name, "density_kg_m3")
+            E("LIBVAL", f"the density of {name} is {v!r}: a density is a number above 0, in kg/m^3", field=path,
+              options=[_set(f"Put back the shipped {ship:g} kg/m^3", path, ship)] if ship else None)
+    seen = set()
+    for st in spec.stages:
+        mat = getattr(getattr(st, "tank", None), "material", None)
+        if mat is None or mat.name in seen:
+            continue
+        seen.add(mat.name)
+        _shipped("tank_materials", "", "")                      # loads the shipped library once
+        # the spec keeps the material's label; its library key is the one whose label it is (or the label itself)
+        key0 = next((k for k, v in (_SHIPPED.get("tank_materials") or {}).items()
+                     if isinstance(v, dict) and (v.get("name") or {}).get("v") == mat.name), mat.name)
+        for key, what, units in (("sigma_allow_Pa", "allowable stress", "Pa"), ("rho_kg_m3", "density", "kg/m^3")):
+            v = getattr(mat, key, None)
+            if not (_finite(v) and v > 0):
+                path = f"tank_materials.{key0}.{key}"
+                ship = _shipped("tank_materials", key0, key)
+                E("LIBVAL", f"the {what} of the tank material {mat.name} is {v!r}: it is a number above 0, in {units}",
+                  field=path, options=[_set("Put back the shipped " + (f"{ship / 1e6:g} MPa" if units == "Pa" else
+                                                                      f"{ship:g} {units}"), path, ship)] if ship else None)
+
+
+def _check_wind_and_cost(spec, E) -> None:
+    """An unknown wind kind and a negative gust ran the loads with no word; a cost year of 1800 or 2300 was used as given
+    and 0 became 2010 silently (review/REVIEW_10.md B5). The cost year's range is the Cost tab's, 1960 to 2100."""
+    from .wind import KINDS
+    w = spec.mission.get("wind") or {}
+    kind = w.get("kind")
+    if kind not in (None, "") and str(kind) not in KINDS:
+        E("WIND", f"the wind kind is {kind!r}: it is {' or '.join(KINDS)}", field="mission.wind.kind",
+          options=[_set("Gust envelope", "mission.wind.kind", "gust_envelope"),
+                   _set("Steady wind with a gust", "mission.wind.kind", "steady")])
+    g = w.get("gust_increment_mps")
+    if g not in (None, "") and not (_finite(g) and g >= 0):
+        E("WIND", f"the gust increment is {g!r}: it is a speed, 0 m/s or more", field="mission.wind.gust_increment_mps",
+          options=[_set("No gust (0 m/s)", "mission.wind.gust_increment_mps", 0.0)])
+    y = spec.mission.get("cost_year")
+    if y not in (None, "") and not (_finite(y) and 1960 <= y <= 2100):
+        edge = 2010 if not _finite(y) or y == 0 else (1960 if y < 1960 else 2100)
+        E("COSTYEAR", f"the cost year is {y!r}: it is a year from 1960 to 2100", field="mission.cost_year",
+          options=[_set(f"Use {edge}", "mission.cost_year", edge,
+                        "Edberg & Costa's reference year" if edge == 2010 else "the nearest year the cost model takes")])
+
+
 def _limit_number(v):
     """A limit typed as text ('12 m', '12,5') read as the number it names, or None."""
     m = re.match(r"^\s*([0-9]+(?:[.,][0-9]+)?)\s*(m|metres|meters)?\s*$", str(v))
@@ -302,7 +388,7 @@ def _check_length_limits(spec, E) -> None:
     rows.append(("constraints.max_vehicle_length_m", "the maximum vehicle length", spec.constraints, None))
     for path, what, obj, attr in rows:
         v = obj.get("max_vehicle_length_m") if attr is None else getattr(obj, attr, None)
-        if v is None or (_finite(v) and v > 0):
+        if v is None or v == "" or (_finite(v) and v > 0):
             continue
         n = _limit_number(v)
         opts = ([_set(f"Set it to {n:g} m", path, n)] if n and n > 0 else []) + [_set("No limit", path, None)]
@@ -373,11 +459,41 @@ def _check_drag(aero: dict, E) -> None:
         E("DRAGMODEL", f"the drag model cannot be built: {ex}", field=A + "drag_model", options=[geo])
 
 
+def _raise_input(errs):
+    # Carry the first error that knows which input it is about, so the GUI can offer a jump and any
+    # one-click fixes. Validation used to raise a bare sentence, which meant this whole class of error -
+    # the fairing too narrow, the envelope that does not fit, a split that is not a partition - pointed
+    # nowhere, while the geometry and sizing errors had pointed at their field for several versions.
+    named = next((e for e in errs if e.field), None)
+    ex = InputError("; ".join(str(e) for e in errs))
+    ex.field = named.field if named else None
+    # every input the errors name, so the page keeps each of them in view - fixing the fuel tank's pressure and
+    # only then being told about the oxidiser's, in a row folded out of sight, was reported 2026-12-09
+    ex.fields = list(dict.fromkeys([e.field for e in errs if e.field]
+                                   + [p for e in errs for o in (e.options or []) for p in (o.get("set") or {})]))
+    # every way out the errors offer, not only the first error's: a stage whose fuel AND oxidiser tank both
+    # need another method must get a button for each, or fixing one just produces the same refusal again
+    ways, seen = [], set()
+    for e in errs:
+        for o in (e.options or []):
+            key = (o.get("path"), repr(o.get("value")), o.get("label"))
+            if key not in seen:
+                seen.add(key)
+                ways.append(o)
+    ex.options = ways[:8] or None
+    ex.issues = list(errs)
+    raise ex
+
+
 def validate_spec(spec) -> list:
     """Raise InputError on invalid/missing inputs; return list of WARNING issues."""
     errs, warns = [], []
     def E(c, m, field=None, options=None): errs.append(Issue("ERROR", c, m, field or infer_field(c, m), options))
     def W(c, m, field=None, options=None): warns.append(Issue("WARNING", c, m, field or infer_field(c, m), options))
+    # the libraries first: a density typed as text crashed the checks below with a TypeError (review/REVIEW_10.md A1)
+    _check_library(spec, E)
+    if errs:
+        _raise_input(errs)
     N = len(spec.stages)
     if N < 1:
         E("NSTAGE", "at least one stage is required", field="stage_count",
@@ -413,6 +529,7 @@ def validate_spec(spec) -> list:
     _check_insulation_unused(spec, warns)
     _check_drag(spec.mission.get("aerodynamics") or {}, E)
     _check_length_limits(spec, E)
+    _check_wind_and_cost(spec, E)
     if spec.dv_mode not in ("fractions", "fixed"):
         E("DVMODE", "dv_allocation_mode must be 'fractions' or 'fixed'", field="vehicle.dv_allocation_mode",
           options=[_set("Split the delta-v by fractions", "vehicle.dv_allocation_mode", "fractions")])
@@ -837,7 +954,8 @@ def validate_spec(spec) -> list:
         for role in ("fuel", "oxidizer"):
             m = st.tank.mass_method[role]
             if m not in TANK_METHODS:
-                E("TANKM", f"{p}: unknown tank mass method {m}", field=f"{fp}.tank.mass_method_{role}",
+                E("TANKM", f"{p} {role} tank: unknown tank mass method {m!r} - the methods are "
+                           f"{', '.join(sorted(TANK_METHODS))}", field=f"{fp}.tank.mass_method_{role}",
                   options=[dict(by_volume, path=f"{fp}.tank.mass_method_{role}")])
             if m == "pressure_vessel" and st.tank.pressure_Pa[role] <= 0:
                 E("TANKP", f"{p}: pressure_vessel needs tank pressure for {role}", field=f"{fp}.tank.pressure_{role}_Pa",
@@ -932,29 +1050,7 @@ def validate_spec(spec) -> list:
     for c in spec_conflicts(spec):
         (W if c.get("severity") == "warning" else E)("CHOICE", c["message"], field=c["field"], options=c.get("options"))
     if errs:
-        # Carry the first error that knows which input it is about, so the GUI can offer a jump and any
-        # one-click fixes. Validation used to raise a bare sentence, which meant this whole class of error -
-        # the fairing too narrow, the envelope that does not fit, a split that is not a partition - pointed
-        # nowhere, while the geometry and sizing errors had pointed at their field for several versions.
-        named = next((e for e in errs if e.field), None)
-        ex = InputError("; ".join(str(e) for e in errs))
-        ex.field = named.field if named else None
-        # every input the errors name, so the page keeps each of them in view - fixing the fuel tank's pressure and
-        # only then being told about the oxidiser's, in a row folded out of sight, was reported 2026-12-09
-        ex.fields = list(dict.fromkeys([e.field for e in errs if e.field]
-                                       + [p for e in errs for o in (e.options or []) for p in (o.get("set") or {})]))
-        # every way out the errors offer, not only the first error's: a stage whose fuel AND oxidiser tank both
-        # need another method must get a button for each, or fixing one just produces the same refusal again
-        ways, seen = [], set()
-        for e in errs:
-            for o in (e.options or []):
-                key = (o.get("path"), repr(o.get("value")), o.get("label"))
-                if key not in seen:
-                    seen.add(key)
-                    ways.append(o)
-        ex.options = ways[:8] or None
-        ex.issues = list(errs)
-        raise ex
+        _raise_input(errs)
     return warns
 
 

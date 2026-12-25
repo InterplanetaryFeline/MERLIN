@@ -116,3 +116,27 @@ def test_excel_lines_are_skipped_and_said():
     t = drag_csv.parse("sep=;\nDrag table, Falcon-like\nMach;Cd\n-;-\n0,0;0,30\n2,0;0,40\n")
     assert t["mach"] == [0.0, 2.0] and t["cd"] == [0.30, 0.40] and t["cd_off"] is None
     assert any("above the header" in n for n in t["notes"]) and any("units" in n for n in t["notes"])
+
+
+# ---- review/REVIEW_10.md B2, B3
+def test_an_exact_mach_column_wins_and_a_speed_is_not_mach():
+    t = drag_csv.parse("time,m/s,Mach,Cd\n0,0,0,0.3\n10,400,1.2,0.6\n")
+    assert t["mach"] == [0.0, 1.2] and t["cd"] == [0.3, 0.6]
+
+
+def test_a_total_cd_is_preferred_to_its_parts():
+    t = drag_csv.parse("Mach,Cd_friction,Cd_wave,Cd_total\n0,0.1,0,0.3\n2,0.1,0.2,0.5\n")
+    assert t["cd"] == [0.3, 0.5]
+
+
+def test_a_lone_power_off_column_is_said_and_a_blank_power_off_cell_drops_that_table():
+    t = drag_csv.parse("Mach,Cd off\n0,0.3\n2,0.4\n")
+    assert t["cd"] == [0.3, 0.4] and any("named power-off" in n for n in t["notes"])
+    t = drag_csv.parse("Mach,Cd,Cd off\n0,0.3,\n2,0.4,\n")
+    assert t["cd"] == [0.3, 0.4] and t["cd_off"] is None and any("no power-off" in n for n in t["notes"])
+
+
+def test_headerless_decimal_commas_are_refused_with_that_reason():
+    with pytest.raises(drag_csv.DragCsvError) as ex:
+        drag_csv.parse("0,5,0,35\n1,0,0,6\n2,0,0,4\n")
+    assert "decimal commas" in str(ex.value)

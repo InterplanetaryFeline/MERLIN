@@ -1309,7 +1309,7 @@ const MODEL_FIELD_RE = /^mission\.(aerodynamics\.drag_model|atmosphere_model)$/;
 /* Each drag model reads only its own inputs. The others are not shown at all, so the panel never offers a
    fixed Cd or a Mach table to a design that is flying on its geometry. */
 const DRAG_INPUT_MODEL = {surface_roughness_m: "geometry", nose_shape: "geometry", nose_bluntness: "geometry",
-                          constant_cd: "constant", mach_table: "table", cd_table: "table"};
+                          constant_cd: "constant", mach_table: "table", cd_table: "table", cd_table_power_off: "table"};
 /* The geometry model's finer inputs: few designs change them (asked 2026-12-24), so they fold with the assumptions
    even when the geometry model is chosen, unless changed here or named by a refusal */
 const DRAG_DETAIL_RE = /^mission\.aerodynamics\.(surface_roughness_m|nose_shape|nose_bluntness)$/;
@@ -4572,8 +4572,8 @@ function render() {
       const labels = empty.map(k => ((S.studyDefs.find(d => d.key === k) || {}).label) || k);
       v.append(el("p", {class: "note", style: NOTE, text:
         `Asked for but produced nothing on this vehicle: ${labels.join(", ")}. `
-        + `An analysis with nothing to report gets no tab - internal ballistics needs a solid motor, for `
-        + `instance - so this is not an error, but it is not a result either.`}));
+        + `An analysis with nothing to report gets no tab - internal ballistics covers solid stages and `
+        + `not solid strap-on boosters, for instance - so this is not an error, but it is not a result either.`}));
     }
     /* the percentages under the figures compare with the result frozen by "Set as baseline": say which one, and let it go */
     if (base && base.token !== r.token)

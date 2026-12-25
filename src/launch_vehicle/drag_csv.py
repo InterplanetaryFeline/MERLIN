@@ -40,7 +40,13 @@ def _norm(h: str) -> str:
 
 def _is_mach(h: str) -> bool:
     n = _norm(h)
-    return n.startswith("mach") or bool(re.match(r"^(m|ma)([^a-z]|$)", n))
+    if "/" in n or n.startswith("mass"):                 # m/s is a speed, not a Mach number (review/REVIEW_10.md B2)
+        return False
+    return n.startswith("mach") or bool(re.match(r"^(m|ma)([^a-z/]|$)", n))
+
+
+def _exact(h: str, words) -> bool:
+    return re.sub(r"[\s\[\]()\-_.]+$", "", _norm(h)) in words
 
 
 def _is_cd(h: str) -> bool:
@@ -115,10 +121,17 @@ def parse(text: str) -> dict:
     body = rows[first:]
     ioff = None
     if head is not None:
-        im = next(i for i, h in enumerate(head) if _is_mach(h))
+        # a column named exactly Mach (or M) wins over one that only starts so; of several coefficient columns, the one
+        # named total, then the first that is not a power-off one (review/REVIEW_10.md B2: m/s was read as Mach and
+        # Cd_friction picked over Cd_total)
+        machs = [i for i, h in enumerate(head) if _is_mach(h)]
+        im = next((i for i in machs if _exact(head[i], ("mach", "m", "ma"))), machs[0])
         cds = [i for i, h in enumerate(head) if i != im and _is_cd(h)]
-        ic = next((i for i in cds if not _off(head[i])), cds[0])
+        on = [i for i in cds if not _off(head[i])]
+        ic = next((i for i in on if "total" in _norm(head[i])), on[0] if on else cds[0])
         ioff = next((i for i in cds if i != ic and _off(head[i])), None)
+        if not on:
+            notes.append(f"the only coefficient column, '{head[ic]}', is named power-off; it is read as the Cd")
         used = {im, ic} | ({ioff} if ioff is not None else set())
         if len(head) > len(used):
             notes.append(f"Mach from the column '{head[im]}' and Cd from '{head[ic]}'"
@@ -129,8 +142,9 @@ def parse(text: str) -> dict:
     else:
         im, ic = 0, 1
         width = len(body[0])
-        if delim == "," and width >= 4 and width % 2 == 0 and all(len(r) == width for r in body) \
-                and all(re.fullmatch(r"-?\d+", r[k]) for r in body for k in range(0, width, 2)):
+        # every piece a whole number, three or more to a row: decimal commas split on (rows of 0,5,0,35 were read as
+        # Mach 0 twice, review/REVIEW_10.md B3)
+        if delim == "," and width >= 3 and all(re.fullmatch(r"-?\d+", c) for r in body for c in r if c != ""):
             raise DragCsvError("this looks like decimal commas in a comma-separated file (each row splits into "
                                f"{width} pieces, like {','.join(body[0])}); save it with semicolons between the "
                                "columns, or with decimal points")
@@ -146,6 +160,13 @@ def parse(text: str) -> dict:
         if len(r) <= need:
             raise DragCsvError(f"line {k} has {len(r)} column{'s' if len(r) != 1 else ''}, not the {need + 1} the "
                                "table needs")
+        if ioff is not None and not r[ioff].strip():
+            # a blank power-off cell: the power-off table is left out, rather than the whole file refused as if the
+            # Mach and Cd were not numbers (review/REVIEW_10.md B2)
+            notes[:] = [n for n in notes if "power-off Cd from" not in n]
+            notes.append(f"line {k} has no power-off Cd, so no power-off table is read")
+            ioff = None
+            pts = [(m, c, None, kk) for m, c, _o, kk in pts]
         try:
             vals = [_num(r[i], decimal_comma) for i in (im, ic) + ((ioff,) if ioff is not None else ())]
         except ValueError:

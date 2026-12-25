@@ -184,6 +184,7 @@ CREATABLE_LEAVES = {("engine", "from_database"): dict(u="-", d="Name a row from 
                     ("aerodynamics", "constant_cd"): dict(u="-", d="The drag coefficient at every Mach number, for drag_model constant"),
                     ("aerodynamics", "mach_table"): dict(u="-", d="Mach numbers for drag_model table, in rising order"),
                     ("aerodynamics", "cd_table"): dict(u="-", d="Drag coefficient at each Mach number of mach_table, for drag_model table"),
+                    ("aerodynamics", "cd_table_power_off"): dict(u="-", d="Drag coefficient at each Mach number of mach_table with the engines off (a coast), for drag_model table. Empty: the one table is used powered and coasting"),
                     ("aerodynamics", "surface_roughness_m"): dict(u="m", d="Equivalent sand-grain roughness of the skin, for the geometry drag model"),
                     ("aerodynamics", "nose_shape"): dict(u="-", d="cone | ogive - shape of the fairing nose, for the geometry drag model"),
                     ("aerodynamics", "nose_bluntness"): dict(u="-", d="Diameter of a spherical nose tip over the fairing diameter, for the geometry drag model"),

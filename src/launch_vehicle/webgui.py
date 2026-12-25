@@ -519,6 +519,14 @@ def design_inputs(design_path, assump_path, describe: bool = False):
             items.append({"path": path, "value": val, "units": units,
                           "description": _creatable_meta(["aerodynamics", key])["d"], "source": src,
                           "provenance": "assumed", "group": _group_of(path), "type": typ, "required": False})
+    # the power-off drag table, which no shipped design carries: without its row the CSV reader's power-off column never
+    # reached a sizing (review/REVIEW_10.md B4)
+    if "mission.aerodynamics.cd_table_power_off" not in declared:
+        items.append({"path": "mission.aerodynamics.cd_table_power_off", "value": None, "units": "-",
+                      "description": _creatable_meta(["aerodynamics", "cd_table_power_off"])["d"],
+                      "source": "Not stated in the design file: the one table is used powered and coasting",
+                      "provenance": "assumed", "group": _group_of("mission.aerodynamics.cd_table_power_off"),
+                      "type": "list", "required": False})
     # an empty length limit is still a number: typed as one, the page refuses '12 m' at once rather than sending text
     # that crashed the sizing (review/REVIEW_9.md A1)
     for it in items:
@@ -1119,15 +1127,23 @@ def _flies_every_split(design_path, assump_path, overrides, changes):
     return bool(getattr(sp, "optimise_dv", False)) and sp.mission.get("loss_model") == "simulated"
 
 
-def _land_fixes(design_path, assump_path, overrides, options, message=None):
+def _land_fixes(design_path, assump_path, overrides, options, message=None, inputs_only=False):
     """The refusal's one-click fixes, each sized to see whether it lands. A fix whose sizing is refused again with a
     fix of the same family (`_fix_family`) - the other tank of the same stage, the next stage up that is now too wide -
     takes that one on too, as one button that changes them all, until it sizes (LAND_FIXES_MAX_STEPS). Measured in the
     2026-12-23 review: 54 tank-method refusals named both tanks and each fix changed one; tank-too-wide fixes moved the
     refusal up the vehicle a stage at a time. A fix that does not land says what it met: the same refusal (`message`)
-    again, and it goes last, or another one, named. Within LAND_FIXES_BUDGET_S."""
+    again, and it goes last, or another one, named. Within LAND_FIXES_BUDGET_S.
+
+    `inputs_only`: each fix is checked against the input checks (validate_spec) and not sized. For a refusal of the
+    inputs on a design whose split optimiser is on, where sizing each fix would run the optimiser: its fixes went out
+    unchecked on 36 of the 38 shipped designs, 18 of 19 that failed with no word, and two unknown cycles gave four
+    buttons none of which passed (review/REVIEW_10.md B1). The labels and notes say "passes the input checks"."""
     if not options:
         return options
+    from .validation import validate_spec as _validate
+    ok_words = "passes the input checks; not sized, as the split optimiser is on" if inputs_only else "sizes"
+    so_that = "" if inputs_only else ", so that it sizes"
     t0 = time.time()
     out = []
     for o in options:
@@ -1140,7 +1156,7 @@ def _land_fixes(design_path, assump_path, overrides, options, message=None):
             # note (review/REVIEW_4.md B3)
             out.append(_noted(o, "not checked: the time for checking fixes ran out before this one"))
             continue
-        if _flies_every_split(design_path, assump_path, overrides, ch):
+        if not inputs_only and _flies_every_split(design_path, assump_path, overrides, ch):
             # a split search on the simulated flight flies every split it tries: landing it took 148 s and 217 s and
             # used up the budget of the fixes after it (review/REVIEW_4.md B3). It is offered as it is, and says so
             out.append(_noted(o, "not checked before it is offered: it flies every split it tries, about a minute"))
@@ -1152,6 +1168,10 @@ def _land_fixes(design_path, assump_path, overrides, options, message=None):
                 # sized as run_sizing sizes it: a fix that turns the split optimiser on is checked with the optimiser's
                 # split, not the design's own ("Let MERLIN find a split that lands" was marked as not clearing the
                 # refusal and sized in 2 of 2, review/REVIEW_3.md C2)
+                if inputs_only:
+                    _validate(load_design(design_path, assump_path, dict(overrides or {}, **merged)))
+                    landed = True
+                    break
                 from .optimization import apply_optimum
                 sp, _note = apply_optimum(load_design(design_path, assump_path, dict(overrides or {}, **merged)))
                 r2 = size_vehicle(sp, keep_history=False)
@@ -1180,14 +1200,15 @@ def _land_fixes(design_path, assump_path, overrides, options, message=None):
             (p, v), = merged.items()
             out.append(dict({k: x for k, x in o.items() if k != "set"}, path=p, value=v,
                             label=(last or o).get("label", o.get("label")),
-                            note=(o.get("note") or "") + ("; " if o.get("note") else "") + "checked: it sizes"))
+                            note=(o.get("note") or "") + ("; " if o.get("note") else "") + f"checked: it {ok_words}"))
         elif landed and merged != ch:
             extra = len(merged) - len(ch)
             out.append(dict({k: v for k, v in o.items() if k not in ("path", "value")}, set=merged,
-                            label=f"{o.get('label', 'Fix it')} " + (f"(and {extra} more like it, so that it sizes)" if extra
-                                                                    else "(taken further, so that it sizes)"),
+                            label=f"{o.get('label', 'Fix it')} " + (f"(and {extra} more like it{so_that})"
+                                                                    if extra else f"(taken further{so_that})"),
                             note=(o.get("note") or "") + ("; " if o.get("note") else "") +
-                                 "changes " + ", ".join(sorted(merged))))
+                                 "changes " + ", ".join(sorted(merged))
+                                 + (f"; checked: it {ok_words}" if inputs_only else "")))
         elif after is not None and message and after[:60] == str(message)[:60]:
             # sized, and refused again in the same words: it does not clear this on its own, so it goes last and says so
             out.append(dict(o, unlanded=True, note=(o.get("note") or "") + ("; " if o.get("note") else "") +
@@ -1459,6 +1480,10 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
         except (SizingError, InputError) as ex:
             if not getattr(spec, "optimise_dv", False):
                 ex.options = _land_fixes(design_path, assump_path, overrides, getattr(ex, "options", None), str(ex))
+            elif isinstance(ex, InputError):
+                # a refusal of the inputs costs nothing to check against the input checks, optimiser or not
+                ex.options = _land_fixes(design_path, assump_path, overrides, getattr(ex, "options", None), str(ex),
+                                         inputs_only=True)
             # the optimiser found no split that sizes, so the design's own split was sized and refused: say both, or the
             # refusal reads as the optimiser's and fixing it looks like it changed nothing
             if opt_note and not opt_note.get("applied"):
@@ -2047,7 +2072,8 @@ class Handler(BaseHTTPRequestHandler):
                 st = self._state({"token": [b.get("token") or ""]})
                 from . import cost as _cost
                 try:
-                    year = int(float(b.get("year") or 2010))
+                    # 0 became 2010 silently (review/REVIEW_10.md B5): only a missing year takes the default
+                    year = int(float(b.get("year") if b.get("year") not in (None, "") else 2010))
                     if not 1960 <= year <= 2100:
                         raise _cost.CostInputError("the cost year must be between 1960 and 2100", "year")
                     est = _cost.estimate(st["res"], year=year, inputs=b.get("inputs") or {})
@@ -2085,7 +2111,9 @@ class Handler(BaseHTTPRequestHandler):
                                           prior=keep)
                 if "loads" not in extras:
                     return self._send(400, {"error": "the loads could not be computed with this wind: "
-                                                     + (err.getvalue().strip().splitlines() or ["no reason given"])[-1]})
+                                                     + (err.getvalue().strip().splitlines()
+                   or ["run the loads analysis first (tick Loads under Analyses)" if "loads" not in st["extras"]
+                       else "no reason given"])[-1]})
                 st["extras"], st["figs"] = extras, figs
                 for k, v in wind.items():
                     st["overrides"]["mission.wind." + k] = v

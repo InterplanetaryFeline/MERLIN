@@ -777,3 +777,45 @@ def test_r9_database_override_messages_print_the_values():
     from launch_vehicle import validation as V
     assert V._num(1234.5) == "1,234" or V._num(1234.5) == "1,235"
     assert V._num("LOX") == "'LOX'"
+
+
+# ---------------------------------------------------------------- review/REVIEW_10.md
+def test_r10_a_library_density_typed_as_text_is_refused_not_a_type_error():
+    """A1: RP-1 density 'abc' gave a raw TypeError; the fix puts the shipped 820 kg/m^3 back."""
+    with pytest.raises(V.InputError) as ex:
+        size_vehicle(load_design(DEFAULT, ASSUMP, {"propellants.RP-1.density_kg_m3": "abc",
+                                                   "vehicle.optimise_dv_split": False}), keep_history=False)
+    assert "LIBVAL" in str(ex.value) and ex.value.options[0]["value"] == 820.0
+
+
+def test_r10_input_refusals_are_checked_with_the_optimiser_on():
+    """B1: with the optimiser on (36 of 38 shipped designs) the fixes went out unchecked: two unknown cycles gave four
+    buttons, none of which passed."""
+    import tempfile
+    from launch_vehicle import webgui
+    ov = {"stages[0].engine.cycle": "electric_pump", "stages[1].engine.cycle": "electric_pump"}
+    with pytest.raises(V.InputError) as ex:
+        webgui.run_sizing(DEFAULT, ASSUMP, ov, tempfile.mkdtemp(), "r10")
+    got = [webgui._changes(o) for o in ex.value.options]
+    assert len(got) == 2 and all(len(c) == 2 for c in got)
+    assert all("passes the input checks" in o["note"] for o in ex.value.options)
+
+
+def test_r10_the_power_off_drag_row_is_there_on_a_shipped_design():
+    """B4: no shipped design had cd_table_power_off, so the CSV's power-off column never reached a sizing."""
+    from launch_vehicle import webgui
+    rows = {i["path"]: i for i in webgui.design_inputs(DEFAULT, ASSUMP)["items"]}
+    assert rows["mission.aerodynamics.cd_table_power_off"]["type"] == "list"
+    sp = load_design(DEFAULT, ASSUMP, {"mission.aerodynamics.drag_model": "table",
+                                       "mission.aerodynamics.mach_table": [0.0, 2.0],
+                                       "mission.aerodynamics.cd_table": [0.3, 0.4],
+                                       "mission.aerodynamics.cd_table_power_off": [0.35, 0.45]})
+    assert sp.mission["aerodynamics"]["cd_table_power_off"] == [0.35, 0.45]
+
+
+def test_r10_the_tank_method_refusal_names_the_tank_and_the_methods():
+    """B6: 'unknown tank mass method user', twice, without saying which tank or that user_mass is the name."""
+    with pytest.raises(V.InputError) as ex:
+        size_vehicle(load_design(DEFAULT, ASSUMP, {"stages[0].tank.mass_method_fuel": "user",
+                                                   "vehicle.optimise_dv_split": False}), keep_history=False)
+    assert "stage 1 fuel tank" in str(ex.value) and "user_mass" in str(ex.value)

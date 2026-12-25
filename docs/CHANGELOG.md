@@ -5,6 +5,22 @@ was true of that version. [`ACCURACY.md`](ACCURACY.md) has the current measureme
 
 **Not yet released**
 
+- **Tenth review (review/REVIEW_10.md, 100 designs across the whole app through the GUI's routes: 77 converged, 23
+  refused, none crashed; 2,273 export calls without a crash), and what it found fixed:**
+  - *Library values* the stages use (a propellant's density, a tank material's allowable stress and density) are numbers
+    above 0 (LIBVAL), checked before anything uses them: RP-1 density 'abc' had raised a raw TypeError. The fix puts
+    the shipped value back.
+  - *Fixes checked with the optimiser on:* a refusal of the inputs now has its fixes checked against the input checks
+    on the 36 of 38 shipped designs that use the split optimiser (they went out unchecked; two unknown cycles gave four
+    buttons, none of which passed). Their notes say they were checked against the inputs, not sized.
+  - *Wind and cost year:* an unknown wind kind, a negative gust (WIND) and a cost year outside 1960-2100 (COSTYEAR)
+    are refused; the Cost tab no longer turns a year of 0 into 2010 silently.
+  - *CSV drag tables:* a column named exactly Mach wins (a m/s column was read as Mach), a total Cd is preferred to its
+    parts, a lone power-off column is said, a blank power-off cell drops that table instead of refusing the file, and
+    headerless decimal commas get the decimal-comma message. Every design gets the power-off drag row.
+  - *Messages:* the tank-method refusal names the tank and lists the methods (user_mass among them); the ballistics
+    note says it covers solid stages, not strap-on boosters; the wind route says to run the loads analysis first.
+
 - **Ninth review (review/REVIEW_9.md, 100 designs: 70 converged, 29 refused, 1 crashed), and what it found fixed:**
   - *Length limits:* text such as `12,5` crashed the sizing, 0 was ignored and -5 reported 'over its -5 m limit'.
     All three limits are now numbers above 0 or empty (LENLIMIT, with *Set it to 12.5 m* and *No limit*), and the

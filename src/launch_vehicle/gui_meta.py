@@ -452,6 +452,7 @@ LEAF_LABELS: dict = {
     "last_ascent_stage": "Last stage flown in the ascent (blank = all)", "drag_model": "Drag model",
     "constant_cd": "Fixed drag coefficient",
     "mach_table": "Mach numbers of your drag table", "cd_table": "Cd at each of those Mach numbers",
+    "cd_table_power_off": "Cd at each of those Mach numbers, engines off",
     "surface_roughness_m": "Surface roughness (geometry drag)", "nose_shape": "Nose shape (geometry drag)",
     "nose_bluntness": "Nose tip bluntness (geometry drag)",
     "gust_increment_mps": "Gust increment", "kind": "Kind",
