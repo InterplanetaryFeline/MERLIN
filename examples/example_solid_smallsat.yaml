@@ -109,7 +109,7 @@ stages:
     stage_type: {v: solid, u: "-", d: "liquid | solid", s: "User", t: user}
     propellant: {v: HTPB_AP_AL20, u: "-", d: "Solid propellant key", s: "Edberg & Costa Table 4.7", t: reference}
     residual_fraction: {v: 0.0, u: "-", d: "No residual (Edberg & Costa p.489)", s: "Edberg & Costa p.489", t: reference}
-    loading_margin_fraction: {v: 0.0, u: "-", d: "None", s: "Edberg & Costa p.489", t: reference}
+    loading_margin_fraction: {v: 0.0, u: "-", d: "Cast grain: no loading margin", s: "Edberg & Costa p.489", t: reference}
     startup_time_s: {v: 0.0, u: s, d: "Instantaneous ignition", s: "Edberg & Costa p.489", t: reference}
     diameter_m: {v: 1.0, u: m, d: "Motor case external diameter", s: "User", t: user}
     structure_mode: {v: bottom_up, u: "-", d: "Component build-up", s: "User", t: user}
@@ -158,7 +158,7 @@ stages:
     stage_type: {v: solid, u: "-", d: "liquid | solid", s: "User", t: user}
     propellant: {v: HTPB_AP_AL20, u: "-", d: "Solid propellant key", s: "Edberg & Costa Table 4.7", t: reference}
     residual_fraction: {v: 0.0, u: "-", d: "No residual", s: "Edberg & Costa p.489", t: reference}
-    loading_margin_fraction: {v: 0.0, u: "-", d: "None", s: "Edberg & Costa p.489", t: reference}
+    loading_margin_fraction: {v: 0.0, u: "-", d: "Cast grain: no loading margin", s: "Edberg & Costa p.489", t: reference}
     startup_time_s: {v: 0.0, u: s, d: "Instantaneous ignition", s: "Edberg & Costa p.489", t: reference}
     diameter_m: {v: 0.7, u: m, d: "Motor case external diameter (narrower than the fairing: adapter cone added)", s: "User", t: user}
     structure_mode: {v: bottom_up, u: "-", d: "Component build-up", s: "User", t: user}

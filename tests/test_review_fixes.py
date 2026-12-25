@@ -999,3 +999,46 @@ def test_r15_an_unknown_engine_name_and_compare_id_are_refused_cleanly():
         assert code == 400 and "unknown parameter id" in out["error"]
     finally:
         srv.shutdown()
+
+
+# ---- REVIEW_16
+def test_r16_an_unknown_engine_name_points_at_its_row_with_the_nearest_names():
+    from launch_vehicle.engine_db import EngineDBError
+    with pytest.raises(Exception) as ei:
+        load_design(DEFAULT, ASSUMP, {"stages[0].engine.from_database": "Merlin 1Dx"})
+    ex = ei.value
+    assert getattr(ex, "field", None) == "stages[0].engine.from_database"
+    labels = [o["label"] for o in ex.options]
+    assert labels[-1] == "Name no engine (type the values)" and len(labels) >= 2
+
+
+def test_r16_a_negative_solid_tw_is_refused():
+    from launch_vehicle.validation import InputError, validate_spec
+    path = os.path.join(ROOT, "examples", "example_solid_smallsat.yaml")
+    with pytest.raises(InputError) as ei:
+        validate_spec(load_design(path, ASSUMP, {"stages[0].motor.thrust_to_weight_ignition": -1.0}))
+    assert "above 0" in str(ei.value)
+
+
+def test_r16_air_launch_release_is_range_checked():
+    import glob
+    from launch_vehicle.validation import InputError, validate_spec
+    path = next(p for p in sorted(glob.glob(os.path.join(ROOT, "validation", "*.yaml")))
+                if "air_launch:" in open(p, encoding="utf-8").read())
+    validate_spec(load_design(path, ASSUMP))                                        # as shipped: accepted
+    for k, v in (("release_altitude_m", 0.0), ("release_altitude_m", 60_000.0), ("release_speed_mps", -5.0)):
+        with pytest.raises(InputError) as ei:
+            validate_spec(load_design(path, ASSUMP, {f"mission.air_launch.{k}": v}))
+        assert ei.value.field == f"mission.air_launch.{k}", (k, v)
+
+
+def test_r16_no_split_search_is_offered_when_one_stage_is_left_open():
+    from unittest import mock
+    from launch_vehicle import webgui
+    from types import SimpleNamespace as NS
+    res = NS(issues=[], liftoff_tw=1.3, stages=[],
+             spec=NS(stages=[NS(frozen={"a": 1}), NS(frozen=None)], mission={"loss_model": "book_penalty"}))
+    with mock.patch("launch_vehicle.trajectory.underpowered_stages", return_value=[]):
+        out = webgui.orbit_issue({"reached": False, "verdict": "suborbital", "headline": "x"}, res)
+    labels = [o["label"] for o in (out[0]["options"] or [])]
+    assert "Optimise the split on losses from the simulated flight" not in labels

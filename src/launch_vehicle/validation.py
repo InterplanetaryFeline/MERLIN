@@ -442,6 +442,11 @@ def _check_length_limits(spec, E) -> None:
           options=opts)
 
 
+#: the highest and fastest aircraft release the air-launch inputs take: ASSUMED, above every carrier flown or planned
+#: (Pegasus 11.9 km; a supersonic carrier near Mach 3 at 25 km)
+AIR_RELEASE_MAX_ALT_M = 25_000.0
+AIR_RELEASE_MAX_SPEED_MPS = 900.0
+
 #: the heaviest adapter 'Mass I give' takes, as a multiple of the payload: ASSUMED. Real adapters are a few per cent
 #: of the payload; 10^12 kg diverged with no refusal (review/REVIEW_14.md)
 PAF_MAX_PAYLOAD_RATIO = 10.0
@@ -701,6 +706,17 @@ def validate_spec(spec) -> list:
                             "each candidate's ascent is flown from the release point")])
         for k in ("release_speed_mps", "release_altitude_m"):
             if al.get(k) is None: E("AIRLAUNCH", f"mission.air_launch needs {k}", field=f"mission.air_launch.{k}")
+        # the release point was not range-checked: 0 m and 60 km were accepted without a word (review/REVIEW_16.md B2).
+        # The ranges are ASSUMED, around carriers that exist (Pegasus 11.9 km, ~240 m/s; LauncherOne 10.7 km)
+        for k, lo, hi, unit, typical in (("release_altitude_m", 0.0, AIR_RELEASE_MAX_ALT_M, "m", 11_900.0),
+                                         ("release_speed_mps", 0.0, AIR_RELEASE_MAX_SPEED_MPS, "m/s", 240.0)):
+            v = al.get(k)
+            if v is not None and not (_finite(v) and lo < v <= hi):
+                E("AIRLAUNCH", f"the air-launch {k.replace('release_', 'release ').rsplit('_', 1)[0]} is {v!r} {unit}: "
+                               f"it is above {lo:g} and at most {hi:,.0f} {unit} for an aircraft release",
+                  field=f"mission.air_launch.{k}",
+                  options=[_set(f"Use {typical:,.0f} {unit}", f"mission.air_launch.{k}", typical,
+                                "Pegasus XL's release, a usual value")])
         W("AIRLAUNCH", "air launch: only the horizontal component of the release speed is credited; the altitude "
                        "and flight-path-angle benefits must be reflected in the user loss estimates")
     from . import deorbit as _down
@@ -1187,6 +1203,18 @@ def _check_solid_stage(st, spec, E, W) -> list:
         E("SOLIDTHRUST", f"{p}: thrust_mode must be tw_ignition, fixed_thrust or burn_time", field=f"{fp}.motor.thrust_mode",
           options=[_set(f"{words[usable[0]]} (its value is set)", f"{fp}.motor.thrust_mode", usable[0])] if usable else
                   [_go("Pick how the thrust is set", f"{fp}.motor.thrust_mode")])
+    for m, v in given.items():
+        if v is not None and not (_finite(v) and v > 0):
+            # a T/W of -1 was accepted on a solid stage (review/REVIEW_16.md), as 0 had been on a liquid one
+            E("SOLIDTHRUST", f"{p}: {leaf[m].replace('_', ' ')} is {v!r}: it is a number above 0",
+              field=f"{fp}.motor.{leaf[m]}",
+              options=([_set("Clear it (not the thrust mode in use)", f"{fp}.motor.{leaf[m]}", None)]
+                       if m != mo.thrust_mode else
+                       [_set(f"{words[u]} instead (its value is set)", f"{fp}.motor.thrust_mode", u)
+                        for u in usable if u != m and given[u] and _finite(given[u]) and given[u] > 0]
+                       + [_set("Use a T/W of 1.5", f"{fp}.motor.thrust_to_weight_ignition", 1.5,
+                               "a usual ignition T/W for a solid stage (assumed)")] *
+                       (m == "tw_ignition")))
     if mo.thrust_mode in given and not given[mo.thrust_mode]:
         E("SOLIDTHRUST", f"{p}: thrust_mode '{mo.thrust_mode}' needs the matching input to be set",
           field=f"{fp}.motor.{leaf[mo.thrust_mode]}",

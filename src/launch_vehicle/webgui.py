@@ -1289,6 +1289,10 @@ def orbit_issue(oc, res) -> list:
     from . import trajectory as _tj, validation as _V
     short = oc["verdict"] == "short"
     all_frozen = any(i.code == "ALLFROZEN" for i in res.issues)
+    # one open stage takes what the frozen ones leave, so there is no split to search: the offer was applied and came
+    # back as a 9.4e9 kg "sized" vehicle (review/REVIEW_16.md B1)
+    stages_ = list(getattr(res.spec, "stages", None) or [])
+    all_frozen = all_frozen or (len(stages_) >= 2 and sum(1 for s in stages_ if not getattr(s, "frozen", None)) < 2)
     simulated = res.spec.mission.get("loss_model") == "simulated"
     weak = _tj.underpowered_stages(res)
     low_liftoff = not res.spec.mission.get("air_launch") and (res.liftoff_tw or 0.0) < 1.05

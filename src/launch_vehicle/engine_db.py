@@ -182,8 +182,21 @@ def expand_design(design: dict, reg: list, path: str | None = None) -> list:
             blk = sd.get(block)
             if not isinstance(blk, dict) or not blk.get("from_database"):
                 continue
-            entry = find(blk["from_database"], path)
             ctx = f"stages.{i}.{block}"
+            try:
+                entry = find(blk["from_database"], path)
+            except EngineDBError as ex:
+                # an unknown name came back with no field and no fix (review/REVIEW_16.md): point at the row, offer the
+                # nearest names in the database and clearing it
+                import difflib
+                kind = "solid" if block == "motor" else "liquid"
+                names = [e["name"] for e in entries(path) if (e.get("kind") == "solid") == (kind == "solid")]
+                near = difflib.get_close_matches(str(blk["from_database"]), names, n=3, cutoff=0.3)
+                field = f"stages[{i}].{block}.from_database"
+                ex.field = field
+                ex.options = [{"label": f"Use {n}", "path": field, "value": n} for n in near] + \
+                             [{"label": "Name no engine (type the values)", "path": field, "value": None}]
+                raise
             want_solid = block == "motor"
             if (entry["kind"] == "solid") != want_solid:
                 raise EngineDBError(f"{ctx}: '{entry['name']}' is a {entry['kind']} entry, "
