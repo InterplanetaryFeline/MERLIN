@@ -898,6 +898,9 @@ def order_for_display(rows: list) -> list:
         rest = [r for r in fold if r not in lead]
         deps = [r for r in rest if r.get("shown_when") and any(x["path"] == r["shown_when"]["path"] for x in rest)]
         rest = [r for r in rest if r not in deps]
+        # a choice that governs the rest of its fold heads it, with what hangs on it beneath (asked 2026-12-25: *Launched
+        # from* first in Launch site); the sort is stable, so nothing else moves
+        rest.sort(key=lambda r: 0 if r["path"].rsplit(".", 1)[-1] in _HEAD_LEAVES else 1)
         placed = []
 
         def put(r):                                  # a dependent input may itself decide what others are read
@@ -985,6 +988,8 @@ SHOWN_WHEN: dict = {
 }
 #: inputs that lead their fold, because picking one fills in others
 _LEAD_LEAVES = ("from_database", "propellant_combination")
+#: a choice that decides what the rest of its fold means, put first in it (after any lead pick)
+_HEAD_LEAVES = ("launched_from",)
 
 
 #: input -> the choices (anywhere in the same stage) under which it is REQUIRED, though it is read under the others

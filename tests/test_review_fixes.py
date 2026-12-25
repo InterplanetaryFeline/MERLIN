@@ -1089,7 +1089,7 @@ def test_launched_from_is_in_the_launch_site_fold_with_the_release_point_under_i
 
 def test_launched_from_decides_whether_the_release_point_is_read():
     peg = os.path.join(ROOT, "validation", "pegasus_xl.yaml")
-    assert load_design(peg, ASSUMP).mission["air_launch"]["release_speed_mps"] == 240.0
+    assert load_design(peg, ASSUMP).mission["air_launch"]["release_speed_mps"] == 242.0      # Mach 0.82 at 11,900 m
     assert load_design(peg, ASSUMP, {"mission.launch_site.launched_from": "ground"}).mission["air_launch"] is None
     s = load_design(os.path.join(ROOT, "config", "default_design.yaml"), ASSUMP,
                     {"mission.launch_site.launched_from": "air", "mission.losses.model": "simulated"})
@@ -1105,3 +1105,13 @@ def test_launched_from_decides_whether_the_release_point_is_read():
                      "mission.air_launch.release_speed_mps": 240.0, "mission.air_launch.release_altitude_m": 11900.0})
     assert s.mission["air_launch"] == {"release_altitude_m": 11900.0, "release_speed_mps": 240.0}
     assert not [i for i in V.validate_spec(s) if i.level == "ERROR"]
+
+
+def test_launched_from_heads_the_launch_site_fold():
+    """Asked 2026-12-25: it governs the rest of the fold, so it is the first field, its release point under it."""
+    from launch_vehicle import webgui
+    for design in ("config/default_design.yaml", "validation/pegasus_xl.yaml"):
+        rows = webgui.design_inputs(os.path.join(ROOT, design), ASSUMP, describe=True)["items"]
+        fold = [r["path"] for r in rows if r.get("topic") == "Launch site"]
+        assert fold[0] == "mission.launch_site.launched_from", (design, fold)
+        assert all(p.startswith("mission.air_launch.") for p in fold[1:4]), (design, fold)
