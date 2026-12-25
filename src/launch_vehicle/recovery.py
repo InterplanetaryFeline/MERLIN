@@ -73,8 +73,12 @@ def read(block: dict | None, ctx: str) -> dict | None:
     if out["propellant_method"] not in METHODS:
         raise RecoveryError(f"{ctx}: the descent propellant must be one of {', '.join(METHODS)}", f"{ctx}.recovery.propellant_method",
                             [{"label": "Simulate the landing", "path": f"{ctx}.recovery.propellant_method", "value": "simulated"}])
+    # an input the chosen method does not read is not checked: -5 kg left under "simulated" refused the fix that chose
+    # it (review/REVIEW_18.md)
+    unread = {"propellant_kg": out["propellant_method"] != "user",
+              "propellant_fraction": out["propellant_method"] != "fraction"}
     for k, (lo, hi) in num.items():
-        if out[k] is None:
+        if out[k] is None or unread.get(k):
             continue
         try:
             ok = lo <= float(out[k]) <= hi

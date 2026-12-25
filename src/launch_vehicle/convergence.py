@@ -191,6 +191,9 @@ def _thrust_block(st, pre_kg, isp_ref_s, boost_mass_kg, boost_thrust_ref_N, mp_k
 #: headroom on the stage share offered when the boosters alone exceed it: the core's mass flow follows the stage's
 #: mass, so the limit moves as the stage grows, and an exact share would refuse again on the next iteration
 SHARE_HEADROOM = 1.05
+#: a lift-off mass past which the sizing is taken to have diverged: ASSUMED, 100,000 t, some twenty times Starship. It
+#: was 1e10 kg, and fix chains came back "sized" at 8.2e9 and 9.4e9 kg (review/REVIEW_16.md B1, REVIEW_18.md)
+GLOM_DIVERGED_KG = 1e8
 #: how fast a core's minimum delta-v alongside its boosters rises with the delta-v it is given: ASSUMED from one
 #: measurement, 0.53 on Delta IV Heavy (5,139 -> 5,970 m/s given, 5,489 -> 5,973 m/s minimum; review/REVIEW_15.md A2)
 LIMIT_FOLLOWS = 0.5
@@ -902,8 +905,8 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
                             abs(L0 - (L_prev or L0)) / L0 if L_prev else 1.0, dv_change)
             if keep_history:
                 history.append(dict(iteration=it, glom_kg=glom, residual=resid, dry_kg=list(new_dry), loaded_kg=list(new_loaded), length_m=L0))
-            if not math.isfinite(glom) or glom > 1e10:
-                status, converged = "diverged (non-finite or > 1e10 kg)", False
+            if not math.isfinite(glom) or glom > GLOM_DIVERGED_KG:
+                status, converged = f"diverged (non-finite or > {GLOM_DIVERGED_KG:.0e} kg)", False
                 break
             prev = dict(glom=glom, dry=list(new_dry), loaded=list(new_loaded))
             dry, loaded = new_dry, new_loaded

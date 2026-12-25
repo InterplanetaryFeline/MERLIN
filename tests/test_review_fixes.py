@@ -1063,3 +1063,9 @@ def test_r17_an_unread_solid_thrust_input_is_not_checked():
     sp = load_design(path, ASSUMP, {"stages[0].motor.thrust_mode": "burn_time", "stages[0].motor.burn_time_s": 60.0,
                                     "stages[0].motor.thrust_vac_total_N": 0.0})
     validate_spec(sp)
+
+
+def test_r18_an_unread_recovery_input_is_not_checked_and_huge_masses_diverge():
+    from launch_vehicle import recovery as R, convergence as C
+    assert R.read({"mode": "ship", "propellant_method": "simulated", "propellant_kg": -5.0}, "stages[0]")
+    assert C.GLOM_DIVERGED_KG <= 1e8
