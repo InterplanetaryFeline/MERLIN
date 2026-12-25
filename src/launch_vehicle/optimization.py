@@ -447,11 +447,12 @@ def optimize_dv_split(spec, lo: float = 0.05, hi: float = 0.95, objective: str =
                     success=False, objective=objective, starts=[], spread_rel=None, active_constraints=[],
                     note=("No allocation of the delta-v between these stages produces a vehicle that sizes, "
                           f"out of {len(seen)} tried. "
-                          + (("A length limit is among the reasons: no split tried keeps every stage and the "
-                              "vehicle within its limit. Raising the limit, or widening the stage, lets more splits "
-                              "size. ") if any(c in k for k in why for c in LENGTH_LIMIT_ERRORS) else
+                          + (("Every split tried breaks a length limit: no split keeps every stage and the vehicle "
+                              "within its limit. Raising the limit, or widening the stage, lets more splits size. ")
+                             if why and all(any(c in k for c in LENGTH_LIMIT_ERRORS) for k in why) else
                              "This is not a search that failed - it is a vehicle that cannot fly this mission as "
-                             "specified. ")
+                             "specified. " + ("A length limit is among the reasons too. "
+                                              if any(c in k for k in why for c in LENGTH_LIMIT_ERRORS) else ""))
                           + "; ".join(f"{v}x {k}" for k, v in sorted(why.items(), key=lambda kv: -kv[1]))
                           + (". A tank too wide for its propellant is a property of the splits the search tried, "
                              "not only of your own: narrowing that stage's tanks (tank.diameter_m) or flattening its "

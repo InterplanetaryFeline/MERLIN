@@ -149,7 +149,8 @@ def test_every_limit_to_respect_is_in_view():
     """The acceleration limit binds the T/W search, and every limit is a requirement the design is checked against, so
     none of them is folded away among the assumed values."""
     page = open(PAGE, encoding="utf-8").read()
-    assert 'r.path.startsWith("constraints."));' in page.split("function specRows(rows, drag) {")[1].split("function topicCard")[0]
+    # the closing bracket count changed when the geometry drag details were given their own fold rule (2026-12-25)
+    assert 'r.path.startsWith("constraints.")));' in page.split("function specRows(rows, drag) {")[1].split("function topicCard")[0]
 
 
 class _FlownMap:
