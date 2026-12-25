@@ -317,7 +317,9 @@ DESCRIPTIONS.update({
                                     "builds the budget from the orbit and the losses.",
     "mission.air_launch.release_altitude_m": "Altitude at which the carrier aircraft releases the rocket.",
     "mission.air_launch.release_speed_mps": "Speed of the carrier aircraft at release, which the rocket keeps.",
-    "mission.air_launch.flight_path_angle_deg": "Climb angle of the flight path at release.",
+    "mission.air_launch.flight_path_angle_deg": "Climb angle of the flight path at release (0: level flight).",
+    "mission.launch_site.launched_from": "From a launch pad, or dropped from a carrier aircraft. An air launch starts at "
+                                         "the release altitude and speed; the latitude above is then the release point's.",
     # --- vehicle and fairing
     "vehicle.dv_allocation_mode": "How the delta-v is shared between the stages: as fractions of the total, or a "
                                   "fixed delta-v for each stage.",

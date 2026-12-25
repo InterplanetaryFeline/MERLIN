@@ -137,20 +137,23 @@ python -m launch_vehicle.main family --help
 Twenty-four real vehicles, sized as the app's *Size vehicle* does and compared with their published lift-off mass. Each is
 given its mission, its published engine data, diameters and propellants, and MERLIN works out the masses:
 
+<!-- generated: readme_summary (tools/doc_tables.py; edit the data, not this table) -->
 | Loss model | Vehicles | Size | Reach orbit when flown | Median absolute error | Within 10 % | Within 20 % |
 |---|---|---|---|---|---|---|
 | Edberg & Costa's (default) | All 24 | 24 | 18 | 11.1 % | 9 | 20 |
-| | 17 with liquid core stages | 17 | 12 | 10.7 % | 8 | 15 |
-| | 7 with solid core stages | 7 | 6 | 14.1 % | 1 | 5 |
+|  | 17 with liquid core stages | 17 | 12 | 10.7 % | 8 | 15 |
+|  | 7 with solid core stages | 7 | 6 | 14.1 % | 1 | 5 |
 | The vehicle's own simulated flight | All 24 | 19 | 19 | 15.1 % | 5 | 15 |
+<!-- end generated -->
 
 So expect a liquid launcher within about 20 %, and treat an all-solid one with more caution: the worst cases are Vega,
-29 % heavy with Edberg & Costa's losses, and Epsilon, 28 % light. Falcon 9 is the worst liquid one, 18 % heavy. The Summary
-shows these errors beside every result, for the vehicles most like yours. The six vehicles that size without
-reaching orbit and the five that do not size with simulated losses are named with the rest in [`docs/ACCURACY.md`](docs/ACCURACY.md), which also attributes each error to its cause. Measured 2026-12-24,
-after the cases took their figures from the manufacturers' user manuals wherever one was found, and with the taper under a
-wider fairing dropped with the fairing as its boattail. No input was tuned to match
-a vehicle.
+<!--v:app.vega.formula-->+29.4 %<!--/v--> with Edberg & Costa's losses, and Epsilon, <!--v:app.epsilon.formula-->-27.8 %<!--/v-->. Among those with liquid core stages Ariane 62 is the
+lightest, <!--v:app.ariane62.formula-->-24.7 %<!--/v-->, and Falcon 9 the heaviest, <!--v:app.falcon9.formula-->+17.7 %<!--/v-->. The Summary shows these errors beside
+every result, for the vehicles most like yours. [`docs/ACCURACY.md`](docs/ACCURACY.md) names the vehicles that size without reaching
+orbit and the ones that do not size with simulated losses, and attributes each error to its cause; its tables and this one
+are written from `config/accuracy_record.json` by `tools/doc_tables.py`. Measured <!--v:measured-->2026-12-24<!--/v-->, after the cases took their
+figures from the manufacturers' user manuals wherever one was found, and with the taper under a wider fairing dropped with
+the fairing as its boattail. No input was tuned to match a vehicle.
 
 ## Documentation
 
@@ -172,7 +175,9 @@ a vehicle.
 | [`docs/VEHICLE_POSTER.md`](docs/VEHICLE_POSTER.md) | the Vehicle Poster: where every value on it comes from, its options, the PDF |
 | [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | what changed in each version |
 | [`outputs/engineering_method_register.xlsx`](outputs/engineering_method_register.xlsx) | every method with its source, assumptions, limits and verification |
-| [`docs/VALIDATION_REPORT.md`](docs/VALIDATION_REPORT.md), [`docs/TECHNICAL_REPORT.md`](docs/TECHNICAL_REPORT.md) | earlier reports, kept for the record |
+| [`docs/VALIDATION_REPORT.md`](docs/VALIDATION_REPORT.md) | the validation runs against 24 real vehicles, the delta-v check, structural factors, and Edberg & Costa's Saturn V load examples |
+| `docs/*_DATA.md` | the measurements the documents above show, each written by the tool it names; `tools/doc_tables.py` copies them into the documents, and a test fails if the two differ |
+| [`docs/TECHNICAL_REPORT.md`](docs/TECHNICAL_REPORT.md) | the model as it stood at v0.3, kept for the record |
 
 ## Sources
 

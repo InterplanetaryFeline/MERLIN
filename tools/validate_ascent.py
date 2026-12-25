@@ -281,3 +281,5 @@ def write_doc(rows, sized, peg, flown):
 
 if __name__ == "__main__":
     main()
+    import doc_tables                      # the documents that show this data (tests/test_doc_tables.py)
+    doc_tables.refresh()

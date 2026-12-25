@@ -529,6 +529,23 @@ def design_inputs(design_path, assump_path, describe: bool = False):
                                                                       "Edberg & Costa's relation (Table 8.8)"),
                       "provenance": "assumed", "group": _group_of("vehicle.payload_adapter_method"), "type": "text",
                       "required": False})
+    # ground or air launch, and the carrier's release point under it (asked 2026-12-25: a new design had no way to reach
+    # the release point, and Pegasus showed it under Payload). Empty release values are asked for when 'air' is chosen
+    _air = [k for k in declared if str(k).startswith("mission.air_launch.")]
+    if "mission.launch_site.launched_from" not in declared:
+        items.append({"path": "mission.launch_site.launched_from", "value": "air" if _air else "ground", "units": "-",
+                      "description": _creatable_meta(["launch_site", "launched_from"])["d"],
+                      "source": "Not stated in the design file: " + ("it has a release point" if _air else "a launch pad"),
+                      "provenance": "assumed", "group": _group_of("mission.launch_site.launched_from"), "type": "text",
+                      "required": False})
+    for key, units, val in (("release_altitude_m", "m", None), ("release_speed_mps", "m/s", None),
+                            ("flight_path_angle_deg", "deg", 0.0)):
+        path = f"mission.air_launch.{key}"
+        if path not in declared:
+            items.append({"path": path, "value": val, "units": units,
+                          "description": _creatable_meta(["air_launch", key])["d"],
+                          "source": "Not stated in the design file" + (": level flight" if val == 0.0 else ""),
+                          "provenance": "assumed", "group": _group_of(path), "type": "number", "required": False})
     # the atmosphere and the dynamic-pressure limit, missing from some shipped designs (review/REVIEW_11.md B3)
     for path, val, units, typ, src in (
             ("mission.atmosphere_model", "book_exponential", "-", "text", "Not stated in the design file: Edberg & Costa's model"),

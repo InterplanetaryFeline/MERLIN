@@ -1,11 +1,15 @@
-# Validation report — real launch vehicles, solid motors and strap-on boosters
+# Validation report — real launch vehicles
 
-> **Kept for the record.** This is the narrative written at v0.3, and its figures predate later changes to the
-> mass model. [`ACCURACY.md`](ACCURACY.md) has the current measurements.
+> Every table in this file is copied from [`VALIDATION_REPORT_DATA.md`](VALIDATION_REPORT_DATA.md), which
+> `tools/build_validation_report.py` writes from the validation runs, by `tools/doc_tables.py`, and
+> `tests/test_doc_tables.py` fails if the two ever differ. [`ACCURACY.md`](ACCURACY.md) explains each result and
+> attributes its error. The analysis this file carried from v0.3 (Scout G-1, motor against stage inert mass, the
+> errata changes) described a mass model that has since changed, so it was taken out on 2026-12-25; it reads with
+> `git show v1.9.0:docs/VALIDATION_REPORT.md`.
 
-*Software v0.3. Every number below was produced by `tools/run_validation.py` + `tools/build_validation_report.py`
-(raw data in `outputs/validation/`). **Nothing was tuned to match a vehicle.** Values that were not found in the
-sources are tagged `assumed` inside the corresponding `validation/*.yaml`, where every leaf carries its source.*
+*Produced by `tools/run_validation.py` + `tools/build_validation_report.py` (raw data in `outputs/validation/`).
+**Nothing was tuned to match a vehicle.** Values that were not found in the sources are tagged `assumed` inside the
+corresponding `validation/*.yaml`, where every leaf carries its source.*
 
 ## 0. What is being compared
 
@@ -18,57 +22,49 @@ Four runs are reported per vehicle:
 | Run | Meaning |
 |---|---|
 | **As-published split** | the delta-v split written in the case file (derived from published stage masses where available, otherwise assumed) |
-| **Optimised split** | the GLOM-minimising split found by `optimize_dv_split()` — the primary result |
+| **Optimised split** | the GLOM-minimising split found by `optimize_dv_split()` |
 | **Lean margins** | *diagnostic*: optimised split with no mass-growth margin, no loading margin, residual 1 % (liquids) / 0 % (solids) |
-| **Published casing k** | *diagnostic, solid vehicles only*: Edberg & Costa's SRM casing MER replaced by each motor's real inert/propellant ratio |
+| **Published casing k** | *diagnostic, solid vehicles only*: the solid casing relation replaced by each motor's real inert/propellant ratio |
 
 The last two are not calibrations. They exist to separate "the model is wrong" from "this particular
-statistical mass relation is conservative".
+statistical mass relation is conservative". These runs use the split optimiser on its own; what the app's *Size
+vehicle* gives, which also flies the result, is in [`ACCURACY.md`](ACCURACY.md) §1.
 
 ---
 
-## 1. Results: thirteen real vehicles
+## 1. Results: the real vehicles
 
-| Vehicle | Class | Published GLOM [t] | As-published | **Optimised** | Lean (diag.) | Published casing k (diag.) | Length pred./pub. [m] |
-|---|---|---|---|---|---|---|---|
-| Rocket Lab Electron | small, liquid | 13.0 | 16.8 (+29 %) | **16.4 (+26 %)** | 13.6 (+5 %) | n/a | 20.8 / 18.0 |
-| Pegasus XL | small, 3× solid, air-launched | 23.1 | 36.9 (+60 %) | **33.6 (+45 %)** | 30.4 (+32 %) | 32.3 (+40 %) | 25.7 / 17.6 |
-| Scout G-1 | small, 4× solid | 21.7 | 54.7 (+152 %) | **35.2 (+62 %)** | 30.7 (+41 %) | see §3.1² | 42.5 / 22.9 |
-| Firefly Alpha | small, liquid | 54.0 | 59.0 (+9 %) | **57.5 (+6 %)** | 44.2 (−18 %) | n/a | 33.4 / 29.0 |
-| Epsilon | small, 3× solid | 95.4 | 151.1 (+58 %) | **135.5 (+42 %)** | 121.4 (+27 %) | n/a | 38.1 / 26.0 |
-| Vega | small, 3× solid + liquid | 137.0 | 304.2 (+122 %) | **171.0 (+25 %)** | 151.8 (+11 %) | **144.3 (+5 %)** | 60.0 / 30.0 |
-| Titan II GLV | medium, hypergolic | 154.0 | 178.6 (+16 %) | **178.3 (+16 %)** | 148.1 (−4 %) | n/a | 39.4 / 33.2 |
-| Zhuque-2 | medium, methalox | 219.0 | 150.1 (−31 %) | **149.5 (−32 %)** | 126.7 (−42 %) | n/a | 39.9 / 49.5 |
-| Delta II 7920 | medium, 9 strap-ons | 231.9 | 297.4 (+28 %) | **231.0 (−0 %)** | 210.2 (−9 %) | n/a | 56.3 / 38.9 |
-| Falcon 9 Block 5 | medium, liquid | 549.1 | 636.3 (+16 %) | **627.1 (+14 %)** | 544.3 (−1 %) | n/a | 81.5 / 70.0 |
-| Atlas V 551 | heavy, 5 strap-ons | 587.0 | 538.6 (−8 %) | **475.5 (−19 %)** | not feasible¹ | n/a | 78.4 / 58.3 |
-| Ariane 5 ECA | heavy, 2 strap-ons | 780.0 | 855.4 (+10 %) | **802.8 (+3 %)** | 757.1 (−3 %) | n/a | 80.6 / 52.0 |
-| Saturn V (to TLI) | heavy, liquid | 2,894.0 | 2,825.7 (−2 %) | **2,651.5 (−8 %)** | 2,253.1 (−22 %) | n/a | 130.0 / 110.6 |
+<!-- generated: docs/VALIDATION_REPORT_DATA.md#1. (tools/doc_tables.py; edit the data, not this table) -->
+| Vehicle | Published GLOM [t] | As-published split | Optimised split | Lean margins (diag.) | Published casing k (diag.) | Length pred./pub. [m] |
+|---|---|---|---|---|---|---|
+| NASA SLS Block 1 (2 x five-segment SRB + 4 x RS-25 + ICPS) | 2,608.0 | 2,328.6 (-11%) | 2,052.0 (-21%) | 1,997.0 (-23%) | n/a | 109.6 / 98.3 |
+| JAXA/MHI H3-24L (4 x SRB-3 + 2 x LE-9 + LE-5B-3) | 575.0 | 536.6 (-7%) | 522.4 (-9%) | 490.7 (-15%) | n/a | 61.4 / 63.0 |
+| Ariane 62 (2 x P120C + Vulcain 2.1 + Vinci) | 530.0 | 399.6 (-25%) | 399.2 (-25%) | not feasible | n/a | 47.6 / 63.0 |
+| Ariane 64 (4 x P120C + Vulcain 2.1 + Vinci) | 860.0 | 770.2 (-10%) | 763.0 (-11%) | 748.4 (-13%) | n/a | 56.7 / 63.0 |
+| Orbital/Northrop Minotaur I (4 solid stages) | 36.2 | 33.6 (-7%) | 31.1 (-14%) | 29.3 (-19%) | n/a | 22.3 / 19.2 |
+| CASC/SAST Long March 12 (2 kerolox stages) | 433.0 | 362.5 (-16%) | 346.5 (-20%) | not feasible | n/a | 53.9 / 62.0 |
+| Rocket Lab Electron (LOX/RP-1, composite) | 13.0 | 15.3 (+18%) | 14.9 (+14%) | 12.2 (-7%) | n/a | 18.1 / 18.0 |
+| SpaceX Falcon 9 Block 5 (expendable, LOX/RP-1) | 549.1 | 646.1 (+18%) | 627.1 (+14%) | 544.4 (-1%) | n/a | 85.4 / 70.0 |
+| Titan II GLV (N2O4/Aerozine-50) | 154.0 | 177.6 (+15%) | 177.5 (+15%) | 147.6 (-4%) | n/a | 38.5 / 33.2 |
+| Saturn V (RP-1/LOX, LH2/LOX, LH2/LOX) to TLI | 2,894.0 | 2,819.1 (-3%) | 2,467.4 (-15%) | 2,128.3 (-26%) | n/a | 130.0 / 110.6 |
+| LandSpace Zhuque-2 (LOX/CH4) | 219.0 | 177.6 (-19%) | 174.9 (-20%) | 146.4 (-33%) | n/a | 43.2 / 49.5 |
+| Pegasus XL (3 solid stages, air-launched) | 23.1 | 20.3 (-12%) | 19.1 (-17%) | 18.2 (-21%) | 31.3 (+35%) | 18.0 / 17.6 |
+| Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM) | 137.0 | 177.3 (+29%) | 140.2 (+2%) | 127.6 (-7%) | 147.4 (+8%) | 39.2 / 30.0 |
+| Epsilon (3 solid stages, M-35) | 97.6 | 70.5 (-28%) | 70.5 (-28%) | not feasible | n/a | 27.2 / 26.0 |
+| Scout G-1 (4 solid stages) | 21.7 | 20.0 (-8%) | 19.4 (-11%) | 17.8 (-18%) | n/a | 24.8 / 22.9 |
+| Vega C (3 solid stages + AVUM+) | 210.0 | 187.4 (-11%) | 165.5 (-21%) | 152.7 (-27%) | n/a | 40.1 / 34.8 |
+| M-V (3 solid stages) | 139.0 | 140.2 (+1%) | 135.8 (-2%) | 122.0 (-12%) | n/a | 33.3 / 30.8 |
+| Firefly Alpha (LOX/RP-1, composite) | 54.1 | 58.5 (+8%) | 56.8 (+5%) | 44.0 (-19%) | n/a | 33.3 / 29.5 |
+| Delta II 7920 (9 x GEM-40, 6 ground-lit + 3 air-lit) | 231.9 | 281.4 (+21%) | 222.5 (-4%) | not feasible | n/a | 51.2 / 38.9 |
+| Atlas V 551 (5 x AJ-60A + CCB + Centaur III) | 587.0 | 608.9 (+4%) | 466.3 (-21%) | not feasible | n/a | 72.6 / 58.3 |
+| Ariane 5 ECA (2 x EAP + EPC + ESC-A) | 780.0 | 824.1 (+6%) | 779.8 (-0%) | 740.8 (-5%) | n/a | 73.7 / 52.0 |
+| H-IIA 202 (2 x SRB-A + LE-7A core + LE-5B) | 285.0 | 286.8 (+1%) | 267.6 (-6%) | 256.0 (-10%) | n/a | 60.0 / 53.0 |
+| Soyuz-2.1b (4 tapered strap-ons + Blok A + Blok I) | 312.0 | 291.1 (-7%) | 272.6 (-13%) | not feasible | n/a | 41.9 / 46.1 |
+| Delta IV Heavy (3 x Common Booster Core + DCSS) | 733.0 | 714.2 (-3%) | 714.2 (-3%) | 696.1 (-5%) | n/a | 70.1 / 70.7 |
+<!-- end generated -->
 
-² Scout is deliberately absent from the published-casing-k column; §3.1 finding 5 explains why that
-column double-counts a stage-level figure, which Scout's unusually high ratios make impossible to miss.
-
-¹ With lean margins the Atlas V core becomes light enough that it would burn out *before* the solid boosters
-finish; the tool refuses that configuration and says so rather than silently producing a number.
-
-**Median absolute error of the optimised runs, over all sixteen cases the suite now runs: 15.0 %**
-(mean 19.5 %). The liquid vehicles sit inside ±20 %; the all-solid vehicles are systematically high, and the
-ordering is almost exactly by size — the four worst are Zhuque-2 (−32 %), Epsilon (+42 %), Pegasus XL (+45 %)
-and Scout G-1 (+62 %), the smallest all-solid vehicle in the set. Section 3 explains why, §3.1 takes Scout
-apart to separate the mass model from the loss model, and section 4 gives the booster split.
-
-The table above lists thirteen vehicles; the suite also runs H-IIA 202, Soyuz-2.1b and Delta IV Heavy, whose
-results are in `docs/VALIDATION_REPORT_DATA.md` (generated) and section 4.
-
-Two numbers moved when the published errata was applied (`tests/test_errata.py` pins each correction):
-
-* **Pegasus XL got worse, from +30 % to +45 %.** The errata (pp.165/183) replaces the 40 m/s drag loss printed
-  in the 1st edition with the **322 m/s measured on Pegasus' first flight** [Mosier et al., 1990], and notes
-  that this contradicts the usual assumption that air launch saves drag. The case previously carried a 50 m/s
-  estimate. The larger error is the honest one: the tool now uses a measured flight value, and the remaining
-  gap is the solid-casing MER of section 3 plus an ascent-loss regression that was never fitted to air launch.
-* **Electron improved, from +32 % to +26 %**, because the errata's small-payload PAF rule (`m_PAF = 0.15 m_PL`,
-  p.443) replaces a `0.0755 m_PL + 50` adapter that was 20–40 % of a 150–300 kg payload.
+*Not feasible* means that run did not size: the tool refuses a configuration it cannot build (a core that burns
+out before its boosters, for instance) and says so rather than producing a number.
 
 ---
 
@@ -76,301 +72,115 @@ Two numbers moved when the published errata was applied (`tests/test_errata.py` 
 
 An independent check that does not involve mass modelling: take the **published** stage masses, compute the
 ideal (loss-free) delta-v they deliver with the published Isp values, and compare with the requirement the tool
-computes for that mission.
+computes for that mission. Only vehicles whose every stage mass is published appear.
 
-| Vehicle | Ideal dv from published masses [m/s] | Required (tool) [m/s] | Margin |
+<!-- generated: docs/VALIDATION_REPORT_DATA.md#2. (tools/doc_tables.py; edit the data, not this table) -->
+| Vehicle | Ideal dv from published masses [m/s] | Required (loss model) [m/s] | Margin |
 |---|---|---|---|
-| Rocket Lab Electron | 9,136 | 9,551 | −4.3 % |
-| SpaceX Falcon 9 Block 5 | 9,221 | 9,097 | +1.4 % |
-| Titan II GLV | 9,201 | 8,988 | +2.4 % |
-| Saturn V (to TLI) | 12,987 | 12,359 | +5.1 % |
-| Pegasus XL (air-launched) | 7,976 | 8,461 | −5.7 % |
-| Vega (700 km polar) | 9,876 | 10,264 | −3.8 % |
+| Orbital/Northrop Minotaur I (4 solid stages) | 8,424 | 8,739 | -3.6 % |
+| Rocket Lab Electron (LOX/RP-1, composite) | 9,743 | 9,963 | -2.2 % |
+| SpaceX Falcon 9 Block 5 (expendable, LOX/RP-1) | 9,031 | 9,094 | -0.7 % |
+| Titan II GLV (N2O4/Aerozine-50) | 9,201 | 8,985 | +2.4 % |
+| Saturn V (RP-1/LOX, LH2/LOX, LH2/LOX) to TLI | 12,987 | 12,354 | +5.1 % |
+| Pegasus XL (3 solid stages, air-launched) | 7,976 | 8,458 | -5.7 % |
+| Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM) | 9,876 | 10,260 | -3.7 % |
+| Scout G-1 (4 solid stages) | 9,087 | 9,701 | -6.3 % |
+| Vega C (3 solid stages + AVUM+) | 10,237 | 9,943 | +3.0 % |
+| M-V (3 solid stages) | 9,772 | 8,680 | +12.6 % |
+<!-- end generated -->
 
-Real vehicles should show a small positive margin. Falcon 9, Titan II and Saturn V do. Electron and Vega come
-out slightly negative, within the ±260 m/s RMS error of Edberg & Costa's loss regression (≈ ±3 %), and both have
-published payload figures whose exact reference orbit is not stated.
-
-**Pegasus is the exception at −5.7 % (−485 m/s), and it is informative.** That is outside the regression's own
-RMS error, and it is the air-launch case: Edberg & Costa's loss fits are built from ground launches, and the errata's
-measured 322 m/s drag loss says air launch is not the benign case it is assumed to be. So for Pegasus the
-delta-v side is contributing to the over-prediction, not only the casing MER. For the other eleven vehicles the
-conclusion stands: the delta-v model is good to a few per cent and is **not** the cause of the solid-vehicle
-over-prediction.
+A real vehicle should show a small positive margin. Edberg & Costa state an RMS error of about 260 m/s for their
+loss regression, roughly 3 % of these totals; [`ACCURACY.md`](ACCURACY.md) §2 and §4.2 discuss the vehicles outside it.
 
 ---
 
-## 3. Structural factors: where the error actually is
+## 3. Structural factors: predicted vs published
 
-`s = m_inert / (m_inert + m_propellant)`, Edberg & Costa Eq. 5:5a.
+`s = m_inert / (m_inert + m_propellant)`, Edberg & Costa Eq. 5:5a, for every stage whose propellant and inert
+masses are both published.
 
+<!-- generated: docs/VALIDATION_REPORT_DATA.md#3. (tools/doc_tables.py; edit the data, not this table) -->
 | Vehicle | Stage | Type | s predicted | s published | ratio |
 |---|---|---|---|---|---|
-| Electron | 1 | liquid | 0.0802 | 0.0931 | 0.86 |
-| Electron | 2 | liquid | 0.0816 | 0.1087 | 0.75 |
-| Falcon 9 | 1 | liquid | 0.0611 | 0.0608 | **1.01** |
-| Falcon 9 | 2 | liquid | 0.0508 | 0.0404 | 1.26 |
-| Titan II | 1 | liquid | 0.0656 | 0.0538 | 1.22 |
-| Titan II | 2 | liquid | 0.0827 | 0.0767 | 1.08 |
-| Saturn V | 1 | liquid | 0.0728 | 0.0585 | 1.25 |
-| Saturn V | 2 | liquid | 0.0792 | 0.0665 | 1.19 |
-| Saturn V | 3 | liquid | 0.0939 | 0.0988 | 0.95 |
-| Delta II | 1 | liquid | 0.0727 | 0.0558 | 1.30 |
-| Atlas V | 1 | liquid | 0.0925 | 0.0690 | 1.34 |
-| Atlas V | 2 (Centaur) | liquid | 0.0879 | 0.0972 | 0.90 |
-| Ariane 5 | 1 (EPC) | liquid | 0.0895 | 0.0796 | 1.12 |
-| **Pegasus XL** | 1 | **solid** | 0.1225 | 0.0836 | **1.47** |
-| **Pegasus XL** | 2 | **solid** | 0.1324 | 0.0958 | **1.38** |
-| **Pegasus XL** | 3 | **solid** | 0.1734 | 0.1406 | **1.23** |
-| **Vega** | 1 (P80) | **solid** | 0.1178 | 0.0766 | **1.54** |
-| **Vega** | 2 (Z23) | **solid** | 0.1229 | 0.0751 | **1.64** |
-| **Vega** | 3 (Z9) | **solid** | 0.1264 | 0.0802 | **1.58** |
+| NASA SLS Block 1 | 1 | liquid | 0.0989 | 0.0914 | 1.08 |
+| Orbital/Northrop Minotaur I | 1 | solid | 0.1396 | 0.0993 | 1.41 |
+| Orbital/Northrop Minotaur I | 2 | solid | 0.1502 | 0.1131 | 1.33 |
+| Orbital/Northrop Minotaur I | 3 | solid | 0.0789 | 0.0958 | 0.82 |
+| Orbital/Northrop Minotaur I | 4 | solid | 0.0822 | 0.1406 | 0.58 |
+| Rocket Lab Electron | 1 | liquid | 0.0817 | 0.0931 | 0.88 |
+| Rocket Lab Electron | 2 | liquid | 0.0877 | 0.1111 | 0.79 |
+| SpaceX Falcon 9 Block 5 | 1 | liquid | 0.0608 | 0.0608 | 1.00 |
+| SpaceX Falcon 9 Block 5 | 2 | liquid | 0.0507 | 0.0404 | 1.26 |
+| Titan II GLV | 1 | liquid | 0.0649 | 0.0538 | 1.21 |
+| Titan II GLV | 2 | liquid | 0.0829 | 0.0767 | 1.08 |
+| Saturn V | 1 | liquid | 0.0751 | 0.0585 | 1.28 |
+| Saturn V | 2 | liquid | 0.0806 | 0.0665 | 1.21 |
+| Saturn V | 3 | liquid | 0.0848 | 0.0988 | 0.86 |
+| Pegasus XL | 1 | solid | 0.0777 | 0.0836 | 0.93 |
+| Pegasus XL | 2 | solid | 0.0793 | 0.0958 | 0.83 |
+| Pegasus XL | 3 | solid | 0.0824 | 0.1406 | 0.59 |
+| Vega | 1 | solid | 0.0766 | 0.0766 | 1.00 |
+| Vega | 2 | solid | 0.0771 | 0.0751 | 1.03 |
+| Vega | 3 | solid | 0.0776 | 0.0802 | 0.97 |
+| Vega | 4 | liquid | 0.1702 | 0.1924 | 0.88 |
+| Epsilon | 1 | solid | 0.0768 | 0.1160 | 0.66 |
+| Epsilon | 2 | solid | 0.0775 | 0.1176 | 0.66 |
+| Epsilon | 3 | solid | 0.0790 | 0.2424 | 0.33 |
+| Scout G-1 | 1 | solid | 0.1405 | 0.1314 | 1.07 |
+| Scout G-1 | 2 | solid | 0.1748 | 0.2202 | 0.79 |
+| Scout G-1 | 3 | solid | 0.0839 | 0.2050 | 0.41 |
+| Scout G-1 | 4 | solid | 0.0891 | 0.1602 | 0.56 |
+| Vega C | 1 | solid | 0.0766 | 0.0733 | 1.04 |
+| Vega C | 2 | solid | 0.0770 | 0.0818 | 0.94 |
+| Vega C | 3 | solid | 0.0775 | 0.0808 | 0.96 |
+| Vega C | 4 | liquid | 0.1618 | 0.4843 | 0.33 |
+| M-V | 1 | solid | 0.1197 | 0.1325 | 0.90 |
+| M-V | 2 | solid | 0.1254 | 0.0833 | 1.50 |
+| M-V | 3 | solid | 0.1481 | 0.0833 | 1.78 |
+| Delta II 7920 | 1 | liquid | 0.0750 | 0.0558 | 1.35 |
+| Delta II 7920 | 2 | liquid | 0.0557 | 0.1366 | 0.41 |
+| Atlas V 551 | 1 | liquid | 0.0925 | 0.0690 | 1.34 |
+| Atlas V 551 | 2 | liquid | 0.0793 | 0.0972 | 0.82 |
+| Ariane 5 ECA | 1 | liquid | 0.0915 | 0.0796 | 1.15 |
+| Ariane 5 ECA | 2 | liquid | 0.0887 | 0.2335 | 0.38 |
+| H-IIA 202 | 1 | liquid | 0.1181 | 0.0982 | 1.20 |
+| H-IIA 202 | 2 | liquid | 0.0987 | 0.1531 | 0.64 |
+| Soyuz-2.1b | 1 | liquid | 0.1020 | 0.0677 | 1.51 |
+| Soyuz-2.1b | 2 | liquid | 0.0658 | 0.0848 | 0.78 |
+| Delta IV Heavy | 1 | liquid | 0.1054 | 0.1178 | 0.89 |
+| Delta IV Heavy | 2 | liquid | 0.1182 | 0.1136 | 1.04 |
+<!-- end generated -->
 
-Liquid stages scatter around 1.0 (0.75–1.34). **Every modern solid stage in this table is 1.2–1.6× heavy**,
-and the cause is a single coefficient: Edberg & Costa's SRM casing MER, `m_casing = k m_p` with k = 0.135 (steel) or 0.1154
-(graphite-epoxy, Edberg & Costa p.490). Those values come from Shuttle-SRB-class hardware. Modern filament-wound motors
-do much better:
-
-| Motor | published inert / propellant | Edberg & Costa k used here |
-|---|---|---|
-| Vega P80 | 0.083 | 0.1154 (+39 %) |
-| Vega Zefiro 23 | 0.081 | 0.1154 (+42 %) |
-| Vega Zefiro 9 | 0.087 | 0.1154 (+33 %) |
-| Pegasus Orion 50S XL | 0.091 | 0.1154 (+27 %) |
-| Pegasus Orion 50 XL | 0.106 | 0.1154 (+9 %) |
-| Atlas V AJ-60A | 0.095 | — (published empty mass used) |
-| Delta II GEM-40 | 0.112 | — (published empty mass used) |
-| Ariane 5 EAP | 0.138 | — (published empty mass used) |
-
-On a three- or four-stage all-solid vehicle a 40 % inert-mass error compounds through every stage, which is why
-Vega lands at +25 % while its individual stages are "only" ~55 % heavy. **Replacing k with the published ratio
-for each Vega motor gives 144.3 t against the real 137 t (+5 %)** — the rest of the model (delta-v, geometry,
-sizing loop, skirts, avionics, convergence) is sound.
-
-Scout is the exception that fixes the rule, and it is why "modern" is now in that sentence. Its four stages
-come out at 1.05, **0.73**, **0.66** and 1.34 — the tool is *light* on two of them (generated table,
-`docs/VALIDATION_REPORT_DATA.md`). A 1960s stage carrying its guidance section and bolted-on avionics is
-heavier than Edberg & Costa's coefficient, not lighter. The coefficient is not simply "too high": it describes
-Shuttle-SRB-era steel hardware and is wrong in *both* directions once you leave that era, high for a
-filament-wound P80 and low for an Antares IIIA. §3.1 has the numbers.
-
-**Practical consequence for a user:** when sizing a modern solid motor, set
-`casing_mass_method: mass_fraction` with a k from a comparable motor (0.08–0.09 for a filament-wound case,
-0.13 for steel) instead of accepting the Edberg & Costa default.
-
-A second, smaller effect hits small launchers: Edberg & Costa's avionics MER (Table 8.8) is a step function — 75 kg
-below a 1 t payload and **350 kg above it**. Vega (1.43 t payload) and Epsilon (1.5 t) are charged 350 kg on a
-vehicle whose whole upper stage weighs a few hundred kilograms. `avionics_mass_override_kg` exists for this.
-
-### 3.1 Scout G-1: the smallest stages anyone publishes inert masses for
-
-Scout was added to answer one question — *are the solid relations any good at the bottom of the size range?* —
-and it is the only vehicle in the set that can answer it. Its per-stage inert masses come from the
-manufacturer (Tanck & Williams, LTV Missiles and Electronics Group, *The Scout Launch Vehicle System*, citing
-the **SCOUT Planning Guide**, LTV, May 1987), not from a wiki, and its four stages span **12,817 kg down to
-215 kg** of propellant. The smallest stage in the dataset the published relations were fitted to is Pegasus
-stage 2 at 3,025 kg, so Scout's two upper stages reach **14× lower** than anything the relations have seen.
-
-Two of the four are independently corroborated: Zandbergen's table carries Scout S1 and S2 at exactly
-12.817/1.939 t and 3.768/1.064 t, and Thiokol's own catalogue gives the Star-31 a 1,285.9 kg propellant load
-against LTV's 1,299 kg for stage 3 — 1.0 % apart.
-
-**Finding 1 — "solid stages are lighter than Edberg & Costa say" is a statement about modern motors, not about
-solid stages.** Every motor in the table above has a published inert/propellant ratio of 0.08–0.14. Scout's
-are 0.131, **0.282**, 0.258 and 0.191. Stage 2 is the outlier because it carries the Scout guidance section,
-and stage 3 and 4 are high because a small stage cannot amortise its skirts and separation hardware. The Edberg & Costa
-coefficient is too *heavy* for a filament-wound P80 and too *light* for a 1960s stage with its avionics
-bolted on.
-
-**Finding 2 — the published regressions degrade sharply below their fitted range, and they under-predict.**
-Given Scout's published propellant load and asked only for the inert mass — no delta-v budget, no loss model,
-no Isp, nothing that can absorb the error — every applicable relation comes out low:
-
-| Relation | Scout S3 (1,299 kg) | Scout S4 (215 kg) | out-of-sample bias | in-sample bias |
-|---|---|---|---|---|
-| Zandbergen composite C1 | 144 kg (−57 %) | 24 kg (−42 %) | −49 % | −3 % |
-| Zandbergen composite C2 | 164 kg (−51 %) | 29 kg (−30 %) | −40 % | +1 % |
-| Kibbey high | 160 kg (−52 %) | 32 kg (−21 %) | −37 % | −22 % |
-| Kibbey medium | 106 kg (−68 %) | 21 kg (−49 %) | −58 % | −48 % |
-| Kibbey low | 83 kg (−75 %) | 16 kg (−61 %) | −68 % | −58 % |
-| *published* | **335 kg** | **41 kg** | | |
-
-Both stages are **below the fitted floor of every Zandbergen relation** (3,000 kg composite, 3,500 kg steel),
-so this is extrapolation, and the table is what extrapolation costs. Kibbey's relations are the only ones that
-claim this range at all — which is the point of them, since NASA fitted them for small launch vehicles
-([NTRS 20190027424](https://ntrs.nasa.gov/citations/20190027424)) — and the best of them is still 37 % low.
-These two stages are kept in `solid_inert.OUT_OF_SAMPLE`, deliberately **apart** from `DATASET`: adding them
-to the fitting set would quietly change what "fitted to 34 stages" means and would make every refit disagree
-with its source.
-
-**Finding 3 — end to end, Edberg & Costa's build-up is 62 % high; the relation can be 2 % low or 378 % high
-depending on whether it is applied inside its fitted range.**
-
-| Variant | GLOM | vs published 21.7 t |
-|---|---|---|
-| As-published delta-v split | 54.7 t | +152 % |
-| **Optimised split** | **35.2 t** | **+62 %** |
-| Lean margins (diagnostic) | 30.7 t | +41 % |
-| Published relation, *as this harness applies it* | 103.8 t | **+378 %** |
-| Published relations, per stage, all six in-range combinations | 17.2 – 22.8 t | **−21 % … +5 %** |
-
-The last two rows differ because of how the relation is *selected*, and that gap is the most practically
-useful thing Scout has to say.
-
-This harness picks **one** relation per vehicle from the vehicle's dominant case material, and for Scout that
-is `zandbergen_steel_S2`, an *affine* fit: `m_inert = 0.1689 m_p + 509 kg`. Applied to a 215 kg fourth stage
-the constant alone is 509 kg, giving 545 kg of inert on 215 kg of propellant — an effective k of **2.54** —
-which then compounds through every stage below it. The tool does not hide this: `casing_mass` appends
-`EXTRAPOLATED - 215 kg is outside the fitted range 3,500-505,000 kg` to the source string and `validate_spec`
-raises a warning. The harness simply does not act on it. **An affine inert relation must not be extrapolated
-below its fitted range**, because there the constant term stops being a correction and becomes the whole
-answer.
-
-Choosing instead per stage — one of the three steel relations for stages 1 and 2, both of which are inside
-every steel fit's range, and a composite relation for stages 3 and 4, where no relation is in range because
-none goes that low — gives six legitimate combinations:
-
-| Stages 1–2 | Stages 3–4 | GLOM | vs published |
-|---|---|---|---|
-| steel S1 | composite C1 | 17.2 t | −21 % |
-| steel S1 | composite C2 | 18.8 t | −13 % |
-| steel S3 | composite C1 | 20.3 t | −7 % |
-| steel S2 | composite C1 | 21.3 t | −2 % |
-| steel S3 | composite C2 | 22.0 t | +1 % |
-| steel S2 | composite C2 | 22.8 t | +5 % |
-
-No single one of these is "the" answer and none is quoted here as such — the point is that the family
-**brackets** the published 21.7 t, with a spread of about ±13 points around it. That spread is not a defect:
-it is the scatter the sources themselves declare (MAPE 17–20 %), and it is what a conceptual-design estimate
-of a small solid stage is actually worth. Edberg & Costa's own build-up, by contrast, misses on one side only, by
-+62 %.
-
-Findings 2 and 3 are then consistent rather than contradictory. The proportional relations *under*-predict
-Scout's two small stages by 30–57 %, the affine one *over*-predicts them enormously, and stages 1 and 2 carry
-96 % of the propellant — so what the closed loop lands on is decided by the two big stages, where every
-relation is in range and roughly right.
-
-**Finding 4 — about a third of the error is not mass at all, it is the ascent-loss regression.** Scout's own
-published masses, flown with its own published Isp, give **9,087 m/s** of ideal delta-v. The tool asks for
-**9,738 m/s** — a 651 m/s gap, against a regression whose stated RMS error is ~260 m/s. Edberg & Costa's
-Eq. 3:37–3:38 was fitted to ordinary ascents; a four-stage solid that is all over in 176 s of burn is not one.
-Holding everything else and substituting an explicit loss allowance shows the split directly:
-
-| Loss allowance | GLOM | vs published |
-|---|---|---|
-| 2,051 m/s (what the Edberg & Costa regression gives) | 33.6 t | +55 % |
-| 1,537 m/s (what Scout's own masses imply) | 25.9 t | +19 % |
-
-So roughly **35 of the 55 points are the loss model and 19 are the mass model** — which is worth knowing,
-because every previous solid case in this report attributed the whole error to the casing MER.
-
-**Finding 5 — a flaw in this report's own "published casing k" column.** That column feeds a published
-inert/propellant ratio into `casing_mass_fraction`, which is a *motor-level* input: the build-up then adds
-skirts, interstage, avionics, separation hardware and margin on top. Every published figure available for
-these vehicles is *stage-level* and already contains those items, so the column double-counts. At Pegasus'
-k = 0.091 and Vega's 0.083 the error hides; at Scout's stage-2 ratio of 0.282 it drives the sized vehicle to
-72 t — worse than Edberg & Costa's own answer, and worse for a reason that has nothing to do with Edberg & Costa. Scout is
-therefore **not** in that column, and the Pegasus and Vega rows should be reworked to use the stage-level
-mechanism before they are quoted again.
-
-
-### 3.2 Motor level vs stage level: the measurement that settles it
-
-Everything above compares a MOTOR coefficient against STAGE figures, and that is why solid results in this
-report have been so hard to read. Edberg & Costa's k_SRM (Eq. 8:18) covers a case, its insulation, the nozzle, the
-thrust structure and the TVC. A published "stage inert mass" covers those plus skirts, interstage, avionics,
-separation hardware — and on Scout's third stage that difference is **237 kg against a 98 kg motor**.
-
-`solid_inert.MOTOR_DATASET` closes the hole: **55 STAR-family motors** whose loaded and burnout masses are
-published together, so the difference is motor inert with no stage equipment in it. They span 25 kg to
-4,590 kg of propellant — the range a small launch vehicle's upper stages live in.
-
-**Edberg & Costa's constant is wrong in both directions, and which direction depends on size.** Motor inert
-fraction is not constant: it falls from about 0.18 at 30 kg of propellant towards a floor near 0.060, so
-k = 0.1154 crosses the real curve near 150–200 kg.
-
-| propellant | motors | measured f | Edberg & Costa k error |
-|---|---|---|---|
-| under 100 kg | 8 | 0.184 | **−36 %** |
-| 100 – 500 kg | 20 | 0.092 | **+26 %** |
-| 500 – 1,500 kg | 19 | 0.080 | **+44 %** |
-| over 1,500 kg | 8 | 0.076 | **+51 %** |
-
-**The relation fitted to them**, in Kibbey's functional form:
-
-    f = 0.0602 + 0.0051 (m_p / 4536)^(-2/3)        MAPE 14 %, bias +2 %, N = 55
-
-Two independent checks. The fitted floor, 0.0602, lands on the 0.060 Kibbey published from stage data and a
-much smaller sample. And on **Star 31 — absent from the dataset, figures from Thiokol rather than
-Wikipedia** — Edberg & Costa over-predict by **+51.0 %** and this relation by **−5.8 %**.
-
-**Why the stage-level comparisons looked better than the model deserved.** Two errors have been cancelling.
-On Scout's third stage Edberg & Costa over-predict the motor by 53 % while the build-up under-charges the stage
-equipment by 187 kg; the stage total comes out 39 % low and Edberg & Costa's stage-level bias across twelve stages
-is only +1.3 % median — against a 24.5 % MAPE. **The cancellation is accidental and size-dependent**, so it
-offers no protection on a vehicle whose stages are smaller than the ones it happened to cancel on.
-
-**Two populations, about 40 % apart.** Applying the STAR relation to real launch-vehicle stages runs 31 %
-light, and that is not a defect of the fit: STAR motors are apogee-kick hardware with no TVC, no thrust
-termination and no flight structure beyond the attachment ring, and a launch-vehicle stage of the same
-propellant load is genuinely heavier. `star_motor` is therefore scoped to upper-stage class and says so in
-every source string it emits; the Zandbergen stage-level relations remain the tool for a booster.
-
-**What it is worth on a real vehicle.** A three-stage solid carrying 150 kg to 500 km polar, with only the
-third stage's mass method changed:
-
-| stage 3 sized by | GLOM | stage 3 inert fraction |
-|---|---|---|
-| notional, Edberg & Costa Eq. 8:18 | **45,148 kg** | 0.206 |
-| notional, `star_motor` | 32,581 kg | 0.129 |
-| real Star 37FM, its own published k | **34,945 kg** | 0.147 |
-
-Edberg & Costa's coefficient makes that vehicle **29 % heavier** than the real motor does — larger than the margin
-most liquid-versus-solid trades turn on.
-
-**A latent bug this found.** Naming a real motor loaded its published inert/propellant ratio into
-`casing_mass_fraction`, and a stage that already stated `book_composite` then ignored it — 148 kg of Edberg & Costa
-motor against 98 kg of real motor, while the user believed they had selected real hardware. That now raises
-a `CASEDB` warning naming the discrepancy, and every solid stage declares in the report whether it is a real
-motor or a notional one.
-
-**What was tried and rejected.** A pure power law (no floor; misses the largest motors by 25 %) and a
-size-dependent relation fitted to LV *stages* (18.8 % MAPE against Zandbergen's 19.9 % on N = 17 is noise,
-and the steel version predicts f > 1.0 at 215 kg of propellant). Neither earned a place.
+[`ACCURACY.md`](ACCURACY.md) §4 has the causes: the solid casing relation (§4.1) and stage equipment that does not
+scale with the stage (§4.3).
 
 ---
 
 ## 4. Strap-on boosters (parallel burn)
 
-The three booster vehicles exercise Edberg & Costa Sec. 5.11 end to end, including Delta II's **six ground-lit plus three
-air-lit** GEM-40s, which produce three powered phases.
+The vehicles with strap-ons in §1 exercise Edberg & Costa Sec. 5.11 end to end, including Delta II's **six
+ground-lit plus three air-lit** GEM-40s, which produce three powered phases. The booster propellant and empty
+masses are inputs (published), so these cases test the **phase model, the mass-averaged Isp of Eq. 5:66, the
+jettison bookkeeping and the core sizing**, not the booster mass model. The mass ledger and the independent phase
+sequence agree to within 1e-9 at every event (tested).
 
-| Vehicle | Boosters | Phases (powered) | Predicted GLOM | Published | Error |
-|---|---|---|---|---|---|
-| Delta II 7920 | 9 × GEM-40 (6 + 3 air-lit) | 3 | 231.0 t | 231.9 t | **−0.4 %** |
-| Atlas V 551 | 5 × AJ-60A | 2 | 475.5 t | 587.0 t | −19 % |
-| Ariane 5 ECA | 2 × EAP | 2 | 802.8 t | 780.0 t | **+2.9 %** |
-
-The booster propellant and empty masses are inputs (published), so these cases test the **phase model, the
-mass-averaged Isp of Eq. 5:66, the jettison bookkeeping and the core sizing**, not the booster mass model. The
-mass ledger and the independent phase sequence agree to within 1e-9 at every event (tested).
-
-Note on thrust: a real solid booster is front-loaded (Ariane 5's EAP peaks at 7,080 kN), while this tool models
-constant thrust equal to the **burn average** (total impulse ÷ burn time), 4,456 kN for the EAP. The predicted
-lift-off T/W is therefore lower than the quoted value (1.12 vs ~1.8 for Ariane 5). This is a modelling choice,
-not an error, but it matters if you use lift-off T/W as a constraint.
+A real solid booster is front-loaded, while this tool models constant thrust equal to the **burn average** (total
+impulse ÷ burn time), so its lift-off thrust-to-weight is lower than the quoted one. This is a modelling choice, not
+an error, but it matters if you use lift-off T/W as a constraint.
 
 ---
 
-## 5. Propellant types on one mission (10 t to 400 km LEO, 28.5°, GLOM-minimising split)
+## 5. Propellant types on one mission
 
+<!-- generated: docs/VALIDATION_REPORT_DATA.md#4. (tools/doc_tables.py; edit the data, not this table) -->
 | Combination | GLOM [t] | Dry [t] | Payload fraction | Length [m] | dv [m/s] |
 |---|---|---|---|---|---|
-| LOX/LH2 + LOX/LH2 | 180.6 | 14.0 | 5.54 % | 53.8 | 9,546 |
-| LOX/RP-1 + LOX/LH2 | 211.4 | 13.7 | 4.73 % | 53.1 | 9,521 |
-| LOX/LCH4 + LOX/LCH4 | 299.9 | 14.5 | 3.33 % | 53.4 | 9,454 |
-| LOX/RP-1 + LOX/RP-1 | 353.3 | 15.2 | 2.83 % | 51.8 | 9,429 |
-| N2O4/Aerozine-50 | 478.8 | 18.3 | 2.09 % | 55.7 | 9,388 |
+| LOX/RP-1 + LOX/RP-1 | 352.8 | 15.2 | 2.83 % | 51.7 | 9,426 |
+| LOX/LCH4 + LOX/LCH4 | 299.5 | 14.5 | 3.34 % | 53.3 | 9,450 |
+| LOX/LH2 + LOX/LH2 | 180.4 | 13.9 | 5.54 % | 53.8 | 9,542 |
+| LOX/RP-1 + LOX/LH2 | 210.8 | 13.5 | 4.74 % | 52.0 | 9,517 |
+| N2O4/A-50 + N2O4/A-50 | 478.1 | 18.2 | 2.09 % | 55.7 | 9,385 |
+<!-- end generated -->
 
 The **ordering** is the result; the exact masses are not, because the first-stage LH2 and all methalox Isp
 values are illustrative rather than engine data. Hydrogen's advantage is overstated here: the tool charges no
@@ -452,58 +262,23 @@ through `mission.aerodynamics.cna_overrides`, and the Saturn V comparisons above
 Nothing downstream of the loads is validated, because nothing downstream of the loads exists yet: there are no
 shell stresses, no buckling allowables and no margins of safety in this tool.
 
-## 7. Cost: Edberg & Costa's own Ariane 5 verification table
+## 7. Cost
 
-Table 17.4 prints a complete check of TRANSCOST against the Ariane 5 programme — reference mass, CER
-work-years, every f-factor and the final work-years, for five elements. All five are re-run in
-`tests/test_cost.py`. Two reproduce exactly and three do not, in three different ways.
-
-| Element | Code | Mass [kg] | Edberg & Costa CER [WYr] | This module [WYr] | |
-|---|---|---|---|---|---|
-| Vulcain engine | EL | 1,685 | 9,800 | 9,800 | exact |
-| Aestus engine | EP | 119 | 890 | 890 | exact |
-| SRB | VR | 39,300 | 5,398 | 5,938 | +10 % |
-| Third stage and equipment bay | VS | 1,200 | 7,689 | 5,116 | −33 % |
-| Vehicle and shroud | VS | 11,210 | 19,692 | 17,682 | −10 % |
-
-**The SRB row.** Its printed CER value of 5,398 does not reconcile with its own final column: 5,398 times its
-f-factors (1.1 × 0.9 × 0.86) is 4,596, not the 5,056 printed. But 5,938 — what H_VR = 10.4 M^0.60 gives —
-times the same factors is 5,056 exactly. So the final column was computed from the CER and the printed CER
-value is the slip.
-
-**The third-stage row** is internally consistent (7,689 × its factors = 5,838, as printed) but 50 % away from
-the vehicle CER. The likeliest reading is that an equipment bay is not an expendable-vehicle element at all;
-TRANSCOST has codes Edberg & Costa list in Table 17.2 but does not print CERs for. Left as a difference rather than
-explained away.
-
-**The vehicle-and-shroud row** closes on neither: its f-factors multiply to 1.357, so its printed CER would
-give 26,715 work-years against the 18,368 printed, and no mass reproduces both columns.
-
-**End to end**, the five elements through this module's CERs and the table's factors, with f0, give 41,679
-work-years against the 39,300 ESA actually spent — 6.1 % high, where Edberg & Costa's own total is 3.9 % high. Both
-sit inside TRANSCOST's stated ±20 %.
-
-### What cost is not validated against
-
-Nothing. Cost per flight is a rule of thumb, not a model, and the comparison against Table 17.5's real prices
-is a sanity check on the payload class rather than a validation of anything computed. The f-factors, which
-dominate the development estimate, are inputs with no basis in this tool at all.
+The cost model is compared with Koelle's worked examples and with the Ariane 5 programme in
+[`COST_VALIDATION.md`](COST_VALIDATION.md), which `tools/validate_cost.py` writes.
 
 ## 8. Limitations of this validation
 
-* Twelve vehicles, three of which (Electron, Epsilon, Zhuque-2) have low-confidence or partly assumed inputs.
-  Zhuque-2's −32 % is dominated by its payload figure: sources quote 4 t and 6 t for different orbits.
+* The cases' inputs and their confidence are in each `validation/*.yaml`, leaf by leaf; Wikipedia-only values are
+  marked there, and `assumed` where no source gave them.
 * Published "payload to LEO" figures rarely state the exact orbit; where the altitude was not given it is
   assumed and flagged.
-* Lengths are over-predicted for most vehicles (typically +20–50 %) because the layout factors — skirt,
-  intertank, interstage and engine-bay lengths — are assumptions, and because the sized vehicles carry more
-  propellant than the real ones.
-* The vehicles above were **sized** with Edberg & Costa's loss regression (RMS ≈ 260 m/s), which is an extrapolation
-  above LEO and for air launch is replaced by user estimates. Three checks run afterwards — a 3-DoF trajectory
-  (`--trajectory`), the load distributions (`--loads`) and a pitch-programme search (`--optimise-ascent`) —
-  but none feeds back into the sizing loop, so the GLOM errors in section 1 are errors of the regression-sized
-  vehicle. The optimisation finding that a better profile is worth 4 % more payload on the default design is
-  therefore a statement about steering, not a correction to the masses above.
+* Lengths: [`LENGTH_VALIDATION.md`](LENGTH_VALIDATION.md) measures them with the published masses, and
+  [`ACCURACY.md`](ACCURACY.md) as the app sizes them. The layout factors (skirt, intertank, interstage and
+  engine-bay lengths) are assumptions.
+* The runs above size with Edberg & Costa's loss regression (RMS ≈ 260 m/s), which is an extrapolation above LEO
+  and for air launch is replaced by the case's own estimates. The losses of the vehicle's own simulated ascent can
+  feed back into the sizing instead (`losses.model: simulated`); [`ACCURACY.md`](ACCURACY.md) §1 gives both.
 * The centre-of-pressure build-up is validated only against Edberg & Costa's Saturn V force list (§6.2 above). No
   vehicle in the table has a published CP or static margin here to check against, and the build-up omits
   viscous crossflow on the cylinders, which biases it forward by an unquantified amount.
@@ -538,24 +313,15 @@ dominate the development estimate, are inputs with no basis in this tool at all.
   against a closed-form frustum sum and the profile's bounding box, and nothing is written if any part is out by
   more than 1e-6 relative. `--verify-kernel` prints that comparison. Until someone has run it on a real install,
   **treat STEP and BREP as unproven**; the faceted formats are the ones with checks behind them.
-* **Delta IV Heavy is the first liquid-strap-on case, and its accuracy is partly inherited.** It lands
-  within 0.4 % of the published 733 t lift-off mass, the best of the four strap-on cases, but 62 % of that
-  mass is the two Common Booster Cores, whose propellant AND inert masses are both typed in from the
-  published figures. Only the core's propellant is solved. The core's own dry mass comes out 24 % below the
-  published CBC empty mass, so the headline agreement contains a real error that the typed-in boosters hide.
-  Two further things about the vehicle do not fit the model and are declared in the case file rather than
-  worked around silently: the real core THROTTLES so it can outlast the boosters, while the tool runs the
-  core at one constant mass flow (the case gives it the burn-average 74 % flow, which understates lift-off
-  thrust by about a sixth), and the strap-ons are the SAME article as the core on the real vehicle while the
-  tool sizes the core and reads the boosters from input. That the two land within 2 % of each other for this
-  mission is a result, not a constraint the tool enforces.
+* **Delta IV Heavy's accuracy is partly inherited.** Most of its mass is the two Common Booster Cores, whose
+  propellant and inert masses are both typed in from the published figures; only the core's propellant is solved.
+  On the real vehicle the strap-ons are the same article as the core, while the tool sizes the core and reads the
+  boosters from input, so the core and the strap-ons coming out alike is a result, not a constraint the tool enforces.
 * **An imported vehicle is not an independent validation case.** The importer carries what a public source
   publishes — payload, diameters, engine counts, thrust, Isp, propellants — and leaves everything else at the
   base design's assumptions, so an imported file tests the sizing loop against a published payload and nothing
-  more. Imported against the hand-written cases for the same vehicles, the shipped example sheet sizes Falcon 9
-  8 % and Electron 17 % heavier; the gap is the assumed fields no source carries, and it is larger for the
-  smaller vehicle because more of a small vehicle's inert mass comes from assumptions. Growing the table in
-  section 1 by importing rows would make it longer without making it stronger, so the twelve vehicles there are
-  still the evidence.
+  more: the assumed fields no source carries move the result, and more so for a small vehicle, where more of the
+  inert mass comes from assumptions. Growing the table in section 1 by importing rows would make it longer without
+  making it stronger, so the hand-written cases there are still the evidence.
 * These comparisons show that the model is in the right range and identify which assumptions dominate the
   error. They do not qualify it for design use.

@@ -65,9 +65,9 @@ an assumption and an input.
 
 | Vehicle | Published data | Build-up | Reading |
 |---|---|---|---|
-| **Saturn V** at max-q, Mach 1.71 | Cd 0.405: a measured axial force of 260 klbf at 750 psf (SA-503, Edberg & Costa p.588), on the 79.49 m² core | **0.379, −6 %** | Low, as it should be: the fins and engine fairings are left out, and Edberg & Costa say they make the frontal area 1.55 times the core's. Geometry from Edberg & Costa's Table 9.5 |
-| **Vanguard**, Mach 0.7–5 | wind-tunnel curve, Edberg & Costa Fig. 6.10 | **mean absolute error 18 %**, +17 % signed | Within 11 % from Mach 1.2 to 2 and at Mach 5. **34–44 % high from Mach 0.8 to 1.0**: the build-up starts its transonic rise too early. Peak 0.547 at Mach 1.08 against 0.450 at Mach 1.20 |
-| **Titan II**, Mach 0.3–5 | analytic curve, Edberg & Costa Fig. 6.13 | **35 % high** on average, 89 % high at Mach 5 | Within 8 % up to Mach 0.6 and within 15 % from Mach 0.9 to 1.07. Does not agree above. See below |
+| **Saturn V** at max-q, Mach 1.71 | Cd 0.405: a measured axial force of 260 klbf at 750 psf (SA-503, Edberg & Costa p.588), on the 79.49 m² core | **<!--v:cell:docs/DRAG_VALIDATION_DATA.md#Saturn V at max-q|Geometry build-up, Mach 1.71|Cd on 79.49 m2-->0.379<!--/v-->, <!--v:cell:docs/DRAG_VALIDATION_DATA.md#Saturn V at max-q|Geometry build-up, Mach 1.71|against measured-->-6 %<!--/v-->** | Low, as it should be: the fins and engine fairings are left out, and Edberg & Costa say they make the frontal area 1.55 times the core's. Geometry from Edberg & Costa's Table 9.5 |
+| **Vanguard**, Mach 0.7–5 | wind-tunnel curve, Edberg & Costa Fig. 6.10 | **mean absolute error <!--v:re:docs/DRAG_VALIDATION_DATA.md|### Vanguard[\s\S]*?Mean absolute error \*\*(\d+ %)-->18 %<!--/v-->**, <!--v:re:docs/DRAG_VALIDATION_DATA.md|### Vanguard[\s\S]*?mean signed error ([+-]\d+ %)-->+17 %<!--/v--> signed | Within 11 % from Mach 1.2 to 2 and at Mach 5. **34–44 % high from Mach 0.8 to 1.0**: the build-up starts its transonic rise too early. Peak <!--v:re:docs/DRAG_VALIDATION_DATA.md|### Vanguard[\s\S]*?build-up peak ([\d.]+ at Mach [\d.]+)-->0.547 at Mach 1.08.<!--/v--> against <!--v:re:docs/DRAG_VALIDATION_DATA.md|### Vanguard[\s\S]*?Published peak ([\d.]+ at Mach [\d.]+)-->0.450 at Mach 1.20<!--/v--> |
+| **Titan II**, Mach 0.3–5 | analytic curve, Edberg & Costa Fig. 6.13 | **<!--v:re:docs/DRAG_VALIDATION_DATA.md|### Titan II[\s\S]*?Mean absolute error \*\*(\d+ %)-->35 %<!--/v--> high** on average, <!--v:re:docs/DRAG_VALIDATION_DATA.md|### Titan II[\s\S]*?\| 5\.00 \| [\d.]+ \| [\d.]+ \| \+(\d+ %)-->89 %<!--/v--> high at Mach 5 | Within 8 % up to Mach 0.6 and within 15 % from Mach 0.9 to 1.07. Does not agree above. See below |
 
 **The Titan II curve is not reproduced, and the reason is probably the curve.** It falls to 0.19 at Mach 5 and
 tends to 0.09. The missile's Mark 6 re-entry vehicle is a 12.5° cone with a 0.59 m nose radius on a 2.3 m base; in
@@ -79,9 +79,9 @@ build-up's blunt-tip treatment is itself the crudest part of it.
 **Two results depend on a dimension that could not be sourced**, and the table above is not better than that:
 
 * Vanguard's conical transition between its 32 in and 45 in stages is described in the Martin engineering summary
-  with no length. Assumed one first-stage diameter. At 0.6 m the mean error is 40 %; at 2.0 m, 14 %.
-* Titan II's adapter between the re-entry vehicle and the body. Assumed 1.5 m. At 1.0 m the mean error is 52 %; at
-  3.0 m, 23 %.
+  with no length. Assumed one first-stage diameter. At 0.6 m the mean error is <!--v:re:docs/DRAG_VALIDATION_DATA.md|transition 0\.6 m: (\d+ %)-->40 %<!--/v-->; at 2.0 m, <!--v:re:docs/DRAG_VALIDATION_DATA.md|transition 2\.0 m: (\d+ %)-->14 %<!--/v-->.
+* Titan II's adapter between the re-entry vehicle and the body. Assumed 1.5 m. At 1.0 m the mean error is <!--v:re:docs/DRAG_VALIDATION_DATA.md|adapter 1\.0 m: (\d+ %)-->52 %<!--/v-->; at
+  3.0 m, <!--v:re:docs/DRAG_VALIDATION_DATA.md|adapter 3\.0 m: (\d+ %)-->23 %<!--/v-->.
 
 In both cases a flare carries nearly half the reference area, so its angle decides the answer. The same is true of
 your design: see §5.
@@ -98,42 +98,53 @@ impulse of Example 3.8 (p.176), and the pitch start and engine cutoff times of N
 (SP-2000-4029). The pitch kick was chosen so the vehicle is at the published 13,568 m at 83 s. **That altitude is
 the only flight result used as an input.**
 
-| | Flight | Model, geometry drag | Model, Titan II curve | Model, no drag |
+<!-- generated: docs/DRAG_VALIDATION_DATA.md#2. (tools/doc_tables.py; edit the data, not this table) -->
+| | Flight | geometry build-up | Edberg & Costa Titan II curve | no drag |
 |---|---|---|---|---|
-| Mach 1 | 66.3 s | 64.0 s | 64.2 s | 63.3 s |
-| Speed at 83 s | 504 m/s | 530 m/s (+5 %) | 526 m/s | 555 m/s |
-| Dynamic pressure at 83 s | 35.2 kPa | 34.3 kPa (−3 %) | 33.7 kPa | 37.5 kPa |
-| Acceleration at cutoff | 3.94 g | 3.97 g | 3.98 g | 3.98 g |
-| Drag loss, lift-off to cutoff | 40–46 m/s (whole ascent) | 34 m/s | 33 m/s | 0 |
+| Mach 1 [s] | 66.3 | 64.0 | 64.2 | 63.3 |
+| Time of max-q [s] | 83.0 | 76.3 | 76.2 | 77.7 |
+| Max-q [kPa] | 35.2 | 35.3 | 34.7 | 38.2 |
+| Altitude of max-q [km] | 13.57 | 11.09 | 11.05 | 11.60 |
+| q at 83 s [kPa] | 35.2 | 34.3 | 33.7 | 37.5 |
+| Speed at 83 s [m/s] | 504 | 530 | 526 | 555 |
+| Mach at 83 s | 1.71 | 1.80 | 1.78 | 1.88 |
+| Mass at 83 s [t] | 1814.7 (Edberg & Costa's estimate) | 1765.0 | 1765.0 | 1765.0 |
+| Cd flown at 83 s | 0.405 (SA-503) | 0.369 | 0.372 | 0.000 |
+| Acceleration at cutoff [g] | 3.94 | 3.97 | 3.98 | 3.98 |
+| Drag loss to cutoff [m/s] | 40 to 46 | 33.8 | 32.9 | 0.0 |
+| Speed at cutoff [m/s] | not collected | 2501 | 2488 | 2575 |
+| Altitude at cutoff [km] | not collected | 58.2 | 59.7 | 55.2 |
+| Lift-off thrust to weight |  | 1.209 | 1.209 | 1.209 |
+<!-- end generated -->
 
 Two checks on the engine model were not used as inputs and came out right: the nozzle exit area implied by the two
-specific impulses is five 3.64 m exits, and the thrust at the max-q altitude is 38.34 MN against the 38.55 MN
-Edberg & Costa read from NASA's reconstructed thrust curve (−0.6 %).
+specific impulses is five 3.64 m exits, and the thrust at the max-q altitude is <!--v:re:docs/DRAG_VALIDATION_DATA.md|thrust at the max-q altitude as ([\d.]+ MN)-->38.34 MN<!--/v--> against the 38.55 MN
+Edberg & Costa read from NASA's reconstructed thrust curve (<!--v:re:docs/DRAG_VALIDATION_DATA.md|NASA.s curve \(([+-][\d.]+ %)\)-->-0.6 %<!--/v-->).
 
 What this does and does not show:
 
 * **The integrator, atmosphere and propulsion model are right to a few per cent** on a real ascent, up to max-q.
-* **It cannot tell the two drag models apart.** They differ by 4 m/s at 83 s, and the inputs are uncertain by far
-  more. On a vehicle this size and shape the Titan II curve and the build-up happen to agree at max-q (0.38 each).
-* **The model runs a little fast** (Mach 1 2.3 s early), and the lift-off mass is why. Edberg & Costa's method takes
+* **It cannot tell the two drag models apart.** At 83 s they fly at <!--v:cell:docs/DRAG_VALIDATION_DATA.md#2.|Speed at 83 s [m/s]|geometry build-up-->530<!--/v--> and <!--v:cell:docs/DRAG_VALIDATION_DATA.md#2.|Speed at 83 s [m/s]|Edberg & Costa Titan II curve-->526<!--/v--> m/s, and the inputs are uncertain by far
+  more. On a vehicle this size and shape the Titan II curve and the build-up happen to agree at max-q (<!--v:cell:docs/DRAG_VALIDATION_DATA.md#2.|Cd flown at 83 s|geometry build-up-->0.369<!--/v--> and <!--v:cell:docs/DRAG_VALIDATION_DATA.md#2.|Cd flown at 83 s|Edberg & Costa Titan II curve-->0.372<!--/v-->).
+* **The model runs a little fast** (Mach 1 at <!--v:cell:docs/DRAG_VALIDATION_DATA.md#2.|Mach 1 [s]|geometry build-up-->64.0<!--/v--> s against <!--v:cell:docs/DRAG_VALIDATION_DATA.md#2.|Mach 1 [s]|Flight-->66.3<!--/v--> s), and the lift-off mass is why. Edberg & Costa's method takes
   6.4 s of full flow off the ignition mass, which is too much because the engines do not start at full flow.
-  With nothing taken off, Mach 1 comes at 69.4 s and the vehicle cannot reach 13,568 m by 83 s even climbing
+  With nothing taken off, Mach 1 comes at <!--v:re:docs/DRAG_VALIDATION_DATA.md|\| no hold-down burn-off \| [\d,.]+ \| [\d.]+ \| ([\d.]+) \|-->69.4<!--/v--> s and the vehicle cannot reach 13,568 m by 83 s even climbing
   vertically. The flight sits between the two, nearer the first.
-* **The time of max-q is not reproduced** (76 s against 83 s). One pitch kick fixes one point of the trajectory;
+* **The time of max-q is not reproduced** (<!--v:cell:docs/DRAG_VALIDATION_DATA.md#2.|Time of max-q [s]|geometry build-up-->76.3<!--/v--> s against <!--v:cell:docs/DRAG_VALIDATION_DATA.md#2.|Time of max-q [s]|Flight-->83.0<!--/v--> s). One pitch kick fixes one point of the trajectory;
   the real pitch programme is not a single-kick gravity turn. Nothing after 83 s is compared for the same reason.
 * Edberg & Costa's Example 3.7 quotes a "liftoff thrust" of 7.891 × 10⁶ lbf. It is 3.7 % above five times the engine
   table's value and needs a nozzle 23 % smaller than the real one to meet the published thrust at max-q. Flown,
-  it puts Mach 1 at 59.8 s and the speed at 83 s at 607 m/s. It was not used.
+  it puts Mach 1 at <!--v:re:docs/DRAG_VALIDATION_DATA.md|\| Example 3\.7 lift-off thrust \| [\d,.]+ \| [\d.]+ \| ([\d.]+) \|-->59.8<!--/v--> s and the speed at 83 s at <!--v:re:docs/DRAG_VALIDATION_DATA.md|\| Example 3\.7 lift-off thrust \| [\d,.]+ \| [\d.]+ \| [\d.]+ \| [\d.]+ \| (\d+) \|-->607<!--/v--> m/s. It was not used.
 
 ### 4.3 Drag loss
 
 | | Published | Sized design, geometry drag | Sized design, Titan II curve |
 |---|---|---|---|
-| Saturn V | **40 m/s** (Edberg & Costa Table 3.4, p.180); 46 m/s (p.174) | 35 m/s | 28 m/s |
+| Saturn V | **40 m/s** (Edberg & Costa Table 3.4, p.180); 46 m/s (p.174) | <!--v:cell:docs/DRAG_VALIDATION_DATA.md#3.|validation/saturn5.yaml|Drag loss, build-up [m/s]-->36<!--/v--> m/s | <!--v:cell:docs/DRAG_VALIDATION_DATA.md#3.|validation/saturn5.yaml|Drag loss, Titan II curve [m/s]-->28<!--/v--> m/s |
 
 Both are low; the build-up is nearer. Edberg & Costa's Table 3.4 also gives Atlas I 110, Delta 7925 136, Space Shuttle
 107 and Titan IV/Centaur 156 m/s. The tool has no design for three of them. A Delta II 7920 flown on its published masses
-(`docs/ASCENT_VALIDATION.md`) loses 110 m/s, against 136 for the 7925.
+(`docs/ASCENT_VALIDATION.md`) loses <!--v:re:docs/ASCENT_VALIDATION.md|Delta II 7920[^\n]*?\| \*\*[+-]\d+\*\* \| [\d,]+ / (\d+) /-->110<!--/v--> m/s, against 136 for the 7925.
 
 **Only one real rocket's flight was compared, and it is a 2,900-tonne one.** Flight timelines for small launchers
 were not collected. For the vehicles this tool is mainly for, the build-up is checked on its coefficient
@@ -141,20 +152,24 @@ were not collected. For the vehicles this tool is mainly for, the build-up is ch
 
 ## 5. What it means for a design
 
-| Design | Lift-off mass | Nose length / diameter | Peak Cd | Drag loss, geometry | Drag loss, Titan II curve | Change in speed in hand |
-|---|---|---|---|---|---|---|
-| Saturn V (sized) | 2,826 t | 1.0 | 0.61 | 35 m/s | 28 m/s | −14 m/s |
-| Falcon 9 (sized) | 646 t | 1.2 | 0.72 | 33 m/s | 20 m/s | −19 m/s |
-| Default two-stage | 410 t | 1.0 | 0.72 | 56 m/s | 36 m/s | −31 m/s |
-| Electron (sized) | 15.8 t | 0.8 | 1.10 | 189 m/s | 80 m/s | −165 m/s |
-| Electron, nose lengthened to 2.0 | 16.0 t | 2.0 | 0.57 | 87 m/s | 79 m/s | −12 m/s |
+<!-- generated: docs/DRAG_VALIDATION_DATA.md#3. (tools/doc_tables.py; edit the data, not this table) -->
+| Design | Lift-off mass [t] | Diameter [m] | Nose L/D | Peak Cd | Drag loss, build-up [m/s] | Drag loss, Titan II curve [m/s] | Published [m/s] | Change in speed in hand [m/s] |
+|---|---|---|---|---|---|---|---|---|
+| `validation/saturn5.yaml` | 2,819.1 | 10.10 | 1.00 | 0.61 | 36 | 28 | 40 | -14 |
+| `validation/falcon9.yaml` | 646.1 | 5.20 | 1.20 | 0.70 | 60 | 39 |  | -31 |
+| `validation/electron.yaml` | 15.3 | 1.20 | 0.80 | 1.09 | 194 | 82 |  | -167 |
+| `validation/electron.yaml with the nose lengthened` | 15.5 | 1.20 | 2.00 | 0.56 | 88 | 82 |  | -9 |
+| `examples/example_solid_smallsat.yaml` | 16.3 | 1.30 | 1.20 | 1.00 | 324 | 171 |  | -242 |
+| `config/default_design.yaml` | 409.4 | 4.00 | 1.00 | 0.72 | 56 | 36 |  | -31 |
+<!-- end generated -->
 
-* **Large vehicles barely notice.** The drag model moves the speed in hand by 14–31 m/s.
+* **Large vehicles barely notice.** The drag model changes the speed in hand by <!--v:cell:docs/DRAG_VALIDATION_DATA.md#3.|validation/saturn5.yaml|Change in speed in hand [m/s]-->-14<!--/v--> m/s on Saturn V,
+  <!--v:cell:docs/DRAG_VALIDATION_DATA.md#3.|validation/falcon9.yaml|Change in speed in hand [m/s]-->-31<!--/v--> on Falcon 9 and <!--v:cell:docs/DRAG_VALIDATION_DATA.md#3.|config/default_design.yaml|Change in speed in hand [m/s]-->-31<!--/v--> on the default design.
 * **Small vehicles notice a great deal, and the nose is why.** Drag loss scales with frontal area over mass, which
-  is Edberg & Costa's own point on p.174. On the 16-tonne Electron design the build-up more than doubles the drag loss
-  and takes 165 m/s off the speed in hand.
+  is Edberg & Costa's own point on p.174. On the Electron design the build-up's drag loss is <!--v:cell:docs/DRAG_VALIDATION_DATA.md#3.|validation/electron.yaml|Drag loss, build-up [m/s]-->194<!--/v--> m/s against
+  <!--v:cell:docs/DRAG_VALIDATION_DATA.md#3.|validation/electron.yaml|Drag loss, Titan II curve [m/s]-->82<!--/v--> on the Titan II curve, and the speed in hand changes by <!--v:cell:docs/DRAG_VALIDATION_DATA.md#3.|validation/electron.yaml|Change in speed in hand [m/s]-->-167<!--/v--> m/s.
 * **Most of that is the assumed nose.** The Electron design carries a nose 0.8 diameters long, marked `assumed`.
-  At 2.0 diameters, nearer a real fairing, the drag loss falls from 189 to 87 m/s. `fairing.nose_length_over_D` is
+  At 2.0 diameters, nearer a real fairing, the drag loss falls from <!--v:cell:docs/DRAG_VALIDATION_DATA.md#3.|validation/electron.yaml|Drag loss, build-up [m/s]-->194<!--/v--> to <!--v:cell:docs/DRAG_VALIDATION_DATA.md#3.|validation/electron.yaml with the nose lengthened|Drag loss, build-up [m/s]-->88<!--/v--> m/s. `fairing.nose_length_over_D` is
   an `assumed` input in nearly every shipped design, and until v1.1 it only affected the drawing and the fairing
   mass. **It now decides the drag of a small vehicle. Set it from your fairing.**
 

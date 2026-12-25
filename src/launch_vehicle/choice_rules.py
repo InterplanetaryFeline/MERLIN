@@ -243,7 +243,11 @@ def options_state(values: dict, ctx: Ctx) -> dict:
     Options are keyed as strings, because the page compares strings."""
     def get(path):
         if path == "mission.air_launch":                       # a block, present when any of its leaves is set
-            return {k: v for k, v in values.items() if k.startswith("mission.air_launch.") and v is not None} or None
+            how = values.get("mission.launch_site.launched_from")
+            if how == "ground":
+                return None
+            got = {k: v for k, v in values.items() if k.startswith("mission.air_launch.") and v is not None}
+            return (got or {"launched_from": "air"}) if how == "air" else (got or None)
         return values.get(path)
     disabled, conflicts = evaluate(get, list(values), ctx)
     return {"disabled": {p: {str(k).lower() if isinstance(k, bool) else str(k): why for k, why in d.items()}

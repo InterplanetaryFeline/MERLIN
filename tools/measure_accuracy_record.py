@@ -77,3 +77,5 @@ def main(only=()):
 
 if __name__ == "__main__":
     main(sys.argv[1:])
+    import doc_tables                      # the documents that show this data (tests/test_doc_tables.py)
+    doc_tables.refresh()

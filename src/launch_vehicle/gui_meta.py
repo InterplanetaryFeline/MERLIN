@@ -59,6 +59,8 @@ STATIC_CHOICES: dict = {
                                        ("mer", "Mass relationship (Table 8.8)"),
                                        ("fraction", "Fraction of payload (0.15)"),
                                        ("user", "Mass I give")],
+    "mission.launch_site.launched_from": [("ground", "From the ground (a launch pad)"),
+                                          ("air", "Dropped from an aircraft (air launch)")],
     "fairing.material": [("metal", "Metal"), ("composite", "Composite")],
     "fairing.boattail": [("fairing", "Part of the fairing, dropped with it"), ("stage", "Part of the upper stage, kept to orbit")],
     # what a library propellant is used as: two answers, so a dropdown rather than a free word to mistype
@@ -444,6 +446,8 @@ LEAF_LABELS: dict = {
     "eccentricity": "Eccentricity", "inclination_deg": "Inclination",
     "site": "Launch site", "latitude_deg": "Launch site latitude", "altitude_m": "Launch site altitude",
     "azimuth_deg": "Launch azimuth", "include_earth_rotation": "Include Earth's rotation",
+    "launched_from": "Launched from", "release_altitude_m": "Release altitude", "release_speed_mps": "Release speed",
+    "flight_path_angle_deg": "Flight path angle at release",
     "staging_delay_s": "Coast between stages", "gravity_mps": "Gravity loss (my own estimate)", "drag_mps": "Drag loss (my own estimate)",
     "steering_mps": "Steering loss (my own estimate)", "other_allowance_mps": "Extra delta-v allowance",
     "design_margin_fraction": "Delta-v margin (fraction of the total)", "model": "Ascent loss method",
@@ -741,6 +745,8 @@ def place(path: str) -> tuple:
                 return "Mission", topic
         if rest in _TRAJECTORY_KEYS:
             return "Mission", "Trajectory model"
+        if rest.startswith("air_launch."):
+            return "Mission", "Launch site"          # where and how it starts (asked 2026-12-25: it sat under Payload)
         if rest.startswith("deorbit_"):
             return "Mission", "After the mission"
         if rest == "delta_v_override_mps":
@@ -933,6 +939,10 @@ SHOWN_WHEN: dict = {
     # the one rule across blocks: the adapter's mass is in the mission block, its method in the vehicle block. A
     # controlling choice with a dot in it is a full path
     "mission.payload_adapter_mass_kg": ("vehicle.payload_adapter_method", ("user",), True),
+    # the carrier's release point is read only for an air launch
+    "mission.air_launch.release_altitude_m": ("mission.launch_site.launched_from", ("air",), True),
+    "mission.air_launch.release_speed_mps": ("mission.launch_site.launched_from", ("air",), True),
+    "mission.air_launch.flight_path_angle_deg": ("mission.launch_site.launched_from", ("air",), False),
     "stages.*.recovery.propellant_method": ("mode", ("ship", "rtls"), False),
     "stages.*.recovery.propellant_fraction": ("propellant_method", ("fraction",), False),
     "stages.*.recovery.propellant_kg": ("propellant_method", ("user",), True),

@@ -102,7 +102,12 @@ def load_yaml_annotated(path, reg=None, extra=None):
 
 #: Optional inputs a design file may leave out altogether, which the GUI still offers a field for. Setting
 #: one creates it; any other unknown path is still refused, so a mistyped name cannot pass as a new input.
-CREATABLE_LEAVES = {("engine", "from_database"): dict(u="-", d="Name a row from config/engine_database.yaml and it fills "
+CREATABLE_LEAVES = {("launch_site", "launched_from"): dict(u="-", d="ground | air: from a launch pad, or dropped from a "
+                                                           "carrier aircraft at the release point below"),
+                    ("air_launch", "release_altitude_m"): dict(u="m", d="Altitude at which the carrier aircraft releases the rocket"),
+                    ("air_launch", "release_speed_mps"): dict(u="m/s", d="Speed of the carrier aircraft at release, which the rocket keeps"),
+                    ("air_launch", "flight_path_angle_deg"): dict(u="deg", d="Climb angle of the flight path at release (0: level)"),
+                    ("engine", "from_database"): dict(u="-", d="Name a row from config/engine_database.yaml and it fills "
                                                       "thrust, Isp, chamber pressure, area ratio, mass, envelope and mixture "
                                                       "ratio; leave empty for a rubber engine"),
                     ("motor", "from_database"): dict(u="-", d="Name a solid motor from the database and it fills its "
@@ -274,9 +279,27 @@ def creatable_parent(node, keys) -> None:
             raise ConfigError(f"unknown parameter path '{'.'.join(keys)}'")
         if not isinstance(node["mission"].get("cost"), dict):
             node["mission"]["cost"] = {}
+    if len(keys) == 3 and list(keys[:2]) == ["mission", "air_launch"] and creatable_leaf(keys) \
+            and isinstance(node.get("mission"), dict) and not isinstance(node["mission"].get("air_launch"), dict):
+        node["mission"]["air_launch"] = {}
     if len(keys) == 3 and list(keys[:2]) == ["mission", "aerodynamics"] and creatable_leaf(keys) \
             and isinstance(node.get("mission"), dict) and not isinstance(node["mission"].get("aerodynamics"), dict):
         node["mission"]["aerodynamics"] = {}
+
+
+def _air_launch(m: dict, site: dict):
+    """The release point when the vehicle is air-launched, else None. `launch_site.launched_from` decides; a file
+    without it is air-launched when it has an `air_launch` block, as every file was read before the choice existed.
+    Chosen 'air' with no release point yet, the block is there with its values empty, so the check asks for them."""
+    how = site.get("launched_from")
+    al = m.get("air_launch") if isinstance(m.get("air_launch"), dict) else None
+    if how == "ground":
+        return None
+    if how == "air":
+        out = {"release_altitude_m": None, "release_speed_mps": None}
+        out.update({k: v for k, v in (al or {}).items() if v is not None})
+        return out
+    return al or None
 
 
 def assumptions_doc(assumptions_path, design_path=None) -> dict:
@@ -526,7 +549,7 @@ def build_spec(design: dict, assump: dict, reg: list | None = None, name: str = 
         ascent_time_override_s=loss.get("ascent_time_override_s"),
         design_margin_fraction=_need(loss, "design_margin_fraction", "mission.losses"),
         dv_override_mps=m.get("delta_v_override_mps"),
-        air_launch=m.get("air_launch"),
+        air_launch=_air_launch(m, site),
         # the 3-DoF ascent trajectory study reads these; all optional, all defaulted
         aerodynamics=m.get("aerodynamics"),
         atmosphere_model=m.get("atmosphere_model"),

@@ -705,7 +705,13 @@ def validate_spec(spec) -> list:
               options=[_set("Fly the ascent for the losses (simulated)", "mission.losses.model", "simulated",
                             "each candidate's ascent is flown from the release point")])
         for k in ("release_speed_mps", "release_altitude_m"):
-            if al.get(k) is None: E("AIRLAUNCH", f"mission.air_launch needs {k}", field=f"mission.air_launch.{k}")
+            if al.get(k) is None:
+                typical, unit = (11_900.0, "m") if k == "release_altitude_m" else (240.0, "m/s")
+                E("AIRLAUNCH", f"an air launch needs the carrier's {k.replace('release_', 'release ').rsplit('_', 1)[0]}",
+                  field=f"mission.air_launch.{k}",
+                  options=[_set(f"Use {typical:,.0f} {unit}", f"mission.air_launch.{k}", typical,
+                                "Pegasus XL's release, a usual value"),
+                           _set("Launch from the ground instead", "mission.launch_site.launched_from", "ground")])
         # the release point was not range-checked: 0 m and 60 km were accepted without a word (review/REVIEW_16.md B2).
         # The ranges are ASSUMED, around carriers that exist (Pegasus 11.9 km, ~240 m/s; LauncherOne 10.7 km)
         for k, lo, hi, unit, typical in (("release_altitude_m", 0.0, AIR_RELEASE_MAX_ALT_M, "m", 11_900.0),
@@ -717,8 +723,12 @@ def validate_spec(spec) -> list:
                   field=f"mission.air_launch.{k}",
                   options=[_set(f"Use {typical:,.0f} {unit}", f"mission.air_launch.{k}", typical,
                                 "Pegasus XL's release, a usual value")])
-        W("AIRLAUNCH", "air launch: only the horizontal component of the release speed is credited; the altitude "
-                       "and flight-path-angle benefits must be reflected in the user loss estimates")
+        if spec.mission.get("loss_model") == "simulated":
+            W("AIRLAUNCH", "air launch: the horizontal component of the release speed is credited, and the simulated "
+                           "flight starts at the release altitude and angle, so their benefit is in its losses")
+        else:
+            W("AIRLAUNCH", "air launch: only the horizontal component of the release speed is credited; the altitude "
+                           "and flight-path-angle benefits must be reflected in the user loss estimates")
     from . import deorbit as _down
     if _down.wanted(spec):
         off = _set("Leave the last stage in orbit", "mission.deorbit_last_stage", False)

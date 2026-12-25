@@ -427,4 +427,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    rc = main()
+    import doc_tables                      # the documents that show this data (tests/test_doc_tables.py)
+    doc_tables.refresh()
+    sys.exit(rc)

@@ -197,3 +197,6 @@ for k, m in C.items():
     L.append(f"| {names[k]} | {m['glom']/1e3:,.1f} | {m['dry_total']/1e3:,.1f} | {m['payload_fraction']*100:.2f} % | {m['length']:.1f} | {m['dv']:,.0f} |")
 open(os.path.join(ROOT, "docs", "VALIDATION_REPORT_DATA.md"), "w", encoding="utf-8", newline="\n").write("\n".join(L))
 print("\n".join(L))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import doc_tables                          # noqa: E402 - the documents that show this data (tests/test_doc_tables.py)
+doc_tables.refresh()

@@ -1069,3 +1069,39 @@ def test_r18_an_unread_recovery_input_is_not_checked_and_huge_masses_diverge():
     from launch_vehicle import recovery as R, convergence as C
     assert R.read({"mode": "ship", "propellant_method": "simulated", "propellant_kg": -5.0}, "stages[0]")
     assert C.GLOM_DIVERGED_KG <= 1e8
+
+
+# ----------------------------------------------------------------------------------- ground or air launch (2026-12-25)
+def test_launched_from_is_in_the_launch_site_fold_with_the_release_point_under_it():
+    from launch_vehicle import webgui
+    for design, how in (("config/default_design.yaml", "ground"), ("validation/pegasus_xl.yaml", "air")):
+        rows = webgui.design_inputs(os.path.join(ROOT, design), ASSUMP, describe=True)["items"]
+        fold = [r for r in rows if r.get("topic") == "Launch site"]
+        paths = [r["path"] for r in fold]
+        assert "mission.launch_site.launched_from" in paths, design
+        assert next(r for r in fold if r["path"] == "mission.launch_site.launched_from")["value"] == how
+        i = paths.index("mission.launch_site.launched_from")
+        assert sorted(paths[i + 1:i + 4]) == sorted(f"mission.air_launch.{k}" for k in
+                                                  ("release_altitude_m", "release_speed_mps", "flight_path_angle_deg"))
+        assert all(r["shown_when"]["values"] == ["air"] for r in fold if r["path"].startswith("mission.air_launch."))
+        assert not [r for r in rows if r["path"].startswith("mission.air_launch.") and r.get("topic") != "Launch site"]
+
+
+def test_launched_from_decides_whether_the_release_point_is_read():
+    peg = os.path.join(ROOT, "validation", "pegasus_xl.yaml")
+    assert load_design(peg, ASSUMP).mission["air_launch"]["release_speed_mps"] == 240.0
+    assert load_design(peg, ASSUMP, {"mission.launch_site.launched_from": "ground"}).mission["air_launch"] is None
+    s = load_design(os.path.join(ROOT, "config", "default_design.yaml"), ASSUMP,
+                    {"mission.launch_site.launched_from": "air", "mission.losses.model": "simulated"})
+    with pytest.raises(V.InputError) as ei:
+        V.validate_spec(s)
+    asks = [i for i in ei.value.issues if i.code == "AIRLAUNCH"]
+    assert sorted(i.field for i in asks) == ["mission.air_launch.release_altitude_m", "mission.air_launch.release_speed_mps"]
+    for i in asks:
+        labels = [o["label"] for o in i.options]
+        assert labels[0].startswith("Use ") and "Launch from the ground instead" in labels
+    s = load_design(os.path.join(ROOT, "config", "default_design.yaml"), ASSUMP,
+                    {"mission.launch_site.launched_from": "air", "mission.losses.model": "simulated",
+                     "mission.air_launch.release_speed_mps": 240.0, "mission.air_launch.release_altitude_m": 11900.0})
+    assert s.mission["air_launch"] == {"release_altitude_m": 11900.0, "release_speed_mps": 240.0}
+    assert not [i for i in V.validate_spec(s) if i.level == "ERROR"]

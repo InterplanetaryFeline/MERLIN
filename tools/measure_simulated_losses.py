@@ -1,6 +1,7 @@
 """Lift-off mass errors of the 24 validation vehicles, sized with Edberg & Costa's loss method and with simulated losses (M109).
 
-Prints the Markdown table of docs/ASCENT.md section 5:  python tools/measure_simulated_losses.py [processes]
+Writes docs/SIMULATED_LOSSES_DATA.md, which docs/ASCENT.md section 5 shows (tools/doc_tables.py):
+    python tools/measure_simulated_losses.py [processes]
 """
 import os
 import statistics
@@ -67,35 +68,72 @@ def measure(key):
     return row
 
 
+def default_design() -> dict:
+    """The shipped default design with its own loss method, with simulated losses, and with simulated losses on the
+    optimised split (docs/ASCENT.md section 5, last paragraph)."""
+    path = os.path.join(ROOT, "config", "default_design.yaml")
+    out = {}
+    for col, ov in (("own", {}), ("simulated", {"mission.losses.model": "simulated"})):
+        out[col] = size_vehicle(load_design(path, V.ASSUMP, ov), keep_history=False).glom_kg
+    s = load_design(path, V.ASSUMP, {"mission.losses.model": "simulated"})
+    out["split"] = " / ".join(f"{100 * x:.0f}" for x in s.dv_fractions)
+    q = optimize_dv_split(s)
+    s.dv_mode, s.dv_fractions, s.dv_fixed = "fractions", q["fractions"], None
+    out["simulated_opt"] = size_vehicle(s, keep_history=False).glom_kg
+    out["opt_split"] = " / ".join(f"{100 * x:.0f}" for x in q["fractions"])
+    return out
+
+
 def main():
     keys = sorted(V.reference_tables()[0])
     with ProcessPoolExecutor(int(sys.argv[1]) if len(sys.argv) > 1 else 4) as pool:
         rows = list(pool.map(measure, keys))
+    dflt = default_design()
 
     def pct(v):
         return "-" if v is None else f"{100 * v:+.1f} %"
-    print("| Vehicle | Design's loss method, own split | Simulated, own split | Design's method, optimised split | "
-          "Simulated, optimised split | Optimised split: method / simulated [%] | Reaches orbit: own / optimised, "
-          "design's method | Refused because |")
-    print("|---|---|---|---|---|---|---|---|")
+    L = ["| Vehicle | Design's loss method, own split | Simulated, own split | Design's method, optimised split | "
+         "Simulated, optimised split | Optimised split: method / simulated [%] | Reaches orbit: own / optimised, "
+         "design's method | Refused because |", "|---|---|---|---|---|---|---|---|"]
     for r in rows:
-        print(f"| {r['title']} | " + " | ".join(pct(r[c]) for c in COLUMNS)
-              + f" | {r.get('own_split', '-')}; {r.get('simulated_split', '-')}"
-              + f" | {r.get('own_flies', '-')} / {r.get('own_opt_flies', '-')} | {'; '.join(r['why'])} |")
-    for a, b, what in (("own", "simulated", "own split"), ("own_opt", "simulated_opt", "optimised split")):
+        L.append(f"| {r['title']} | " + " | ".join(pct(r[c]) for c in COLUMNS)
+                 + f" | {r.get('own_split', '-')}; {r.get('simulated_split', '-')}"
+                 + f" | {r.get('own_flies', '-')} / {r.get('own_opt_flies', '-')} | {'; '.join(r['why'])} |")
+    # the figures docs/ASCENT.md quotes in its sentences, each by name (tools/doc_tables.py, values sim.NAME)
+    S = {}
+    for a, b, what in (("own", "simulated", "own"), ("own_opt", "simulated_opt", "opt")):
         both = [r for r in rows if r[a] is not None and r[b] is not None]
         ea, eb = [abs(r[a]) for r in both], [abs(r[b]) for r in both]
-        print(f"\n{what}: {len(both)} vehicles size both ways. Mean absolute error {100*statistics.mean(ea):.1f} % with the "
-              f"design's method, {100*statistics.mean(eb):.1f} % simulated; median {100*statistics.median(ea):.1f} % and "
-              f"{100*statistics.median(eb):.1f} %; mean signed {100*statistics.mean(r[a] for r in both):+.1f} % and "
-              f"{100*statistics.mean(r[b] for r in both):+.1f} %.")
-    for a, what in (("own", "own split"), ("own_opt", "optimised split")):
+        S[f"{what}.both"] = str(len(both))
+        S[f"{what}.mean.method"], S[f"{what}.mean.simulated"] = f"{100*statistics.mean(ea):.1f} %", f"{100*statistics.mean(eb):.1f} %"
+        S[f"{what}.median.method"], S[f"{what}.median.simulated"] = f"{100*statistics.median(ea):.1f} %", f"{100*statistics.median(eb):.1f} %"
+        S[f"{what}.signed.method"] = f"{100*statistics.mean(r[a] for r in both):+.1f} %"
+        S[f"{what}.signed.simulated"] = f"{100*statistics.mean(r[b] for r in both):+.1f} %"
+        S[f"{what}.refused.simulated"] = str(sum(1 for r in rows if r[b] is None))
+    for a, what in (("own", "own"), ("own_opt", "opt")):
         fly = [abs(r[a]) for r in rows if r[a] is not None and r.get(a + "_flies") == "yes"]
         allv = [abs(r[a]) for r in rows if r[a] is not None]
-        print(f"\n{what}, design's method: {len(allv)} vehicles size, {len(fly)} of them reach orbit when flown. Median "
-              f"absolute error {100*statistics.median(allv):.1f} % over all, {100*statistics.median(fly):.1f} % over those "
-              f"that reach orbit; mean {100*statistics.mean(allv):.1f} % and {100*statistics.mean(fly):.1f} %.")
+        S[f"{what}.sized"], S[f"{what}.fly"] = str(len(allv)), str(len(fly))
+        S[f"{what}.nofly"] = str(len(allv) - len(fly))
+        S[f"{what}.median.all"], S[f"{what}.median.fly"] = f"{100*statistics.median(allv):.1f} %", f"{100*statistics.median(fly):.1f} %"
+    S["default.own"], S["default.simulated"] = f"{dflt['own'] / 1e3:,.1f} t", f"{dflt['simulated'] / 1e3:,.1f} t"
+    S["default.simulated_opt"] = f"{dflt['simulated_opt'] / 1e3:,.1f} t"
+    S["default.split"], S["default.opt_split"] = dflt["split"], dflt["opt_split"]
+    print("\n".join(L))
+    for k, v in S.items():
+        print(f"{k}: {v}")
+    import datetime
+    D = ["# Simulated losses: the measurements", "",
+         f"Written by `tools/measure_simulated_losses.py` on {datetime.date.today().isoformat()}; do not edit by hand. "
+         "`docs/ASCENT.md` section 5 discusses them, through `tools/doc_tables.py`.", "",
+         "## Every vehicle", ""] + L + ["", "## Figures", "", "| name | value |", "|---|---|"] \
+        + [f"| {k} | {v} |" for k, v in S.items()]
+    with open(os.path.join(ROOT, "docs", "SIMULATED_LOSSES_DATA.md"), "w", encoding="utf-8", newline="\n") as fh:
+        fh.write("\n".join(D) + "\n")
+    print("wrote docs/SIMULATED_LOSSES_DATA.md", file=sys.stderr)
 
 
 if __name__ == "__main__":
     main()
+    import doc_tables                      # the documents that show this data (tests/test_doc_tables.py)
+    doc_tables.refresh()

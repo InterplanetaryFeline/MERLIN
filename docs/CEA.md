@@ -168,33 +168,38 @@ pumps or pipes.
 `tools/validate_cea.py` compares it with every engine of `config/engine_database.yaml` that publishes a mixture ratio,
 chamber pressure, area ratio and vacuum Isp: 24 engines. [`CEA_VALIDATION_DATA.md`](CEA_VALIDATION_DATA.md) has the table.
 
+<!-- generated: docs/CEA_VALIDATION_DATA.md#The_CEA_Isp_estimate (tools/doc_tables.py; edit the data, not this table) -->
 | | |
 |---|---|
-| Published Isp as a share of the ideal | median 0.942, from 0.902 (MA-5A sustainer) to 0.981 (RD-0124) |
-| Vacuum Isp, each engine predicted from the others | median error 3.9 s, RMS 7.5 s, worst 15.0 s (SSME) |
-| Sea-level Isp from the published vacuum Isp, 15 engines | median error 2.0 s, worst 14.3 s (RS-68) |
+| Delivered share of the ideal vacuum Isp | median 0.942, 0.902 to 0.981 |
+| Vacuum Isp, each engine predicted from the others | median error 3.9 s, RMS 7.5 s, worst 15.0 s |
+| Sea-level Isp from the published vacuum one (15 engines) | median error 2.0 s (bias -0.6 s), worst 14.3 s |
+<!-- end generated -->
 
-Separate efficiencies were tried and not kept, since they predict no better: one for hydrogen engines and one for the
-rest gives a median error of 4.5 s, and one per power cycle 4.0 s.
+Separate efficiencies were tried and not kept, since they predicted no better when the estimate was added on 2026-12-19:
+one for hydrogen engines and one for the rest gave a median error of 4.5 s, and one per power cycle 4.0 s.
 
 With the power cycle stated, and the same default turbine and pumps for every gas generator:
 
+<!-- generated: docs/CEA_VALIDATION_DATA.md#With_the_power_cycle_stated (tools/doc_tables.py; edit the data, not this table) -->
 | | |
 |---|---|
-| Share of the chamber's ideal | median 0.951: gas generators 0.954, closed cycles and the rest 0.949 |
-| Vacuum Isp, each engine predicted from the others | median error 3.8 s, RMS 7.1 s, worst 15.6 s (RS-68) |
-| Propellant the turbine takes | 1.0 to 4.8 %; Sutton gives 2 to 5 % as typical |
-| Exit diameter, 13 engines | median error 1.9 %, worst 8.2 % |
+| Delivered share of the thrust chamber's ideal | median 0.951: gas generators 0.954, the others 0.949 |
+| Vacuum Isp, each engine predicted from the others | median error 3.8 s, RMS 7.1 s, worst 15.6 s |
+| Propellant the turbine takes, gas generators | 1.0 to 4.8 % |
+| Nozzle exit diameter (13 engines) | median error 1.9 %, worst 8.2 % |
+| Lowest separation margin of an engine that fires at sea level | 0.62 |
+<!-- end generated -->
 
-Frozen at the throat, the same measurements give a delivered share of 0.980 (0.933 to 1.017) and a median error of
-5.8 s (worst 15.4 s); with the cycle stated, 0.987 and 5.6 s (worst 15.5 s).
+Frozen at the throat, the same measurements give a median delivered share and range of <!--v:re:docs/CEA_VALIDATION_DATA.md|frozen ideal vacuum Isp \| median ([\d.]+, [\d.]+ to [\d.]+)-->0.980, 0.933 to 1.017<!--/v--> and a median error of
+<!--v:re:docs/CEA_VALIDATION_DATA.md|Frozen at the throat[\s\S]*?Vacuum Isp, each engine predicted from the others \| median error ([\d.]+ s)-->5.8 s<!--/v--> (worst <!--v:re:docs/CEA_VALIDATION_DATA.md|Frozen at the throat[\s\S]*?Vacuum Isp, each engine predicted from the others \| median error [\d.]+ s, RMS [\d.]+ s, worst ([\d.]+ s)-->15.4 s<!--/v-->); with the cycle stated, <!--v:re:docs/CEA_VALIDATION_DATA.md|stated: share of the thrust chamber.s frozen ideal \| median ([\d.]+)-->0.987<!--/v--> and <!--v:re:docs/CEA_VALIDATION_DATA.md|stated: vacuum Isp, each engine predicted from the others \| median error ([\d.]+ s)-->5.6 s<!--/v--> (worst <!--v:re:docs/CEA_VALIDATION_DATA.md|stated: vacuum Isp, each engine predicted from the others \| median error [\d.]+ s, RMS [\d.]+ s, worst ([\d.]+ s)-->15.5 s<!--/v-->).
 
-So stating the cycle hardly improves the Isp. What it adds is where the loss goes: without it gas generators deliver 0.935
-of the ideal against 0.949, and the turbine accounts for the difference. Merlin 1D comes out at 311.3 and 281.3 s against
-a published 311 and 282.
+So stating the cycle hardly improves the Isp. What it adds is where the loss goes: the turbine's share of the flow. Merlin
+1D, predicted from the other engines, comes out at <!--v:re:docs/CEA_VALIDATION_DATA.md|\| Merlin 1D \| LOX/RP-1 \|[^\n]*?\| ([\d.]+) \| \d+ \| [\d.]+ \|-->316.9<!--/v--> s in vacuum without its cycle and <!--v:re:docs/CEA_VALIDATION_DATA.md|\| Merlin 1D \| gas generator \|[^\n]*?\| \d+ \| ([\d.]+) \|-->312.0<!--/v--> s with
+it, against a published 311 s, and at <!--v:re:docs/CEA_VALIDATION_DATA.md|\| Merlin 1D \| LOX/RP-1 \|[^\n]*?\| (\d[\d.]*) \|\n-->280.1<!--/v--> s at sea level against 282.
 
 Only the RS-68's chamber is published separately (Sutton Fig. 6-9a, p.222): 415 s at O/F 6.74 for an engine at 409 s and
-6.0, which means 3.9 % of the flow through the turbine. The defaults give 2.3 % and 6.45, so they are low there. Chamber
+6.0, which means 3.9 % of the flow through the turbine. The defaults give <!--v:re:docs/CEA_VALIDATION_DATA.md|\| RS-68 \| gas generator \| ([\d.]+ %)-->2.3 %<!--/v--> and <!--v:re:docs/CEA_VALIDATION_DATA.md|\| RS-68 \| gas generator \| [\d.]+ % \| ([\d.]+) \(-->6.45<!--/v-->, so they are low there. Chamber
 sizes have not been checked against real ones.
 
 The calculation itself reproduces published theory: 98 % peroxide with RP-1 at 80 bar and area ratio 190 gives 346.9 s
@@ -207,32 +212,39 @@ vehicle* does: with the Isp in the case file, and with CEA's estimate on every l
 stages keep theirs. [`CEA_VEHICLE_DATA.md`](CEA_VEHICLE_DATA.md) has every vehicle and stage. With each case's own loss
 model, against the published lift-off mass:
 
-| | Median \|error\| | Mean \|error\| | Bias | RMS | Within 10 % | Within 20 % |
-|---|---|---|---|---|---|---|
-| Isp from the case file | 10.3 % | 13.1 % | +1.6 % | 16.9 % | 8 of 19 | 16 of 19 |
-| Isp from CEA | 9.9 % | 13.4 % | +0.7 % | 17.3 % | 10 of 19 | 15 of 19 |
+<!-- generated: docs/CEA_VEHICLE_DATA.md#The_cases@2 (tools/doc_tables.py; edit the data, not this table) -->
+| | Median \|error\| | Mean \|error\| | Bias | RMS | Within 10 % | Within 20 % | Worst |
+|---|---|---|---|---|---|---|---|
+| Isp from the case file | 10.8 % | 11.6 % | -2.6 % | 14.1 % | 8 | 16 | 29 % |
+| Isp from CEA | 10.9 % | 12.1 % | -2.5 % | 14.8 % | 7 | 15 | 30 % |
+<!-- end generated -->
 
 So over the set, a vehicle sized without knowing any liquid engine's Isp comes out about as close as one sized with it.
 That says the Isp is not what limits the accuracy of the sizing; it does not make the estimate as good as a published
 figure. On one vehicle the difference can be large:
 
-- lift-off mass changes by 2.9 % at the median and by less than 5 % on 16 of the 19, but by −19 % on Firefly
-  Alpha, −12 % on Zhuque-2 and +7 % on SLS. Firefly's case has 295.6 s where CEA expects 317 s, Zhuque-2's second stage
-  337 s against 352 s;
-- with this loss model Titan II reaches its orbit with the file's Isp and not with CEA's;
-- **hydrogen engines come out low and the others high**: the median difference is -6.6 s over 17 hydrogen stages
-  and +4.0 s over the 20 others. In the engine database hydrogen engines deliver 0.935 to 0.975 of the ideal
-  (median 0.960) and the rest 0.902 to 0.981 (median 0.937). For a hydrogen engine an efficiency of 0.96 is a fair
+- lift-off mass changes by <!--v:cea.change.median-->2.5 %<!--/v--> at the median and by less than 5 % on <!--v:cea.change.under5-->15<!--/v--> of the <!--v:cea.change.n-->19<!--/v-->, but by
+  <!--v:cell:docs/CEA_VEHICLE_DATA.md#The cases|Firefly Alpha (LOX/RP-1, composite)|Change-->-18.7 %<!--/v--> on Firefly Alpha, <!--v:cell:docs/CEA_VEHICLE_DATA.md#The cases|Delta II 7920 (9 x GEM-40, 6 ground-lit + 3 air-lit)|Change-->+17.7 %<!--/v--> on Delta II and <!--v:cell:docs/CEA_VEHICLE_DATA.md#The cases|LandSpace Zhuque-2 (LOX/CH4)|Change-->-12.4 %<!--/v--> on Zhuque-2. Firefly's
+  first stage has <!--v:re:docs/CEA_VEHICLE_DATA.md|\| Firefly Alpha [^|]*\| 1 \| [^|]*\| [^|]*\| [^|]*\| [^|]*\| ([\d.]+) \|-->296<!--/v--> s in its case file where CEA expects <!--v:re:docs/CEA_VEHICLE_DATA.md|\| Firefly Alpha [^|]*\| 1 \| [^|]*\| [^|]*\| [^|]*\| [^|]*\| [\d.]+ \| ([\d.]+) \|-->317.2<!--/v--> s, Zhuque-2's
+  second stage <!--v:re:docs/CEA_VEHICLE_DATA.md|\| LandSpace Zhuque-2 [^|]*\| 2 \| [^|]*\| [^|]*\| [^|]*\| [^|]*\| ([\d.]+) \|-->337<!--/v--> s against <!--v:re:docs/CEA_VEHICLE_DATA.md|\| LandSpace Zhuque-2 [^|]*\| 2 \| [^|]*\| [^|]*\| [^|]*\| [^|]*\| [\d.]+ \| ([\d.]+) \|-->352.1<!--/v--> s;
+- a vehicle marked *(no orbit)* in [`CEA_VEHICLE_DATA.md`](CEA_VEHICLE_DATA.md) sizes but does not reach its orbit when
+  flown, and some reach it with one Isp and not the other;
+- **hydrogen engines come out low and the others high**: the median difference is <!--v:cea.stage.lh2.median-->-6.6 s<!--/v--> over <!--v:cea.stage.lh2.n-->17<!--/v--> hydrogen
+  stages and <!--v:cea.stage.other.median-->+4.0 s<!--/v--> over the <!--v:cea.stage.other.n-->20<!--/v--> others. In the engine database hydrogen engines deliver <!--v:cea.engine.lh2.min-->0.935<!--/v--> to <!--v:cea.engine.lh2.max-->0.975<!--/v--> of the ideal
+  (median <!--v:cea.engine.lh2.median-->0.960<!--/v-->) and the rest <!--v:cea.engine.other.min-->0.902<!--/v--> to <!--v:cea.engine.other.max-->0.981<!--/v--> (median <!--v:cea.engine.other.median-->0.937<!--/v-->). For a hydrogen engine an efficiency of 0.96 is a fair
   thing to type in the dialog. The default stays one number because two predicted the database no better.
 
-With simulated (flown) losses, 14 of the 19 size, the same ones with either Isp, and all 14 reach their orbit with either:
+With simulated (flown) losses, <!--v:re:docs/CEA_VEHICLE_DATA.md|Over the (\d+) vehicles that size both ways:\n\n\| \| Median[^\n]*\n[^\n]*\n\| Isp from the case file \| [\d.]+ % \| [\d.]+ % \| -?[\d.]+ % \| [\d.]+ % \| \d+ \| \d+ \| \d+ % \|\n\| Isp from CEA[^\n]*\n\n## The Isp-->14<!--/v--> vehicles size both ways:
 
-| | Median \|error\| | Mean \|error\| | Bias | RMS | Within 10 % | Within 20 % |
-|---|---|---|---|---|---|---|
-| Isp from the case file | 12.5 % | 11.2 % | −7.0 % | 12.9 % | 6 of 14 | 13 of 14 |
-| Isp from CEA | 9.0 % | 11.4 % | −8.2 % | 14.4 % | 8 of 14 | 11 of 14 |
+<!-- generated: docs/CEA_VEHICLE_DATA.md#Simulated@2 (tools/doc_tables.py; edit the data, not this table) -->
+| | Median \|error\| | Mean \|error\| | Bias | RMS | Within 10 % | Within 20 % | Worst |
+|---|---|---|---|---|---|---|---|
+| Isp from the case file | 14.2 % | 13.0 % | -9.0 % | 14.1 % | 4 | 13 | 23 % |
+| Isp from CEA | 12.9 % | 13.9 % | -11.0 % | 16.2 % | 5 | 10 | 30 % |
+<!-- end generated -->
 
-The same pattern: much alike on average, with Firefly Alpha (−19 % to −31 %) and Zhuque-2 (−14 % to −24 %) clearly worse.
+The same pattern: much alike on average, with Firefly Alpha (with the file's Isp, then CEA's: <!--v:cell:docs/CEA_VEHICLE_DATA.md#Simulated|Firefly Alpha (LOX/RP-1, composite)|Isp from the case file-->45.8 (-15 %)<!--/v--> and <!--v:cell:docs/CEA_VEHICLE_DATA.md#Simulated|Firefly Alpha (LOX/RP-1, composite)|Isp from CEA-->37.9 (-30 %)<!--/v-->) and Zhuque-2
+(<!--v:cell:docs/CEA_VEHICLE_DATA.md#Simulated|LandSpace Zhuque-2 (LOX/CH4)|Isp from the case file-->187.3 (-14 %)<!--/v--> and <!--v:cell:docs/CEA_VEHICLE_DATA.md#Simulated|LandSpace Zhuque-2 (LOX/CH4)|Isp from CEA-->164.7 (-25 %)<!--/v-->) clearly worse with CEA's Isp.
 
 ## Limits
 

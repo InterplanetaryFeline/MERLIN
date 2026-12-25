@@ -220,7 +220,8 @@ Overrides on the command line and in code use dotted paths into the *unwrapped* 
 | `losses.design_margin_fraction` | Delta-v margin, applied once to the subtotal. |
 | `deorbit_last_stage`, `deorbit_perigee_m` | Optional (*After the mission*). Keeps the propellant for one burn at apogee that brings the last stage down to this perigee, 50 km by default, once the payload has left (method M125). The payload you ask for is kept; the vehicle gets a little bigger. A liquid last stage only. |
 | `cost.*`, `cost_year` | Optional. The Cost tab's settings (§7.15). |
-| `air_launch.release_speed_mps`, `release_altitude_m`, `flight_path_angle_deg` | Optional. Credits the horizontal component of the carrier's release speed. Requires `losses.model: user`. |
+| `launch_site.launched_from` | Optional: `ground` (a launch pad, the default) or `air` (dropped from a carrier aircraft). A file without it is air-launched when it has an `air_launch` block. |
+| `air_launch.release_speed_mps`, `release_altitude_m`, `flight_path_angle_deg` | Read when `launched_from` is `air`. Credits the horizontal component of the carrier's release speed. Requires `losses.model: user` or `simulated`. |
 
 ### 5.2 `fairing`, `vehicle`, `constraints`
 
@@ -450,9 +451,23 @@ and recomputes them in Excel.
 
 ### 6.4 Air launch
 
-Add the `air_launch` block and set `losses.model: user`. Only the horizontal component of the release speed is
-credited; the altitude benefit must be reflected in your (lower) gravity and drag loss estimates. See
+In the GUI, set **Launched from** in the *Launch site* fold to *Dropped from an aircraft*. The release altitude, release
+speed and flight path angle appear under it; empty ones are asked for, with Pegasus XL's release (11,900 m, 240 m/s) as
+the one-click value. In a file, set `launch_site.launched_from: air` and give the `air_launch` block. See
 `validation/pegasus_xl.yaml`.
+
+Only the horizontal component of the release speed is credited as delta-v. Edberg & Costa's loss regressions were fitted
+to ground launches, so an air launch needs your own losses (`losses.model: user`) or the simulated ones (`simulated`).
+With your own, the altitude benefit must be in your (lower) gravity and drag loss estimates. With simulated losses the
+flight starts at the release altitude, speed and angle, so the benefit is in its losses. The latitude is then the release
+point's.
+
+What is not modelled: a wing or fins (Pegasus XL's are not), the attach hardware to the carrier, and the carrier's own
+loads on the vehicle. The mass relations are those of a ground-launched vehicle; they do not depend on how it is launched.
+The first stage is sized on the Isp its *Isp to size on* setting gives, which for a weighted mode charges sea-level back
+pressure an aircraft release mostly avoids, so *Vacuum* or your own effective Isp is the closer choice for an air-launched
+first stage. Only Pegasus XL in the validation set is air-launched: it comes out <!--v:app.pegasus_xl.formula-->-17.3 %<!--/v--> as the app
+sizes it with its own losses, and <!--v:app.pegasus_xl.simulated-->-25.8 %<!--/v--> with simulated ones ([`ACCURACY.md`](ACCURACY.md)).
 
 ### 6.5 Trade studies
 
@@ -1805,13 +1820,16 @@ keeps its ground-lit *count*, capped at the total, which is why its lift-off T/W
 
 **How accurate this is, measured.** Pinning inherits the core-sizing error of whichever design you pin, and
 against the two families that publish a payload for several counts of one core it over-predicts the smaller
-variants:
+variants and under-predicts the larger one (measured by `tools/measure_pinned_architecture.py`):
 
-| pinned core | asked for | published | tool | error |
+<!-- generated: docs/PINNED_ARCHITECTURE_DATA.md#Every_count (tools/doc_tables.py; edit the data, not this table) -->
+| pinned core | asked for | published | pinned answer | error |
 |---|---|---|---|---|
-| Delta II 7920 | 3 × GEM-40 | 2,800 kg | 3,436 kg | +22.7 % |
-| Delta II 7920 | 4 × GEM-40 | 3,200 kg | 3,820 kg | +19.4 % |
-| Ariane 64 | 2 × P120C | 7,200 kg | 10,910 kg | +51.5 % |
+| Delta II 7920 (9 x GEM-40) | 3 x GEM-40 | 2,800 kg | 3,415 kg | **+22.0 %** |
+| Delta II 7920 (9 x GEM-40) | 4 x GEM-40 | 3,200 kg | 3,780 kg | **+18.1 %** |
+| Ariane 64 (4 x P120C) | 2 x P120C | 7,200 kg | 11,069 kg | **+53.7 %** |
+| Ariane 62 (2 x P120C) | 4 x P120C | 15,500 kg | 9,661 kg | **-37.7 %** |
+<!-- end generated -->
 
 So: one booster either side of the reference count is the useful range; two or more away, read the direction
 and not the number. `docs/ACCURACY.md` §6b.5 gives both causes and says why no correction is fitted. Use

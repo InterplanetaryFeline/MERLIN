@@ -153,7 +153,7 @@ def test_every_hard_check_offers_a_fix_or_has_no_honest_value():
             j += 1
         if "options=" not in src[m.start():j]:
             without.append(m.group(1))
-    assert sorted(without) == ["AIRLAUNCH", "PAYLOAD"], without
+    assert sorted(without) == ["PAYLOAD"], without
 
 
 def test_the_page_offers_put_back_for_a_value_you_typed():
