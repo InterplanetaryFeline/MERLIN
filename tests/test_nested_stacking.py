@@ -86,7 +86,9 @@ def test_the_layout_is_closer_to_real_vehicles():
     assert all(n < o for n, o in zip(now, old))
     # 17 since 2026-12-24: Epsilon joined when its user's manual gave every stage's propellant. The median rose from
     # under 11 % to 11.1 % with it (Epsilon +11.6 %) and with Falcon 9's real 5.2 m fairing: sourced inputs, not the layout
-    assert new["n"] == 17 and new["median_abs"] < 0.115 and new["within_10"] >= 8
+    # 7 within 10 % since 2026-12-25: Pegasus XL's published length is the user guide's 16.9 m, not Wikipedia's 17.6 m,
+    # so its 19.0 m went from +8 % to +13 %. A corrected reference, not a change to the layout
+    assert new["n"] == 17 and new["median_abs"] < 0.115 and new["within_10"] >= 7
 
 
 def test_the_method_is_registered():
