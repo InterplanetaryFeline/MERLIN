@@ -10,14 +10,14 @@ Generated from `outputs/validation/validation_results.json`. **No parameter was 
 | JAXA/MHI H3-24L (4 x SRB-3 + 2 x LE-9 + LE-5B-3) | 575.0 | 536.6 (-7%) | 522.4 (-9%) | 490.7 (-15%) | n/a | 61.4 / 63.0 |
 | Ariane 62 (2 x P120C + Vulcain 2.1 + Vinci) | 530.0 | 399.6 (-25%) | 399.2 (-25%) | not feasible | n/a | 47.6 / 63.0 |
 | Ariane 64 (4 x P120C + Vulcain 2.1 + Vinci) | 860.0 | 770.2 (-10%) | 763.0 (-11%) | 748.4 (-13%) | n/a | 56.7 / 63.0 |
-| Orbital/Northrop Minotaur I (4 solid stages) | 36.2 | 33.6 (-7%) | 31.1 (-14%) | 29.3 (-19%) | n/a | 22.3 / 19.2 |
+| Orbital/Northrop Minotaur I (4 solid stages) | 36.2 | 32.3 (-11%) | 29.5 (-18%) | 27.9 (-23%) | n/a | 21.7 / 19.2 |
 | CASC/SAST Long March 12 (2 kerolox stages) | 433.0 | 362.5 (-16%) | 346.5 (-20%) | not feasible | n/a | 53.9 / 62.0 |
 | Rocket Lab Electron (LOX/RP-1, composite) | 13.0 | 15.3 (+18%) | 14.9 (+14%) | 12.2 (-7%) | n/a | 18.1 / 18.0 |
 | SpaceX Falcon 9 Block 5 (expendable, LOX/RP-1) | 549.1 | 646.1 (+18%) | 627.1 (+14%) | 544.4 (-1%) | n/a | 85.4 / 70.0 |
 | Titan II GLV (N2O4/Aerozine-50) | 154.0 | 177.6 (+15%) | 177.5 (+15%) | 147.6 (-4%) | n/a | 38.5 / 33.2 |
 | Saturn V (RP-1/LOX, LH2/LOX, LH2/LOX) to TLI | 2,894.0 | 2,819.1 (-3%) | 2,467.4 (-15%) | 2,128.3 (-26%) | n/a | 130.0 / 110.6 |
 | LandSpace Zhuque-2 (LOX/CH4) | 219.0 | 177.6 (-19%) | 174.9 (-20%) | 146.4 (-33%) | n/a | 43.2 / 49.5 |
-| Pegasus XL (3 solid stages, air-launched) | 23.1 | 20.3 (-12%) | 19.1 (-17%) | 18.2 (-21%) | 31.3 (+35%) | 18.0 / 17.6 |
+| Pegasus XL (3 solid stages, air-launched) | 23.1 | 19.6 (-15%) | 18.4 (-20%) | 17.6 (-24%) | 30.1 (+30%) | 17.7 / 16.9 |
 | Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM) | 137.0 | 177.3 (+29%) | 140.2 (+2%) | 127.6 (-7%) | 147.4 (+8%) | 39.2 / 30.0 |
 | Epsilon (3 solid stages, M-35) | 97.6 | 70.5 (-28%) | 70.5 (-28%) | not feasible | n/a | 27.2 / 26.0 |
 | Scout G-1 (4 solid stages) | 21.7 | 20.0 (-8%) | 19.4 (-11%) | 17.8 (-18%) | n/a | 24.8 / 22.9 |
@@ -35,12 +35,12 @@ Generated from `outputs/validation/validation_results.json`. **No parameter was 
 
 | Vehicle | Ideal dv from published masses [m/s] | Required (loss model) [m/s] | Margin |
 |---|---|---|---|
-| Orbital/Northrop Minotaur I (4 solid stages) | 8,424 | 8,739 | -3.6 % |
+| Orbital/Northrop Minotaur I (4 solid stages) | 8,513 | 8,744 | -2.6 % |
 | Rocket Lab Electron (LOX/RP-1, composite) | 9,743 | 9,963 | -2.2 % |
 | SpaceX Falcon 9 Block 5 (expendable, LOX/RP-1) | 9,031 | 9,094 | -0.7 % |
 | Titan II GLV (N2O4/Aerozine-50) | 9,201 | 8,985 | +2.4 % |
 | Saturn V (RP-1/LOX, LH2/LOX, LH2/LOX) to TLI | 12,987 | 12,354 | +5.1 % |
-| Pegasus XL (3 solid stages, air-launched) | 7,976 | 8,458 | -5.7 % |
+| Pegasus XL (3 solid stages, air-launched) | 8,134 | 8,523 | -4.6 % |
 | Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM) | 9,876 | 10,260 | -3.7 % |
 | Scout G-1 (4 solid stages) | 9,087 | 9,701 | -6.3 % |
 | Vega C (3 solid stages + AVUM+) | 10,237 | 9,943 | +3.0 % |
@@ -51,10 +51,10 @@ Generated from `outputs/validation/validation_results.json`. **No parameter was 
 | Vehicle | Stage | Type | s predicted | s published | ratio |
 |---|---|---|---|---|---|
 | NASA SLS Block 1 | 1 | liquid | 0.0989 | 0.0914 | 1.08 |
-| Orbital/Northrop Minotaur I | 1 | solid | 0.1396 | 0.0993 | 1.41 |
-| Orbital/Northrop Minotaur I | 2 | solid | 0.1502 | 0.1131 | 1.33 |
+| Orbital/Northrop Minotaur I | 1 | solid | 0.1400 | 0.0993 | 1.41 |
+| Orbital/Northrop Minotaur I | 2 | solid | 0.1520 | 0.1131 | 1.34 |
 | Orbital/Northrop Minotaur I | 3 | solid | 0.0789 | 0.0958 | 0.82 |
-| Orbital/Northrop Minotaur I | 4 | solid | 0.0822 | 0.1406 | 0.58 |
+| Orbital/Northrop Minotaur I | 4 | solid | 0.0821 | 0.1406 | 0.58 |
 | Rocket Lab Electron | 1 | liquid | 0.0817 | 0.0931 | 0.88 |
 | Rocket Lab Electron | 2 | liquid | 0.0877 | 0.1111 | 0.79 |
 | SpaceX Falcon 9 Block 5 | 1 | liquid | 0.0608 | 0.0608 | 1.00 |
@@ -64,8 +64,8 @@ Generated from `outputs/validation/validation_results.json`. **No parameter was 
 | Saturn V | 1 | liquid | 0.0751 | 0.0585 | 1.28 |
 | Saturn V | 2 | liquid | 0.0806 | 0.0665 | 1.21 |
 | Saturn V | 3 | liquid | 0.0848 | 0.0988 | 0.86 |
-| Pegasus XL | 1 | solid | 0.0777 | 0.0836 | 0.93 |
-| Pegasus XL | 2 | solid | 0.0793 | 0.0958 | 0.83 |
+| Pegasus XL | 1 | solid | 0.0778 | 0.0836 | 0.93 |
+| Pegasus XL | 2 | solid | 0.0794 | 0.0958 | 0.83 |
 | Pegasus XL | 3 | solid | 0.0824 | 0.1406 | 0.59 |
 | Vega | 1 | solid | 0.0766 | 0.0766 | 1.00 |
 | Vega | 2 | solid | 0.0771 | 0.0751 | 1.03 |

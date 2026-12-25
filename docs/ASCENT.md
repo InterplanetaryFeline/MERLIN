@@ -88,13 +88,13 @@ stages below and the moment of ignition.
 ## 4. How it compares with reality
 
 With the sizing taken out (published masses, thrust, payload and orbit), a perfect model and perfect data would leave no speed in
-hand. <!--v:asc.summary.within-->5<!--/v--> of the <!--v:asc.summary.of-->16<!--/v--> flights that reach orbit are within 150 m/s of zero, which is about 1.5 % of
+hand. <!--v:asc.summary.within-->4<!--/v--> of the <!--v:asc.summary.of-->16<!--/v--> flights that reach orbit are within 150 m/s of zero, which is about 1.5 % of
 the speed to orbit (`ASCENT_VALIDATION.md` §1; these figures are filled from it by `tools/doc_tables.py`). The larger misses
 have a likely reason that can be named:
 
 * **M-V <!--v:asc.m_v-->+958<!--/v-->**: the published masses are the motors; 5.6 t of the lift-off mass is in none of them.
 * **Vega <!--v:asc.vega-->+546<!--/v-->**: the published AVUM empty mass is 131 kg, and its successor's is 695.
-* **Soyuz <!--v:asc.soyuz2_1b-->+520<!--/v-->, H-IIA <!--v:asc.h2a_202-->+393<!--/v-->, Atlas V <!--v:asc.atlas5_551-->+374<!--/v-->, Minotaur I <!--v:asc.minotaur1-->+168<!--/v-->, Saturn V
+* **Soyuz <!--v:asc.soyuz2_1b-->+520<!--/v-->, H-IIA <!--v:asc.h2a_202-->+393<!--/v-->, Atlas V <!--v:asc.atlas5_551-->+374<!--/v-->, Minotaur I <!--v:asc.minotaur1-->+263<!--/v-->, Saturn V
   <!--v:asc.saturn5-->+198<!--/v-->**: incomplete hardware in the published masses (Saturn
   V's instrument unit, escape tower and interstages; H-IIA's assumed second-stage empty mass), cores that really throttle, and
   this tool's own fairing and adapter masses. H-IIA carried 11 t until 2026-12-16; JAXA's own figure is 10 t.
@@ -133,8 +133,8 @@ every figure below are filled from it by `tools/doc_tables.py`.
 | H-IIA 202 (2 x SRB-A + LE-7A core + LE-5B) | +0.6 % | -11.9 % | -6.1 % | -11.9 % | 43 / 57; 65 / 35 | yes / no |  |
 | JAXA/MHI H3-24L (4 x SRB-3 + 2 x LE-9 + LE-5B-3) | -6.7 % | - | -9.2 % | -18.7 % | 53 / 47; 51 / 49 | yes / yes | own split: tank not buildable |
 | M-V (3 solid stages) | +0.9 % | -1.2 % | -2.3 % | -2.3 % | 25 / 30 / 45; 26 / 26 / 48 | yes / yes |  |
-| Orbital/Northrop Minotaur I (4 solid stages) | -7.3 % | -11.8 % | -14.1 % | -15.1 % | 17 / 17 / 33 / 33; 18 / 22 / 29 / 32 | yes / yes |  |
-| Pegasus XL (3 solid stages, air-launched) | -12.4 % | -21.3 % | -17.3 % | -25.8 % | 32 / 31 / 37; 34 / 29 / 37 | yes / yes |  |
+| Orbital/Northrop Minotaur I (4 solid stages) | -10.7 % | -14.6 % | -18.4 % | -18.3 % | 17 / 16 / 34 / 34; 18 / 15 / 37 / 30 | yes / short |  |
+| Pegasus XL (3 solid stages, air-launched) | -15.2 % | -22.3 % | -20.3 % | -27.2 % | 31 / 31 / 38; 33 / 29 / 37 | yes / yes |  |
 | Saturn V (RP-1/LOX, LH2/LOX, LH2/LOX) to TLI | -2.6 % | +1.6 % | -14.7 % | +1.5 % | 15 / 45 / 40; 26 / 38 / 35 | short / short |  |
 | Scout G-1 (4 solid stages) | -7.9 % | -20.8 % | -10.8 % | -20.5 % | 22 / 23 / 24 / 31; 23 / 21 / 26 / 30 | yes / yes |  |
 | NASA SLS Block 1 (2 x five-segment SRB + 4 x RS-25 + ICPS) | -10.7 % | - | -21.3 % | -22.9 % | 43 / 57; 64 / 36 | yes / no | own split: losses run away |
@@ -149,12 +149,12 @@ A dash is a vehicle the simulated method refuses. Most are refused because the v
 SLS because its engines are fixed: a heavier vehicle flies worse on them, and the sizing runs away.
 
 **What it says.** At the design's own split, for the <!--v:sim.own.both-->15<!--/v--> vehicles that size both ways, the mean absolute error is
-<!--v:sim.own.mean.method-->10.7 %<!--/v--> with the design's method and <!--v:sim.own.mean.simulated-->12.0 %<!--/v--> with the simulated losses, the median <!--v:sim.own.median.method-->8.1 %<!--/v--> and
-<!--v:sim.own.median.simulated-->11.8 %<!--/v-->, and the mean signed error <!--v:sim.own.signed.method-->+1.8 %<!--/v--> and <!--v:sim.own.signed.simulated-->-8.0 %<!--/v-->: the simulated losses are lighter than the
+<!--v:sim.own.mean.method-->11.1 %<!--/v--> with the design's method and <!--v:sim.own.mean.simulated-->12.2 %<!--/v--> with the simulated losses, the median <!--v:sim.own.median.method-->10.7 %<!--/v--> and
+<!--v:sim.own.median.simulated-->11.9 %<!--/v-->, and the mean signed error <!--v:sim.own.signed.method-->+1.4 %<!--/v--> and <!--v:sim.own.signed.simulated-->-8.3 %<!--/v-->: the simulated losses are lighter than the
 regression's on most vehicles, so the vehicles come out lighter. Vega is the case where the regression charges a fast solid or
 a slow last stage far too much: <!--v:cell:docs/SIMULATED_LOSSES_DATA.md#Every_vehicle|Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM)|Design's loss method, own split-->+29.4 %<!--/v--> with it, <!--v:cell:docs/SIMULATED_LOSSES_DATA.md#Every_vehicle|Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM)|Simulated, own split-->-9.2 %<!--/v--> simulated. Scout goes
 the other way, <!--v:cell:docs/SIMULATED_LOSSES_DATA.md#Every_vehicle|Scout G-1 (4 solid stages)|Design's loss method, own split-->-7.9 %<!--/v--> to <!--v:cell:docs/SIMULATED_LOSSES_DATA.md#Every_vehicle|Scout G-1 (4 solid stages)|Simulated, own split-->-20.8 %<!--/v-->. With the split optimised for the lowest mass, over the
-<!--v:sim.opt.both-->17<!--/v--> that size both ways, it is <!--v:sim.opt.mean.method-->13.9 %<!--/v--> against <!--v:sim.opt.mean.simulated-->14.3 %<!--/v--> (median <!--v:sim.opt.median.method-->14.2 %<!--/v--> and <!--v:sim.opt.median.simulated-->15.1 %<!--/v-->),
+<!--v:sim.opt.both-->17<!--/v--> that size both ways, it is <!--v:sim.opt.mean.method-->14.4 %<!--/v--> against <!--v:sim.opt.mean.simulated-->14.6 %<!--/v--> (median <!--v:sim.opt.median.method-->14.3 %<!--/v--> and <!--v:sim.opt.median.simulated-->15.4 %<!--/v-->),
 and everything comes out lighter, because an optimiser takes every optimism there is in the mass model. The simulated method
 refuses <!--v:sim.own.refused.simulated-->9<!--/v--> of the 24 vehicles at their own split. So it is a check on a design whose split is known, and it stays
 off by default.
@@ -164,14 +164,14 @@ simulated (mean). The cases have changed since, taking their figures from the ma
 dropping the taper under a wider fairing with the fairing (2026-12-24); which of those changes turned it round was not measured.
 
 **Which of these vehicles fly.** The *Reaches orbit* column flies each vehicle sized with the design's loss method
-(`trajectory.orbit_check`, added 2026-12-11). Optimised on the regression, <!--v:sim.opt.nofly-->13<!--/v--> of the <!--v:sim.opt.sized-->24<!--/v--> do not reach orbit,
+(`trajectory.orbit_check`, added 2026-12-11). Optimised on the regression, <!--v:sim.opt.nofly-->14<!--/v--> of the <!--v:sim.opt.sized-->24<!--/v--> do not reach orbit,
 and some of the smallest errors in the optimised column are among them, so the closeness is partly the regression's blind
 spot, not the mass model. At their own split <!--v:sim.own.fly-->16<!--/v--> of the <!--v:sim.own.sized-->24<!--/v--> reach orbit. A vehicle that flies at its own split
 and not at the optimum shows the failure reported on TRISTAGE-LOX-RP1-10t-LEO: the regression sees only the ascent time, the
 lift-off acceleration and the mean Isp, so moving delta-v off a low-Isp lower stage looks free, and the stage above then
 lights low and steep at a low thrust-to-weight. The GUI's optimiser flies its optimum and refuses one that does not reach
 orbit when the design's own split does (`optimization.apply_optimum`). Counting only the vehicles that reach orbit hardly moves
-the summary statistic: median <!--v:sim.opt.median.all-->14.2 %<!--/v--> over all <!--v:sim.opt.sized-->24<!--/v--> optimised vehicles, <!--v:sim.opt.median.fly-->14.1 %<!--/v--> over the <!--v:sim.opt.fly-->11<!--/v--> that
+the summary statistic: median <!--v:sim.opt.median.all-->14.2 %<!--/v--> over all <!--v:sim.opt.sized-->24<!--/v--> optimised vehicles, <!--v:sim.opt.median.fly-->12.8 %<!--/v--> over the <!--v:sim.opt.fly-->10<!--/v--> that
 fly. The individual rows move, not the median.
 
 On the shipped default the lift-off mass goes from <!--v:sim.default.own-->409.4 t<!--/v--> to <!--v:sim.default.simulated-->349.1 t<!--/v--> with its own split

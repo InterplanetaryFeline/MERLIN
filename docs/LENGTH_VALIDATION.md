@@ -6,17 +6,17 @@ Every stage holds its published propellant, so this is the error of the layout a
 
 | | |
 |---|---|
-| Whole vehicle, 17 vehicles | median error 11 % (bias +10 %), RMS 12 %, 8 within 10 % |
+| Whole vehicle, 17 vehicles | median error 11 % (bias +11 %), RMS 12 %, 7 within 10 % |
 | One stage with its engine, 30 stages | median error 12 % (bias +8 %) |
 
 | Vehicle | Published [m] | Layout [m] | Error | Stages: layout / published [m] |
 |---|---|---|---|---|
-| Orbital/Northrop Minotaur I (4 solid stages) | 19.2 | 22.9 | +19 % | 1: 8.3 / -, 2: 4.9 / -, 3: 4.0 / -, 4: 1.7 / - |
+| Orbital/Northrop Minotaur I (4 solid stages) | 19.2 | 22.8 | +19 % | 1: 8.3 / -, 2: 4.8 / -, 3: 4.0 / -, 4: 1.7 / - |
 | Rocket Lab Electron (LOX/RP-1, composite) | 18.0 | 15.9 | -11 % | 1: 9.8 / 12.1, 2: 3.7 / 2.4 |
 | SpaceX Falcon 9 Block 5 (expendable, LOX/RP-1) | 70.0 | 76.5 | +9 % | 1: 45.2 / 41.2, 2: 16.1 / 13.8 |
 | Titan II GLV (N2O4/Aerozine-50) | 33.2 | 36.4 | +10 % | 1: 19.7 / -, 2: 9.4 / - |
 | Saturn V (RP-1/LOX, LH2/LOX, LH2/LOX) to TLI | 110.6 | 118.0 | +7 % | 1: 45.7 / 42.1, 2: 28.8 / 24.7, 3: 17.4 / 17.7 |
-| Pegasus XL (3 solid stages, air-launched) | 17.6 | 19.0 | +8 % | 1: 9.0 / 10.3, 2: 3.8 / 3.1, 3: 1.7 / 1.3 |
+| Pegasus XL (3 solid stages, air-launched) | 16.9 | 19.0 | +13 % | 1: 8.9 / 10.3, 2: 3.6 / 3.1, 3: 1.7 / 1.3 |
 | Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM) | 30.0 | 36.7 | +22 % | 1: 12.2 / 11.7, 2: 9.0 / 8.4, 3: 5.4 / 4.1, 4: 1.8 / 1.7 |
 | Epsilon (3 solid stages, M-35) | 26.0 | 29.1 | +12 % | 1: 10.9 / -, 2: 5.3 / -, 3: 3.4 / - |
 | Scout G-1 (4 solid stages) | 22.9 | 25.5 | +11 % | 1: 9.9 / -, 2: 6.8 / -, 3: 3.4 / -, 4: 1.7 / - |

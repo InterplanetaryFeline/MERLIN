@@ -140,10 +140,10 @@ given its mission, its published engine data, diameters and propellants, and MER
 <!-- generated: readme_summary (tools/doc_tables.py; edit the data, not this table) -->
 | Loss model | Vehicles | Size | Reach orbit when flown | Median absolute error | Within 10 % | Within 20 % |
 |---|---|---|---|---|---|---|
-| Edberg & Costa's (default) | All 24 | 24 | 18 | 11.1 % | 9 | 20 |
+| Edberg & Costa's (default) | All 24 | 24 | 18 | 10.8 % | 9 | 19 |
 |  | 17 with liquid core stages | 17 | 12 | 10.7 % | 8 | 15 |
-|  | 7 with solid core stages | 7 | 6 | 14.1 % | 1 | 5 |
-| The vehicle's own simulated flight | All 24 | 19 | 19 | 15.1 % | 5 | 15 |
+|  | 7 with solid core stages | 7 | 6 | 10.8 % | 1 | 4 |
+| The vehicle's own simulated flight | All 24 | 19 | 19 | 15.4 % | 5 | 15 |
 <!-- end generated -->
 
 So expect a liquid launcher within about 20 %, and treat an all-solid one with more caution: the worst cases are Vega,
@@ -151,7 +151,7 @@ So expect a liquid launcher within about 20 %, and treat an all-solid one with m
 lightest, <!--v:app.ariane62.formula-->-24.7 %<!--/v-->, and Falcon 9 the heaviest, <!--v:app.falcon9.formula-->+17.7 %<!--/v-->. The Summary shows these errors beside
 every result, for the vehicles most like yours. [`docs/ACCURACY.md`](docs/ACCURACY.md) names the vehicles that size without reaching
 orbit and the ones that do not size with simulated losses, and attributes each error to its cause; its tables and this one
-are written from `config/accuracy_record.json` by `tools/doc_tables.py`. Measured <!--v:measured-->2026-12-24<!--/v-->, after the cases took their
+are written from `config/accuracy_record.json` by `tools/doc_tables.py`. Measured <!--v:measured-->2026-12-25<!--/v-->, after the cases took their
 figures from the manufacturers' user manuals wherever one was found, and with the taper under a wider fairing dropped with
 the fairing as its boattail. No input was tuned to match a vehicle.
 
@@ -177,7 +177,6 @@ the fairing as its boattail. No input was tuned to match a vehicle.
 | [`outputs/engineering_method_register.xlsx`](outputs/engineering_method_register.xlsx) | every method with its source, assumptions, limits and verification |
 | [`docs/VALIDATION_REPORT.md`](docs/VALIDATION_REPORT.md) | the validation runs against 24 real vehicles, the delta-v check, structural factors, and Edberg & Costa's Saturn V load examples |
 | `docs/*_DATA.md` | the measurements the documents above show, each written by the tool it names; `tools/doc_tables.py` copies them into the documents, and a test fails if the two differ |
-| [`docs/TECHNICAL_REPORT.md`](docs/TECHNICAL_REPORT.md) | the model as it stood at v0.3, kept for the record |
 
 ## Sources
 

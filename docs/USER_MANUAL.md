@@ -466,8 +466,8 @@ What is not modelled: a wing or fins (Pegasus XL's are not), the attach hardware
 loads on the vehicle. The mass relations are those of a ground-launched vehicle; they do not depend on how it is launched.
 The first stage is sized on the Isp its *Isp to size on* setting gives, which for a weighted mode charges sea-level back
 pressure an aircraft release mostly avoids, so *Vacuum* or your own effective Isp is the closer choice for an air-launched
-first stage. Only Pegasus XL in the validation set is air-launched: it comes out <!--v:app.pegasus_xl.formula-->-17.3 %<!--/v--> as the app
-sizes it with its own losses, and <!--v:app.pegasus_xl.simulated-->-25.8 %<!--/v--> with simulated ones ([`ACCURACY.md`](ACCURACY.md)).
+first stage. Only Pegasus XL in the validation set is air-launched: it comes out <!--v:app.pegasus_xl.formula-->-20.3 %<!--/v--> as the app
+sizes it with its own losses, and <!--v:app.pegasus_xl.simulated-->-27.2 %<!--/v--> with simulated ones ([`ACCURACY.md`](ACCURACY.md)).
 
 ### 6.5 Trade studies
 

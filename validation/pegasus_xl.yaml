@@ -7,7 +7,8 @@ mission:
     v: 450.0
     u: kg
     d: Payload mass delivered to the injection orbit (excludes adapter and fairing)
-    s: 'Wikipedia ''Northrop Grumman Pegasus'' (XL specification table): 450 kg to 200 km, 28.5 deg'
+    s: 'Northrop Grumman ''Pegasus User''s Guide'' Release 8.2 (September 2020) Fig. 3-3 (p.21), read off: about 450 kg to a 200 km circular orbit at 28.5 deg from the Eastern Range, without HAPS; the 38 in. separation system
+      is booked on the vehicle side'
     t: reference
   payload_adapter_mass_kg:
     v: null
@@ -16,17 +17,17 @@ mission:
     s: Edberg & Costa Table 8.8 row 4 (p.495) when null
     t: reference
   payload_envelope_diameter_m:
-    v: 0.95
+    v: 1.153
     u: m
     d: Payload static envelope diameter
-    s: Assumed inside the 1.27 m fairing
-    t: assumed
+    s: 'Northrop Grumman ''Pegasus User''s Guide'' Release 8.2 (September 2020) Fig. 5-1 (p.40): payload static envelope 115.3 cm diameter (97 cm interface)'
+    t: reference
   payload_envelope_length_m:
-    v: 1.6
+    v: 2.138
     u: m
     d: Payload static envelope cylindrical length
-    s: Assumed
-    t: assumed
+    s: 'Northrop Grumman ''Pegasus User''s Guide'' Release 8.2 (September 2020) Fig. 5-1 (p.40): payload static envelope 213.8 cm long above the interface plane, tapering to 70.9 cm at its top'
+    t: reference
   delta_v_override_mps:
     v: null
     u: m/s
@@ -44,7 +45,7 @@ mission:
       v: 200.0
       u: km
       d: Injection (perigee) altitude
-      s: 'Wikipedia ''Northrop Grumman Pegasus'' (XL specification table): 200 km reference orbit'
+      s: 'Northrop Grumman ''Pegasus User''s Guide'' Release 8.2 (September 2020) Fig. 3-3 (p.21): 200 km circular'
       t: reference
     apogee_altitude_km:
       v: null
@@ -62,7 +63,7 @@ mission:
       v: 28.5
       u: deg
       d: 'Orbital inclination (ignored for SSO: computed)'
-      s: 'Wikipedia ''Northrop Grumman Pegasus'' (XL specification table): 28.5 deg'
+      s: 'Northrop Grumman ''Pegasus User''s Guide'' Release 8.2 (September 2020) Fig. 3-3 (p.21): 28.5 deg from the Eastern Range'
       t: reference
   launch_site:
     site:
@@ -75,7 +76,7 @@ mission:
       v: 28.5
       u: deg
       d: Launch site geodetic latitude (spherical Earth assumed)
-      s: Assumed drop point at the orbit inclination (Cape Canaveral area)
+      s: Assumed drop point at the orbit inclination; the guide's 28.5 deg curve is flown from the Eastern Range (Fig. 3-3, p.21)
       t: assumed
     longitude_deg:
       v: null
@@ -100,6 +101,12 @@ mission:
       u: '-'
       d: Include Earth's rotation, by subtracting the launch site's eastward speed from the delta-v the vehicle must supply (justified for a direct, eastward-type ascent from a fixed site)
       s: Edberg & Costa Example 3.9 (p.185) method
+      t: reference
+    launched_from:
+      v: air
+      u: '-'
+      d: 'ground | air: from a launch pad, or dropped from a carrier aircraft'
+      s: 'Northrop Grumman ''Pegasus User''s Guide'' Release 8.2 (September 2020) Sec. 2.1 (p.13): carried to the release point under an L-1011'
       t: reference
   losses:
     model:
@@ -134,11 +141,11 @@ mission:
       s: ASSUMED
       t: assumed
     other_allowance_mps:
-      v: 0.0
+      v: 67.0
       u: m/s
       d: Other explicit allowances on top of the loss model
-      s: None assumed (avoid double counting with margin)
-      t: assumed
+      s: 'Northrop Grumman ''Pegasus User''s Guide'' Release 8.2 (September 2020) Fig. 3-3 (p.21): 67 m/s (220 ft/s) guidance reserve maintained in the quoted performance'
+      t: reference
     design_margin_fraction:
       v: 0.0
       u: '-'
@@ -277,16 +284,16 @@ mission:
       t: assumed
   air_launch:
     release_speed_mps:
-      v: 240.0
+      v: 242.0
       u: m/s
       d: Carrier release speed
-      s: ASSUMED subsonic release (~M0.8 at 12 km); Wikipedia 'Northrop Grumman Pegasus' (XL specification table) states only 'about 3 % of orbital speed'
-      t: assumed
+      s: 'Northrop Grumman ''Pegasus User''s Guide'' Release 8.2 (September 2020) Sec. 2.1 (p.13) and 3.1 (p.19): Mach 0.82 at release; 0.82 x 295.1 m/s, the speed of sound of the standard atmosphere at 11,900 m (216.65 K)'
+      t: reference
     release_altitude_m:
       v: 11900.0
       u: m
       d: Carrier release altitude
-      s: 'Wikipedia ''Northrop Grumman Pegasus'' (XL specification table): about 40,000 ft'
+      s: 'Northrop Grumman ''Pegasus User''s Guide'' Release 8.2 (September 2020) Sec. 2.1 (p.13): about 11,900 m (39,000 ft); stage 1 ignites five seconds after release, a fall this model leaves out'
       t: reference
     flight_path_angle_deg:
       v: 0.0
@@ -299,14 +306,15 @@ fairing:
     v: 1.27
     u: m
     d: Fairing outer diameter (must equal upper-stage diameter in v1)
-    s: ASSUMED standard Pegasus fairing diameter (not given in the source)
-    t: assumed
+    s: 'Northrop Grumman ''Pegasus User''s Guide'' Release 8.2 (September 2020) Fig. 2-3 (p.15): 127.0 cm (50.0 in.)'
+    t: reference
   nose_length_over_D:
-    v: 1.4
+    v: 1.22
     u: '-'
     d: Conical nose length / diameter
-    s: Assumed
-    t: assumed
+    s: 'Northrop Grumman ''Pegasus User''s Guide'' Release 8.2 (September 2020) Figs. 2-3 and 5-1 (pp.15, 40), derived: tip at STA 1,741 cm, payload interface at STA 1,475.4 cm, ogive mate 111.0 cm above the interface, so
+      an ogive 154.6 cm long on a 127.0 cm fairing'
+    t: reference
   axial_clearance_m:
     v: 0.2
     u: m
@@ -314,22 +322,24 @@ fairing:
     s: Assumed
     t: assumed
   radial_clearance_m:
-    v: 0.1
+    v: 0.0585
     u: m
     d: Radial clearance between envelope and fairing
-    s: Assumed
-    t: assumed
+    s: 'Northrop Grumman ''Pegasus User''s Guide'' Release 8.2 (September 2020) Figs. 2-3 and 5-1, derived: the 115.3 cm static envelope inside the 127.0 cm fairing leaves (127.0 - 115.3) / 2 = 5.85 cm for the wall and the
+      gap; the guide''s envelope already allows for both'
+    t: reference
   material:
     v: composite
     u: '-'
     d: metal | composite (selects areal mass MER)
-    s: Pegasus fairing is composite
-    t: assumed
+    s: 'Northrop Grumman ''Pegasus User''s Guide'' Release 8.2 (September 2020) Sec. 2.1.2 (p.16): two graphite composite shell halves'
+    t: reference
   jettison_at_stage_start:
     v: 3
     u: '-'
     d: Fairing is jettisoned at the START of this stage's burn
-    s: Assumed jettison at third-stage ignition
+    s: Northrop Grumman 'Pegasus User's Guide' Release 8.2 (September 2020) Sec. 3.1 (p.19) jettisons it during the stage 2 burn, about 121 s after drop; this input takes a stage start, and stage 3's is the later, conservative
+      one
     t: assumed
   mass_override_kg:
     v: null
@@ -443,7 +453,7 @@ constraints:
     v: 35.0
     u: m
     d: Maximum allowed overall length
-    s: User (lenient; compared against the published 17.6 m)
+    s: User (lenient; compared against the published 16.9 m)
     t: user
   min_tw_liftoff:
     v: 0.8
@@ -507,7 +517,7 @@ stages:
     v: 1.28
     u: m
     d: Motor case external diameter
-    s: 'Wikipedia ''Northrop Grumman Pegasus'' (XL specification table): diameter 1.28 m'
+    s: 'Northrop Grumman ''Pegasus User''s Guide'' Release 8.2 (September 2020) Fig. 2-4 (p.17): diameter 128 cm'
     t: reference
   structure_mode:
     v: bottom_up
@@ -611,7 +621,8 @@ stages:
       v: Orion 50S XL
       u: '-'
       d: Motor label
-      s: 'Wikipedia ''Northrop Grumman Pegasus'' (XL specification table): empty 1,369 kg, propellant 15,014 kg, 726 kN, Isp 284.6 s, burn 68.6 s'
+      s: 'Northrop Grumman ''Pegasus User''s Guide'' Release 8.2 (September 2020) Fig. 2-4 (p.17): inert 1,369 kg (with the wing saddle, truss and fasteners), propellant 15,014 kg, maximum vacuum thrust 726 kN, effective vacuum
+        Isp 2,846 N s/kg = 290.2 s, burn 68.6 s'
       t: reference
     n_motors:
       v: 1
@@ -641,13 +652,15 @@ stages:
       v: 68.6
       u: s
       d: Motor action time (burn_time mode)
-      s: 'Wikipedia ''Northrop Grumman Pegasus'' (XL specification table): empty 1,369 kg, propellant 15,014 kg, 726 kN, Isp 284.6 s, burn 68.6 s'
+      s: 'Northrop Grumman ''Pegasus User''s Guide'' Release 8.2 (September 2020) Fig. 2-4 (p.17): inert 1,369 kg (with the wing saddle, truss and fasteners), propellant 15,014 kg, maximum vacuum thrust 726 kN, effective vacuum
+        Isp 2,846 N s/kg = 290.2 s, burn 68.6 s'
       t: reference
     isp_vac_s:
-      v: 284.6
+      v: 290.2
       u: s
       d: Vacuum specific impulse
-      s: 'Wikipedia ''Northrop Grumman Pegasus'' (XL specification table): empty 1,369 kg, propellant 15,014 kg, 726 kN, Isp 284.6 s, burn 68.6 s'
+      s: 'Northrop Grumman ''Pegasus User''s Guide'' Release 8.2 (September 2020) Fig. 2-4 (p.17): inert 1,369 kg (with the wing saddle, truss and fasteners), propellant 15,014 kg, maximum vacuum thrust 726 kN, effective vacuum
+        Isp 2,846 N s/kg = 290.2 s, burn 68.6 s'
       t: reference
     isp_sl_s:
       v: null
@@ -680,11 +693,11 @@ stages:
       s: 'ASSUMED: a low area ratio keeps the exit cone inside the 1.28 m body'
       t: assumed
     chamber_pressure_Pa:
-      v: 6000000.0
+      v: 7515000.0
       u: Pa
       d: Average chamber pressure
-      s: Assumed (typical 4-7 MPa for large SRMs)
-      t: assumed
+      s: 'Northrop Grumman ''Pegasus User''s Guide'' Release 8.2 (September 2020) Fig. 2-4 (p.17): average pressure 7,515 kPa'
+      t: reference
     cstar_mps:
       v: 1577.0
       u: m/s
@@ -792,7 +805,7 @@ stages:
     v: 1.28
     u: m
     d: Motor case external diameter
-    s: 'Wikipedia ''Northrop Grumman Pegasus'' (XL specification table): diameter 1.28 m'
+    s: 'Northrop Grumman ''Pegasus User''s Guide'' Release 8.2 (September 2020) Fig. 2-4 (p.17): diameter 128 cm'
     t: reference
   structure_mode:
     v: bottom_up
@@ -896,7 +909,7 @@ stages:
       v: Orion 50 XL
       u: '-'
       d: Motor label
-      s: 'Wikipedia ''Northrop Grumman Pegasus'' (XL specification table): empty 416 kg, propellant 3,925 kg, 196 kN, Isp 283.8 s, burn 69.4 s'
+      s: 'Northrop Grumman ''Pegasus User''s Guide'' Release 8.2 (September 2020) Fig. 2-4 (p.17): inert 416 kg, propellant 3,925 kg, maximum vacuum thrust 196 kN, effective vacuum Isp 2,838 N s/kg = 289.4 s, burn 69.4 s'
       t: reference
     n_motors:
       v: 1
@@ -926,13 +939,13 @@ stages:
       v: 69.4
       u: s
       d: Motor action time (burn_time mode)
-      s: 'Wikipedia ''Northrop Grumman Pegasus'' (XL specification table): empty 416 kg, propellant 3,925 kg, 196 kN, Isp 283.8 s, burn 69.4 s'
+      s: 'Northrop Grumman ''Pegasus User''s Guide'' Release 8.2 (September 2020) Fig. 2-4 (p.17): inert 416 kg, propellant 3,925 kg, maximum vacuum thrust 196 kN, effective vacuum Isp 2,838 N s/kg = 289.4 s, burn 69.4 s'
       t: reference
     isp_vac_s:
-      v: 283.8
+      v: 289.4
       u: s
       d: Vacuum specific impulse
-      s: 'Wikipedia ''Northrop Grumman Pegasus'' (XL specification table): empty 416 kg, propellant 3,925 kg, 196 kN, Isp 283.8 s, burn 69.4 s'
+      s: 'Northrop Grumman ''Pegasus User''s Guide'' Release 8.2 (September 2020) Fig. 2-4 (p.17): inert 416 kg, propellant 3,925 kg, maximum vacuum thrust 196 kN, effective vacuum Isp 2,838 N s/kg = 289.4 s, burn 69.4 s'
       t: reference
     isp_sl_s:
       v: null
@@ -965,11 +978,11 @@ stages:
       s: Assumed (upper stage)
       t: assumed
     chamber_pressure_Pa:
-      v: 5000000.0
+      v: 7026000.0
       u: Pa
       d: Average chamber pressure
-      s: Assumed (typical 4-7 MPa for large SRMs)
-      t: assumed
+      s: 'Northrop Grumman ''Pegasus User''s Guide'' Release 8.2 (September 2020) Fig. 2-4 (p.17): average pressure 7,026 kPa'
+      t: reference
     cstar_mps:
       v: 1577.0
       u: m/s
@@ -1077,7 +1090,7 @@ stages:
     v: 0.97
     u: m
     d: Motor case external diameter
-    s: ASSUMED 0.97 m (Orion 38 motor diameter; not in the source table)
+    s: 'Northrop Grumman ''Pegasus User''s Guide'' Release 8.2 (September 2020) Fig. 2-4 (p.17): diameter 97 cm'
     t: reference
   structure_mode:
     v: bottom_up
@@ -1181,7 +1194,7 @@ stages:
       v: Orion 38
       u: '-'
       d: Motor label
-      s: 'Wikipedia ''Northrop Grumman Pegasus'' (XL specification table): empty 126 kg, propellant 770 kg, 36 kN, Isp 281.7 s, burn 68.5 s'
+      s: 'Northrop Grumman ''Pegasus User''s Guide'' Release 8.2 (September 2020) Fig. 2-4 (p.17): inert 126 kg, propellant 770 kg, maximum vacuum thrust 36 kN, effective vacuum Isp 2,817 N s/kg = 287.3 s, burn 68.5 s'
       t: reference
     n_motors:
       v: 1
@@ -1211,13 +1224,13 @@ stages:
       v: 68.5
       u: s
       d: Motor action time (burn_time mode)
-      s: 'Wikipedia ''Northrop Grumman Pegasus'' (XL specification table): empty 126 kg, propellant 770 kg, 36 kN, Isp 281.7 s, burn 68.5 s'
+      s: 'Northrop Grumman ''Pegasus User''s Guide'' Release 8.2 (September 2020) Fig. 2-4 (p.17): inert 126 kg, propellant 770 kg, maximum vacuum thrust 36 kN, effective vacuum Isp 2,817 N s/kg = 287.3 s, burn 68.5 s'
       t: reference
     isp_vac_s:
-      v: 281.7
+      v: 287.3
       u: s
       d: Vacuum specific impulse
-      s: 'Wikipedia ''Northrop Grumman Pegasus'' (XL specification table): empty 126 kg, propellant 770 kg, 36 kN, Isp 281.7 s, burn 68.5 s'
+      s: 'Northrop Grumman ''Pegasus User''s Guide'' Release 8.2 (September 2020) Fig. 2-4 (p.17): inert 126 kg, propellant 770 kg, maximum vacuum thrust 36 kN, effective vacuum Isp 2,817 N s/kg = 287.3 s, burn 68.5 s'
       t: reference
     isp_sl_s:
       v: null
@@ -1250,11 +1263,11 @@ stages:
       s: Assumed (upper stage)
       t: assumed
     chamber_pressure_Pa:
-      v: 4500000.0
+      v: 4523000.0
       u: Pa
       d: Average chamber pressure
-      s: Assumed (typical 4-7 MPa for large SRMs)
-      t: assumed
+      s: 'Northrop Grumman ''Pegasus User''s Guide'' Release 8.2 (September 2020) Fig. 2-4 (p.17): average pressure 4,523 kPa'
+      t: reference
     cstar_mps:
       v: 1577.0
       u: m/s

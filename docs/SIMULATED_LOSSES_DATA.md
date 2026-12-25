@@ -20,8 +20,8 @@ Written by `tools/measure_simulated_losses.py` on 2026-12-25; do not edit by han
 | H-IIA 202 (2 x SRB-A + LE-7A core + LE-5B) | +0.6 % | -11.9 % | -6.1 % | -11.9 % | 43 / 57; 65 / 35 | yes / no |  |
 | JAXA/MHI H3-24L (4 x SRB-3 + 2 x LE-9 + LE-5B-3) | -6.7 % | - | -9.2 % | -18.7 % | 53 / 47; 51 / 49 | yes / yes | own split: tank not buildable |
 | M-V (3 solid stages) | +0.9 % | -1.2 % | -2.3 % | -2.3 % | 25 / 30 / 45; 26 / 26 / 48 | yes / yes |  |
-| Orbital/Northrop Minotaur I (4 solid stages) | -7.3 % | -11.8 % | -14.1 % | -15.1 % | 17 / 17 / 33 / 33; 18 / 22 / 29 / 32 | yes / yes |  |
-| Pegasus XL (3 solid stages, air-launched) | -12.4 % | -21.3 % | -17.3 % | -25.8 % | 32 / 31 / 37; 34 / 29 / 37 | yes / yes |  |
+| Orbital/Northrop Minotaur I (4 solid stages) | -10.7 % | -14.6 % | -18.4 % | -18.3 % | 17 / 16 / 34 / 34; 18 / 15 / 37 / 30 | yes / short |  |
+| Pegasus XL (3 solid stages, air-launched) | -15.2 % | -22.3 % | -20.3 % | -27.2 % | 31 / 31 / 38; 33 / 29 / 37 | yes / yes |  |
 | Saturn V (RP-1/LOX, LH2/LOX, LH2/LOX) to TLI | -2.6 % | +1.6 % | -14.7 % | +1.5 % | 15 / 45 / 40; 26 / 38 / 35 | short / short |  |
 | Scout G-1 (4 solid stages) | -7.9 % | -20.8 % | -10.8 % | -20.5 % | 22 / 23 / 24 / 31; 23 / 21 / 26 / 30 | yes / yes |  |
 | NASA SLS Block 1 (2 x five-segment SRB + 4 x RS-25 + ICPS) | -10.7 % | - | -21.3 % | -22.9 % | 43 / 57; 64 / 36 | yes / no | own split: losses run away |
@@ -36,31 +36,31 @@ Written by `tools/measure_simulated_losses.py` on 2026-12-25; do not edit by han
 | name | value |
 |---|---|
 | own.both | 15 |
-| own.mean.method | 10.7 % |
-| own.mean.simulated | 12.0 % |
-| own.median.method | 8.1 % |
-| own.median.simulated | 11.8 % |
-| own.signed.method | +1.8 % |
-| own.signed.simulated | -8.0 % |
+| own.mean.method | 11.1 % |
+| own.mean.simulated | 12.2 % |
+| own.median.method | 10.7 % |
+| own.median.simulated | 11.9 % |
+| own.signed.method | +1.4 % |
+| own.signed.simulated | -8.3 % |
 | own.refused.simulated | 9 |
 | opt.both | 17 |
-| opt.mean.method | 13.9 % |
-| opt.mean.simulated | 14.3 % |
-| opt.median.method | 14.2 % |
-| opt.median.simulated | 15.1 % |
-| opt.signed.method | -8.2 % |
-| opt.signed.simulated | -11.0 % |
+| opt.mean.method | 14.4 % |
+| opt.mean.simulated | 14.6 % |
+| opt.median.method | 14.3 % |
+| opt.median.simulated | 15.4 % |
+| opt.signed.method | -8.6 % |
+| opt.signed.simulated | -11.3 % |
 | opt.refused.simulated | 7 |
 | own.sized | 24 |
 | own.fly | 16 |
 | own.nofly | 8 |
-| own.median.all | 10.6 % |
-| own.median.fly | 9.4 % |
+| own.median.all | 10.7 % |
+| own.median.fly | 10.7 % |
 | opt.sized | 24 |
-| opt.fly | 11 |
-| opt.nofly | 13 |
+| opt.fly | 10 |
+| opt.nofly | 14 |
 | opt.median.all | 14.2 % |
-| opt.median.fly | 14.1 % |
+| opt.median.fly | 12.8 % |
 | default.own | 409.4 t |
 | default.simulated | 349.1 t |
 | default.simulated_opt | 348.9 t |

@@ -358,7 +358,7 @@ CASING_SRC = {
 
 
 def motor_block(name, thrust_mode, *, tw=None, F=None, tb=None, isp_vac=None, isp_sl=None, mode="vacuum",
-                eps=20.0, eps_src="Assumed nozzle area ratio", pc=5.0e6, cstar=1577.0, emb=0.3,
+                eps=20.0, eps_src="Assumed nozzle area ratio", pc=5.0e6, pc_src=None, cstar=1577.0, emb=0.3,
                 casing="book_steel", k=None, mcase=None, vf=1.12, AR=1.0, AR_src=None, wall=0.005,
                 nozzle="book_mer", de=None, ln=None, src="", isp_t="reference"):
     """Build an annotated 'motor' block for a serial solid stage."""
@@ -375,7 +375,8 @@ def motor_block(name, thrust_mode, *, tw=None, F=None, tb=None, isp_vac=None, is
         "isp_sl_weight": L(1.0 / 3.0, "-", "Sea-level weight when mode = weighted", "Edberg & Costa Eq. 4:18 (p.225)", "reference"),
         "isp_effective_user_s": L(None, "s", "Explicit effective Isp", "Not used", "user"),
         "expansion_ratio": L(eps, "-", "Nozzle area expansion ratio", eps_src, "assumed"),
-        "chamber_pressure_Pa": L(pc, "Pa", "Average chamber pressure", "Assumed (typical 4-7 MPa for large SRMs)", "assumed"),
+        "chamber_pressure_Pa": L(pc, "Pa", "Average chamber pressure", pc_src or "Assumed (typical 4-7 MPa for large SRMs)",
+                                 "reference" if pc_src else "assumed"),
         "cstar_mps": L(cstar, "m/s", "Characteristic exhaust velocity", "Edberg & Costa Table 4.7 row 3 (p.238): c* = 1,577 m/s", "reference"),
         "nozzle_geometry_method": L(nozzle, "-", "book_mer (Eqs. 8:28/8:30) | user", "Edberg & Costa Sec. 8.7.7 (pp.507-511)", "reference"),
         "exit_diameter_m": L(de, "m", "Nozzle exit diameter", "Computed by book_mer" if de is None else "Published/assumed", "user" if de is None else "assumed"),
@@ -471,49 +472,58 @@ def add_stage(r, n):
 
 
 new = {}
-PEG = "Wikipedia 'Northrop Grumman Pegasus' (XL specification table)"
+PEG = "Northrop Grumman 'Pegasus User's Guide' Release 8.2 (September 2020)"
+#: its motor table; the Isp there is in N s/kg ("Vacuum Specific Impulse Effective, delivered"), divided here by g0 = 9.80665.
+#: Until 2026-12-25 the case carried Wikipedia's 284.6 / 283.8 / 281.7 s, the N s/kg figures divided by 10 (owner's documents)
+PEG_MOTORS = PEG + " Fig. 2-4 (p.17)"
 # ------------------------------------------------------------------ Pegasus XL (3 solid stages, air-launched)
 r = copy.deepcopy(BASE)
-S(r, "mission.payload_mass_kg", 450.0, PEG + ": 450 kg to 200 km, 28.5 deg")
-S(r, "mission.payload_envelope_diameter_m", 0.95, "Assumed inside the 1.27 m fairing", "assumed")
-S(r, "mission.payload_envelope_length_m", 1.6, "Assumed", "assumed")
-S(r, "mission.orbit.perigee_altitude_km", 200.0, PEG + ": 200 km reference orbit")
-S(r, "mission.orbit.inclination_deg", 28.5, PEG + ": 28.5 deg")
-S(r, "mission.launch_site.latitude_deg", 28.5, "Assumed drop point at the orbit inclination (Cape Canaveral area)", "assumed")
+S(r, "mission.payload_mass_kg", 450.0, PEG + " Fig. 3-3 (p.21), read off: about 450 kg to a 200 km circular orbit at 28.5 deg from the Eastern Range, without HAPS; the 38 in. separation system is booked on the vehicle side")
+S(r, "mission.payload_envelope_diameter_m", 1.153, PEG + " Fig. 5-1 (p.40): payload static envelope 115.3 cm diameter (97 cm interface)")
+S(r, "mission.payload_envelope_length_m", 2.138, PEG + " Fig. 5-1 (p.40): payload static envelope 213.8 cm long above the interface plane, tapering to 70.9 cm at its top")
+S(r, "mission.orbit.perigee_altitude_km", 200.0, PEG + " Fig. 3-3 (p.21): 200 km circular")
+S(r, "mission.orbit.inclination_deg", 28.5, PEG + " Fig. 3-3 (p.21): 28.5 deg from the Eastern Range")
+S(r, "mission.launch_site.latitude_deg", 28.5, "Assumed drop point at the orbit inclination; the guide's 28.5 deg curve is flown from the Eastern Range (Fig. 3-3, p.21)", "assumed")
 S(r, "mission.losses.model", "user", "Air launch: Edberg & Costa's loss regression was fitted to ground launches", "reference")
 S(r, "mission.losses.gravity_mps", 900.0, "ASSUMED for an air-launched, wing-lifted profile: well below the ground-launch range of Edberg & Costa Table 3.4 (1,150-1,534 m/s, p.180)", "assumed")
 S(r, "mission.losses.drag_mps", 322.0, "Edberg & Costa 1st-ed. errata pp.165/183: Pegasus' first flight indicated a drag loss of 322 m/s [Mosier, Harris, Richards, Rovner & Carroll, 'Pegasus First Mission - Flight Results', AIAA/USU Small Satellite Conf. 1990]. The errata notes this contradicts the assumption that air launch has low drag loss", "reference")
 S(r, "mission.losses.steering_mps", 100.0, "ASSUMED", "assumed")
+S(r, "mission.losses.other_allowance_mps", 67.0, PEG + " Fig. 3-3 (p.21): 67 m/s (220 ft/s) guidance reserve maintained in the quoted performance")
 r["mission"]["air_launch"] = {
-    "release_speed_mps": L(240.0, "m/s", "Carrier release speed", "ASSUMED subsonic release (~M0.8 at 12 km); " + PEG + " states only 'about 3 % of orbital speed'", "assumed"),
-    "release_altitude_m": L(11900.0, "m", "Carrier release altitude", PEG + ": about 40,000 ft", "reference"),
+    "release_speed_mps": L(242.0, "m/s", "Carrier release speed", PEG + " Sec. 2.1 (p.13) and 3.1 (p.19): Mach 0.82 at release; 0.82 x 295.1 m/s, the speed of sound of the standard atmosphere at 11,900 m (216.65 K)", "reference"),
+    "release_altitude_m": L(11900.0, "m", "Carrier release altitude", PEG + " Sec. 2.1 (p.13): about 11,900 m (39,000 ft); stage 1 ignites five seconds after release, a fall this model leaves out", "reference"),
     "flight_path_angle_deg": L(0.0, "deg", "Release flight-path angle", "Assumed level release", "assumed")}
-S(r, "fairing.diameter_m", 1.27, "ASSUMED standard Pegasus fairing diameter (not given in the source)", "assumed")
-S(r, "fairing.nose_length_over_D", 1.4, "Assumed", "assumed")
-S(r, "fairing.material", "composite", "Pegasus fairing is composite", "assumed")
-S(r, "fairing.jettison_at_stage_start", 3, "Assumed jettison at third-stage ignition", "assumed")
+S(r, "fairing.diameter_m", 1.27, PEG + " Fig. 2-3 (p.15): 127.0 cm (50.0 in.)")
+S(r, "fairing.radial_clearance_m", 0.0585, PEG + " Figs. 2-3 and 5-1, derived: the 115.3 cm static envelope inside the 127.0 cm fairing leaves (127.0 - 115.3) / 2 = 5.85 cm for the wall and the gap; the guide's envelope already allows for both", "reference")
+S(r, "fairing.nose_length_over_D", 1.22, PEG + " Figs. 2-3 and 5-1 (pp.15, 40), derived: tip at STA 1,741 cm, payload interface at STA 1,475.4 cm, ogive mate 111.0 cm above the interface, so an ogive 154.6 cm long on a 127.0 cm fairing", "reference")
+S(r, "fairing.material", "composite", PEG + " Sec. 2.1.2 (p.16): two graphite composite shell halves")
+S(r, "fairing.jettison_at_stage_start", 3, PEG + " Sec. 3.1 (p.19) jettisons it during the stage 2 burn, about 121 s after drop; this input takes a stage start, and stage 3's is the later, conservative one", "assumed")
 S(r, "vehicle.dv_fractions", [0.391, 0.379, 0.230], "Derived from the published stage masses (ideal dv per stage); the runner also re-optimises", "assumed")
-S(r, "constraints.max_vehicle_length_m", 35.0, "User (lenient; compared against the published 17.6 m)", "user")
+S(r, "constraints.max_vehicle_length_m", 35.0, "User (lenient; compared against the published 16.9 m)", "user")
 S(r, "constraints.min_tw_liftoff", 0.8, "Air-launched: no pad lift-off T/W requirement", "assumed")
 S(r, "constraints.max_accel_g", 12.0, "Assumed", "assumed")
 st = add_stage(r, 3)
 solidify(st[0], "Orion 50S XL", 1.28, "HTPB_AP_AL20",
-         motor_block("Orion 50S XL", "burn_time", tb=68.6, isp_vac=284.6, mode="vacuum", eps=8.0,
-                     eps_src="ASSUMED: a low area ratio keeps the exit cone inside the 1.28 m body", pc=6.0e6, casing="kibbey_medium",
-                     src=PEG + ": empty 1,369 kg, propellant 15,014 kg, 726 kN, Isp 284.6 s, burn 68.6 s"),
-         sep=20.0, other=60.0, src=PEG + ": diameter 1.28 m", margin=0.10)
+         motor_block("Orion 50S XL", "burn_time", tb=68.6, isp_vac=290.2, mode="vacuum", eps=8.0,
+                     eps_src="ASSUMED: a low area ratio keeps the exit cone inside the 1.28 m body", pc=7.515e6,
+                     pc_src=PEG_MOTORS + ": average pressure 7,515 kPa", casing="kibbey_medium",
+                     src=PEG_MOTORS + ": inert 1,369 kg (with the wing saddle, truss and fasteners), propellant 15,014 kg, maximum vacuum thrust 726 kN, effective vacuum Isp 2,846 N s/kg = 290.2 s, burn 68.6 s"),
+         sep=20.0, other=60.0, src=PEG_MOTORS + ": diameter 128 cm", margin=0.10)
 solidify(st[1], "Orion 50 XL", 1.28, "HTPB_AP_AL20",
-         motor_block("Orion 50 XL", "burn_time", tb=69.4, isp_vac=283.8, mode="vacuum", eps=40.0,
-                     eps_src="Assumed (upper stage)", pc=5.0e6, casing="kibbey_medium",
-                     src=PEG + ": empty 416 kg, propellant 3,925 kg, 196 kN, Isp 283.8 s, burn 69.4 s"),
-         sep=12.0, other=20.0, src=PEG + ": diameter 1.28 m")
+         motor_block("Orion 50 XL", "burn_time", tb=69.4, isp_vac=289.4, mode="vacuum", eps=40.0,
+                     eps_src="Assumed (upper stage)", pc=7.026e6, pc_src=PEG_MOTORS + ": average pressure 7,026 kPa",
+                     casing="kibbey_medium",
+                     src=PEG_MOTORS + ": inert 416 kg, propellant 3,925 kg, maximum vacuum thrust 196 kN, effective vacuum Isp 2,838 N s/kg = 289.4 s, burn 69.4 s"),
+         sep=12.0, other=20.0, src=PEG_MOTORS + ": diameter 128 cm")
 solidify(st[2], "Orion 38", 0.97, "HTPB_AP_AL20",
-         motor_block("Orion 38", "burn_time", tb=68.5, isp_vac=281.7, mode="vacuum", eps=60.0,
-                     eps_src="Assumed (upper stage)", pc=4.5e6, casing="kibbey_medium", AR=1.4,
+         motor_block("Orion 38", "burn_time", tb=68.5, isp_vac=287.3, mode="vacuum", eps=60.0,
+                     eps_src="Assumed (upper stage)", pc=4.523e6, pc_src=PEG_MOTORS + ": average pressure 4,523 kPa",
+                     casing="kibbey_medium", AR=1.4,
                      AR_src="ASSUMED shallower domes: two hemispheres alone would exceed this small motor's volume",
-                     src=PEG + ": empty 126 kg, propellant 770 kg, 36 kN, Isp 281.7 s, burn 68.5 s"),
-         sep=0.0, other=15.0, src="ASSUMED 0.97 m (Orion 38 motor diameter; not in the source table)")
+                     src=PEG_MOTORS + ": inert 126 kg, propellant 770 kg, maximum vacuum thrust 36 kN, effective vacuum Isp 2,817 N s/kg = 287.3 s, burn 68.5 s"),
+         sep=0.0, other=15.0, src=PEG_MOTORS + ": diameter 97 cm")
 S(r, "vehicle.payload_adapter_method", "auto", "Edberg & Costa 1st-ed. errata p.443: 0.15 m_PL for smaller payloads", "reference")
+S(r, "mission.launch_site.launched_from", "air", PEG + " Sec. 2.1 (p.13): carried to the release point under an L-1011", desc="ground | air: from a launch pad, or dropped from a carrier aircraft")
 new["pegasus_xl"] = (r, dict(name="VAL-PegasusXL", description="Northrop Grumman Pegasus XL, 3 solid stages, air-launched, 450 kg to 200 km"))
 
 # ------------------------------------------------------------------ Vega (3 solid stages + liquid AVUM)
@@ -1383,16 +1393,16 @@ solidify(st[1], "SR19 (Minuteman II stage 2)", 1.33, "HTPB_AP_AL20",
          src=MIN + ": stage 2 diameter 1.33 m, length 4.12 m")
 # Stage 3 - Orion 50XL. Graphite-epoxy, so the size-dependent Kibbey relation (v0.26 default).
 solidify(st[2], "Orion 50XL", 1.28, "HTPB_AP_AL20",
-         motor_block("Orion 50XL", "burn_time", tb=69.4, isp_vac=283.8, mode="vacuum",
+         motor_block("Orion 50XL", "burn_time", tb=69.4, isp_vac=289.4, mode="vacuum",
                      eps=56.0, eps_src="Assumed (vacuum upper-stage nozzle)", pc=4.5e6,
                      casing="kibbey_medium",
-                     src=PEG + ": Orion 50 XL empty 416 kg, propellant 3,925 kg, 196 kN, Isp 283.8 s, "
-                               "burn 69.4 s - the same motor Pegasus XL flies as its second stage"),
+                     src=PEG_MOTORS + ": Orion 50 XL inert 416 kg, propellant 3,925 kg, 196 kN, effective vacuum Isp "
+                                      "2,838 N s/kg = 289.4 s, burn 69.4 s - the same motor Pegasus XL flies as its second stage"),
          sep=10.0, other=15.0,
-         src=PEG + ": Orion 50 XL diameter 1.28 m")
+         src=PEG_MOTORS + ": Orion 50 XL diameter 128 cm")
 # Stage 4 - Orion 38, the same motor Pegasus XL flies as its third stage.
 solidify(st[3], "Orion 38", 0.97, "HTPB_AP_AL20",
-         motor_block("Orion 38", "burn_time", tb=68.5, isp_vac=281.7, mode="vacuum",
+         motor_block("Orion 38", "burn_time", tb=68.5, isp_vac=287.3, mode="vacuum",
                      eps=56.0, eps_src="Assumed", pc=4.5e6, casing="kibbey_medium",
                      AR=1.3, AR_src="DERIVED from the published numbers, not assumed for convenience: at "
                                     "770 kg of propellant and 0.97 m diameter the casing needs about "
@@ -1400,9 +1410,10 @@ solidify(st[3], "Orion 38", 0.97, "HTPB_AP_AL20",
                                     "occupy 0.463 m3 - the real motor would have almost no cylindrical "
                                     "barrel, so its domes must be shallower than hemispherical. 1.3 gives "
                                     "the stage a barrel of sensible length",
-                     src=PEG + ": Orion 38 empty 126 kg, propellant 770 kg, 36 kN, Isp 281.7 s, burn 68.5 s"),
+                     src=PEG_MOTORS + ": Orion 38 inert 126 kg, propellant 770 kg, 36 kN, effective vacuum Isp "
+                                      "2,817 N s/kg = 287.3 s, burn 68.5 s"),
          sep=0.0, other=10.0,
-         src=PEG + ": Orion 38 diameter 0.97 m")
+         src=PEG_MOTORS + ": Orion 38 diameter 97 cm")
 S(r, "vehicle.payload_adapter_method", "auto",
   "Edberg & Costa 1st-ed. errata p.443: 0.15 m_PL for smaller payloads", "reference")
 newer["minotaur1"] = (r, dict(name="VAL-Minotaur-I",

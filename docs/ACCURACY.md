@@ -21,10 +21,10 @@ result and falls back to the case's own split when the optimum does not reach or
 <!-- generated: readme_summary (tools/doc_tables.py; edit the data, not this table) -->
 | Loss model | Vehicles | Size | Reach orbit when flown | Median absolute error | Within 10 % | Within 20 % |
 |---|---|---|---|---|---|---|
-| Edberg & Costa's (default) | All 24 | 24 | 18 | 11.1 % | 9 | 20 |
+| Edberg & Costa's (default) | All 24 | 24 | 18 | 10.8 % | 9 | 19 |
 |  | 17 with liquid core stages | 17 | 12 | 10.7 % | 8 | 15 |
-|  | 7 with solid core stages | 7 | 6 | 14.1 % | 1 | 5 |
-| The vehicle's own simulated flight | All 24 | 19 | 19 | 15.1 % | 5 | 15 |
+|  | 7 with solid core stages | 7 | 6 | 10.8 % | 1 | 4 |
+| The vehicle's own simulated flight | All 24 | 19 | 19 | 15.4 % | 5 | 15 |
 <!-- end generated -->
 
 The split optimiser on its own, which is what §2 attributes the errors with, gives:
@@ -33,7 +33,7 @@ The split optimiser on its own, which is what §2 attributes the errors with, gi
 | | N | median \|GLOM error\| | mean |
 |---|---|---|---|
 | **All-liquid vehicles (strap-ons included)** | 17 | **14.2 %** | 12.7 % |
-| **Vehicles with serial solid stages** | 7 | **14.1 %** | 13.7 % |
+| **Vehicles with serial solid stages** | 7 | **18.4 %** | 14.7 % |
 <!-- end generated -->
 
 Minotaur I is the strongest independent check on the solids: a four-stage solid spanning 770 kg to 20,785 kg of
@@ -53,7 +53,7 @@ Costa's steel constant lands within −2 % and +5 %. Scout G-1 therefore keeps `
 
 Two cautions: a motor below roughly one tonne of propellant is badly served by every relation here (real inert fractions
 climb to 0.16–0.19 and nothing reproduces that), and the solid error has no one sign: with the optimised split Scout G-1
-comes out <!--v:opt.scout_g1-->-10.8 %<!--/v-->, Pegasus XL <!--v:opt.pegasus_xl-->-17.3 %<!--/v--> and Epsilon <!--v:opt.epsilon-->-27.8 %<!--/v-->, while Vega comes out
+comes out <!--v:opt.scout_g1-->-10.8 %<!--/v-->, Pegasus XL <!--v:opt.pegasus_xl-->-20.3 %<!--/v--> and Epsilon <!--v:opt.epsilon-->-27.8 %<!--/v-->, while Vega comes out
 <!--v:opt.vega-->+2.3 %<!--/v-->.
 
 **A small error is not proof of a good vehicle.** The split is optimised on Edberg & Costa's loss regression, which sees
@@ -68,7 +68,7 @@ masses and upper stages with very little thrust.
 
 The second table of §1, and §2, come from the split optimiser on its own, which is what attributes the errors cleanly. The app
 does more: it flies the optimum and, when that does not reach orbit and the design's own split does, sizes the design's
-own split. This is what *Size vehicle* gives on the same 24 case files (measured <!--v:measured-->2026-12-24<!--/v--> with `tools/measure_accuracy_record.py`,
+own split. This is what *Size vehicle* gives on the same 24 case files (measured <!--v:measured-->2026-12-25<!--/v--> with `tools/measure_accuracy_record.py`,
 after the cases took their figures from the manufacturers' user manuals, and with the boattail described below), with the
 case's own losses and with the simulated ones:
 
@@ -89,8 +89,8 @@ case's own losses and with the simulated ones:
 | LandSpace Zhuque-2 (LOX/CH4) | 219.0 | 174.9 (-20.1 %), no orbit | 187.3 (-14.5 %) |
 | M-V (3 solid stages) | 139.0 | 135.8 (-2.3 %) | 135.8 (-2.3 %) |
 | NASA SLS Block 1 (2 x five-segment SRB + 4 x RS-25 + ICPS) | 2,608.0 | 2,328.7 (-10.7 %) | 2,010.2 (-22.9 %) |
-| Orbital/Northrop Minotaur I (4 solid stages) | 36.2 | 31.1 (-14.1 %) | 30.7 (-15.1 %) |
-| Pegasus XL (3 solid stages, air-launched) | 23.1 | 19.1 (-17.3 %) | 17.2 (-25.8 %) |
+| Orbital/Northrop Minotaur I (4 solid stages) | 36.2 | 32.3 (-10.7 %) | 29.6 (-18.3 %) |
+| Pegasus XL (3 solid stages, air-launched) | 23.1 | 18.4 (-20.3 %) | 16.8 (-27.2 %) |
 | Rocket Lab Electron (LOX/RP-1, composite) | 13.0 | 14.9 (+14.3 %) | 13.7 (+5.5 %) |
 | Saturn V (RP-1/LOX, LH2/LOX, LH2/LOX) to TLI | 2,894.0 | 2,467.4 (-14.7 %), no orbit | 2,938.6 (+1.5 %) |
 | Scout G-1 (4 solid stages) | 21.7 | 19.4 (-10.8 %) | 17.3 (-20.5 %) |
@@ -149,12 +149,12 @@ the real Kick Stage does.
 <!-- generated: app_summary (tools/doc_tables.py; edit the data, not this table) -->
 | | Vehicles that size | Reach orbit | Median \|error\| | Mean \|error\| | Within 10 % | Within 20 % |
 |---|---|---|---|---|---|---|
-| Edberg & Costa losses, all | 24 | 18 | 11.1 % | 12.2 % | 9 | 20 |
+| Edberg & Costa losses, all | 24 | 18 | 10.8 % | 12.2 % | 9 | 19 |
 | — liquid core stages | 17 | 12 | 10.7 % | 10.6 % | 8 | 15 |
-| — solid core stages | 7 | 6 | 14.1 % | 16.1 % | 1 | 5 |
-| Simulated losses, all | 19 | 19 | 15.1 % | 14.2 % | 5 | 15 |
+| — solid core stages | 7 | 6 | 10.8 % | 16.0 % | 1 | 4 |
+| Simulated losses, all | 19 | 19 | 15.4 % | 14.5 % | 5 | 15 |
 | — liquid core stages | 12 | 12 | 14.2 % | 12.9 % | 3 | 11 |
-| — solid core stages | 7 | 7 | 18.4 % | 16.6 % | 2 | 4 |
+| — solid core stages | 7 | 7 | 18.4 % | 17.2 % | 2 | 4 |
 <!-- end generated -->
 
 This table is from 2026-12-24 (`tools/measure_accuracy_record.py`; `config/accuracy_record.json` holds it for the Summary's
@@ -202,14 +202,14 @@ stage's inert margin is raised 10 % and the resulting GLOM change is divided by 
 | **Scout G-1** | **YES** | **-10.8 %** | **+613** | **-33.4 %** | 0.93 |
 | Ariane 64 | – | -11.3 % |  |  | 0.10 |
 | Soyuz-2.1b | – | -12.6 % |  |  | 0.18 |
-| **Orbital/Northrop Minotaur I** | **YES** | **-14.1 %** | **+314** | **+2.2 %** | 0.69 |
 | SpaceX Falcon 9 Block 5 | – | +14.2 % | +63 |  | 0.23 |
 | Rocket Lab Electron | – | +14.3 % | +220 |  | 0.61 |
 | Saturn V | – | -14.7 % | -633 |  | 0.40 |
 | Titan II GLV | – | +15.3 % | -217 |  | 0.51 |
-| **Pegasus XL** | **YES** | **-17.3 %** | **+481** | **-23.2 %** | 0.53 |
+| **Orbital/Northrop Minotaur I** | **YES** | **-18.4 %** | **+231** | **+2.2 %** | 0.69 |
 | CASC/SAST Long March 12 | – | -20.0 % |  |  | 0.40 |
 | LandSpace Zhuque-2 | – | -20.1 % |  |  | 0.65 |
+| **Pegasus XL** | **YES** | **-20.3 %** | **+389** | **-23.2 %** | 0.51 |
 | Atlas V 551 | – | -20.6 % |  |  | 0.27 |
 | **Vega C** | **YES** | **-21.2 %** | **-294** | **-1.9 %** | 0.72 |
 | NASA SLS Block 1 | – | -21.3 % |  |  | 0.25 |
@@ -221,7 +221,7 @@ stage's inert margin is raised 10 % and the resulting GLOM change is divided by 
 at the published propellant loads, and Vega C <!--v:opt.vega_c-->-21.2 %<!--/v--> with a mass bias of <!--v:attr.vega_c.bias-->-1.9 %<!--/v-->: the same
 relation gets both vehicles' motors right, and Vega C's lightness is its delta-v gap (<!--v:attr.vega_c.dv-->-294<!--/v--> m/s, the
 tool asking less of the mission than the real vehicle delivers), not its mass model. Scout G-1, Pegasus XL and Epsilon
-come out light (<!--v:opt.scout_g1-->-10.8 %<!--/v-->, <!--v:opt.pegasus_xl-->-17.3 %<!--/v-->, <!--v:opt.epsilon-->-27.8 %<!--/v-->). A solid estimate from this tool is not
+come out light (<!--v:opt.scout_g1-->-10.8 %<!--/v-->, <!--v:opt.pegasus_xl-->-20.3 %<!--/v-->, <!--v:opt.epsilon-->-27.8 %<!--/v-->). A solid estimate from this tool is not
 reliably conservative.
 
 Blank cells mean the published data needed for that measurement does not exist for that vehicle — per-stage
@@ -229,7 +229,7 @@ inert masses for the mass bias, per-stage masses and Isp for the dv gap. Nothing
 a blank.
 
 **The sensitivity column is the one most worth staring at.** Liquid vehicles sit at <!--v:sensrange.liquid-->0.09–0.77<!--/v-->: a 10 %
-inert error moves GLOM by about a tenth of that range in per cent. Solid vehicles sit at **<!--v:sensrange.solid-->0.53–1.26<!--/v-->**. A
+inert error moves GLOM by about a tenth of that range in per cent. Solid vehicles sit at **<!--v:sensrange.solid-->0.51–1.26<!--/v-->**. A
 solid stage carries a bigger inert fraction and a worse mass ratio, so the fixed point amplifies rather than damps.
 Under Edberg & Costa's casing constant (v0.25) the solids sat at 1.16–1.87, and the solid mass model was both worse and
 more leveraged; Kibbey's relation (§6) narrowed both. M-V keeps the highest leverage (<!--v:attr.m_v.sens-->1.26<!--/v-->) and is the
@@ -263,7 +263,7 @@ them (§1) they come out <!--v:app.vega.formula-->+29.4 %<!--/v--> and <!--v:app
 **<!--v:attr.epsilon.bias-->-48.8 %<!--/v-->**: the stages come out about half their published empty mass. That is §4.1 and §4.3. There is no dv
 gap because the capability check (`CAP` in `tools/run_validation.py`) has no entry for Epsilon yet.
 
-**Pegasus XL, <!--v:opt.pegasus_xl-->-17.3 %<!--/v-->.** A **<!--v:attr.pegasus_xl.dv-->+481<!--/v--> m/s** dv gap and a **<!--v:attr.pegasus_xl.bias-->-23.2 %<!--/v-->**
+**Pegasus XL, <!--v:opt.pegasus_xl-->-20.3 %<!--/v-->.** A **<!--v:attr.pegasus_xl.dv-->+389<!--/v--> m/s** dv gap and a **<!--v:attr.pegasus_xl.bias-->-23.2 %<!--/v-->**
 mass bias pull in opposite directions, and the mass bias wins. The dv gap is an air-launch loss estimate that no
 regression was fitted to — the published errata replaces the 40 m/s drag figure with the **322 m/s measured on the
 first flight**, and the case carries that. The mass bias is §4.3: its stages are small, and their equipment does not
@@ -275,8 +275,8 @@ regression whose own stated RMS error is 260 m/s) and the largest light mass bia
 was the worst case in the set, at +62 % (v0.25); Kibbey's relation and an equipment build-up that under-charges its small
 stages (§4.3) took it to the light side.
 
-**Minotaur I, <!--v:opt.minotaur1-->-14.1 %<!--/v-->.** The strongest independent check: four motors spanning 770 kg to 20,785 kg of
-propellant, a mass bias of **<!--v:attr.minotaur1.bias-->+2.2 %<!--/v-->**, and a <!--v:attr.minotaur1.dv-->+314<!--/v--> m/s dv gap. It uses `book_steel`
+**Minotaur I, <!--v:opt.minotaur1-->-18.4 %<!--/v-->.** The strongest independent check: four motors spanning 770 kg to 20,785 kg of
+propellant, a mass bias of **<!--v:attr.minotaur1.bias-->+2.2 %<!--/v-->**, and a <!--v:attr.minotaur1.dv-->+231<!--/v--> m/s dv gap. It uses `book_steel`
 on its two Minuteman stages and `kibbey_medium` on its two composite Orion motors, which is its real construction rather
 than a fitted choice.
 
@@ -310,7 +310,7 @@ three-stage solid carrying 150 kg to 500 km polar.
 ### 4.2 The ascent-loss regression was not fitted to small multi-stage solids
 
 Edberg & Costa Eq. 3:37–3:38, stated RMS error ~260 m/s. Measured dv gaps (§2): Scout **<!--v:attr.scout_g1.dv-->+613<!--/v-->**,
-Pegasus **<!--v:attr.pegasus_xl.dv-->+481<!--/v-->**, Vega **<!--v:attr.vega.dv-->+384<!--/v-->**, Minotaur I **<!--v:attr.minotaur1.dv-->+314<!--/v-->**, Electron
+Pegasus **<!--v:attr.pegasus_xl.dv-->+389<!--/v-->**, Vega **<!--v:attr.vega.dv-->+384<!--/v-->**, Minotaur I **<!--v:attr.minotaur1.dv-->+231<!--/v-->**, Electron
 **<!--v:attr.electron.dv-->+220<!--/v-->** m/s. All are small vehicles; the large ones sit between <!--v:attr.falcon9.dv-->+63<!--/v--> (Falcon 9) and
 <!--v:attr.saturn5.dv-->-633<!--/v--> m/s (Saturn V), i.e. the regression is about right or generous to them. Pegasus' gap is an
 air-launch case carrying its own loss estimates, not the regression.

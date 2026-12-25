@@ -67,10 +67,10 @@ REF = {
                  dry={1: (133270, "Edberg & Costa Table 5.1 (inert)"), 2: (32500, "Edberg & Costa Table 5.2 (inert)"), 3: (11660, "Edberg & Costa Table 5.2 (inert)")}),
  "zhuque2": dict(title="LandSpace Zhuque-2 (LOX/CH4)", glom=(219000, "Wikipedia 219,000 kg (216 t elsewhere)"), length=(49.5, "Wikipedia 49.5 m"), prop={}, dry={}),
  # ---- v0.3: small launchers and solid-motor vehicles -------------------------------------------------
- "pegasus_xl": dict(title="Pegasus XL (3 solid stages, air-launched)", glom=(23130, "Wikipedia 'Northrop Grumman Pegasus': 23,130 kg"),
-                    length=(17.6, "Wikipedia: 17.6 m"),
-                    prop={1: (15014, "Wikipedia XL table"), 2: (3925, "Wikipedia XL table"), 3: (770, "Wikipedia XL table")},
-                    dry={1: (1369, "Wikipedia XL table (empty mass)"), 2: (416, "Wikipedia"), 3: (126, "Wikipedia")}),
+ "pegasus_xl": dict(title="Pegasus XL (3 solid stages, air-launched)", glom=(23130, "Northrop Grumman 'Pegasus User's Guide' Release 8.2 (September 2020) Sec. 2.1 (p.13): approximately 23,130 kg"),
+                    length=(16.9, "Northrop Grumman 'Pegasus User's Guide' Release 8.2 (September 2020) Fig. 2-3 (p.15): 1,693.9 cm; Sec. 2.1: 16.9 m (Wikipedia's 17.6 m was used until 2026-12-25)"),
+                    prop={1: (15014, "Northrop Grumman 'Pegasus User's Guide' Release 8.2 (September 2020) Fig. 2-4"), 2: (3925, "Northrop Grumman 'Pegasus User's Guide' Release 8.2 (September 2020) Fig. 2-4"), 3: (770, "Northrop Grumman 'Pegasus User's Guide' Release 8.2 (September 2020) Fig. 2-4")},
+                    dry={1: (1369, "Northrop Grumman 'Pegasus User's Guide' Release 8.2 (September 2020) Fig. 2-4: inert, with the wing saddle, truss and fasteners"), 2: (416, "Northrop Grumman 'Pegasus User's Guide' Release 8.2 (September 2020) Fig. 2-4"), 3: (126, "Northrop Grumman 'Pegasus User's Guide' Release 8.2 (September 2020) Fig. 2-4")}),
  "vega": dict(title="Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM)", glom=(137000, "Wikipedia 'Vega (rocket)': 137,000 kg"),
               length=(30.0, "Wikipedia: 30 m"),
               prop={1: (88365, "Wikipedia infobox"), 2: (24000, "Wikipedia stage table"), 3: (10500, "Wikipedia"), 4: (550, "Wikipedia")},
@@ -180,7 +180,7 @@ CASE_MATERIAL = {
 }
 
 PUBK = {
- "pegasus_xl": {1: (1369 / 15014, "Wikipedia: 1,369/15,014"), 2: (416 / 3925, "Wikipedia: 416/3,925"), 3: (126 / 770, "Wikipedia: 126/770")},
+ "pegasus_xl": {1: (1369 / 15014, "Pegasus User's Guide 2020 Fig. 2-4: 1,369/15,014"), 2: (416 / 3925, "Pegasus User's Guide 2020 Fig. 2-4: 416/3,925"), 3: (126 / 770, "Pegasus User's Guide 2020 Fig. 2-4: 126/770")},
  "vega": {1: (7330 / 88365, "Wikipedia: 7,330/88,365"), 2: (1950 / 24000, "Wikipedia table: 1,950/24,000"), 3: (915 / 10500, "Wikipedia table: 915/10,500")},
  # Scout is deliberately NOT here, and the reason is worth writing down because it applies to the two rows
  # above as well.
@@ -206,8 +206,8 @@ CAP = {
  # apart. `extra` is DERIVED, and the derivation is the case's own consistency check: the four stages plus
  # the payload sum to 35,926 kg against a published 36,200 kg, so 274 kg is fairing + avionics + adapter.
  "minotaur1": dict(stages=[(20785, 2292, (237 + 2 * 262) / 3), (6237, 795, 288.0),
-                           (3925, 416, 283.8), (770, 126, 281.7)], payload=580, extra=274.0,
-                   source="Astronautix Minotaur stage table for M55A1/SR19; Wikipedia Pegasus XL table for "
+                           (3925, 416, 289.4), (770, 126, 287.3)], payload=580, extra=274.0,
+                   source="Astronautix Minotaur stage table for M55A1/SR19; Pegasus User's Guide 2020 Fig. 2-4 for "
                           "Orion 50XL and Orion 38; stage 1 Isp weighted 1/3 SL per Edberg & Costa Eq. 4:18"),
  "falcon9": dict(stages=[(395700, 25600, (285 + 2 * 313) / 3), (92670, 3900, 348)], payload=22800,
                  source="wevolver masses (S2 propellant 92,670 kg, the only sourced figure; was an unsourced 107.5 t estimate until 2026-12-16); Isp orbitcodex"),
@@ -230,8 +230,8 @@ CAP = {
                           (1299, 335, 293.5), (215, 41, 286.5)], payload=165, extra=0.0,
                   source="LTV Figure 4 masses; Isp: stages 3-4 Thiokol catalogue, stages 1-2 derived "
                          "(see the design file's source fields)"),
- "pegasus_xl": dict(stages=[(15014, 1369, 284.6), (3925, 416, 283.8), (770, 126, 281.7)], payload=450, extra=240,
-                    source="Wikipedia Pegasus XL stage table; 'extra' = assumed fairing + adapter carried"),
+ "pegasus_xl": dict(stages=[(15014, 1369, 290.2), (3925, 416, 289.4), (770, 126, 287.3)], payload=450, extra=240,
+                    source="Northrop Grumman 'Pegasus User's Guide' Release 8.2 (September 2020) Fig. 2-4 (Isp 2,846 / 2,838 / 2,817 N s/kg); 'extra' = assumed fairing + adapter carried"),
  "vega": dict(stages=[(88365, 7330, (240 + 2 * 280) / 3), (24000, 1950, 287.5), (10500, 915, 296), (550, 131, 315.5)],
               payload=1430, extra=700, source="Wikipedia Vega stage table; 'extra' = assumed fairing + adapter"),
 }

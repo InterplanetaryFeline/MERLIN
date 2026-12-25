@@ -8,12 +8,12 @@ Every propellant load, empty mass, thrust and Isp is the published one, and so a
 
 | Vehicle | Lift-off mass flown / published [t] | Way to orbit | Orbit asked [km] | Orbit flown [km] | Speed in hand [m/s] | Losses to first cutoff: gravity / drag / steering / back pressure [m/s] | Note |
 |---|---|---|---|---|---|---|---|
-| Orbital/Northrop Minotaur I (4 solid stages) | 36.2 / 36.2 | solid | 185 x 185 | 185 x 782 | **+168** | 896 / 213 / 8 / 94 |  |
+| Orbital/Northrop Minotaur I (4 solid stages) | 36.2 / 36.2 | solid | 185 x 185 | 185 x 1,152 | **+263** | 891 / 215 / 7 / 94 |  |
 | Rocket Lab Electron (LOX/RP-1, composite) | 12.8 / 13.0 | transfer | 500 x 500 | apogee 185 | **-261** | 1,438 / 213 / 41 / 0 | stage masses are a community wiki's (low confidence), and one published Isp stands for sea level and vacuum |
 | SpaceX Falcon 9 Block 5 (expendable, LOX/RP-1) | 544.5 / 549.1 | direct | 200 x 200 | 95 x 200 | **-31** | 1,390 / 68 / 56 / 77 |  |
 | Titan II GLV (N2O4/Aerozine-50) | 160.6 / 154.0 | direct | 160 x 272 | 160 x 275 | **+10** | 1,411 / 192 / 12 / 121 |  |
 | Saturn V (RP-1/LOX, LH2/LOX, LH2/LOX) to TLI | 2,943.2 / 2,894.0 | parking | 190 x 400,000 | 217 x 399,973 | **+198** | 1,602 / 36 / 135 / 131 | flown to the orbit of the design file; the S-IVB does both burns |
-| Pegasus XL (3 solid stages, air-launched) | 22.3 / 23.1 | solid | 200 x 200 | 200 x 358 | **+46** | 536 / 182 / 306 / 21 | no wing lift in this model |
+| Pegasus XL (3 solid stages, air-launched) | 22.3 / 23.1 | solid | 200 x 200 | 200 x 1,028 | **+227** | 528 / 214 / 306 / 16 | no wing lift in this model |
 | Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM) | 135.9 / 137.0 | transfer | 700 x 700 | 693 x 703 | **+546** | 1,208 / 125 / 100 / 131 | the published AVUM empty mass is 131 kg; the table for Vega C gives 695 kg for its successor |
 | Epsilon (3 solid stages, M-35) | 97.2 / 97.6 | solid | 250 x 2,000 | apogee 250 | **-694** | 1,395 / 170 / 27 / 126 |  |
 | Scout G-1 (4 solid stages) | 21.8 / 21.7 | solid | 555 x 555 | apogee 555 | **-572** | 1,573 / 180 / 9 / 94 | the published masses and Isp give 8,879 m/s ideal, 1,293 m/s more than the orbital speed, for a 555 km polar orbit with no help from the Earth's rotation |
@@ -26,7 +26,7 @@ Every propellant load, empty mass, thrust and Isp is the published one, and so a
 | Soyuz-2.1b (4 tapered strap-ons + Blok A + Blok I) | 306.1 / 312.0 | direct | 200 x 200 | 200 x 207 | **+520** | 1,436 / 172 / 98 / 173 | the core is lit on the ground and burns through, as in the design file |
 | Delta IV Heavy (3 x Common Booster Core + DCSS) | 745.3 / 733.0 | direct | 200 x 200 | - | no ascent | - | flown with the RS-68A and throttle timeline of ULA's Delta IV user's guide (2013). Those need about 212 t of propellant per core; with the published 200,400 kg it is about 250 m/s short, and with 212 t it reaches orbit with the guide's core cutoff (327 s, 5.92 km/s) but lifts off at 780 t, not 733 t |
 
-16 of 17 ascents closed. Speed in hand: median +151 m/s, mean +145, mean absolute 340; 5 of 16 within 150 m/s of zero. (Vehicles with a published mass for every stage only.)
+16 of 17 ascents closed. Speed in hand: median +213 m/s, mean +163, mean absolute 357; 4 of 16 within 150 m/s of zero. (Vehicles with a published mass for every stage only.)
 
 ## 2. Against a published flight: Pegasus (Edberg & Costa Fig. 6.41, p.397)
 
@@ -34,13 +34,13 @@ Edberg & Costa's figure is a flight to 648 km; the same is flown here with the p
 
 | Event | Edberg & Costa: time after ignition [s] | Flown [s] | Edberg & Costa: altitude [km] | Flown [km] |
 |---|---|---|---|---|
-| First stage burnout | 70.7 | 68.6 | 52.6 | 46.9 |
-| Second stage ignition | 86.4 | 71.6 | 71.0 | 51.2 |
-| Second stage burnout | 159.9 | 141.0 | 187.0 | 165.1 |
-| Third stage ignition | 452.8 | 563.0 | 621.0 | 642.6 |
-| Third stage burnout | 521.2 | 631.5 | 648.0 | 648.0 |
+| First stage burnout | 70.7 | 68.6 | 52.6 | 47.2 |
+| Second stage ignition | 86.4 | 71.6 | 71.0 | 51.4 |
+| Second stage burnout | 159.9 | 141.0 | 187.0 | 164.4 |
+| Third stage ignition | 452.8 | 577.3 | 621.0 | 643.4 |
+| Third stage burnout | 521.2 | 645.8 | 648.0 | 648.0 |
 
-Maximum dynamic pressure 67.6 kPa flown, 66.9 kPa in Edberg & Costa (p.398, first mission). Largest flight path angle 31 deg flown, 34 deg in Edberg & Costa. Drag loss 131 m/s flown, 322 m/s in Edberg & Costa: the wing and the tail are missing here.
+Maximum dynamic pressure 69.4 kPa flown, 66.9 kPa in Edberg & Costa (p.398, first mission). Largest flight path angle 30 deg flown, 34 deg in Edberg & Costa. Drag loss 155 m/s flown, 322 m/s in Edberg & Costa: the wing and the tail are missing here.
 
 ## 3. Saturn V (Edberg & Costa pp.393-395)
 
@@ -66,8 +66,8 @@ These are not the real vehicles: their masses are this tool's, and several carry
 | H-IIA 202 (2 x SRB-A + LE-7A core + LE-5B) | suborbital | reached | 299 x 302 | +632 | 1,619 / 2,251 |
 | JAXA/MHI H3-24L (4 x SRB-3 + 2 x LE-9 + LE-5B-3) | not attempted | reached | 266 x 35,770 | +890 | 1,213 / 2,103 |
 | M-V (3 solid stages) | no ascent | reached | 250 x 406 | +45 | 1,307 / 1,352 |
-| Orbital/Northrop Minotaur I (4 solid stages) | suborbital | reached | 185 x 623 | +125 | 1,150 / 1,275 |
-| Pegasus XL (3 solid stages, air-launched) | suborbital | reached | 200 x 1,138 | +255 | 1,067 / 1,322 |
+| Orbital/Northrop Minotaur I (4 solid stages) | suborbital | reached | 185 x 584 | +114 | 1,161 / 1,275 |
+| Pegasus XL (3 solid stages, air-launched) | suborbital | reached | 200 x 1,245 | +281 | 1,108 / 1,322 |
 | Saturn V (RP-1/LOX, LH2/LOX, LH2/LOX) to TLI | short | short | 206 x 140,592 | -151 | 1,968 / 1,817 |
 | Scout G-1 (4 solid stages) | no ascent | reached | 555 x 2,287 | +410 | 1,685 / 2,094 |
 | NASA SLS Block 1 (2 x five-segment SRB + 4 x RS-25 + ICPS) | short | reached | 1,352 x 398,833 | +444 | 1,373 / 1,817 |
