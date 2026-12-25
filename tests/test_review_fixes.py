@@ -874,6 +874,7 @@ def test_r12_fixed_values_replaced_by_the_optimiser_are_said():
                             {"vehicle.dv_allocation_mode": "fixed", "vehicle.dv_fixed_mps": [200000.0, 1.0]},
                             tempfile.mkdtemp(), "r12")
     i = next(i for i in out["issues"] if i["code"] == "OPTFIXED")
+    assert "fixed stage delta-v values were not used" in out["optimised"]["why"]    # REVIEW_13 B1: said where it is read
     assert i["options"][0]["path"] == "vehicle.optimise_dv_split" and i["options"][0]["value"] is False
 
 
@@ -887,3 +888,13 @@ def test_r12_the_strap_on_fraction_fix_sets_a_fraction_too():
     o = next(o for o in ex.value.options if "fraction instead" in o["label"])
     assert o["set"]["boosters.inert_mass_method"] == "mass_fraction" and 0 < o["set"]["boosters.inert_mass_fraction"] < 1
     size_vehicle(load_design(d, ASSUMP, dict(ov, **o["set"])), keep_history=False)
+
+
+# ---------------------------------------------------------------- review/REVIEW_13.md
+def test_r13_a_tank_wider_than_its_stage_is_offered_both_plain_fixes():
+    """B3: a 3.4 m tank on a 2.5 m stage was refused with no fix."""
+    ov = {"stages[0].tank.diameter_m": 3.4, "stages[0].diameter_m": 2.5, "vehicle.optimise_dv_split": False}
+    with pytest.raises(SizingError) as ex:
+        size_vehicle(load_design(DEFAULT, ASSUMP, ov), keep_history=False)
+    got = {o["path"]: o["value"] for o in ex.value.options}
+    assert got.get("stages[0].tank.diameter_m", "x") is None and got.get("stages[0].diameter_m") == 3.4

@@ -5,6 +5,13 @@ was true of that version. [`ACCURACY.md`](ACCURACY.md) has the current measureme
 
 **Not yet released**
 
+- **Thirteenth review (review/REVIEW_13.md, 34 cases before the deadline: 11 converged, 23 refused, none crashed):** a
+  fixed allocation replaced by the split optimiser is now said in the optimiser's own Summary line too (the warning
+  alone went unseen); a tank wider than its stage is offered *Tanks as wide as the stage* and *Widen the stage*.
+  *Still open from it:* seven fixes that are refused again without a note (a fairing narrower than the top stage, an
+  inclination below the site latitude, latitude -95, pressure feed with pump tank methods, an over-wide tank), and
+  refusals with no fix for an unknown propellant, an Isp of 0 and a tank barrel shorter than its shared bulkhead.
+
 - **Twelfth review (review/REVIEW_12.md, 90 cases: 54 converged, 32 refused, 4 crashed through the API only), and what
   it found fixed:** compare-designs takes plain paths; the uncertainty sample count is a whole number from 2 to 5,000
   ('many' raised, 0 ran 200, -5 ran nothing); a bad stage index on the stage-type route is refused; a fixed delta-v

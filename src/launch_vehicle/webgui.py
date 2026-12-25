@@ -1545,6 +1545,12 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
         if opt_note:
             out["optimised"] = {k: v for k, v in opt_note.items() if k != "result"}
             out["optimised"]["result_tw_bounds"] = (opt_note.get("result") or {}).get("tw_bounds")
+            if fixed_ignored and opt_note.get("applied"):
+                # said in the optimiser's own note too: it read "44.0 % / 56.0 % -> 35.1 % / 64.9 %" as if the mode were
+                # fractions, and the warning alone went unseen (review/REVIEW_13.md B1)
+                out["optimised"]["why"] = (str(out["optimised"].get("why") or "").rstrip(". ")
+                                           + ". Your fixed stage delta-v values were not used: the optimiser chose "
+                                             "the split. Turn it off to size on them.").lstrip(". ")
         return out
 
 

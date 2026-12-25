@@ -445,7 +445,13 @@ def _size_stage_tanks(stage, m_loaded_total: float, props: dict, mer: dict) -> l
     pv_t = {}
     D_tank = tk.diameter_m or stage.diameter_m          # tanks may be narrower than the stage structure
     if D_tank > stage.diameter_m + 1e-9:
-        raise ValueError(f"stage {stage.index}: tank diameter {D_tank} m exceeds the stage diameter {stage.diameter_m} m")
+        # with the fixes whose values are plain (review/REVIEW_13.md B3: a 3.4 m tank on a 2.5 m stage offered none)
+        fp = f"stages[{stage.index - 1}]"
+        raise InfeasibleGeometry(
+            f"stage {stage.index}: tank diameter {D_tank} m exceeds the stage diameter {stage.diameter_m} m",
+            field=f"{fp}.tank.diameter_m",
+            options=[{"label": "Tanks as wide as the stage", "path": f"{fp}.tank.diameter_m", "value": None},
+                     {"label": f"Widen the stage to {D_tank:g} m", "path": f"{fp}.diameter_m", "value": float(D_tank)}])
     for _ in range(60):
         if tk.arrangement == "side_by_side":
             tanks = size_tank_ring(stage.diameter_m, tanks_in, tk.dome_AR, wall, int(tk.each or TANKS_EACH), tk.diameter_m)
