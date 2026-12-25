@@ -863,3 +863,27 @@ def test_r11_designs_missing_the_atmosphere_and_max_q_rows_get_them():
     sp = load_design(os.path.join(ROOT, "examples", "example_boosters.yaml"), ASSUMP,
                      {"constraints.max_dynamic_pressure_Pa": 40000.0, "mission.atmosphere_model": "us76"})
     assert sp.constraints["max_dynamic_pressure_Pa"] == 40000.0 and sp.mission["atmosphere_model"] == "us76"
+
+
+# ---------------------------------------------------------------- review/REVIEW_12.md
+def test_r12_fixed_values_replaced_by_the_optimiser_are_said():
+    """B1: one value for two stages, and 200 km/s on Electron, were accepted and silently not used."""
+    import tempfile
+    from launch_vehicle import webgui
+    out = webgui.run_sizing(os.path.join(ROOT, "validation", "electron.yaml"), ASSUMP,
+                            {"vehicle.dv_allocation_mode": "fixed", "vehicle.dv_fixed_mps": [200000.0, 1.0]},
+                            tempfile.mkdtemp(), "r12")
+    i = next(i for i in out["issues"] if i["code"] == "OPTFIXED")
+    assert i["options"][0]["path"] == "vehicle.optimise_dv_split" and i["options"][0]["value"] is False
+
+
+def test_r12_the_strap_on_fraction_fix_sets_a_fraction_too():
+    """B4: 'Inert mass as a fraction instead' set the method and no fraction, and the fraction check refused it."""
+    d = os.path.join(ROOT, "examples", "example_boosters.yaml")
+    ov = {"boosters.inert_mass_method": "user_mass", "boosters.inert_mass_each_kg": None,
+          "vehicle.optimise_dv_split": False}
+    with pytest.raises(V.InputError) as ex:
+        size_vehicle(load_design(d, ASSUMP, ov), keep_history=False)
+    o = next(o for o in ex.value.options if "fraction instead" in o["label"])
+    assert o["set"]["boosters.inert_mass_method"] == "mass_fraction" and 0 < o["set"]["boosters.inert_mass_fraction"] < 1
+    size_vehicle(load_design(d, ASSUMP, dict(ov, **o["set"])), keep_history=False)

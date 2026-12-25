@@ -5,6 +5,16 @@ was true of that version. [`ACCURACY.md`](ACCURACY.md) has the current measureme
 
 **Not yet released**
 
+- **Twelfth review (review/REVIEW_12.md, 90 cases: 54 converged, 32 refused, 4 crashed through the API only), and what
+  it found fixed:** compare-designs takes plain paths; the uncertainty sample count is a whole number from 2 to 5,000
+  ('many' raised, 0 ran 200, -5 ran nothing); a bad stage index on the stage-type route is refused; a fixed delta-v
+  allocation replaced by the split optimiser is said (OPTFIXED, with a button to use the fixed values); the strap-on
+  'fraction instead' fix sets a fraction (0.12, assumed) as well as the method; the tank-relation refusal points at a
+  library propellant's own tank coefficient; a tank material's joint efficiency is above 0 and at most 1.
+  *Still open:* H3 with a stage-1 return to the launch site is refused with an ascent time of 5,322 s and no fix; the
+  split search on the simulated flight is refused on vehicles with strap-ons; uncertainty percentiles leave failed
+  samples out (the count is reported).
+
 - **Eleventh review (review/REVIEW_11.md, 100 cases on the least-tested designs and side routes: 44 converged, 1 did
   not converge, 48 refused, 7 crashed), and what it found fixed:**
   - *Crashes:* a gimbal method 'user' with no gimbal mass (GIMB, with Table 8.9 or no gimbal as fixes); strap-ons

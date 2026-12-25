@@ -72,6 +72,7 @@ CASES = [
  (D, "WIND", {"mission.wind.gust_increment_mps": -5}),
  (D, "COSTYEAR", {"mission.cost_year": 2300}),
  (D, "GIMB", {"stages[1].engine.gimbal_method": "user"}),
+ (D, "LIBVAL", {"tank_materials.Al-2219.joint_efficiency": 1.5}),
  (D, "LIBVAL", {"tank_materials.Al-2219.safety_factor": 0.5}),
  (D, "LIBVAL", {"propellants.LOX.density_kg_m3": 1e9}),
  (D, "LENLIMIT", {"stages[1].max_length_m": 0}),

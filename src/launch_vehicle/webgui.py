@@ -1483,6 +1483,7 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
         # If the design asks to be optimised, the allocation is replaced BEFORE sizing, so everything
         # downstream - mass, geometry, loads, drawing, cost - describes the split that is reported.
         from .optimization import apply_optimum
+        fixed_ignored = spec.dv_mode == "fixed" and getattr(spec, "optimise_dv", False)
         spec, opt_note = apply_optimum(spec)
         try:
             res = size_vehicle(spec)
@@ -1528,6 +1529,14 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
         out["orbit_check"] = _tj.orbit_check(res, extras.get("trajectory"),
                                              root=os.path.dirname(os.path.abspath(design_path)))
         out["issues"] = orbit_issue(out["orbit_check"], res) + list(out.get("issues") or [])
+        if fixed_ignored and (opt_note or {}).get("applied"):
+            # the optimiser replaced the fixed values without a word: one value for two stages, and 200 km/s on Electron,
+            # were accepted and not used (review/REVIEW_12.md B1)
+            out["issues"].insert(0, {"level": "WARNING", "code": "OPTFIXED", "field": "vehicle.optimise_dv_split",
+                                     "message": "the delta-v split optimiser is on, so it chose the split and your fixed "
+                                                "stage delta-v values were not used",
+                                     "options": [{"label": "Use my fixed values (optimiser off)",
+                                                  "path": "vehicle.optimise_dv_split", "value": False}]})
         _widen_fixes(design_path, assump_path, overrides, out["issues"], res)
         from . import trust
         out["trust"] = trust.assess(res, os.path.splitext(os.path.basename(design_path))[0])
@@ -2058,9 +2067,18 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/size":
                 p = _safe_design_path(b.get("path") or "config/default_design.yaml")
                 token = b.get("token") or os.urandom(6).hex()
+                # the uncertainty sample count: 'many' raised, 0 ran 200 and -5 or 1 ran nothing, all without a word
+                # (review/REVIEW_12.md A2)
+                n_mc = b.get("mc_samples")
+                try:
+                    n_mc = 200 if n_mc in (None, "") else int(float(n_mc))
+                except (TypeError, ValueError):
+                    n_mc = None
+                if n_mc is None or not 2 <= n_mc <= 5000:
+                    return self._send(400, {"error": f"the uncertainty sample count is {b.get('mc_samples')!r}: it is a "
+                                                     "whole number from 2 to 5,000", "field": "mc_samples"})
                 return self._send(200, run_sizing(p, DEFAULT_ASSUMPTIONS, b.get("overrides") or {},
-                                                  self.workdir, token, b.get("studies") or (),
-                                                  int(b.get("mc_samples") or 200)))
+                                                  self.workdir, token, b.get("studies") or (), n_mc))
             if u.path == "/api/settings":
                 return self._send(200, save_gui_settings(b))
             if u.path == "/api/library":
@@ -2160,7 +2178,10 @@ class Handler(BaseHTTPRequestHandler):
                 from .config_io import _Loader
                 from . import stage_type as _st
                 base = _safe_design_path(b.get("path") or "config/default_design.yaml")
-                idx, to = int(b.get("index", 0)), str(b.get("to") or "")
+                try:
+                    idx, to = int(b.get("index", 0)), str(b.get("to") or "")
+                except (TypeError, ValueError):
+                    return self._send(400, {"error": f"the stage index is {b.get('index')!r}: it is a whole number"})
                 with open(base, encoding="utf-8") as fh:
                     doc = _yaml.load(fh, Loader=_Loader)
                 # A design being filled in has deliberate blanks - that is what New leaves behind - and a
@@ -2242,6 +2263,7 @@ class Handler(BaseHTTPRequestHandler):
                 from . import compare as _cmp
                 designs = []
                 for d in (b.get("designs") or []):
+                    d = d if isinstance(d, dict) else {"path": str(d)}     # a plain path, as the API allows (REVIEW_12 A1)
                     p = _safe_design_path(d.get("path") or "")
                     designs.append({"key": str(d.get("key") or p), "label": d.get("label"), "path": p,
                                     "overrides": d.get("overrides") or {}})

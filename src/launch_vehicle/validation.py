@@ -202,7 +202,8 @@ def _check_tank_method_inputs(spec, out: list, E) -> None:
                     E("TANKMER",
                       f"stage {st.index}: the propellant-mass tank relation (Table 8.6) has no coefficient for "
                       f"{prop_name}, so the {role} tank cannot be sized by it. The propellant library carries "
-                      f"one for {', '.join(sorted(n for n, q in spec.propellants.items() if getattr(q, 'tank_mer_per_kg', None) is not None))} only.",
+                      f"one for {', '.join(sorted(n for n, q in spec.propellants.items() if getattr(q, 'tank_mer_per_kg', None) is not None))} only. "
+                      f"A propellant of your own can carry one: its tank coefficient (tank_mer_per_kg) in the library.",
                       field=here, options=ways)
                 elif getattr(ps, "tank_mer_ref_density", None):
                     dev = abs(ps.density_kg_m3 - ps.tank_mer_ref_density) / ps.tank_mer_ref_density
@@ -344,6 +345,13 @@ def _check_library(spec, E) -> None:
         # the spec keeps the material's label; its library key is the one whose label it is (or the label itself)
         key0 = next((k for k, v in (_SHIPPED.get("tank_materials") or {}).items()
                      if isinstance(v, dict) and (v.get("name") or {}).get("v") == mat.name), mat.name)
+        je = getattr(mat, "joint_efficiency", None)
+        if not (_finite(je) and 0 < je <= 1):
+            path = f"tank_materials.{key0}.joint_efficiency"
+            ship = _shipped("tank_materials", key0, "joint_efficiency")
+            E("LIBVAL", f"the joint efficiency of the tank material {mat.name} is {je!r}: it is above 0 and at most 1 (a "
+                        "weld is never stronger than the plate)", field=path,
+              options=[_set(f"Put back the shipped {ship:g}", path, ship)] if ship else None)
         for key, what, units, lo in (("sigma_allow_Pa", "allowable stress", "Pa", 0.0), ("rho_kg_m3", "density", "kg/m^3", 0.0),
                                      ("safety_factor", "safety factor", "", 1.0)):
             v = getattr(mat, key, None)
@@ -569,6 +577,11 @@ def validate_spec(spec) -> list:
     _check_drag(spec.mission.get("aerodynamics") or {}, E)
     _check_length_limits(spec, E)
     _check_wind_and_cost(spec, E)
+    if spec.dv_mode == "fixed" and getattr(spec, "optimise_dv", False):
+        # the optimiser replaced the fixed values without a word (review/REVIEW_12.md B1)
+        W("OPTFIXED", "the delta-v split optimiser is on, so it chooses the split and the fixed stage delta-v values are "
+                      "not used", field="vehicle.optimise_dv_split",
+          options=[_set("Use my fixed values (optimiser off)", "vehicle.optimise_dv_split", False)])
     if spec.dv_mode not in ("fractions", "fixed"):
         E("DVMODE", "dv_allocation_mode must be 'fractions' or 'fixed'", field="vehicle.dv_allocation_mode",
           options=[_set("Split the delta-v by fractions", "vehicle.dv_allocation_mode", "fractions")])
@@ -1257,7 +1270,12 @@ def _check_boosters(spec, E, W) -> None:
                         "a typical strap-on's inert mass over its loaded propellant; assumed, change it to your motor's")])
     if b.inert_mass_method == "user_mass" and b.inert_mass_each_kg is None:
         E("BOOSTINERT", "inert_mass_method 'user_mass' needs inert_mass_each_kg", field="boosters.inert_mass_each_kg",
-          options=[_set("Inert mass as a fraction instead", "boosters.inert_mass_method", "mass_fraction")])
+          options=[{"label": "Inert mass as a fraction instead (0.12)",
+                    "set": {"boosters.inert_mass_method": "mass_fraction", "boosters.inert_mass_fraction":
+                            b.inert_mass_fraction if _finite(b.inert_mass_fraction) and 0 < b.inert_mass_fraction < 1
+                            else 0.12},
+                    "note": "a typical strap-on's inert mass over its loaded propellant, assumed, unless the design "
+                            "already gives one; it set the method without a fraction before (review/REVIEW_12.md B4)"}])
     if b.diameter_m <= 0:
         E("BOOSTDIA", "booster diameter must be positive", field="boosters.diameter_m",
           options=[_go("Pick a real booster (fills its diameter)", "boosters.from_database")])
