@@ -930,10 +930,12 @@ def test_r14_a_cd_off_header_is_the_power_off_column():
 
 def test_r14_csv_drag_with_no_file_flies_the_table_and_says_so():
     from launch_vehicle.validation import validate_spec
-    sp = load_design(DEFAULT, ASSUMP, {"mission.aerodynamics.drag_model": "csv"})
+    # a design FILE with a table and the csv model but no file name (no shipped design carries a table since 2026-12-25)
+    tab = {"mission.aerodynamics.mach_table": [0.0, 2.0], "mission.aerodynamics.cd_table": [0.3, 0.4]}
+    sp = load_design(DEFAULT, ASSUMP, {"mission.aerodynamics.drag_model": "csv", **tab})
     issues = validate_spec(sp) or []
     assert any(getattr(i, "code", "") == "DRAGCSV" for i in issues)
-    sp = load_design(DEFAULT, ASSUMP, {"mission.aerodynamics.drag_model": "csv", "mission.aerodynamics.csv_file": "a.csv"})
+    sp = load_design(DEFAULT, ASSUMP, {"mission.aerodynamics.drag_model": "csv", "mission.aerodynamics.csv_file": "a.csv", **tab})
     assert not any(getattr(i, "code", "") == "DRAGCSV" for i in (validate_spec(sp) or []))
 
 

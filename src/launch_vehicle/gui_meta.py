@@ -457,7 +457,7 @@ LEAF_LABELS: dict = {
     "ascent_profile": "Way to orbit", "parking_altitude_m": "Altitude of the first insertion",
     "last_ascent_stage": "Last stage flown in the ascent (blank = all)", "drag_model": "Drag model",
     "constant_cd": "Fixed drag coefficient",
-    "mach_table": "Mach numbers of your drag table", "cd_table": "Cd at each of those Mach numbers, engines on",
+    "mach_table": "Your drag table", "cd_table": "Cd at each of those Mach numbers, engines on",
     "cd_table_power_off": "Cd at each of those Mach numbers, engines off (empty: as engines on)",
     "csv_file": "The CSV file of Cd against Mach",
     "surface_roughness_m": "Surface roughness (geometry drag)", "nose_shape": "Nose shape (geometry drag)",

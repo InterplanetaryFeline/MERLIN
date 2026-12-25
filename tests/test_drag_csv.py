@@ -117,10 +117,16 @@ def test_the_csv_drag_model_is_a_choice_and_flies_the_table_it_read():
 
 
 def test_the_csv_drag_model_with_no_table_is_refused_at_the_load_row():
-    """With no table at all it is refused at the load row; a table already in the fields is flown, file or not (asked
-    2026-12-25)."""
+    """With no table at all it is refused at the load row; a table in a design file is flown, file or not (asked
+    2026-12-25). No shipped design carries a placeholder table any more, so choosing the CSV model is refused until a
+    file is loaded (asked 2026-12-25 again: the fields must not already hold something)."""
     from launch_vehicle.validation import InputError, validate_spec
-    validate_spec(load_design(DEFAULT, ASSUMP, {"mission.aerodynamics.drag_model": "csv"}))
+    with pytest.raises(InputError) as ei:
+        validate_spec(load_design(DEFAULT, ASSUMP, {"mission.aerodynamics.drag_model": "csv"}))
+    assert ei.value.field == "mission.aerodynamics.csv_file"
+    with pytest.raises(InputError) as ei:
+        validate_spec(load_design(DEFAULT, ASSUMP, {"mission.aerodynamics.drag_model": "table"}))
+    assert ei.value.field == "mission.aerodynamics.mach_table" and "it is empty" in str(ei.value)
     sp = load_design(DEFAULT, ASSUMP, {"mission.aerodynamics.drag_model": "csv", "mission.aerodynamics.mach_table": None,
                                        "mission.aerodynamics.cd_table": None})
     with pytest.raises(InputError) as ei:
@@ -174,3 +180,28 @@ def test_headerless_decimal_commas_are_refused_with_that_reason():
     with pytest.raises(drag_csv.DragCsvError) as ex:
         drag_csv.parse("0,5,0,35\n1,0,0,6\n2,0,0,4\n")
     assert "decimal commas" in str(ex.value)
+
+
+# ---- 2026-12-25: no placeholder table, and the table window
+def test_no_shipped_design_carries_a_drag_table_the_user_did_not_give():
+    import glob
+    import yaml
+    for path in glob.glob(os.path.join(ROOT, "config", "default_design.yaml")) + \
+            glob.glob(os.path.join(ROOT, "examples", "*.yaml")) + glob.glob(os.path.join(ROOT, "validation", "*.yaml")):
+        with open(path, encoding="utf-8") as fh:
+            aero = ((yaml.safe_load(fh) or {}).get("mission") or {}).get("aerodynamics") or {}
+        model = (aero.get("drag_model") or {}).get("v") if isinstance(aero.get("drag_model"), dict) else aero.get("drag_model")
+        if model in ("table", "csv"):
+            continue                                   # a design that flies its own table keeps it
+        for key in ("mach_table", "cd_table"):
+            leaf = aero.get(key)
+            assert not (isinstance(leaf, dict) and leaf.get("v")), (path, key)
+
+
+def test_the_page_has_the_table_window_and_the_csv_clears_a_typed_table():
+    page = open(os.path.join(ROOT, "src", "launch_vehicle", "gui_static", "index.html"), encoding="utf-8").read()
+    assert '<dialog id="dlgDrag"' in page and "function openDragTable(readOnly)" in page
+    assert '"Type the table…"' in page and '"Edit the table…"' in page and '"View the table…"' in page
+    assert '"Edit it as my own table"' in page and 'lineChart(s, "Mach number", "Cd", 0, true, {W: 980, H: 560, font: 1.6})' in page
+    assert 'html[data-theme="dark"] #dlgDrag svg' in page      # no white chart in dark mode (asked 2026-12-25)
+    assert 'value === "csv" && !valueOf("mission.aerodynamics.csv_file")' in page

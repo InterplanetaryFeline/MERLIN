@@ -41,7 +41,7 @@ button.ghost:hover:not(:disabled){background:#ffffff1f;border-color:#fff9}
 /* "+ own" beside a library dropdown (propellant combination, fuel, oxidiser, ...). It used the header's ghost style,
    white on transparent, so on the white input panels it was invisible and showed only in dark mode (reported
    2026-12-14). Blue on the panel's own background, dashed for "add your own", in either theme. */
-html[data-theme="dark"] #dlgCea svg{filter:invert(.9) hue-rotate(180deg)}
+html[data-theme="dark"] #dlgCea svg,html[data-theme="dark"] #dlgDrag svg{filter:invert(.9) hue-rotate(180deg)}
 #dlgCea{max-width:780px}
 #dlgCea h4{margin:16px 0 6px;font-size:13px}
 #dlgCea summary{cursor:pointer;font-size:12px;font-weight:500;margin:4px 0}
@@ -251,6 +251,14 @@ img.fig{max-width:100%;border:1px solid var(--line);background:#fff;display:bloc
 dialog{border:1px solid var(--line);border-radius:4px;padding:0;max-width:560px;width:92%}
 dialog::backdrop{background:#16202b66}
 dialog .bd{padding:14px 16px}
+#dlgDrag{width:95vw;max-width:1500px}
+.dragtab{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:18px;align-items:start}
+.dragsum{display:flex;align-items:center;gap:10px;justify-content:flex-end}
+.dragtab table{border-collapse:collapse;width:100%;font-size:12px}
+.dragtab th{text-align:left;font-weight:600;padding:3px 4px;border-bottom:1px solid var(--line)}
+.dragtab td{padding:2px 3px}.dragtab td input{width:100%;padding:3px 5px}
+.dragtab td input.bad{border-color:var(--bad,#c0392b);background:#fdecea}
+.dragtab .rows{max-height:62vh;overflow:auto}
 dialog h3{margin:0 0 9px;font-size:14px}
 dialog .ft{padding:10px 16px;background:#f6f8fa;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
 dialog label{display:block;margin:8px 0 3px;font-size:12px;font-weight:500}
@@ -429,6 +437,12 @@ html[data-theme="dark"] #view iframe{filter:invert(.9) hue-rotate(180deg)}
      costs. A published Isp is better than this estimate.</p>
   <div id="ceaBody"></div>
 </div><div class="ft"><button id="ceaCancel">Close</button><button class="primary" id="ceaGo">Use these values</button></div></dialog>
+
+<dialog id="dlgDrag"><div class="bd">
+  <h3 id="dragTitle">Drag table: Cd against Mach</h3>
+  <p class="small" id="dragIntro"></p>
+  <div id="dragBody"></div>
+</div><div class="ft" id="dragFoot"></div></dialog>
 
 <dialog id="dlgStudies"><div class="bd">
   <h3>Analyses to run</h3>
@@ -638,6 +652,10 @@ function parseVal(raw, item) {
 function setOverride(it, value) {
   if (JSON.stringify(value) === JSON.stringify(it.value)) delete S.overrides[it.path];
   else S.overrides[it.path] = value;
+  /* "From a CSV file" flies only what a file gives it (asked 2026-12-25): a table typed or kept from before is cleared,
+     unless a file is already loaded */
+  if (it.path === "mission.aerodynamics.drag_model" && value === "csv" && !valueOf("mission.aerodynamics.csv_file"))
+    for (const k of ["mach_table", "cd_table", "cd_table_power_off"]) setVal("mission.aerodynamics." + k, null);
   /* Touching a field by hand makes it yours, whatever set it before. Without this, a value the optimiser
      chose would keep the optimiser's provenance after the user had typed over it. */
   delete S.overrideSources[it.path]; dropStaleNote(it.path);
@@ -1341,7 +1359,8 @@ function dragCsvButton() {
       if (off) setVal(off.path, out.cd_off || null);
       else if (out.cd_off) out.notes.push("the power-off column was not used: this design has no power-off table");
       S.rowNotes[A + "csv_file"] = `Read from ${f.name}: ${out.mach.length} points, Mach ${out.mach[0]} to `
-        + `${out.mach[out.mach.length - 1]}` + (out.notes.length ? ". " + out.notes.join("; ") : "") + ".";
+        + `${out.mach[out.mach.length - 1]}`
+        + (out.notes.length ? ". " + out.notes.join("; ").replace(/^./, c => c.toUpperCase()) : "") + ".";
       renderInputs(); countOverrides();
     }});
   const name = valueOf(A + "csv_file");
@@ -1349,6 +1368,98 @@ function dragCsvButton() {
     el("button", {text: name ? "Load another CSV file…" : "Load a CSV file…",
     title: "Mach in one column, Cd (or Cx) in another, with or without a header; a power-off column too, if it has one",
     onclick: ev => { ev.stopPropagation(); pick.click(); }})];
+}
+/* The drag table window: Mach, Cd with the engines on and Cd with them off, one row per Mach number, and the curve drawn
+   as it is typed. A pasted block of two or three columns (from a spreadsheet or a text file, tab, semicolon or space
+   separated) fills the rows from the cell it is pasted into. A table read from a CSV file opens read-only: its values
+   are the file's, and "Edit it as my own table" turns it into one. */
+function openDragTable(readOnly) {
+  const A = "mission.aerodynamics.";
+  const num = s => { const t = String(s).trim().replace(",", "."); return t === "" ? null : Number(t); };
+  const mach = valueOf(A + "mach_table") || [], on = valueOf(A + "cd_table") || [], off = valueOf(A + "cd_table_power_off") || [];
+  let rows = mach.map((m, i) => [m, on[i] ?? "", off[i] ?? ""].map(v => v === null ? "" : String(v)));
+  while (rows.length < 4) rows.push(["", "", ""]);
+  const body = $("#dragBody"), foot = $("#dragFoot");
+  $("#dragTitle").textContent = readOnly ? `Drag table read from ${valueOf(A + "csv_file") || "the CSV file"}` : "Drag table: Cd against Mach";
+  $("#dragIntro").textContent = readOnly
+    ? "These are the file's values. Load another file to change them, or edit them here as your own table."
+    : "One row per Mach number, rising. Cd with the engines on is needed; leave the engines-off column empty to use the "
+      + "same table coasting. Paste two or three columns from a spreadsheet into any cell to fill the rows from there. "
+      + "Cd is interpolated between the points and held beyond the first and last.";
+  function read() {
+    const r = rows.filter(x => x.some(v => String(v).trim() !== ""));
+    const m = r.map(x => num(x[0])), a = r.map(x => num(x[1])), b = r.map(x => num(x[2]));
+    const errs = [];
+    if (r.length < 2) errs.push("at least two Mach numbers");
+    if (m.some(v => v === null || !isFinite(v) || v < 0)) errs.push("every Mach number a number, 0 or more");
+    else if (m.some((v, i) => i && v <= m[i - 1])) errs.push("Mach numbers rising from row to row");
+    if (a.some(v => v === null || !isFinite(v) || v < 0)) errs.push("a Cd with the engines on in every row, 0 or more");
+    const anyOff = b.some(v => v !== null);
+    if (anyOff && b.some(v => v === null || !isFinite(v) || v < 0)) errs.push("the engines-off column filled in every row, or left empty");
+    return {m, a, b: anyOff ? b : null, errs};
+  }
+  const plot = el("div", {}), msg = el("p", {class: "small"});
+  function redraw() {
+    const t = read();
+    const ok = (xs, ys) => xs.map((x, i) => [x, ys && ys[i]]).filter(p => p[0] !== null && isFinite(p[0]) && p[1] !== null && isFinite(p[1]));
+    const s = [], pa = ok(t.m, t.a), pb = t.b ? ok(t.m, t.b) : [];
+    if (pa.length) s.push({x: pa.map(p => p[0]), y: pa.map(p => p[1]), color: "#2f6db5", label: "Cd, engines on", dots: true});
+    if (pb.length) s.push({x: pb.map(p => p[0]), y: pb.map(p => p[1]), color: "#d9822b", dash: "5 3", label: "Cd, engines off", dots: true});
+    plot.innerHTML = s.length ? lineChart(s, "Mach number", "Cd", 0, true, {W: 980, H: 560, font: 1.6}) : "<p class='small'>The curve appears as you type.</p>";
+    msg.textContent = t.errs.length ? "Still needed: " + t.errs.join("; ") + "." : `${t.m.length} points, Mach ${t.m[0]} to ${t.m[t.m.length - 1]}.`;
+    msg.style.color = t.errs.length ? "var(--bad,#c0392b)" : "";
+    if (useBtn) useBtn.disabled = !!t.errs.length;
+  }
+  let useBtn = null;
+  const tbody = el("tbody", {});
+  function drawRows() {
+    tbody.replaceChildren();
+    rows.forEach((r, i) => {
+      const tr = el("tr", {});
+      r.forEach((v, j) => {
+        const inp = el("input", {type: "text", value: v, inputmode: "decimal", "aria-label": ["Mach", "Cd engines on", "Cd engines off"][j] + " row " + (i + 1)});
+        inp.readOnly = readOnly;
+        inp.oninput = () => { rows[i][j] = inp.value; const x = num(inp.value); inp.classList.toggle("bad", inp.value.trim() !== "" && !(x >= 0)); redraw(); };
+        inp.onpaste = ev => {
+          if (readOnly) return;
+          const text = (ev.clipboardData || window.clipboardData).getData("text");
+          if (!/[\n\t;]|\s\S/.test(text.trim())) return;          // one value: let it paste as typed
+          ev.preventDefault();
+          const lines = text.trim().split(/\r?\n/).map(l => l.trim().split(/\t|;|\s+/).filter(c => c !== ""))
+            .filter(c => c.length && c.every(x => num(x) !== null && isFinite(num(x))));   // a header line is skipped
+          lines.forEach((c, k) => { while (rows.length <= i + k) rows.push(["", "", ""]);
+                                    c.slice(0, 3 - j).forEach((x, q) => { rows[i + k][j + q] = x; }); });
+          drawRows(); redraw();
+        };
+        tr.append(el("td", {}, [inp]));
+      });
+      if (!readOnly) tr.append(el("td", {}, [el("button", {class: "textlink", text: "×", title: "Remove this row",
+        onclick: () => { rows.splice(i, 1); if (!rows.length) rows.push(["", "", ""]); drawRows(); redraw(); }})]));
+      tbody.append(tr);
+    });
+  }
+  drawRows();
+  const tab = el("table", {}, [el("thead", {}, [el("tr", {}, [el("th", {text: "Mach"}), el("th", {text: "Cd, engines on"}),
+                                                              el("th", {text: "Cd, engines off"}), el("th", {})])]), tbody]);
+  const left = el("div", {}, [el("div", {class: "rows"}, [tab]),
+    readOnly ? el("span", {}) : el("button", {text: "Add a row", onclick: () => { rows.push(["", "", ""]); drawRows(); redraw(); }}), msg]);
+  body.replaceChildren(el("div", {class: "dragtab"}, [left, plot]));
+  foot.replaceChildren();
+  const close = el("button", {text: readOnly ? "Close" : "Cancel", onclick: () => $("#dlgDrag").close()});
+  if (readOnly) {
+    foot.append(close, el("button", {class: "primary", text: "Edit it as my own table", onclick: () => {
+      setVal(A + "drag_model", "table"); renderInputs(); countOverrides(); openDragTable(false); }}));
+  } else {
+    useBtn = el("button", {class: "primary", text: "Use this table", onclick: () => {
+      const t = read(); if (t.errs.length) return;
+      if (!["table", "csv"].includes(dragModelNow())) setVal(A + "drag_model", "table");
+      if (dragModelNow() === "csv") setVal(A + "drag_model", "table");        // edited: no longer the file's
+      setVal(A + "mach_table", t.m); setVal(A + "cd_table", t.a); setVal(A + "cd_table_power_off", t.b);
+      $("#dlgDrag").close(); renderInputs(); countOverrides(); }});
+    foot.append(close, useBtn);
+  }
+  redraw();
+  if (!$("#dlgDrag").open) $("#dlgDrag").showModal();
 }
 /* An input that is read only under one setting of a choice beside it (the server says which: gui_meta.SHOWN_WHEN)
    is not shown under any other. The fixed thrust of a stage sized by ratio, the tank mass you would type if
@@ -1619,6 +1730,7 @@ function gotoField(path) {
   /* The stage count has a row but no input item behind it - it is the shape of the design, not one of its
      values - so the item lookup would come up empty and this would silently do nothing. That is the failure
      this function exists to prevent: an error that names a field the page then refuses to go to. */
+  if (/^mission\.aerodynamics\.cd_table(_power_off)?$/.test(path)) path = "mission.aerodynamics.mach_table";   // one row holds the table
   const it = SHAPE_ROWS.includes(path) ? {section: null} : S.items.find(i => i.path === path);
   if (!it) return;
   if (it.section && !S.openSections.includes(it.section)) S.openSections.push(it.section);
@@ -2071,6 +2183,25 @@ function fieldControl(it) {
     return isLocked(it.path) ? [el("span", {class: "small", text: String(valueOf(it.path) || "no file loaded")})]
                              : dragCsvButton();
   const ctl = it.path === "vehicle.dv_fractions" ? dvSplitEditor(it) : control(it);
+  /* the drag table is typed, or read, in its own window with the curve drawn as it is typed (asked 2026-12-25) */
+  if (it.path === "mission.aerodynamics.mach_table") {
+    /* the whole table in one row (asked 2026-12-25: a button beside the Mach numbers alone looked wrong, and a list of
+       numbers after commas is no way to type a curve) */
+    const A = "mission.aerodynamics.", csv = dragModelNow() === "csv";
+    const m = valueOf(A + "mach_table") || [], off = valueOf(A + "cd_table_power_off");
+    const sum = m.length
+      ? `${m.length} points, Mach ${m[0]} to ${m[m.length - 1]}; ${off && off.length ? "engines on and off" : "one table, engines on and off alike"}`
+      : (csv ? "no file loaded yet" : "empty: no table yet");
+    const b = el("button", {class: m.length || csv ? "" : "primary", text: csv ? "View the table…" : (m.length ? "Edit the table…" : "Type the table…"),
+      title: csv ? "The values read from the CSV file, with their curve" : "Mach, Cd engines on and Cd engines off in three columns, with the curve drawn as you type",
+      onclick: ev => { ev.stopPropagation(); openDragTable(csv); }});
+    if (csv && !m.length) b.disabled = true;
+    if (isLocked(it.path)) b.disabled = !csv || !m.length;
+    const changed = ["mach_table", "cd_table", "cd_table_power_off"].some(k => (A + k) in S.overrides);
+    return [el("div", {class: "dragsum"}, [el("span", {class: "small", text: sum}), b,
+      ...(changed ? [el("button", {class: "revert", title: "Put the table back to the file's", text: "↺", onclick: () => {
+        for (const k of ["mach_table", "cd_table", "cd_table_power_off"]) revertField(A + k); renderInputs(); countOverrides(); }})] : [])])];
+  }
   if (isLocked(it.path))
     for (const c of ctl.querySelectorAll ? [ctl, ...ctl.querySelectorAll("input,select")] : [ctl]) if (c.tagName) c.disabled = true;
   /* a short way to the engine estimate from the number people miss first; its own row is under Pick a real engine */
@@ -2527,6 +2658,7 @@ function renderInputs() {
     if (!match(it)) continue;
     const needs = dragInputFor(it.path);
     if (needs && !needs.includes(drag)) continue;   // an input of a drag model that is not the one selected
+    if (/^mission\.aerodynamics\.cd_table(_power_off)?$/.test(it.path)) continue;   // in the table window, with the Mach row
     if (hiddenByChoice(it)) continue;            // an input the method chosen beside it never reads
     if (it.path === "mission.cost_year" || it.path.startsWith("mission.cost.")) continue;   // on the Cost tab
     if (it.path.startsWith("mission.wind.") || it.path === "mission.pad_height_m") continue;  // on the Loads tab
@@ -4187,8 +4319,10 @@ function renderCmpResult(v, c) {
 /* small SVG charts, drawn here so the page needs no plotting library */
 /* `ymin`: where the y axis starts; without it the axis takes in zero */
 /* `legendRight`: put the legend in the top right corner, for curves that peak on the left (drag against Mach) */
-function lineChart(series, xlabel, ylabel, ymin, legendRight) {
-  const W = 820, H = 280, L = 62, B = 38, T = 12, Rm = 12;
+function lineChart(series, xlabel, ylabel, ymin, legendRight, size) {
+  /* size.font scales the lettering: the drag table window draws it large, where 10 px read as specks (asked 2026-12-25) */
+  const k = (size && size.font) || 1;
+  const W = (size && size.W) || 820, H = (size && size.H) || 280, L = 62 * k, B = 38 * k, T = 12, Rm = 12;
   const xs = [].concat(...series.map(s => s.x)), ys = [].concat(...series.map(s => s.y)).filter(v => isFinite(v));
   if (!xs.length || !ys.length) return "";
   let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = ymin === undefined ? Math.min(0, ...ys) : ymin, y1 = Math.max(...ys);
@@ -4197,19 +4331,20 @@ function lineChart(series, xlabel, ylabel, ymin, legendRight) {
   const tick = (a, b) => { const st = Math.pow(10, Math.floor(Math.log10((b - a) / 5))); const k = [1, 2, 5, 10].find(m => (b - a) / (st * m) <= 6); return st * k; };
   let g = `<rect x="${L}" y="${T}" width="${W - L - Rm}" height="${H - B - T}" fill="#fff" stroke="#c9d3de"/>`;
   const tx = tick(x0, x1), ty = tick(y0, y1);
-  for (let v = Math.ceil(x0 / tx) * tx; v <= x1 + 1e-9; v += tx) g += `<line x1="${X(v)}" y1="${T}" x2="${X(v)}" y2="${H - B}" stroke="#eef1f5"/><text x="${X(v)}" y="${H - B + 14}" font-size="10" text-anchor="middle" fill="#55657a">${+v.toFixed(6)}</text>`;
-  for (let v = Math.ceil(y0 / ty) * ty; v <= y1 + 1e-9; v += ty) g += `<line x1="${L}" y1="${Y(v)}" x2="${W - Rm}" y2="${Y(v)}" stroke="#eef1f5"/><text x="${L - 5}" y="${Y(v) + 3}" font-size="10" text-anchor="end" fill="#55657a">${+v.toFixed(6)}</text>`;
+  for (let v = Math.ceil(x0 / tx) * tx; v <= x1 + 1e-9; v += tx) g += `<line x1="${X(v)}" y1="${T}" x2="${X(v)}" y2="${H - B}" stroke="#eef1f5"/><text x="${X(v)}" y="${H - B + 14 * k}" font-size="${10 * k}" text-anchor="middle" fill="#55657a">${+v.toFixed(6)}</text>`;
+  for (let v = Math.ceil(y0 / ty) * ty; v <= y1 + 1e-9; v += ty) g += `<line x1="${L}" y1="${Y(v)}" x2="${W - Rm}" y2="${Y(v)}" stroke="#eef1f5"/><text x="${L - 5 * k}" y="${Y(v) + 3 * k}" font-size="${10 * k}" text-anchor="end" fill="#55657a">${+v.toFixed(6)}</text>`;
   for (const s of series) {
     const pts = s.x.map((x, i) => isFinite(s.y[i]) ? `${X(x).toFixed(1)},${Y(s.y[i]).toFixed(1)}` : null).filter(Boolean).join(" ");
     g += `<polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="1.8"${s.dash ? ` stroke-dasharray="${s.dash}"` : ""}/>`;
+    if (s.dots) s.x.forEach((x, i) => { if (isFinite(s.y[i])) g += `<circle cx="${X(x).toFixed(1)}" cy="${Y(s.y[i]).toFixed(1)}" r="${3.2 * k}" fill="${s.color}"><title>Mach ${x}: Cd ${s.y[i]}</title></circle>`; });
   }
-  g += `<text x="${(L + W - Rm) / 2}" y="${H - 6}" font-size="11" text-anchor="middle" fill="#1d2a38">${svgEsc(xlabel)}</text>`;
-  g += `<text transform="translate(14,${(T + H - B) / 2}) rotate(-90)" font-size="11" text-anchor="middle" fill="#1d2a38">${svgEsc(ylabel)}</text>`;
+  g += `<text x="${(L + W - Rm) / 2}" y="${H - 6 * k}" font-size="${11 * k}" text-anchor="middle" fill="#1d2a38">${svgEsc(xlabel)}</text>`;
+  g += `<text transform="translate(${14 * k},${(T + H - B) / 2}) rotate(-90)" font-size="${11 * k}" text-anchor="middle" fill="#1d2a38">${svgEsc(ylabel)}</text>`;
   /* a backing behind the legend, so a curve passing under it does not run through the words */
   const lab = series.filter(s => s.label);
-  const lw = 30 + 5.6 * Math.max(0, ...lab.map(s => s.label.length)), lx = legendRight ? W - Rm - lw - 5 : L + 5;
-  if (lab.length) g += `<rect x="${lx}" y="${T + 3}" width="${lw}" height="${lab.length * 15 + 4}" fill="#fff" fill-opacity="0.85" stroke="#dde3ea"/>`;
-  series.forEach((s, i) => { if (s.label) g += `<line x1="${lx + 5}" y1="${T + 9.5 + i * 15}" x2="${lx + 17}" y2="${T + 9.5 + i * 15}" stroke="${s.color}" stroke-width="2.5"${s.dash ? ` stroke-dasharray="${s.dash}"` : ""}/><text x="${lx + 21}" y="${T + 12 + i * 15}" font-size="10.5" fill="#1d2a38">${svgEsc(s.label)}</text>`; });
+  const lw = (30 + 5.6 * Math.max(0, ...lab.map(s => s.label.length))) * k, lx = legendRight ? W - Rm - lw - 5 : L + 5;
+  if (lab.length) g += `<rect x="${lx}" y="${T + 3}" width="${lw}" height="${lab.length * 15 * k + 4}" fill="#fff" fill-opacity="0.85" stroke="#dde3ea"/>`;
+  series.forEach((s, i) => { if (s.label) g += `<line x1="${lx + 5}" y1="${T + (9.5 + i * 15) * k}" x2="${lx + 17 * k}" y2="${T + (9.5 + i * 15) * k}" stroke="${s.color}" stroke-width="2.5"${s.dash ? ` stroke-dasharray="${s.dash}"` : ""}/><text x="${lx + 21 * k}" y="${T + (12 + i * 15) * k}" font-size="${10.5 * k}" fill="#1d2a38">${svgEsc(s.label)}</text>`; });
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px">${g}</svg>`;
 }
 function stackedBars(rows, names) {

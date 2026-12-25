@@ -113,15 +113,14 @@ def test_a_drag_table_from_the_design_file_is_flown_and_a_ragged_one_is_refused(
         aero.model_from_config({"drag_model": "table", "mach_table": [0.0, 1.0, 5.0], "cd_table": [0.2, 0.6]})
 
 
-def test_the_shipped_placeholder_table_is_the_books_titan2_curve():
-    """The default design carries a table so that the GUI has something to edit. It is Edberg & Costa's curve sampled,
-    and says so; it must not drift into numbers with no source."""
+def test_the_default_design_ships_no_drag_table():
+    """Until 2026-12-25 it carried Edberg & Costa's Titan II curve sampled as a placeholder, which "Your own table"
+    showed as if it were the user's, marked as from a published source. The user types the table, or loads it; the
+    curve itself is the drag model book_titan2."""
     from launch_vehicle.config_io import load_design
     a = load_design(os.path.join(ROOT, "config", "default_design.yaml"),
                     os.path.join(ROOT, "config", "engineering_assumptions.yaml")).mission["aerodynamics"]
-    assert len(a["mach_table"]) == len(a["cd_table"]) >= 2
-    for mach, cd in zip(a["mach_table"], a["cd_table"]):
-        assert cd == pytest.approx(aero.cd_titan2(mach), abs=6e-4), mach
+    assert not a.get("mach_table") and not a.get("cd_table")
 
 
 def test_the_removed_file_reader_says_what_to_use_instead():

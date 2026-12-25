@@ -1274,13 +1274,18 @@ path angle, dynamic pressure and mass. A coast and second burn are in it too.
 
 Edberg & Costa's Titan II curve is still available as `book_titan2`: Fig. 6.13 prints it as analytic equations (exact,
 not read off a plot), and until v1.1 every design was flown on it whatever its shape. `table` flies your own
-data: put the Mach numbers in `mach_table` and the drag coefficient at each in `cd_table`. The design ships with the
-Titan II curve sampled at eight points as a placeholder to overwrite. Cd is interpolated between your points and
-held beyond the first and last. `csv` (*A table of Cd against Mach from a CSV file* in the drag model dropdown) is the same table read from a file:
+data: the Mach numbers in `mach_table`, the drag coefficient at each with the engines on in `cd_table`, and, if it differs
+when coasting, with them off in `cd_table_power_off`. The table starts empty: no design ships a placeholder, so it is
+refused until you give one. The table is one row, **Your drag table**, with its points summed up; **Type the table…**
+(or **Edit the table…**) opens a window with the three columns and the curve drawn as you type; a block of two or three columns pasted from a spreadsheet into any cell fills the rows from there (a
+header line is skipped, and a decimal comma is read). Cd is interpolated between your points and held beyond the first
+and last. `csv` (*A table of Cd against Mach from a CSV file* in the drag model dropdown) is the same table read from a file:
 choose it, and a **CSV file** row appears with a **Load a CSV file…** button. It reads a file with Mach in one column and
 Cd (or Cx) in another: a header naming them, or none (then Mach first); commas, or semicolons or tabs with decimal
 commas; rows in any order (sorted, and said). It fills both tables (and the power-off table, from a power-off column), and
-the file's name is kept in `csv_file`; the design keeps the values, so the file is not needed again. The geometry
+the file's name is kept in `csv_file`; the design keeps the values, so the file is not needed again. Choosing `csv`
+clears a table typed before, so what is flown is what a file gave. **View the table…** shows the file's values with
+their curve; **Edit it as my own table** there turns them into a `table` you can change. The geometry
 model's surface roughness, nose shape and nose tip bluntness fold with the assumed values, as few designs change them. `constant` uses one Cd (`constant_cd`) at every Mach number; no real vehicle
 behaves like that, and it is there for reproducing hand calculations and for sensitivity checks.
 

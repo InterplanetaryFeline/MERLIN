@@ -205,33 +205,17 @@ mission:
       s: Edberg & Costa p.359
       t: reference
     mach_table:
-      v:
-      - 0.0
-      - 0.8
-      - 1.068
-      - 1.5
-      - 2.0
-      - 3.0
-      - 5.0
-      - 8.0
+      v: null
       u: '-'
       d: Mach numbers for drag_model 'table', in rising order. Replace these and cd_table with your own data; Cd is interpolated between points and held constant beyond the first and last
-      s: Placeholder - sample points of Edberg & Costa's Titan II curve, Fig. 6.13 p.361
-      t: reference
+      s: Yours to give for drag_model table (no placeholder since 2026-12-25)
+      t: user
     cd_table:
-      v:
-      - 0.29
-      - 0.29
-      - 0.558
-      - 0.4243
-      - 0.341
-      - 0.2577
-      - 0.191
-      - 0.1535
+      v: null
       u: '-'
       d: Drag coefficient at each Mach number of mach_table, for drag_model 'table' (same number of entries)
-      s: Placeholder - Edberg & Costa's Titan II curve, Fig. 6.13 p.361, evaluated at the mach_table points
-      t: reference
+      s: Yours to give for drag_model table (no placeholder since 2026-12-25)
+      t: user
     cna_overrides:
       v: null
       u: 1/rad

@@ -494,7 +494,11 @@ def _check_drag(aero: dict, E) -> None:
             E("DRAGMODEL", "the drag model is a table from a CSV file, and there is no table yet: load a file (Mach in "
                            "one column, Cd or Cx in another)", field=A + "csv_file", options=[geo])
             return
-        if not isinstance(mach, list) or len(mach) < 2:
+        if not mach:
+            # no placeholder is shipped (asked 2026-12-25: the user types the table, or loads it)
+            bad = (A + "mach_table", "the drag model is your own table, and it is empty: type Mach and Cd with "
+                                     "'Type the table…' on the drag table row")
+        elif not isinstance(mach, list) or len(mach) < 2:
             bad = (A + "mach_table", "the Mach table needs at least two Mach numbers")
         elif not all(_finite(m) and m >= 0.0 for m in mach):
             bad = (A + "mach_table", f"every Mach number is a number, 0 or more: {mach}")
