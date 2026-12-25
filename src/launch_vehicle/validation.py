@@ -884,6 +884,14 @@ def validate_spec(spec) -> list:
         if e.n_engines < 1:
             E("NENG", f"{p}: n_engines must be >= 1", field=f"{fp}.engine.n_engines",
               options=[_set("One engine", f"{fp}.engine.n_engines", 1)])
+        if e.tw_ignition is not None and not (_finite(e.tw_ignition) and e.tw_ignition > 0):
+            # 0 passed and was refused later as "the strap-on boosters alone..." on vehicles with none (review/REVIEW_15.md
+            # B1). The fix is a usual ignition T/W for the stage: 1.3 to lift off, 0.8 above it (ASSUMED, typical)
+            tw = 1.3 if st.index == 1 else 0.8
+            E("TWZERO", f"{p}: the thrust-to-weight at ignition is {e.tw_ignition!r}: it is a number above 0",
+              field=f"{fp}.engine.thrust_to_weight_ignition",
+              options=[_set(f"Use a T/W of {tw:g}", f"{fp}.engine.thrust_to_weight_ignition", tw,
+                            "a usual ignition T/W for a " + ("first" if st.index == 1 else "upper") + " stage")])
         if e.mass_method == "user" and e.mass_user_kg is None:
             E("ENGMASS", f"{p}: user engine mass missing", field=f"{fp}.engine.mass_user_per_engine_kg",
               options=[_set("Use Edberg & Costa's engine mass relation (Table 8.9)", f"{fp}.engine.mass_method", "mer")])

@@ -191,6 +191,9 @@ def _thrust_block(st, pre_kg, isp_ref_s, boost_mass_kg, boost_thrust_ref_N, mp_k
 #: headroom on the stage share offered when the boosters alone exceed it: the core's mass flow follows the stage's
 #: mass, so the limit moves as the stage grows, and an exact share would refuse again on the next iteration
 SHARE_HEADROOM = 1.05
+#: how fast a core's minimum delta-v alongside its boosters rises with the delta-v it is given: ASSUMED from one
+#: measurement, 0.53 on Delta IV Heavy (5,139 -> 5,970 m/s given, 5,489 -> 5,973 m/s minimum; review/REVIEW_15.md A2)
+LIMIT_FOLLOWS = 0.5
 #: the largest secant slope taken when settling a frozen stage's delta-v. 0.95 was not enough: Ariane 64 with stage 1
 #: frozen settles at a slope just under it and did not converge in 200 passes; at 0.99 it does in 148 (2026-12-12)
 FZ_SLOPE_CAP = 0.99
@@ -241,7 +244,11 @@ def _share_fixes(spec, st, dv, dv_min, mdot_now=None, mdot_max=None, isp_ref=Non
         fr = [float(x) for x in spec.dv_fractions]
         tot = sum(fr) or 1.0
         fr = [x / tot for x in fr]
-        want = min(0.9, fr[j] * dv_min * SHARE_HEADROOM / dv)
+        # the limit moves as the share grows: on Delta IV Heavy (review/REVIEW_15.md A2, case 39) a share 16 % larger
+        # raised the stage's minimum delta-v by 8.8 %, about half as fast, and the offer at dv_min alone was refused
+        # again. Aiming at dv_min + LIMIT_FOLLOWS x (the rise), solved for the share, cleared it in one step
+        aim = (dv_min - LIMIT_FOLLOWS * dv) / (1.0 - LIMIT_FOLLOWS) if dv_min > dv else dv_min
+        want = min(0.9, fr[j] * aim * SHARE_HEADROOM / dv)
         rest = 1.0 - fr[j]
         new_split = (want, [round(want if i == j else (x * (1.0 - want) / rest if rest > 0 else (1.0 - want) / (n - 1)), 4)
                             for i, x in enumerate(fr)])

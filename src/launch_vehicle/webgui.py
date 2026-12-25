@@ -1865,8 +1865,11 @@ class Handler(BaseHTTPRequestHandler):
         from .orbit import OrbitError
         from .launch_sites import LaunchSiteError
         from .stage_type import StageTypeError
-        # StageTypeError added after a bad stage index or type came back with a Python trace (review/REVIEW_11.md A4)
-        known = isinstance(ex, (ConfigError, InputError, SizingError, OrbitError, LaunchSiteError, StageTypeError))
+        from .engine_db import EngineDBError
+        # StageTypeError added after a bad stage index or type came back with a Python trace (review/REVIEW_11.md A4);
+        # EngineDBError, an engine name not in the database, after the same (review/REVIEW_15.md A1)
+        known = isinstance(ex, (ConfigError, InputError, SizingError, OrbitError, LaunchSiteError, StageTypeError,
+                                EngineDBError))
         # An error that knows which input caused it, and how to fix it, should say so: the page turns `field`
         # into a jump and each option into a button, instead of leaving the user to read a sentence and work
         # out which of a few hundred inputs it means.
@@ -2302,6 +2305,13 @@ class Handler(BaseHTTPRequestHandler):
                                     "overrides": d.get("overrides") or {}})
                 if not designs:
                     return self._send(400, {"error": "pick at least one design to compare"})
+                # an id the catalogue does not know was dropped and 200 came back with nothing (review/REVIEW_15.md B3)
+                known_ids = {p.id for p in _cmp.catalogue(8)}
+                bad = [str(i) for i in (b.get("parameters") or []) if i not in known_ids]
+                if bad:
+                    return self._send(400, {"error": f"unknown parameter id{'s' if len(bad) > 1 else ''} "
+                                                     f"{', '.join(bad[:5])}: GET /api/compare_catalogue lists them",
+                                            "field": "parameters"})
                 return self._send(200, _json_safe(_cmp.compare(designs, list(b.get("parameters") or []),
                                                                DEFAULT_ASSUMPTIONS)))
             if u.path == "/api/comparisons":

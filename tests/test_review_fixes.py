@@ -963,3 +963,39 @@ def test_r14_a_landing_refusal_with_no_values_is_given_the_landing_ways_out():
     labels = [o["label"] for o in ei.value.options]
     assert "Land on a ship instead" in labels and "Make the stage expendable" in labels
     assert ei.value.field == "stages[0].recovery.mode"
+
+
+# ---- REVIEW_15
+def test_r15_an_upper_stage_tw_of_zero_is_refused_at_its_field():
+    from launch_vehicle.validation import InputError, validate_spec
+    with pytest.raises(InputError) as ei:
+        validate_spec(load_design(DEFAULT, ASSUMP, {"stages[1].engine.thrust_to_weight_ignition": 0.0}))
+    assert "TWZERO" in str(ei.value) or "above 0" in str(ei.value)
+    assert any(o.get("path") == "stages[1].engine.thrust_to_weight_ignition" and o.get("value") == 0.8
+               for o in ei.value.options or [])
+
+
+def test_r15_an_unknown_engine_name_and_compare_id_are_refused_cleanly():
+    import json as _json, threading, urllib.request, urllib.error
+    from launch_vehicle import webgui
+    from http.server import ThreadingHTTPServer
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), webgui.Handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    port = srv.server_address[1]
+
+    def post(route, body):
+        req = urllib.request.Request(f"http://127.0.0.1:{port}{route}", data=_json.dumps(body).encode(),
+                                     headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=300) as r:
+                return r.status, _json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            return e.code, _json.loads(e.read())
+    try:
+        code, out = post("/api/size", {"path": "config/default_design.yaml",
+                                       "overrides": {"stages[0].engine.from_database": "NoSuchEngine-9"}})
+        assert "Traceback" not in str(out) and not str(out.get("error", "")).startswith("EngineDBError")
+        code, out = post("/api/compare_designs", {"designs": ["config/default_design.yaml"], "parameters": ["nope"]})
+        assert code == 400 and "unknown parameter id" in out["error"]
+    finally:
+        srv.shutdown()
