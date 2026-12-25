@@ -178,6 +178,7 @@ CREATABLE_LEAVES = {("engine", "from_database"): dict(u="-", d="Name a row from 
                     ("vehicle", "tw_upper_range"): dict(u="-", d="Range the search may choose each upper stage's ignition thrust-to-weight from, [lowest, highest]"),
                     ("boosters", "core_throttle_fraction"): dict(u="-", d="Thrust of the core stage while the strap-ons burn, as a fraction of its full thrust, from the time below until the last strap-on burns out (1 = full thrust throughout). A core with strap-ons of its own size throttles down so that it outlasts them: Delta IV Heavy's core runs at about 58 % from some 50 s after lift-off. The throttled engine keeps its full-thrust Isp. A liquid core only"),
                     ("fairing", "boattail"): dict(u="-", d="A fairing wider than the stage under it tapers down to that stage. fairing: the taper is the fairing's own boattail skirt, of the fairing's material, and is dropped with it, as on Atlas V and Falcon 9 (Edberg & Costa p.5). stage: it is a conical adapter on the upper stage, of the stages' skirt material, and stays on it to orbit"),
+                    ("boosters", "max_length_m"): dict(u="m", d="Longest one booster may be, nose included (a road or rail limit). A longer booster is refused, offered a higher limit or a wider booster that fits. Empty means no limit"),
                     ("boosters", "n_engines"): dict(u="-", d="Engines (nozzles) on one booster, each of the nozzle exit diameter, in a ring: what the drawings, the CAD and the base drag show. The thrust and the mass do not depend on it"),
                     ("boosters", "thrust_mode"): dict(u="-", d="What sets the boosters' thrust: burn_time (the burn time given; thrust = propellant flow x Isp) | thrust (the vacuum thrust of one booster given; the burn time is then its propellant x g0 x vacuum Isp / thrust)"),
                     ("boosters", "thrust_vac_each_N"): dict(u="N", d="Vacuum thrust of one booster, read when thrust_mode is thrust. The burn time follows from it: propellant x g0 x vacuum Isp / thrust"),
@@ -458,7 +459,8 @@ def _build_boosters(bd: dict) -> BoosterSpec:
         nozzle_length_m=_need(bd, "nozzle_length_m", c), attach_hw_mass_each_kg=bd.get("attach_hardware_mass_each_kg", 0.0),
         casing_volume_factor=bd.get("casing_volume_factor", 1.12), wall_t_assumed_m=bd.get("wall_thickness_assumed_m", 0.0),
         core_throttle_fraction=float(bd.get("core_throttle_fraction", 1.0) if bd.get("core_throttle_fraction") is not None else 1.0),
-        core_throttle_after_s=float(bd.get("core_throttle_after_s", 0.0) or 0.0))
+        core_throttle_after_s=float(bd.get("core_throttle_after_s", 0.0) or 0.0),
+        max_length_m=bd.get("max_length_m"))
 
 
 def build_spec(design: dict, assump: dict, reg: list | None = None, name: str = "design") -> VehicleSpec:

@@ -5,6 +5,12 @@ was true of that version. [`ACCURACY.md`](ACCURACY.md) has the current measureme
 
 **Not yet released**
 
+- **Length limits for a vehicle carried in pieces:** each stage's *Maximum stage length* (under the stage's
+  Layout) now offers fixes when it is broken: a higher limit, and a wider stage that fits, found by sizing (the default
+  design's stage 1 at a 30 m limit: 4.56 m wide, 29.79 m long). The interstage above a stage counts with it, and the
+  refusal says so. *Maximum booster length* was offered on the Boosters tab and read by nothing; it is now checked
+  (BOOSTLEN) with the same two fixes, and every design with boosters has the row. The vehicle limit (VEHLEN) offers a
+  higher limit.
 - **Electric pumps are no longer a power-cycle choice**, at the owner's request: their battery and motor masses
   are not in Edberg & Costa. The cycle and its 10-60 bar band are gone from the engine database; the Rutherford row
   keeps its figures with the cycle left blank. A design that still names `electric_pump`, or any cycle the database

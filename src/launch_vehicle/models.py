@@ -170,6 +170,9 @@ class BoosterSpec:
     #: how many engines (nozzles) one booster has, each `exit_diameter_m` across, in a ring: the drawings, the CAD and
     #: the base drag. Not the thrust or the mass. Added 2026-12-23: Falcon Heavy's boosters were drawn with one nozzle
     n_engines: int = 1
+    #: longest one booster may be (transport by road or rail); None = no limit. Read from 2026-12-24: the GUI offered
+    #: "Maximum booster length" and nothing checked it
+    max_length_m: Optional[float] = None
 
 
 @dataclass

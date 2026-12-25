@@ -412,6 +412,15 @@ def design_inputs(design_path, assump_path, describe: bool = False):
                           "description": _creatable_meta(["boosters", "n_engines"])["d"],
                           "source": "Not stated in the design file: one engine per booster", "provenance": "assumed",
                           "group": _group_of("boosters.n_engines"), "type": "number", "required": False})
+    # The booster length limit was offered and read by nothing until 2026-12-24: a row under the diameter, empty (no
+    # limit), for a vehicle carried to the pad in pieces
+    if b is not None and getattr(b, "n_total", 0) and "boosters.max_length_m" not in declared \
+            and any(it["path"] == "boosters.diameter_m" for it in items):
+        at = next(i for i, it in enumerate(items) if it["path"] == "boosters.diameter_m")
+        items.insert(at + 1, {"path": "boosters.max_length_m", "value": None, "units": "m",
+                              "description": _creatable_meta(["boosters", "max_length_m"])["d"],
+                              "source": "Not stated in the design file: no limit", "provenance": "user",
+                              "group": _group_of("boosters.max_length_m"), "type": "null", "required": False})
     if b is not None and getattr(b, "n_total", 0) and not spec.stages[b.attach_stage - 1].is_solid \
             and "boosters.burn_time_s" in declared:
         at = next(i for i, it in enumerate(items) if it["path"] == "boosters.burn_time_s")
@@ -1306,6 +1315,73 @@ def _upper_thrust_fix(st, s, why=None) -> list:
     return []
 
 
+#: tries at a diameter that brings a too-long stage or booster under its length limit (each one a sizing)
+WIDEN_TRIES = 6
+#: seconds the search may take, spent only when a part is over its limit. Its own budget, not LAND_FIXES_BUDGET_S: one
+#: sizing of examples/example_boosters.yaml with its split optimiser on took 20 s (measured 2026-12-24)
+WIDEN_BUDGET_S = 40.0
+
+
+def _part_length(res, code, j):
+    """The length a STAGELEN / BOOSTLEN check measures, and the part of it that shrinks as the part widens."""
+    if code == "BOOSTLEN":
+        b = res.boosters
+        nose = (getattr(res.spec.boosters, "nose_length_over_D", 0.0) or 0.0) * b.diameter_m
+        return b.length_m, max(b.length_m - nose, 1e-3)
+    s = res.stages[j]
+    tanks = sum(g.length for g in s.layout if "tank" in getattr(g, "name", "").lower()) or s.length_m
+    return s.length_m, tanks
+
+
+def _widen_fixes(design_path, assump_path, overrides, issues, res):
+    """A stage or booster over its length limit (STAGELEN, BOOSTLEN) is also offered a wider diameter that fits,
+    found by sizing: the cylinder's length goes as 1/D^2 for the same volume, so each try widens by the square root of
+    the length to lose, and is sized again. Offered only once a sizing fits, within WIDEN_BUDGET_S. A stage is sized as
+    run_sizing sizes it (with the split optimiser if the design uses it), since its length follows its delta-v; a
+    booster's propellant is an input, so its length does not, and it is sized on the design's own split, which is
+    faster. Added 2026-12-24 with the booster length limit."""
+    import math
+    from .optimization import apply_optimum
+    t0 = time.time()
+    for it in issues:
+        code = it.get("code")
+        if code not in ("STAGELEN", "BOOSTLEN") or time.time() - t0 > WIDEN_BUDGET_S:
+            continue
+        if code == "STAGELEN":
+            j = int(str(it.get("field", "")).split("[")[1].split("]")[0])
+            dpath, lim, D = f"stages[{j}].diameter_m", res.spec.stages[j].max_length_m, res.spec.stages[j].diameter_m
+            what = f"stage {j + 1}"
+        else:
+            j, dpath, lim, D = None, "boosters.diameter_m", res.spec.boosters.max_length_m, res.spec.boosters.diameter_m
+            what = "each booster"
+        L, Lvar = _part_length(res, code, j)
+        if not (lim and D and L > lim):
+            continue
+        fit = None
+        for _ in range(WIDEN_TRIES):
+            if time.time() - t0 > WIDEN_BUDGET_S or Lvar <= L - lim:
+                break
+            D = math.ceil(D * math.sqrt(Lvar / (Lvar - (L - lim))) * 1.01 * 100) / 100
+            try:
+                sp = load_design(design_path, assump_path, dict(overrides or {}, **{dpath: D}))
+                if code == "STAGELEN":
+                    sp, _n = apply_optimum(sp)
+                r2 = size_vehicle(sp, keep_history=False)
+            except (SizingError, ConfigError, InputError, ValueError):
+                break
+            if not getattr(r2, "converged", True):
+                break
+            L, Lvar = _part_length(r2, code, j)
+            if L <= lim:
+                fit = (D, L, r2.glom_kg if code == "STAGELEN" else None)
+                break
+        if fit:
+            it["options"] = list(it.get("options") or []) + [_noted(
+                {"label": f"Widen {what} to {fit[0]:.2f} m", "path": dpath, "value": fit[0]},
+                f"checked: {what} is then {fit[1]:.2f} m long"
+                + (f" and the vehicle {fit[2] / 1e3:,.1f} t at lift-off" if fit[2] else "; a wider booster is heavier"))]
+
+
 def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), n_mc=200):
     """Size a design with overrides, run whichever analyses were asked for, and remember it all under `token`."""
     with _LOCK:
@@ -1362,6 +1438,7 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
         out["orbit_check"] = _tj.orbit_check(res, extras.get("trajectory"),
                                              root=os.path.dirname(os.path.abspath(design_path)))
         out["issues"] = orbit_issue(out["orbit_check"], res) + list(out.get("issues") or [])
+        _widen_fixes(design_path, assump_path, overrides, out["issues"], res)
         from . import trust
         out["trust"] = trust.assess(res, os.path.splitext(os.path.basename(design_path))[0])
         # the page needs the applied split so the panel can show the numbers the result was actually

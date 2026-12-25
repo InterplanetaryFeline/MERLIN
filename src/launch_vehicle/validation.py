@@ -47,6 +47,12 @@ def _db_hint(engine, field) -> str:
     return ""
 
 
+def _up(x, step=0.1):
+    """`x` rounded up to the next `step`, for a limit that the length then fits under."""
+    import math
+    return round(math.ceil(x / step - 1e-9) * step, 6)
+
+
 def _known_cycles():
     """The liquid power cycles the engine database names; empty if it cannot be read (then nothing is refused)."""
     try:
@@ -1223,7 +1229,11 @@ def check_result(res) -> list:
                 iss.append(Issue("WARNING", "GRAINBORE", f"stage {s.index}: the grain bore is more than 60 % of the casing radius; "
                                                          "the web is thin and the single-bore grain model is marginal"))
         if st.max_length_m and s.length_m > st.max_length_m:
-            iss.append(Issue("ERROR", "STAGELEN", f"stage {s.index} length {s.length_m:.2f} m exceeds limit {st.max_length_m} m"))
+            fp = f"stages[{s.index - 1}]"
+            above = " with the interstage above it" if any("nterstage" in getattr(g, "name", "") for g in s.layout) else ""
+            iss.append(Issue("ERROR", "STAGELEN", f"stage {s.index} is {s.length_m:.2f} m long{above}, over its "
+                                                  f"{st.max_length_m:g} m limit", field=f"{fp}.max_length_m",
+                             options=[_set(f"Raise the limit to {_up(s.length_m):g} m", f"{fp}.max_length_m", _up(s.length_m))]))
         if s.structural_factor_s > 0.25:
             iss.append(Issue("WARNING", "SFACT", f"stage {s.index}: structural factor {s.structural_factor_s:.3f} is high versus Edberg & Costa Tables 5.1/5.2 range"))
         if s.structural_factor_s < 0.04:
@@ -1236,7 +1246,16 @@ def check_result(res) -> list:
         iss.extend(Issue("WARNING", "STAGE", w) for w in s.warnings)
     g = res.geometry
     if g is not None and c.get("max_vehicle_length_m") and g.total_length > c["max_vehicle_length_m"]:
-        iss.append(Issue("ERROR", "VEHLEN", f"vehicle length {g.total_length:.1f} m exceeds limit {c['max_vehicle_length_m']} m"))
+        iss.append(Issue("ERROR", "VEHLEN", f"vehicle length {g.total_length:.1f} m exceeds limit {c['max_vehicle_length_m']} m",
+                         field="constraints.max_vehicle_length_m",
+                         options=[_set(f"Raise the limit to {_up(g.total_length):g} m", "constraints.max_vehicle_length_m",
+                                       _up(g.total_length))]))
+    if res.boosters is not None and getattr(spec.boosters, "max_length_m", None) \
+            and res.boosters.length_m > spec.boosters.max_length_m:
+        L, lim = res.boosters.length_m, spec.boosters.max_length_m
+        iss.append(Issue("ERROR", "BOOSTLEN", f"each booster is {L:.2f} m long, over its {lim:g} m limit",
+                         field="boosters.max_length_m",
+                         options=[_set(f"Raise the limit to {_up(L):g} m", "boosters.max_length_m", _up(L))]))
     if res.boosters is not None:
         b, br = spec.boosters, res.boosters
         if br.m_inert_each_kg <= 0:

@@ -260,7 +260,8 @@ it moved (§7.2); editing the YAML by hand, you move them yourself and validatio
 | `structure_mass_factor` | Multiplies tank and unpressurised-structure MERs (Edberg & Costa p.498 suggests ~0.8 for composites). |
 | `inert_mass_margin_fraction` | The single mass-growth margin for this stage. |
 | `feed_system_mass_per_engine_kg`, `pressurant_mass_fraction_of_propellant`, `separation_hardware_mass_kg`, `other_equipment_mass_kg` | Explicit extra masses. |
-| `avionics_mass_override_kg`, `max_length_m` | Optional. |
+| `avionics_mass_override_kg` | Optional. |
+| `max_length_m` | Optional: the longest this stage may be, for a stage carried to the pad on its own. Measured from the aft skirt to the top of the interstage above it. A longer stage is refused (`STAGELEN`), with a higher limit and a wider stage that fits, sized before it is offered. `boosters.max_length_m` does the same for one booster, nose included (`BOOSTLEN`). |
 | `layout.aft_skirt_over_D`, `intertank_over_D`, `fwd_skirt_over_D` | Structure lengths as multiples of the diameter. |
 | `layout.interstage_min_length_m`, `interstage_clearance_m`, `interstage_half_angle_deg` | Interstage sizing and diameter transitions. |
 | `tank.arrangement` | `separate`, `common_bulkhead` or `side_by_side`: several small tanks in a ring inside the stage's skin (§5.3, method M124). |

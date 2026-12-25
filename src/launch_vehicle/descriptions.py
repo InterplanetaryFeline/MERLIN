@@ -24,8 +24,10 @@ _STAGE = {
                   "which of the other inputs the stage has.",
     "diameter_m": "Outer diameter of the stage's structure (skirts, intertank, interstage). The tanks or motor casing "
                   "fill it unless a narrower tank diameter is set.",
-    "max_length_m": "Longest this stage may be. A design whose stage comes out longer is refused, with the input to "
-                    "change. Empty means no limit.",
+    "max_length_m": "Longest this stage may be, for a stage that travels on its own by road, rail or ship. Measured "
+                    "from the aft skirt to the top of the interstage above it (the interstage counts with the stage "
+                    "below). A longer stage is refused, offered a higher limit or a wider stage that fits. Empty "
+                    "means no limit.",
     "fuel": "The fuel this stage burns, chosen from the propellant library. Its density sizes the fuel tank.",
     "oxidizer": "The oxidiser this stage burns, chosen from the propellant library. Its density sizes the oxidiser "
                 "tank.",
@@ -226,6 +228,8 @@ _BOOSTER = {
     "type": "Solid or liquid strap-on boosters.",
     "name": "A name for the boosters, used in drawings and reports.",
     "n_total": "Number of strap-on boosters around the core.",
+    "max_length_m": "Longest one booster may be, nose included (a road or rail limit). A longer booster is refused, "
+                    "offered a higher limit or a wider booster that fits. Empty means no limit.",
     "n_ground_lit": "How many boosters ignite at lift-off; the rest ignite when the first ones burn out.",
     "attach_stage": "The core stage the boosters are attached to and burn alongside.",
     "diameter_m": "Outer diameter of one booster.",
@@ -323,8 +327,10 @@ DESCRIPTIONS.update({
                                 "mass times area).",
     "fairing.jettison_at_stage_start": "The stage at whose ignition the fairing is dropped; until then its mass is "
                                        "carried.",
-    "constraints.max_vehicle_length_m": "Longest the whole vehicle may be (a transport, hangar or pad limit). A "
-                                        "longer vehicle is refused.",
+    "constraints.max_vehicle_length_m": "Longest the whole vehicle may be (a hangar or pad limit). A longer vehicle "
+                                        "is refused. A vehicle carried in pieces has a limit per stage instead: "
+                                        "Maximum stage length, under each stage's Layout, and Maximum booster "
+                                        "length on the Boosters tab.",
     "constraints.max_accel_g": "Highest axial acceleration allowed at a stage's burnout (vacuum thrust over burnout mass; "
                                "constant thrust, no throttling). Exceeding it is a warning; when the thrust-to-weight is "
                                "optimised, it is a limit the search must keep to.",
