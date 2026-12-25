@@ -306,8 +306,8 @@ DESCRIPTIONS.update({
     "mission.losses.other_allowance_mps": "Any extra delta-v allowance added on top of the loss model.",
     "mission.payload_adapter_mass_kg": "Mass of the payload adapter (payload attach fitting), read when its mass method "
                                        "is 'Mass I give'.",
-    "vehicle.payload_adapter_method": "How the payload adapter's mass is found: Edberg & Costa's relation (Table 8.8, "
-                                      "0.0755 x payload + 50 kg), 0.15 x payload for small payloads, the one that fits the "
+    "vehicle.payload_adapter_method": "How the payload adapter's mass is found: Edberg & Costa's relation "
+                                      "(0.0755 x payload + 50 kg), 0.15 x payload for small payloads, the one that fits the "
                                       "payload, or a mass you give.",
     "mission.aerodynamics.cd_table": "Drag coefficient at each Mach number of the table, with the engines on. With no "
                                      "engines-off table it is used with the engines off too.",
