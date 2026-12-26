@@ -130,7 +130,15 @@ def launch_azimuth_deg(inclination_deg: float, latitude_deg: float) -> float:
             field="mission.orbit.inclination_deg",
             options=[{"label": f"Set the inclination to {hi if retro else lo:.1f} deg",
                       "path": "mission.orbit.inclination_deg", "value": hi if retro else lo,
-                      "note": ("the most retrograde" if retro else "the lowest") + " a direct ascent from this site reaches"}])
+                      "note": ("the most retrograde" if retro else "the lowest") + " a direct ascent from this site reaches"},
+                     # an SSO works its inclination out from the orbit and does not read that input, so the fix above
+                     # was refused again word for word (review/REVIEW_21.md B2): the site can move instead
+                     {"label": f"Launch from {math.floor(min(inclination_deg, 180.0 - inclination_deg) * 10) / 10:.1f} deg "
+                               f"{'S' if latitude_deg < 0 else 'N'}",
+                      "path": "mission.launch_site.latitude_deg",
+                      "value": math.copysign(math.floor(min(inclination_deg, 180.0 - inclination_deg) * 10) / 10,
+                                             latitude_deg),
+                      "note": "the highest latitude from which a direct ascent reaches this inclination"}])
     return math.degrees(math.asin(max(-1.0, min(1.0, c))))
 
 

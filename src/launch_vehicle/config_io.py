@@ -102,7 +102,8 @@ def load_yaml_annotated(path, reg=None, extra=None):
 
 #: Optional inputs a design file may leave out altogether, which the GUI still offers a field for. Setting
 #: one creates it; any other unknown path is still refused, so a mistyped name cannot pass as a new input.
-CREATABLE_LEAVES = {("launch_site", "launched_from"): dict(u="-", d="ground | air: from a launch pad, or dropped from a "
+CREATABLE_LEAVES = {("mission", "cost_year"): dict(u="-", d="The year the costs are given in (1960 to 2100)"),
+                    ("launch_site", "launched_from"): dict(u="-", d="ground | air: from a launch pad, or dropped from a "
                                                            "carrier aircraft at the release point below"),
                     ("air_launch", "release_altitude_m"): dict(u="m", d="Altitude at which the carrier aircraft releases the rocket"),
                     ("air_launch", "release_speed_mps"): dict(u="m/s", d="Speed of the carrier aircraft at release, which the rocket keeps"),

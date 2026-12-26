@@ -446,6 +446,8 @@ def _check_length_limits(spec, E) -> None:
 #: (Pegasus 11.9 km; a supersonic carrier near Mach 3 at 25 km)
 AIR_RELEASE_MAX_ALT_M = 25_000.0
 AIR_RELEASE_MAX_SPEED_MPS = 900.0
+#: a tank's mass as a fraction of its propellant, at most: ASSUMED, ten times the few per cent of real tanks
+TANK_FRACTION_MAX = 0.5
 #: the flight-path angle at release, ASSUMED: a carrier drops level (Pegasus XL) or climbing (LauncherOne pulls up),
 #: neither dives nor stands on its tail. 95 deg and -30 deg sized without a word (review/REVIEW_19.md B4)
 AIR_RELEASE_GAMMA_DEG = (-10.0, 45.0)
@@ -620,6 +622,16 @@ def validate_spec(spec) -> list:
           options=[_set("Use the drag from this vehicle's geometry", "mission.aerodynamics.drag_model", "geometry")])
     _check_length_limits(spec, E)
     _check_wind_and_cost(spec, E)
+    _w = spec.mission.get("wind") or {}
+    _prof = _w.get("profile")
+    if (not _prof or str(_prof).strip().lower() in ("book_amr_95", "book", "default")) and \
+            (_w.get("kind") == "steady" or (_finite(_w.get("gust_increment_mps")) and _w.get("gust_increment_mps") > 0)):
+        # steady 0 to 20 m/s and the gust envelope gave the same loads (review/REVIEW_21.md A2): the built-in profile is
+        # Edberg & Costa's own gust envelope, and the kind and the gust apply to a profile read from a file
+        W("WINDUNREAD", "the wind kind and gust apply to a wind profile read from a file; Edberg & Costa's built-in "
+                        "profile is a gust envelope of its own, so they are not read and the loads use that envelope",
+          field="mission.wind.kind",
+          options=[_set("Use the gust envelope", "mission.wind.kind", "gust_envelope")])
     if spec.dv_mode == "fixed" and getattr(spec, "optimise_dv", False):
         # the optimiser replaced the fixed values without a word (review/REVIEW_12.md B1)
         W("OPTFIXED", "the delta-v split optimiser is on, so it chooses the split and the fixed stage delta-v values are "
@@ -1159,6 +1171,13 @@ def validate_spec(spec) -> list:
             if m == "mass_fraction" and st.tank.mass_fraction[role] <= 0:
                 E("TANKF", f"{p}: mass_fraction method needs a fraction", field=f"{fp}.tank.mass_fraction_{role}",
                   options=[dict(by_volume, path=f"{fp}.tank.mass_method_{role}")])
+            elif m == "mass_fraction" and st.tank.mass_fraction[role] > TANK_FRACTION_MAX:
+                # 1.5, a tank heavier than its propellant, ran the sizing away (review/REVIEW_21.md B3)
+                E("TANKF", f"{p}: the {role} tank's mass fraction is {st.tank.mass_fraction[role]:g}: a tank weighing "
+                           f"more than {TANK_FRACTION_MAX:g} of its propellant is not a launch-vehicle tank",
+                  field=f"{fp}.tank.mass_fraction_{role}",
+                  options=[_set("Use 0.05", f"{fp}.tank.mass_fraction_{role}", 0.05, "a typical tank, a few per cent of "
+                                "its propellant"), dict(by_volume, path=f"{fp}.tank.mass_method_{role}")])
         if e.geometry_method == "user" and (e.exit_diameter_m <= 0 or e.length_m <= 0):   # book_mer computes them
             cmb = next((c for c in (getattr(spec, "propellant_combinations", None) or {}).values()
                         if getattr(c, "fuel", None) == st.fuel and getattr(c, "oxidizer", None) == st.oxidizer

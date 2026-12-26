@@ -437,7 +437,10 @@ def _size_stage_tanks(stage, m_loaded_total: float, props: dict, mer: dict) -> l
     for role in tk.order_bottom_to_top:
         pname, m = info[role]
         ps = props[pname]
-        shrink[role] = 0.0 if ps.boiling_K is None else shrink_fraction(tk.material.alpha_per_K, tk.load_temperature_K, ps.boiling_K)
+        # only a cryogen, one that boils below the loading temperature, shrinks its tank: a library fuel with kerosene's
+        # 490 K boiling point is allowed since 2026-12-26 (review/REVIEW_21.md B4)
+        shrink[role] = 0.0 if ps.boiling_K is None or ps.boiling_K >= tk.load_temperature_K \
+            else shrink_fraction(tk.material.alpha_per_K, tk.load_temperature_K, ps.boiling_K)
         v_liq, v_ull, v_shr, v_req = required_volume(m, ps.density_kg_m3, tk.ullage_fraction[role], shrink[role])
         tanks_in.append(dict(role=role, propellant=pname, V_int=v_req, V_liquid=v_liq, m_liquid=m))
 

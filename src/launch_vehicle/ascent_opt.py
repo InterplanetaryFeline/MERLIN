@@ -294,9 +294,12 @@ def _notes(base, best, binding, limits, gain) -> list:
         moved(k, lab) for k, lab in (("gravity_loss_mps", "gravity loss"), ("steering_loss_mps", "steering loss"),
                                      ("drag_loss_mps", "drag loss"))) +
                f". The net is {gain:+,.0f} m/s of speed in hand.")
+    same = abs(o["max_q_Pa"] - b["max_q_Pa"]) < 100.0 and abs(o["max_q_alpha_Pa_deg"] - b["max_q_alpha_Pa_deg"]) < 1000.0
     out.append(f"max-q goes from {b['max_q_Pa']/1e3:,.1f} to {o['max_q_Pa']/1e3:,.1f} kPa and q.alpha from "
-               f"{b['max_q_alpha_Pa_deg']/1e3:,.0f} to {o['max_q_alpha_Pa_deg']/1e3:,.0f} kPa.deg, which is "
-               f"what the extra speed is bought with.")
+               f"{b['max_q_alpha_Pa_deg']/1e3:,.0f} to {o['max_q_alpha_Pa_deg']/1e3:,.0f} kPa.deg"
+               # Pegasus XL's notes said the speed was "bought with" two loads that did not change (review/REVIEW_21.md)
+               + (": the air loads hardly change, so the speed comes from the steering alone." if same
+                  else ", which is what the extra speed is bought with."))
     return out
 
 

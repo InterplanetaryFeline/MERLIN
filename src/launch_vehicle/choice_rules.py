@@ -168,7 +168,8 @@ def evaluate(get, paths, ctx: Ctx):
             return [{"label": f"Use {n}", "path": path, "value": n} for n in have][:3] or None
         for path, val, role, other in ((f"{s}.fuel", fuel, "fuel", ox), (f"{s}.oxidizer", ox, "oxidizer", fuel)):
             if not _blank(val) and ctx.roles.get(val) not in (None, role):
-                conflicts.append(dict(field=path, message=f"Stage {i + 1}: {val} is not a {role}.",
+                conflicts.append(dict(field=path, message=f"Stage {i + 1}: {val} is not "
+                                                          f"{'an oxidiser' if role == 'oxidizer' else 'a fuel'}.",
                                       options=usual(role, path, other)))
         if not _blank(fuel) and _same(fuel, ox):
             conflicts.append(dict(field=f"{s}.oxidizer", message=f"Stage {i + 1}: the fuel and the oxidiser are both "

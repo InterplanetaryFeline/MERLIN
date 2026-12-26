@@ -53,7 +53,7 @@ SCHEMA = {
              d="Liquid density at the loading condition, for tank sizing. This is the property that matters most: "
                "it sets the tank volume"),
         dict(key="boiling_K", label="Normal boiling point (blank = not cryogenic)", units="K", shown="K",
-             factor=1.0, required=False, range=(1.0, 400.0),
+             factor=1.0, required=False, range=(1.0, 1000.0),       # kerosene boils at 450-540 K (review/REVIEW_21.md B4)
              d="Normal boiling temperature. Given, the tank shrinks when it is filled cold and is sized larger to "
                "make up for it; blank means a storable propellant and no shrinkage"),
         dict(key="insulation_kg_m2", label="Tank insulation mass per square metre", units="kg/m^2",

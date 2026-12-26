@@ -335,7 +335,8 @@ def write_workbook(res, path, figures: dict | None = None, sens_rows=None, comp_
                 ps = spec.propellants[t.propellant]
                 ps_rho = ps.density_kg_m3
                 ull = st.tank.ullage_fraction[t.role]
-                shrink = 0.0 if ps.boiling_K is None else 3 * st.tank.material.alpha_per_K * abs(st.tank.load_temperature_K - ps.boiling_K)
+                shrink = 0.0 if ps.boiling_K is None or ps.boiling_K >= st.tank.load_temperature_K \
+                    else 3 * st.tank.material.alpha_per_K * abs(st.tank.load_temperature_K - ps.boiling_K)
                 vf = 1.0
                 extra = dict(bore=None, web=None, Vp=t.V_liquid)
             n_t = getattr(t, "count", 1)             # side by side: the sheet is per tank, the masses too, so its volume check holds

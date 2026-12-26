@@ -167,7 +167,18 @@ def expand_design(design: dict, assump: dict, reg: list) -> list:
         if sd.get("stage_type", "liquid") == "solid":
             raise PropellantDBError(f"stages.{i}: a solid stage has no oxidiser/fuel pair, so it cannot name "
                                     f"a propellant combination ('{ref}')")
-        c = find(ref, combos)
+        try:
+            c = find(ref, combos)
+        except PropellantDBError as ex:
+            # a name not in the library, or one removed from it, came back as a Python trace (review/REVIEW_21.md A1):
+            # refused at its field, with the library's combinations as fixes, those with the stage's oxidiser first
+            ox = sd.get("oxidizer")
+            ox = ox.get("v") if isinstance(ox, dict) else ox
+            names = sorted(combos, key=lambda k: (combos[k].oxidizer.lower() != str(ox or "").lower(), k))
+            ex.field = f"stages[{i}].propellant_combination"
+            ex.options = [{"label": f"Use {n}", "path": ex.field, "value": n} for n in names[:4]] \
+                + [{"label": "Name no combination (type the propellants)", "path": ex.field, "value": None}]
+            raise
         filled, mismatched, missing = [], [], []
         for key, val, what in (("fuel", c.fuel, "fuel"), ("oxidizer", c.oxidizer, "oxidizer"),
                                ("mixture_ratio_OF", c.of_ratio, "mixture ratio")):

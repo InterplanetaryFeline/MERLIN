@@ -538,7 +538,11 @@ def _stage_pass(spec, st, dv, U, dry_prev, wiring_kg, avionics_kg, next_stage, n
     else:
         if st.structure_mode == "aggregate_s":
             if groups:
-                raise SizingError("aggregate_s structure mode does not support strap-on boosters")
+                # refused with nothing to click (review/REVIEW_21.md B2)
+                raise SizingError("aggregate_s structure mode does not support strap-on boosters",
+                                  field=f"stages[{st.index - 1}].structure_mode",
+                                  options=[{"label": "Itemise the stage's masses (bottom-up)",
+                                            "path": f"stages[{st.index - 1}].structure_mode", "value": "bottom_up"}])
             s = st.structural_factor_s
             mp = staging.propellant_aggregate(U, s, mu)
             dry = staging.inert_from_propellant_s(mp, s) - f_un * mp
@@ -913,7 +917,9 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
             if keep_history:
                 history.append(dict(iteration=it, glom_kg=glom, residual=resid, dry_kg=list(new_dry), loaded_kg=list(new_loaded), length_m=L0))
             if not math.isfinite(glom) or glom > GLOM_RUNAWAY_KG:
-                status, converged = f"diverged (non-finite or > {GLOM_RUNAWAY_KG:.0e} kg)", False
+                # the mass shown is the iteration before, under the line; said so (review/REVIEW_21.md B1)
+                status, converged = (f"diverged (the iterations ran past {GLOM_RUNAWAY_KG:.0e} kg; the last iteration "
+                                     "under it is shown)"), False
                 break
             prev = dict(glom=glom, dry=list(new_dry), loaded=list(new_loaded))
             dry, loaded = new_dry, new_loaded
@@ -946,6 +952,18 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
             if relief:
                 field, options = relief["path"], [relief] + list(options or [])
         field, options = burn_fixes_as_thrust(spec, field, options)
+        if not options and "leaves no usable propellant" in str(ex):
+            # a landing fraction the field accepts (0.5) left nothing to burn, and nothing was offered
+            # (review/REVIEW_21.md B2): the propellant kept for landing is the cause, so it is the fix
+            for s2 in spec.stages:
+                rec = getattr(s2, "recovery", None) or {}
+                if rec.get("mode") in ("ship", "rtls"):
+                    c = f"stages[{s2.index - 1}].recovery"
+                    field = field or c + ".propellant_fraction"
+                    options = ([{"label": "Keep the usual 8.5 % for the landing", "path": c + ".propellant_fraction",
+                                 "value": 0.085}] if rec.get("propellant_method") == "fraction" else []) \
+                        + [{"label": f"Make stage {s2.index} expendable", "path": c + ".mode", "value": "expendable"}]
+                    break
         raise SizingError(f"infeasible design at iteration {it}: {ex}", field=field, options=options) from ex
 
     # R34: the loop is done, so the tolerance comes off and the CONVERGED design is re-checked. A tank that

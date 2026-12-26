@@ -1220,3 +1220,44 @@ def test_r20_a_payload_fraction_under_a_tenth_of_a_per_cent_is_diverged():
     assert convergence.PAYLOAD_FRACTION_DIVERGED == 1e-3
     assert "PAYLOAD_FRACTION_DIVERGED" in open(os.path.join(ROOT, "src", "launch_vehicle", "convergence.py"),
                                                encoding="utf-8").read().split("if resid < cv.tol:", 1)[1][:900]
+
+
+# ---------------------------------------------------------------------------------------------- round 21 (2026-12-26)
+def test_r21_an_unknown_propellant_combination_is_refused_at_its_field():
+    from launch_vehicle.propellant_db import PropellantDBError
+    with pytest.raises(PropellantDBError) as ei:
+        load_design(DEFAULT, ASSUMP, {"stages[1].propellant_combination": "LOX/NoSuchFuel"})
+    assert ei.value.field == "stages[1].propellant_combination"
+    assert ei.value.options and ei.value.options[0]["label"].startswith("Use ")
+    load_design(DEFAULT, ASSUMP, {"stages[1].propellant_combination": ei.value.options[0]["value"]})
+    page = open(os.path.join(ROOT, "src", "launch_vehicle", "webgui.py"), encoding="utf-8").read()
+    assert "EngineDBError, PropellantDBError))" in page
+
+
+def test_r21_a_tank_mass_fraction_over_a_half_is_refused():
+    ov = {"stages[1].tank.mass_method_fuel": "mass_fraction", "stages[1].tank.mass_fraction_fuel": 1.5}
+    with pytest.raises(V.InputError) as ei:
+        V.validate_spec(load_design(DEFAULT, ASSUMP, ov))
+    assert any(i.field == "stages[1].tank.mass_fraction_fuel" for i in ei.value.issues)
+
+
+def test_r21_the_wind_kind_and_gust_unread_by_the_built_in_profile_are_said():
+    s = load_design(DEFAULT, ASSUMP, {"mission.wind.kind": "steady", "mission.wind.gust_increment_mps": 20.0})
+    assert any(i.code == "WINDUNREAD" for i in V.validate_spec(s))
+
+
+def test_r21_cost_year_can_be_set_on_a_design_without_one_and_a_kerosene_boils_hot():
+    from launch_vehicle import user_library
+    load_design(os.path.join(ROOT, "examples", "example_boosters.yaml"), ASSUMP, {"mission.cost_year": 2020})
+    f = next(f for f in user_library.FIELDS["propellant"] if f["key"] == "boiling_K") \
+        if hasattr(user_library, "FIELDS") else None
+    src = open(os.path.join(ROOT, "src", "launch_vehicle", "user_library.py"), encoding="utf-8").read()
+    assert "range=(1.0, 1000.0)" in src
+
+
+def test_r21_a_site_too_far_north_for_the_inclination_offers_a_latitude():
+    from launch_vehicle import orbit
+    with pytest.raises(orbit.OrbitError) as ei:
+        orbit.launch_azimuth_deg(97.4, 90.0)
+    lat = [o for o in ei.value.options if o["path"] == "mission.launch_site.latitude_deg"]
+    assert lat and lat[0]["value"] == 82.6

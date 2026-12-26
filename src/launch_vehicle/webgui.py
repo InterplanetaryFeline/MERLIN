@@ -1893,10 +1893,11 @@ class Handler(BaseHTTPRequestHandler):
         from .launch_sites import LaunchSiteError
         from .stage_type import StageTypeError
         from .engine_db import EngineDBError
+        from .propellant_db import PropellantDBError
         # StageTypeError added after a bad stage index or type came back with a Python trace (review/REVIEW_11.md A4);
         # EngineDBError, an engine name not in the database, after the same (review/REVIEW_15.md A1)
         known = isinstance(ex, (ConfigError, InputError, SizingError, OrbitError, LaunchSiteError, StageTypeError,
-                                EngineDBError))
+                                EngineDBError, PropellantDBError))
         # An error that knows which input caused it, and how to fix it, should say so: the page turns `field`
         # into a jump and each option into a button, instead of leaving the user to read a sentence and work
         # out which of a few hundred inputs it means.
