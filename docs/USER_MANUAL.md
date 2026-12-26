@@ -2198,6 +2198,10 @@ altitude_m,speed_mps
 ...
 ```
 
+The gust is the exception: a `gust_increment_mps` above zero in the design **replaces** the one the file declares,
+and zero keeps the file's. So a design can change a file's gust, but cannot fly a `steady` profile with no gust at
+all: data that already contains the gust is a `gust_envelope`, and should be declared as one.
+
 A `steady` profile without a gust increment is **refused**, not defaulted. Edberg & Costa give no increment for an
 arbitrary site, and a number invented here would be indistinguishable from the answer being right.
 

@@ -301,35 +301,80 @@ def _share_fixes(spec, st, dv, dv_min, mdot_now=None, mdot_max=None, isp_ref=Non
 #: times on the small solid launcher with four 17 t strap-ons and settled at 4,795 kg, still refused
 SHRINK_STEP = 0.75
 SHRINK_TRIES = 6
+#: the scaled-down booster (load, diameter and burn time together) goes on further: on the solid smallsat with six
+#: Soyuz-sized strap-ons the first load that sized was 3,000 kg, 0.08 of the 39 t they carried (measured 2026-12-26)
+SCALED_TRIES = 10
 
 
 def _checked_shrink(spec, opt):
     """The "carry less propellant per booster" fix, sized before it is offered: the worked-out value if it gets past
-    this refusal (it sizes, or the next refusal is another one, such as a casing now too wide for its smaller load, with
-    its own fix), else the first of SHRINK_TRIES smaller loads (each SHRINK_STEP of the last) that does; None if none
-    does, so that a button which brings the user straight back here is never offered."""
+    this refusal (it sizes, or the next refusal is another one with its own fix), else the first of SHRINK_TRIES smaller
+    loads (each SHRINK_STEP of the last) that does; None if none does, so that a button which brings the user straight
+    back here is never offered.
+
+    Each load is tried as it is, and then as a smaller booster of the same proportions: the diameter and the burn time
+    scaled as the cube root of the load (the thrust following, when the boosters are set by their thrust). The load
+    alone kept a 2.68 m casing with no barrel left between its domes, and a 120 s burn the core still had to outlast:
+    on the solid smallsat with Soyuz-sized strap-ons every load-only offer was refused (review/REVIEW_18.md B2,
+    REVIEW_24.md B3), while 2 strap-ons of 5 t, 1.4 m and 60 s sized to 28 t (measured 2026-12-26)."""
     import copy
     b = getattr(spec, "boosters", None)
     if b is None or _IN_RELIEF or not opt.get("value"):
         return opt
+    by_thrust = getattr(b, "thrust_mode", "burn_time") == "thrust"
     each = float(opt["value"])
-    for k in range(SHRINK_TRIES + 1):
-        s = copy.deepcopy(spec)
-        s.boosters.prop_mass_each_kg = each
+    m0 = float(b.prop_mass_each_kg)
+
+    def gets_past(s, sized_only=False):
         _IN_RELIEF.append(1)
         try:
-            past = size_vehicle(s, keep_history=False).converged
+            return size_vehicle(s, keep_history=False).converged
         except (SizingError, ValueError) as ex2:
-            past = "more than its delta-v share" not in str(ex2)
+            # past this refusal, onto another with its own fix; a casing with no barrel is this load's own dead end
+            return not sized_only and "more than its delta-v share" not in str(ex2) and "no barrel length" not in str(ex2)
         finally:
             _IN_RELIEF.pop()
-        if past:
+
+    for k in range(max(SHRINK_TRIES, SCALED_TRIES) + 1):
+        s = copy.deepcopy(spec)
+        s.boosters.prop_mass_each_kg = each
+        if k <= SHRINK_TRIES and gets_past(s):
             if k == 0:
                 return opt
             return dict(opt, value=round(each, 1),
-                        label=f"Carry {each:,.0f} kg per booster instead of {b.prop_mass_each_kg:,.0f} kg",
+                        label=f"Carry {each:,.0f} kg per booster instead of {m0:,.0f} kg",
                         note="the load that brings the boosters' propellant down to what the core burns alongside "
                              "them still left them too large once the vehicle was resized; this one gets past it")
+        r = (each / m0) ** (1.0 / 3.0) if m0 > 0 else 1.0
+        d_new = round(float(b.diameter_m) * r, 2) if b.diameter_m else None
+        t_new = round(float(b.burn_time_s) * r, 1) if b.burn_time_s else None
+        s = copy.deepcopy(spec)
+        s.boosters.prop_mass_each_kg = each
+        if d_new:
+            s.boosters.diameter_m = d_new
+        if t_new:
+            s.boosters.burn_time_s = t_new
+            if by_thrust:
+                s.boosters.thrust_vac_each_N = round(each * G0 * b.isp_vac_s / t_new, -2)
+        # sized, not only past: smaller boosters past this refusal were refused next for a lift-off T/W of 2.04 from
+        # the strap-ons alone against the 2.00 asked for, and the smaller load after it sized
+        if gets_past(s, sized_only=True):
+            sets = {opt["path"]: round(each, 1)}
+            if d_new:
+                sets["boosters.diameter_m"] = d_new
+            if t_new:
+                if by_thrust:
+                    sets["boosters.thrust_vac_each_N"] = s.boosters.thrust_vac_each_N
+                else:
+                    sets["boosters.burn_time_s"] = t_new
+            out = {k_: v for k_, v in opt.items() if k_ not in ("path", "value")}
+            out["set"] = sets
+            out["label"] = (f"Smaller boosters: {each:,.0f} kg each instead of {m0:,.0f} kg"
+                            + (f", {d_new:.2f} m across" if d_new else "") + (f", a {t_new:.0f} s burn" if t_new else ""))
+            out["note"] = ("the same booster scaled down: its load to what the core burns alongside it, and its "
+                           "diameter and burn time as the cube root of the load, so the casing keeps its proportions "
+                           "and the core has less to outlast. A starting point, not an optimum")
+            return out
         each *= SHRINK_STEP
     return None
 

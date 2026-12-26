@@ -1022,13 +1022,13 @@ def validate_spec(spec) -> list:
             E("GIMB", f"{p}: the gimbal method 'user' needs the gimbal mass per engine", field=f"{fp}.engine.gimbal_user_per_engine_kg",
               options=[_set("Gimbal mass from Edberg & Costa's relation (Table 8.9)", f"{fp}.engine.gimbal_method", "mer"),
                        _set("No separate gimbal mass", f"{fp}.engine.gimbal_method", "none")])
-        if e.gimbal_method == "mer" and not e.chamber_pressure_Pa:
+        if e.gimbal_method == "mer" and e.chamber_pressure_Pa is None:       # 0 is ENGPC's, below (review/REVIEW_25.md)
             E("GIMB", f"{p}: the gimbal MER (Table 8.9) needs a chamber pressure" + _db_hint(e, "chamber_pressure_Pa")
                       + "; give one in the design file or set gimbal_method to 'none'", field=f"{fp}.engine.chamber_pressure_Pa",
               options=[_set("No separate gimbal mass", f"{fp}.engine.gimbal_method", "none"),
                        _go("Type the chamber pressure", f"{fp}.engine.chamber_pressure_Pa")])
         if e.chamber_pressure_Pa is not None and (not _finite(e.chamber_pressure_Pa) or e.chamber_pressure_Pa < 0
-                                                   or 0 < e.chamber_pressure_Pa < CHAMBER_PC_MIN_PA):
+                                                   or e.chamber_pressure_Pa < CHAMBER_PC_MIN_PA):
             # -1 Pa reached the split optimiser and came back as "must be real number, not complex" (review/REVIEW_24.md)
             # 0.1 bar was accepted, and ran a stage away to a 4.2 km vehicle (review/REVIEW_23.md)
             _pc = e.chamber_pressure_Pa / 1e5 if _finite(e.chamber_pressure_Pa) else e.chamber_pressure_Pa

@@ -251,7 +251,8 @@ mission:
       v: 0.0
       u: m/s
       d: Gust speed added on top of a 'steady' profile. REQUIRED for kind = steady and refused if left at zero, because Edberg & Costa give no increment for an arbitrary site and guessing one here would be indistinguishable from
-        the answer being right. Ignored for a gust_envelope profile
+        the answer being right. A value above zero replaces the gust a profile file declares in its header; zero keeps the file's. A steady profile is never flown with no gust - for data that already contains the gust, declare it
+        gust_envelope instead. Ignored for a gust_envelope profile
       s: No Edberg & Costa value for an arbitrary site
       t: assumed
 fairing:

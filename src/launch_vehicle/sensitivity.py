@@ -58,9 +58,18 @@ def _case_spec(design, assump, ov, base_overrides, base_spec):
     return sp
 
 
-def run_cases(design, assump, study, cases, base_glom=None, base_overrides=None, base_res=None) -> list:
+class Cancelled(Exception):
+    """Raised by a `tick` to stop the studies between two cases (the GUI's Cancel)."""
+
+
+def run_cases(design, assump, study, cases, base_glom=None, base_overrides=None, base_res=None, tick=None) -> list:
     """Size each case. A case is (label, value, overrides), or (label, value, overrides, True) for the design point,
-    which is the base result itself rather than a second sizing of it."""
+    which is the base result itself rather than a second sizing of it.
+
+    `tick(study, label)` is called before each case that is sized: for the GUI's progress line, which counts them, and
+    its Cancel, which raises Cancelled from it. A tick that returns True skips the sizing (count_cases). Each case can
+    take 20 s on a vehicle flown on simulated losses with a landing (falcon9_recovered: 7 payload cases in 137 s,
+    measured 2026-12-26), so the dozens of cases took over 10 minutes with nothing said."""
     out = []
     base_spec = base_res.spec if base_res is not None else None
     for case in cases:
@@ -68,6 +77,8 @@ def run_cases(design, assump, study, cases, base_glom=None, base_overrides=None,
         here = len(case) > 3 and case[3]
         if here and base_res is not None:
             out.append(_row(study, label, value, base_res, base_glom=base_glom, design_point=True))
+            continue
+        if tick is not None and tick(study, label):
             continue
         try:
             sp = _case_spec(design, assump, ov, base_overrides, base_spec)
@@ -136,13 +147,25 @@ def _liquid_propellants(spec):
     return [n for i, n in enumerate(names) if n and n in spec.propellants and n not in names[:i]]
 
 
-def standard_studies(design, assump, base_res, base_overrides=None) -> list:
+def count_cases(design, assump, base_res, base_overrides=None) -> int:
+    """How many sizings standard_studies and configuration_comparison will run, without running them."""
+    n = [0]
+
+    def tick(_study, _label):
+        n[0] += 1
+        return True
+    standard_studies(design, assump, base_res, base_overrides, tick=tick)
+    configuration_comparison(design, assump, base_res, base_overrides, tick=tick)
+    return n[0]
+
+
+def standard_studies(design, assump, base_res, base_overrides=None, tick=None) -> list:
     """The one-at-a-time studies about `base_res`, which was sized from `design` with `base_overrides`."""
     g0 = base_res.glom_kg
     spec = base_res.spec
     N = len(spec.stages)
     liquid = [j for j, s in enumerate(spec.stages) if not s.is_solid]
-    run = lambda study, cases: run_cases(design, assump, study, cases, g0, base_overrides, base_res)  # noqa: E731
+    run = lambda study, cases: run_cases(design, assump, study, cases, g0, base_overrides, base_res, tick)  # noqa: E731
     rows = []
     rows += run("Payload mass [kg]", _scaled(spec.payload_mass_kg, lambda v: f"{v:,.0f}",
                                              lambda v: {"mission.payload_mass_kg": v}))
@@ -191,7 +214,7 @@ def standard_studies(design, assump, base_res, base_overrides=None) -> list:
     return rows
 
 
-def configuration_comparison(design, assump, base_res, base_overrides=None) -> list:
+def configuration_comparison(design, assump, base_res, base_overrides=None, tick=None) -> list:
     """Propellant-combination comparison on the SAME mission: upper stage variants (all else equal)."""
     g0 = base_res.glom_kg
     N = len(base_res.spec.stages)
@@ -217,4 +240,5 @@ def configuration_comparison(design, assump, base_res, base_overrides=None) -> l
         if top.oxidizer != "LOX":
             ov = {**ov, f"stages.{j}.oxidizer": "LOX"}
         cases.append((label, f"LOX/{fuel}", ov))
-    return run_cases(design, assump, "Upper-stage propellant combination (same mission)", cases, g0, base_overrides, base_res)
+    return run_cases(design, assump, "Upper-stage propellant combination (same mission)", cases, g0, base_overrides, base_res,
+                     tick)

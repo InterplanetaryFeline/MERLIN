@@ -1327,3 +1327,110 @@ def test_r24_a_negative_chamber_pressure_is_refused_not_a_trace():
     with pytest.raises(V.InputError) as ei:
         V.validate_spec(load_design(DEFAULT, ASSUMP, {"stages[0].engine.cycle": "Expander-Bleed"}))
     assert "Use 'expander_bleed'" in [o["label"] for i in ei.value.issues for o in (i.options or [])]
+
+
+# ------------------------------------------------------------------------ the open items of rounds 18-25 (2026-12-26)
+HTP = os.path.join(ROOT, "examples", "example_htp_kerolox.yaml")
+
+
+def test_open_htp_unknown_combination_offers_only_what_its_engine_burns():
+    from launch_vehicle.propellant_db import PropellantDBError
+    with pytest.raises(PropellantDBError) as ei:
+        load_design(HTP, ASSUMP, {"stages[0].propellant_combination": "HTP/RP1"})
+    vals = [o["value"] for o in ei.value.options]
+    assert vals == ["HTP-98/RP-1", None]
+
+
+def test_open_htp_combination_clash_points_at_the_combination_not_a_missing_oxidiser_leaf():
+    with pytest.raises(V.InputError) as ei:
+        V.validate_spec(load_design(HTP, ASSUMP, {"stages[0].propellant_combination": "HTP-90/RP-1"}))
+    choice = [i for i in ei.value.issues if i.code == "CHOICE"]
+    assert choice and choice[0].field == "stages[0].propellant_combination"
+    opts = choice[0].options
+    assert {o["path"] for o in opts} == {"stages[0].propellant_combination"}
+    assert opts[0]["value"] == "HTP-98/RP-1"
+
+
+def test_open_htp_takes_a_chamber_pressure_over_its_database_engines():
+    spec = load_design(HTP, ASSUMP, {"stages[0].engine.chamber_pressure_Pa": 7.0e6})
+    assert spec.stages[0].engine.chamber_pressure_Pa == 7.0e6       # the design's value wins over BA-44's 100 bar
+    with pytest.raises(V.InputError) as ei:
+        V.validate_spec(load_design(HTP, ASSUMP, {"stages[0].engine.chamber_pressure_Pa": 5.0e4}))
+    assert any(i.code == "ENGPC" for i in ei.value.issues)
+
+
+def test_open_a_chamber_pressure_of_zero_is_engpc_not_the_gimbal_rule():
+    with pytest.raises(V.InputError) as ei:
+        V.validate_spec(load_design(DEFAULT, ASSUMP, {"stages[0].engine.chamber_pressure_Pa": 0.0}))
+    codes = {i.code for i in ei.value.issues if i.level == "ERROR"}
+    assert "ENGPC" in codes and "GIMB" not in codes
+
+
+def test_open_a_refused_change_offers_the_designs_own_value_back():
+    from launch_vehicle import webgui
+    opts = webgui._put_back(DEFAULT, {"stages.1.engine.isp_vac_s": 0}, "stages[1].engine.isp_vac_s", [])
+    assert opts and opts[0]["value"] == 340.0 and opts[0]["label"] == "Put back 340 s, the design's own"
+    # not when the field was not changed, nor when the change is the design's own value
+    assert webgui._put_back(DEFAULT, {"mission.payload_mass_kg": 1}, "stages[1].engine.isp_vac_s", []) == []
+    assert webgui._put_back(DEFAULT, {"stages[1].engine.isp_vac_s": 340.0}, "stages[1].engine.isp_vac_s", []) == []
+
+
+def _solid_smallsat_with_soyuz_boosters():
+    """The review's base (review/REVIEW_18.md B2): the all-solid smallsat with Soyuz 2.1b's strap-on block."""
+    import tempfile
+    import yaml
+    with open(os.path.join(ROOT, "examples", "example_solid_smallsat.yaml"), encoding="utf-8") as f:
+        d = yaml.safe_load(f)
+    with open(os.path.join(ROOT, "validation", "soyuz2_1b.yaml"), encoding="utf-8") as f:
+        d["boosters"] = yaml.safe_load(f)["boosters"]
+    fd, path = tempfile.mkstemp(suffix=".yaml")
+    with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
+        yaml.safe_dump(d, f, sort_keys=False)
+    return path
+
+
+def test_open_boosters_too_big_for_a_small_solid_core_get_a_smaller_booster_that_sizes():
+    path = _solid_smallsat_with_soyuz_boosters()
+    try:
+        with pytest.raises(SizingError) as ei:
+            _size(path)
+        assert "more than its delta-v share" in str(ei.value)
+        small = [o for o in (ei.value.options or []) if o.get("label", "").startswith("Smaller boosters")]
+        assert small, [o.get("label") for o in ei.value.options or []]
+        ch = _changes(small[0])
+        assert {"boosters.propellant_mass_each_kg", "boosters.diameter_m", "boosters.burn_time_s"} <= set(ch)
+        assert _size(path, ch).converged
+    finally:
+        os.remove(path)
+
+
+def test_open_a_refusal_with_no_fix_offers_undoing_the_change_that_caused_it():
+    from launch_vehicle import webgui
+    ov = {"stages[1].engine.isp_vac_s": 60.0, "mission.payload_mass_kg": 5000.0}
+    opts = webgui._undo_fixes(DEFAULT, ASSUMP, ov)
+    assert any(o["set"] == {"stages[1].engine.isp_vac_s": 340.0} for o in opts), [o["label"] for o in opts]
+    assert all("checked: it sizes" in o["note"] or "together do" in o["note"] for o in opts)
+
+
+def _wait_job(job, limit_s=300):
+    import time
+    t0 = time.time()
+    while job["state"] == "running" and time.time() - t0 < limit_s:
+        time.sleep(0.2)
+    return job
+
+
+def test_open_sensitivity_runs_in_the_background_with_progress_and_can_be_cancelled():
+    from launch_vehicle import webgui, sensitivity
+    path = os.path.join("validation", "pegasus_xl.yaml")
+    jid = webgui._start_sensitivity({"path": path, "overrides": {}})["job"]
+    job = _wait_job(webgui._SENS_JOBS[jid])
+    st = webgui._sens_status(job)
+    assert st["state"] == "done" and st["total"] > 0 and st["done"] == st["total"]
+    assert st["result"]["studies"] and st["left_s"] is None
+    base = size_vehicle(load_design(os.path.join(ROOT, path), ASSUMP), keep_history=False)
+    assert sensitivity.count_cases(os.path.join(ROOT, path), ASSUMP, base) == st["total"]
+    # cancelled before it starts: it stops at the first case, and says so
+    jid = webgui._start_sensitivity({"path": path, "overrides": {}})["job"]
+    webgui._SENS_JOBS[jid]["cancel"].set()
+    assert _wait_job(webgui._SENS_JOBS[jid])["state"] == "cancelled"

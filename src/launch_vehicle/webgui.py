@@ -17,6 +17,7 @@ import io
 import json
 import math
 import os
+import re
 import threading
 import time
 import traceback
@@ -1180,6 +1181,178 @@ def _flies_every_split(design_path, assump_path, overrides, changes):
     return bool(getattr(sp, "optimise_dv", False)) and sp.mission.get("loss_model") == "simulated"
 
 
+def _put_back(design_path, overrides, field, options):
+    """A refusal at a field the user changed offers the design's own value back, first. An Isp of 0 was offered only
+    "Pick a real engine", with no value to click (review/REVIEW_25.md B3); the value the design file holds is one."""
+    if not field or not overrides:
+        return options
+    norm = lambda p: re.sub(r"\.(\d+)(?=\.|$)", r"[\1]", str(p))
+    if not any(norm(k) == norm(field) for k in overrides):
+        return options
+    try:
+        cur, _m, reg = load_yaml_annotated(design_path)
+        units = next((r.get("units") for r in reg if norm(r.get("path")) == norm(field)), "-")
+        for k in re.sub(r"\[(\d+)\]", r".\1", str(field)).split("."):
+            cur = cur[int(k)] if isinstance(cur, list) else cur[k]
+    except Exception:                                    # noqa: BLE001 - not in the file (a database or library value)
+        return options
+    mine = next(v for k, v in overrides.items() if norm(k) == norm(field))
+    if cur is None or isinstance(cur, (dict, list)) or cur == mine:
+        return options
+    if any(o.get("path") == field and o.get("value") == cur for o in options or []):
+        return options
+    if isinstance(cur, (int, float)) and not isinstance(cur, bool):
+        shown = (f"{cur:,.0f}" if abs(cur) >= 1000 else f"{cur:g}") + ("" if units in (None, "-", "") else f" {units}")
+    else:
+        shown = repr(cur)
+    return [{"label": f"Put back {shown}, the design's own", "path": field, "value": cur,
+             "note": "the value in the design file, before your change"}] + list(options or [])
+
+
+#: a refusal with nothing to offer tries undoing the user's changes, a group at a time, for at most this long
+UNDO_BUDGET_S = 120.0
+UNDO_MAX_GROUPS = 6
+
+
+def _undo_fixes(design_path, assump_path, overrides):
+    """For a refusal that has no fix of its own: undo the user's changes a group at a time (the inputs of one block
+    together: the launch site's name and latitude, the orbit's type and inclination), size each, and offer those that
+    size. Delta IV Heavy sent to GEO from 89.9 deg N, and Saturn V landing with 5 t of propellant, diverged with nothing
+    to click (review/REVIEW_25.md B3, REVIEW_21.md); the design as it was saved sizes, so one of the changes is the
+    cause, and which one is found by trying. Only the undos that size are offered, each checked within UNDO_BUDGET_S."""
+    if not overrides:
+        return []
+    norm = lambda p: re.sub(r"\.(\d+)(?=\.|$)", r"[\1]", str(p))
+    groups = {}
+    for k in overrides:
+        groups.setdefault(norm(k).rsplit(".", 1)[0], []).append(k)
+    if len(groups) > UNDO_MAX_GROUPS:
+        return []
+    try:
+        raw = load_yaml_annotated(design_path)[0]
+    except Exception:                                    # noqa: BLE001
+        return []
+
+    def own(path):
+        cur = raw
+        try:
+            for k in re.sub(r"\[(\d+)\]", r".\1", str(path)).split("."):
+                cur = cur[int(k)] if isinstance(cur, list) else cur[k]
+            return cur
+        except (KeyError, IndexError, ValueError, TypeError):
+            return None
+
+    def shown(v):
+        if isinstance(v, float):
+            return f"{v:,.0f}" if abs(v) >= 1000 else f"{v:g}"
+        return "none" if v is None else str(v)
+
+    from .optimization import apply_optimum
+
+    def sizes(trial):
+        try:
+            sp, _n = apply_optimum(load_design(design_path, assump_path, trial or None))
+            r = size_vehicle(sp, keep_history=False)
+        except Exception:                                # noqa: BLE001 - this undo does not size either
+            return None
+        # converged is enough: the design as saved may break a check of its own (Delta IV Heavy's BOOSTBURN), and the
+        # note says what is still broken, as the other fixes' notes do
+        return r if getattr(r, "converged", False) else None
+
+    def left(r):
+        codes = sorted({i.code for i in (r.issues or []) if getattr(i, "level", "") == "ERROR"})
+        return f", but still breaks {', '.join(codes)}" if codes else ""
+
+    t0, out = time.time(), []
+    for parent, keys in groups.items():
+        if time.time() - t0 > UNDO_BUDGET_S:
+            break
+        r = sizes({k: v for k, v in overrides.items() if k not in keys})
+        if r is None:
+            continue
+        sets = {norm(k): own(k) for k in keys}
+        what = ", ".join(f"{p.rsplit('.', 1)[-1].replace('_', ' ')} {shown(v)}" for p, v in sets.items())
+        out.append({"label": f"Undo your change to {parent}: {what}", "set": sets,
+                    "note": f"back to the design file's values; checked: it sizes, at {r.glom_kg / 1e3:,.1f} t{left(r)}"})
+    if not out and len(groups) > 1 and time.time() - t0 <= UNDO_BUDGET_S:
+        # no one change is the cause: Delta IV Heavy from 89.9 deg N to GEO needs both the launch site and the orbit back
+        r = sizes({})
+        if r is not None:
+            out.append({"label": "Undo all your changes (the design as saved)",
+                        "set": {norm(k): own(k) for k in overrides},
+                        "note": f"no one of your changes undone on its own sizes; all of them together do, at "
+                                f"{r.glom_kg / 1e3:,.1f} t{left(r)}"})
+    return out
+
+
+_SENS_JOBS = {}
+
+
+def _sens_status(job) -> dict:
+    """Progress of a background sensitivity run: cases done of the total, the time so far and an estimate of what is
+    left at the pace so far, and the result once it is there."""
+    el = time.time() - job["t0"]
+    done, total = job["done"], job["total"]
+    left = el / done * (total - done) if done and total > done else None
+    out = {k: job[k] for k in ("done", "started", "total", "study", "state", "error")}
+    out["stopping"] = job["cancel"].is_set() and job["state"] == "running"
+    out.update(elapsed_s=round(el, 1), left_s=None if left is None else round(left, 0))
+    if job["state"] == "done":
+        out["result"] = job["result"]
+    return out
+
+
+def _start_sensitivity(b) -> dict:
+    """Run the studies in a thread, so the page can show how far they are and stop them (`/api/sensitivity_status`,
+    `/api/sensitivity_cancel`). A vehicle flown on simulated losses with a landing takes about 20 s a case, and the
+    request ran for over 10 minutes with only a spinner (review/REVIEW_21.md B5; measured 2026-12-26)."""
+    import uuid
+    from . import sensitivity as _sens
+    st = _STATE.get(b.get("token") or "")
+    if st is not None:
+        p, ov, base, assump = st["design"], st["overrides"], st["res"], st["assump"]
+    else:
+        assump = DEFAULT_ASSUMPTIONS
+        p = _safe_design_path(b.get("path") or "config/default_design.yaml")
+        ov = b.get("overrides") or {}
+        base = None
+    jid = uuid.uuid4().hex[:12]
+    job = {"done": 0, "started": 0, "total": 0, "study": "", "state": "running", "error": None, "result": None,
+           "t0": time.time(), "cancel": threading.Event()}
+    for old in list(_SENS_JOBS)[:-4]:
+        _SENS_JOBS.pop(old, None)
+    _SENS_JOBS[jid] = job
+
+    def tick(study, _label):
+        if job["cancel"].is_set():
+            raise _sens.Cancelled()
+        job["study"] = study
+        job["done"] = job["started"]        # the cases finished: the estimate is from them, not the one starting
+        job["started"] += 1
+        return False
+
+    def work():
+        nonlocal base
+        try:
+            with _LOCK:
+                if base is None:
+                    base = size_vehicle(_sized_spec(p, ov))
+                job["total"] = _sens.count_cases(p, assump, base, ov)
+                job["t0"] = time.time()
+                rows = _sens.standard_studies(p, assump, base, ov, tick=tick)
+                comp = _sens.configuration_comparison(p, assump, base, ov, tick=tick)
+            job["done"] = job["started"]
+            job["result"] = {"baseline_glom_kg": base.glom_kg, "token": b.get("token") if st else None,
+                             "studies": rows, "configurations": comp}
+            job["state"] = "done"
+        except _sens.Cancelled:
+            job["state"] = "cancelled"
+        except Exception as ex:                          # noqa: BLE001 - said on the page, as the other routes do
+            job["state"], job["error"] = "failed", f"{type(ex).__name__}: {ex}"
+    threading.Thread(target=work, daemon=True).start()
+    return {"job": jid}
+
+
 def _land_fixes(design_path, assump_path, overrides, options, message=None, inputs_only=False):
     """The refusal's one-click fixes, each sized to see whether it lands. A fix whose sizing is refused again with a
     fix of the same family (`_fix_family`) - the other tank of the same stage, the next stage up that is now too wide -
@@ -1531,8 +1704,11 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
         except (ConfigError, InputError) as ex:
             # a refusal of the inputs themselves (a strap-on thrust outside its burn range, a latitude past the pole)
             # has its fixes checked too: they are sized as any other
+            ex.options = _put_back(design_path, overrides, getattr(ex, "field", None), getattr(ex, "options", None))
             if getattr(ex, "options", None):
                 ex.options = _land_fixes(design_path, assump_path, overrides, ex.options, str(ex))
+            if not getattr(ex, "options", None):
+                ex.options = _undo_fixes(design_path, assump_path, overrides) or None
             raise
         # If the design asks to be optimised, the allocation is replaced BEFORE sizing, so everything
         # downstream - mass, geometry, loads, drawing, cost - describes the split that is reported.
@@ -1542,12 +1718,15 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
         try:
             res = size_vehicle(spec)
         except (SizingError, InputError) as ex:
+            ex.options = _put_back(design_path, overrides, getattr(ex, "field", None), getattr(ex, "options", None))
             if not getattr(spec, "optimise_dv", False):
                 ex.options = _land_fixes(design_path, assump_path, overrides, getattr(ex, "options", None), str(ex))
             elif isinstance(ex, InputError):
                 # a refusal of the inputs costs nothing to check against the input checks, optimiser or not
                 ex.options = _land_fixes(design_path, assump_path, overrides, getattr(ex, "options", None), str(ex),
                                          inputs_only=True)
+            if not getattr(ex, "options", None):
+                ex.options = _undo_fixes(design_path, assump_path, overrides) or None
             # the optimiser found no split that sizes, so the design's own split was sized and refused: say both, or the
             # refusal reads as the optimiser's and fixing it looks like it changed nothing
             if opt_note and not opt_note.get("applied"):
@@ -2385,7 +2564,20 @@ class Handler(BaseHTTPRequestHandler):
                 except _cea.CeaError as ex:
                     return self._send(400, {"error": str(ex), "field": ex.field})
                 return self._send(200, _json_safe(out))
+            if u.path == "/api/sensitivity_status":
+                job = _SENS_JOBS.get(str(b.get("job") or ""))
+                if job is None:
+                    raise ConfigError("no such sensitivity run - start it again")
+                return self._send(200, _sens_status(job))
+            if u.path == "/api/sensitivity_cancel":
+                job = _SENS_JOBS.get(str(b.get("job") or ""))
+                if job is not None:
+                    job["cancel"].set()
+                return self._send(200, {"ok": True})
             if u.path == "/api/sensitivity":
+                if b.get("background"):
+                    # in a thread, from the same stored result (_start_sensitivity: _STATE.get(token))
+                    return self._send(200, _start_sensitivity(b))
                 # The one-at-a-time studies and the configuration comparison. They run in the CLI by
                 # default and reach the workbook, but had no way in from the browser at all - so the
                 # question "what is this design most sensitive to" could only be asked on a terminal.

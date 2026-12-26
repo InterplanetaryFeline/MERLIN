@@ -111,6 +111,12 @@ CREATABLE_LEAVES = {("mission", "cost_year"): dict(u="-", d="The year the costs 
                     ("engine", "from_database"): dict(u="-", d="Name a row from config/engine_database.yaml and it fills "
                                                       "thrust, Isp, chamber pressure, area ratio, mass, envelope and mixture "
                                                       "ratio; leave empty for a rubber engine"),
+                    # an engine from the database takes its chamber pressure from the row, and the design file then
+                    # has no leaf to override it with (review/REVIEW_24.md B1: the HTP example refused every chamber-
+                    # pressure fix with "unknown parameter path"). Set, the design's value wins over the row's
+                    ("engine", "chamber_pressure_Pa"): dict(u="Pa", d="Chamber pressure. Sets the nozzle envelope (Eqs. "
+                                                            "8:28/8:30) and the sea-level Isp; a database engine fills it "
+                                                            "from its row, and a value here replaces the row's"),
                     ("motor", "from_database"): dict(u="-", d="Name a solid motor from the database and it fills its "
                                                      "propellant, Isp, thrust and mass; leave empty to size the motor"),
                     ("engine", "use_upper_stage_engine"): dict(u="-", d="Stage 1 only: fly a multiple of the second "
@@ -255,7 +261,10 @@ def _read_frozen(sd: dict, ctx: str):
 #: REVIEW_18): the wind is optional, and a design without it flies Edberg & Costa's profile
 WIND_LEAVES = {"profile": dict(u="-", d="The winds-aloft profile: book_amr_95 (Edberg & Costa's), or a file"),
                "kind": dict(u="-", d="gust_envelope | steady: what the profile's speeds are"),
-               "gust_increment_mps": dict(u="m/s", d="Gust added on top of a steady profile")}
+               "gust_increment_mps": dict(u="m/s", d="Gust added on top of a steady profile. Above zero it replaces "
+                                                     "the gust a profile file declares; zero keeps the file's. A steady "
+                                                     "profile always has a gust: for data that already contains it, "
+                                                     "use kind gust_envelope")}
 
 
 def creatable_meta(keys) -> dict | None:

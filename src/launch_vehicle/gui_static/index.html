@@ -4438,15 +4438,48 @@ function renderTradeSweep(v) {
    One-at-a-time studies and the configuration comparison. Both ran in the CLI by default and reached the
    Excel workbook, and neither had any way in from the browser - so "what is this design most sensitive to",
    which is the question a preliminary model exists to answer, could only be asked from a terminal. */
+// The studies run on the server in the background and are asked after once a second: the page says how many cases
+// are done of how many, about how long is left at the pace so far, and can stop them. A vehicle flown on simulated
+// losses with a landing takes about 20 s a case, and the run took over 10 minutes behind a bare spinner.
 async function fetchSensitivity() {
-  busy(true, "sizing the design once per case …");
+  const post = (url, body) => api(url, {method: "POST", headers: {"Content-Type": "application/json"},
+                                        body: JSON.stringify(body)});
+  busy(true, "working out the cases …");
+  S.sensJob = null; S.sensProg = null;
   try {
-    S.sens = await api("/api/sensitivity", {method: "POST", headers: {"Content-Type": "application/json"},
-                                            body: JSON.stringify({path: S.path, overrides: S.overrides,
-                                                                  token: S.res ? S.res.token : null})});
+    const {job} = await post("/api/sensitivity", {path: S.path, overrides: S.overrides,
+                                                   token: S.res ? S.res.token : null, background: true});
+    S.sensJob = job; render();
+    for (;;) {
+      await new Promise(r => setTimeout(r, 1000));
+      const p = await post("/api/sensitivity_status", {job});
+      S.sensProg = p;
+      if (p.state === "done") { S.sens = p.result; break; }
+      if (p.state === "cancelled") { S.sens = S.sens || null; S.sensNote = `Stopped after ${p.done} of ${p.total} cases.`; break; }
+      if (p.state === "failed") { S.sens = {error: p.error}; break; }
+      const left = p.left_s === null || p.left_s === undefined ? "" : `, about ${fmtDur(p.left_s)} left`;
+      busy(true, p.stopping ? "sensitivity: stopping after the case that is running …"
+                 : p.total ? `sensitivity: case ${p.started} of ${p.total}${left}` : "sizing the design, then counting the cases …");
+      updateSensProgress();
+    }
   } catch (e) { S.sens = {error: String(e.message || e)}; }
-  finally { busy(false); }
+  finally { S.sensJob = null; S.sensProg = null; busy(false); }
   render();
+}
+
+function fmtDur(s) {
+  s = Math.max(0, Math.round(s));
+  return s < 90 ? `${s} s` : `${Math.round(s / 60)} min`;
+}
+
+function updateSensProgress() {
+  const box = $("#sensProg");
+  if (!box || !S.sensProg) return;
+  const p = S.sensProg;
+  const left = p.left_s === null || p.left_s === undefined ? "working out the pace" : `about ${fmtDur(p.left_s)} left`;
+  box.textContent = p.stopping ? `Stopping after the case that is running (case ${p.started} of ${p.total}); a case can take 20 s.`
+                 : p.total ? `Case ${p.started} of ${p.total} (${p.study || "starting"}): ${fmtDur(p.elapsed_s)} so far, ${left}.`
+                 : "Sizing the design, then counting the cases …";
 }
 
 function renderSensitivity(v) {
@@ -4455,9 +4488,22 @@ function renderSensitivity(v) {
     "Each case re-sizes the whole vehicle with one input changed, so the effect shown is the converged "
     + "one and not a derivative. A case that does not converge keeps its row and its reason."}));
   const bar = el("div", {class: "toolbar"});
+  if (S.sensJob) {
+    bar.append(el("button", {text: "Cancel", onclick: async ev => {
+      ev.target.disabled = true;
+      if (S.sensProg) { S.sensProg.stopping = true; updateSensProgress(); }
+      await api("/api/sensitivity_cancel", {method: "POST", headers: {"Content-Type": "application/json"},
+                                            body: JSON.stringify({job: S.sensJob})});
+    }}));
+    v.append(bar);
+    v.append(el("p", {class: "small", id: "sensProg"}));
+    updateSensProgress();
+    return;
+  }
   bar.append(el("button", {class: "primary", text: S.sens ? "Run again" : "Run the studies",
                            onclick: () => fetchSensitivity()}));
   v.append(bar);
+  if (S.sensNote) { v.append(el("p", {class: "small", text: S.sensNote})); S.sensNote = ""; }
   const s = S.sens;
   if (!s) {
     v.append(el("p", {class: "small", text:

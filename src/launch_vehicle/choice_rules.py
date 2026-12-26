@@ -203,6 +203,23 @@ def evaluate(get, paths, ctx: Ctx):
                     if not _same(name, want):
                         rule_out(path, name, f"the stage names the {combo} combination, whose {role} is {want}; "
                                              f"clear the combination to choose another")
+                e_db = ctx.engines.get(engine) if not _blank(engine) else None
+                if not _blank(val) and not _same(val, want) and e_db and _same(e_db.get(role), val):
+                    # the stage's propellant is its database engine's, not a leaf of the design: "Use HTP-90" wrote
+                    # stages[0].oxidizer, which the HTP example does not have (review/REVIEW_23.md B1)
+                    fits = [k for k, o in ctx.combos.items()
+                            if all(_same(o.get(r), e_db.get(r)) for r in ("fuel", "oxidizer") if e_db.get(r))]
+                    conflicts.append(dict(
+                        field=f"{s}.propellant_combination",
+                        message=f"Stage {i + 1} names the {combo} combination, whose {role} is {want}, but its engine, "
+                                f"{engine}, burns {val}.",
+                        options=[{"label": f"Use {k}", "path": f"{s}.propellant_combination", "value": k,
+                                  "note": f"what {engine} burns"} for k in fits[:2]]
+                        + [{"label": "Clear the combination", "path": f"{s}.propellant_combination", "value": None,
+                            "note": f"keep {engine}'s propellants"}]))
+                    # no "No database engine" here: the stage then has none of the engine's figures and is refused for
+                    # each missing one (checked 2026-12-26)
+                    continue
                 if not _blank(val) and not _same(val, want):
                     conflicts.append(dict(
                         field=path, message=f"Stage {i + 1} names the {combo} combination, whose {role} is {want}, "

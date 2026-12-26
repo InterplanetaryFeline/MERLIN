@@ -181,6 +181,14 @@ def expand_design(design: dict, assump: dict, reg: list) -> list:
             same = lambda a, b: str(a or "").lower() == str(b or "").lower()
             names = sorted(combos, key=lambda k: (not (same(combos[k].oxidizer, ox) and same(combos[k].fuel, fu)),
                                                   not same(combos[k].fuel, fu), not same(combos[k].oxidizer, ox), k))
+            # a stage burning a database engine burns that engine's propellants: a combination of others was refused
+            # again for the clash, and its follow-up wrote a leaf the design does not have (review/REVIEW_23.md B1)
+            eng = sd.get("engine") if isinstance(sd.get("engine"), dict) else {}
+            db = eng.get("from_database")
+            db = db.get("v") if isinstance(db, dict) else db
+            if db and (ox or fu):
+                fit = [k for k in names if (not ox or same(combos[k].oxidizer, ox)) and (not fu or same(combos[k].fuel, fu))]
+                names = fit
             ex.field = f"stages[{i}].propellant_combination"
             ex.options = [{"label": f"Use {n}", "path": ex.field, "value": n} for n in names[:4]] \
                 + [{"label": "Name no combination (type the propellants)", "path": ex.field, "value": None}]
