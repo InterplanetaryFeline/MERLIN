@@ -52,7 +52,8 @@ def _size_following_advice(path, max_clicks=8):
 
     This is the user's actual loop: press Size, click the button, press Size again. If the tool offers a
     value it must be a value that resolves - `load_design` raises on an unknown dotted path - and the loop
-    must terminate, or the user is clicking forever.
+    must terminate, or the user is clicking forever. A fix that sets several fields at once (`set`, as the
+    smaller-booster offer does) is applied whole, as the GUI applies it.
     """
     overrides, clicks = {}, []
     for _ in range(max_clicks):
@@ -60,11 +61,12 @@ def _size_following_advice(path, max_clicks=8):
             return size_vehicle(load_design(path, ASSUMPTIONS, overrides or None)), clicks
         except (SizingError, InfeasibleGeometry) as ex:
             usable = [o for o in (getattr(ex, "options", None) or [])
-                      if o.get("path") and o.get("value") is not None]
+                      if o.get("set") or (o.get("path") and o.get("value") is not None)]
             if not usable:
                 return None, clicks
-            overrides[usable[0]["path"]] = usable[0]["value"]
-            clicks.append(usable[0]["path"])
+            pairs = usable[0].get("set") or {usable[0]["path"]: usable[0]["value"]}
+            overrides.update(pairs)
+            clicks.append("+".join(pairs))
     raise AssertionError(f"the offered fixes never settled; clicked {clicks}")
 
 
@@ -244,11 +246,13 @@ def test_boosters_that_outweigh_the_core_lead_with_shrinking_them_not_with_the_b
         try:
             size_vehicle(load_design(path, ASSUMPTIONS))
         except (SizingError, InfeasibleGeometry) as ex:
-            opts = [o for o in (getattr(ex, "options", None) or []) if o.get("path")]
+            opts = [o for o in (getattr(ex, "options", None) or []) if o.get("path") or o.get("set")]
             assert opts, "no way out offered"
-            assert opts[0]["path"] == "boosters.propellant_mass_each_kg", (
+            # the shrink is either the load alone or the whole booster scaled down (a `set` with the load in it)
+            first = set(opts[0].get("set") or [opts[0]["path"]])
+            assert "boosters.propellant_mass_each_kg" in first, (
                 "the first fix offered should shrink the boosters, not retime them: "
-                + str([o["path"] for o in opts]))
+                + str([o.get("path") or sorted(o["set"]) for o in opts]))
         else:
             raise AssertionError("four 39 t boosters on a 40 t vehicle were accepted")
     finally:
