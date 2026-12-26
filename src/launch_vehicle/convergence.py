@@ -944,6 +944,10 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
             if stall >= 30 and it > 60:
                 status = f"stalled / oscillating (residual {resid:.2e} not decreasing for 30 iterations)"
                 break
+        if not converged and status.startswith(("max iterations", "stalled")) and glom > 0 and (
+                glom > GLOM_DIVERGED_KG or (spec.payload_mass_kg > 0 and spec.payload_mass_kg / glom < PAYLOAD_FRACTION_DIVERGED)):
+            # a 66-million-kg, 4.2 km vehicle stopped at "max iterations" (review/REVIEW_23.md): it ran away
+            status = f"diverged (the last iteration is {glom:,.0f} kg for {spec.payload_mass_kg:,.0f} kg of payload)"
     except (staging.StagingError, SizingError, bst.BoosterError, ts.InfeasibleGeometry, prop.PropulsionError, ValueError) as ex:
         _tank_tol.__exit__(None, None, None)
         field, options = getattr(ex, "field", None), getattr(ex, "options", None)

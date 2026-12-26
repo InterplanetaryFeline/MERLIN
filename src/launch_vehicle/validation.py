@@ -448,6 +448,8 @@ AIR_RELEASE_MAX_ALT_M = 25_000.0
 AIR_RELEASE_MAX_SPEED_MPS = 900.0
 #: a tank's mass as a fraction of its propellant, at most: ASSUMED, ten times the few per cent of real tanks
 TANK_FRACTION_MAX = 0.5
+#: the lowest chamber pressure taken: ASSUMED, 2 bar, below the 5-10 bar of the softest pressure-fed engines
+CHAMBER_PC_MIN_PA = 2.0e5
 #: the flight-path angle at release, ASSUMED: a carrier drops level (Pegasus XL) or climbing (LauncherOne pulls up),
 #: neither dives nor stands on its tail. 95 deg and -30 deg sized without a word (review/REVIEW_19.md B4)
 AIR_RELEASE_GAMMA_DEG = (-10.0, 45.0)
@@ -1025,11 +1027,20 @@ def validate_spec(spec) -> list:
                       + "; give one in the design file or set gimbal_method to 'none'", field=f"{fp}.engine.chamber_pressure_Pa",
               options=[_set("No separate gimbal mass", f"{fp}.engine.gimbal_method", "none"),
                        _go("Type the chamber pressure", f"{fp}.engine.chamber_pressure_Pa")])
+        if e.chamber_pressure_Pa is not None and _finite(e.chamber_pressure_Pa) and 0 < e.chamber_pressure_Pa < CHAMBER_PC_MIN_PA:
+            # 0.1 bar was accepted, and ran a stage away to a 4.2 km vehicle (review/REVIEW_23.md)
+            E("ENGPC", f"{p}: chamber pressure {e.chamber_pressure_Pa / 1e5:g} bar is below {CHAMBER_PC_MIN_PA / 1e5:g} bar, "
+                       "less than any rocket engine burns at", field=f"{fp}.engine.chamber_pressure_Pa",
+              options=[_set("Use 70 bar", f"{fp}.engine.chamber_pressure_Pa", 7.0e6, "a usual pump-fed chamber"),
+                       _set("Use 15 bar", f"{fp}.engine.chamber_pressure_Pa", 1.5e6, "a usual pressure-fed chamber")])
         if e.cycle and _known_cycles() and e.cycle not in _known_cycles():
             why = ("electric pumps are not modelled: their battery and motor masses are not in Edberg & Costa"
                    if e.cycle == "electric_pump" else f"the power cycles are {', '.join(sorted(_known_cycles()))}")
+            low = str(e.cycle).strip().lower().replace(" ", "_")
             E("CYCLE", f"{p}: unknown power cycle '{e.cycle}' - {why}", field=f"{fp}.engine.cycle",
-              options=[_set("No power cycle", f"{fp}.engine.cycle", None,
+              # "Staged_Combustion" was not offered as itself (review/REVIEW_23.md)
+              options=([_set(f"Use '{low}'", f"{fp}.engine.cycle", low)] if low in _known_cycles() else [])
+                      + [_set("No power cycle", f"{fp}.engine.cycle", None,
                             "the cycle changes no mass; it only adds the chamber-pressure check"),
                        _set("Gas generator", f"{fp}.engine.cycle", "gas_generator")])
         elif e.cycle and e.chamber_pressure_Pa:

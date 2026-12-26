@@ -242,7 +242,9 @@ def read_csv(path, kind="gust_envelope", gust_increment_mps=0.0, source="", name
         if meta["kind"] not in KINDS:
             raise WindError(f"{path}: declares kind '{meta['kind']}'; expected one of {', '.join(KINDS)}")
         kind = meta["kind"]
-    if meta.get("gust_increment_mps"):
+    if meta.get("gust_increment_mps") and not (gust_increment_mps and gust_increment_mps > 0):
+        # a gust the design gives wins over the file's: the example sounding's own 9 m/s replaced 0 and 20 m/s alike,
+        # and the flight loads never moved with the gust typed (review/REVIEW_23.md). The file's KIND still wins
         try:
             gust_increment_mps = float(meta["gust_increment_mps"])
         except ValueError as e:

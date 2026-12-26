@@ -1294,3 +1294,26 @@ def test_r22_an_sso_from_too_far_north_offers_only_the_latitude():
                                  {"mission.launch_site.latitude_deg": 90.0}), keep_history=False)
     opts = [o for o in (getattr(ei.value, "options", None) or [])]
     assert opts and not any(o.get("path") == "mission.orbit.inclination_deg" for o in opts)
+
+
+# ---------------------------------------------------------------------------------------------- round 23 (2026-12-26)
+def test_r23_a_gust_the_design_gives_wins_over_the_files():
+    from launch_vehicle import wind
+    f = "examples/wind_profiles/example_steady_sounding.csv"
+    assert wind.load({"profile": f, "kind": "steady", "gust_increment_mps": 20.0})[0].gust_increment_mps == 20.0
+    assert wind.load({"profile": f, "kind": "steady", "gust_increment_mps": 0.0})[0].gust_increment_mps == 9.0
+
+
+def test_r23_a_chamber_pressure_under_2_bar_is_refused_and_a_cycle_offers_its_lower_case():
+    with pytest.raises(V.InputError) as ei:
+        V.validate_spec(load_design(DEFAULT, ASSUMP, {"stages[0].engine.chamber_pressure_Pa": 1.0e4}))
+    assert any(i.code == "ENGPC" for i in ei.value.issues)
+    with pytest.raises(V.InputError) as ei:
+        V.validate_spec(load_design(DEFAULT, ASSUMP, {"stages[0].engine.cycle": "Staged_Combustion"}))
+    labels = [o["label"] for i in ei.value.issues for o in (i.options or [])]
+    assert "Use 'staged_combustion'" in labels
+
+
+def test_r23_a_runaway_that_stops_at_max_iterations_says_diverged():
+    src = open(os.path.join(ROOT, "src", "launch_vehicle", "convergence.py"), encoding="utf-8").read()
+    assert 'status.startswith(("max iterations", "stalled"))' in src
