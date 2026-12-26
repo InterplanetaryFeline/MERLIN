@@ -1027,16 +1027,18 @@ def validate_spec(spec) -> list:
                       + "; give one in the design file or set gimbal_method to 'none'", field=f"{fp}.engine.chamber_pressure_Pa",
               options=[_set("No separate gimbal mass", f"{fp}.engine.gimbal_method", "none"),
                        _go("Type the chamber pressure", f"{fp}.engine.chamber_pressure_Pa")])
-        if e.chamber_pressure_Pa is not None and _finite(e.chamber_pressure_Pa) and 0 < e.chamber_pressure_Pa < CHAMBER_PC_MIN_PA:
+        if e.chamber_pressure_Pa is not None and (not _finite(e.chamber_pressure_Pa) or e.chamber_pressure_Pa < 0
+                                                   or 0 < e.chamber_pressure_Pa < CHAMBER_PC_MIN_PA):
+            # -1 Pa reached the split optimiser and came back as "must be real number, not complex" (review/REVIEW_24.md)
             # 0.1 bar was accepted, and ran a stage away to a 4.2 km vehicle (review/REVIEW_23.md)
-            E("ENGPC", f"{p}: chamber pressure {e.chamber_pressure_Pa / 1e5:g} bar is below {CHAMBER_PC_MIN_PA / 1e5:g} bar, "
+            E("ENGPC", f"{p}: chamber pressure {e.chamber_pressure_Pa!r} Pa is below {CHAMBER_PC_MIN_PA / 1e5:g} bar, "
                        "less than any rocket engine burns at", field=f"{fp}.engine.chamber_pressure_Pa",
               options=[_set("Use 70 bar", f"{fp}.engine.chamber_pressure_Pa", 7.0e6, "a usual pump-fed chamber"),
                        _set("Use 15 bar", f"{fp}.engine.chamber_pressure_Pa", 1.5e6, "a usual pressure-fed chamber")])
         if e.cycle and _known_cycles() and e.cycle not in _known_cycles():
             why = ("electric pumps are not modelled: their battery and motor masses are not in Edberg & Costa"
                    if e.cycle == "electric_pump" else f"the power cycles are {', '.join(sorted(_known_cycles()))}")
-            low = str(e.cycle).strip().lower().replace(" ", "_")
+            low = str(e.cycle).strip().lower().replace(" ", "_").replace("-", "_")      # "Expander-Bleed" too
             E("CYCLE", f"{p}: unknown power cycle '{e.cycle}' - {why}", field=f"{fp}.engine.cycle",
               # "Staged_Combustion" was not offered as itself (review/REVIEW_23.md)
               options=([_set(f"Use '{low}'", f"{fp}.engine.cycle", low)] if low in _known_cycles() else [])

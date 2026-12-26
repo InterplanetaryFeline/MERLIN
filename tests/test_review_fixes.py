@@ -1317,3 +1317,13 @@ def test_r23_a_chamber_pressure_under_2_bar_is_refused_and_a_cycle_offers_its_lo
 def test_r23_a_runaway_that_stops_at_max_iterations_says_diverged():
     src = open(os.path.join(ROOT, "src", "launch_vehicle", "convergence.py"), encoding="utf-8").read()
     assert 'status.startswith(("max iterations", "stalled"))' in src
+
+
+# ---------------------------------------------------------------------------------------------- round 24 (2026-12-26)
+def test_r24_a_negative_chamber_pressure_is_refused_not_a_trace():
+    with pytest.raises(V.InputError) as ei:
+        V.validate_spec(load_design(DEFAULT, ASSUMP, {"stages[0].engine.chamber_pressure_Pa": -1.0}))
+    assert any(i.code == "ENGPC" for i in ei.value.issues)
+    with pytest.raises(V.InputError) as ei:
+        V.validate_spec(load_design(DEFAULT, ASSUMP, {"stages[0].engine.cycle": "Expander-Bleed"}))
+    assert "Use 'expander_bleed'" in [o["label"] for i in ei.value.issues for o in (i.options or [])]
