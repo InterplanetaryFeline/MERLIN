@@ -602,13 +602,14 @@ def validate_spec(spec) -> list:
     _check_insulation_unused(spec, warns)
     _check_drag(spec.mission.get("aerodynamics") or {}, E)
     _aero = spec.mission.get("aerodynamics") or {}
-    _cd = _aero.get("cd_table")
-    if str(_aero.get("drag_model") or "").lower() in ("table", "csv") and isinstance(_cd, list) and _cd \
-            and all(_finite(c) and c == 0 for c in _cd):
-        # a table of zeros flew without a word (review/REVIEW_19.md B6)
-        W("DRAGZERO", "the drag table has a Cd of 0 at every Mach number: the vehicle is flown with no drag at all",
-          field="mission.aerodynamics.mach_table",
-          options=[_set("Use the drag from this vehicle's geometry", "mission.aerodynamics.drag_model", "geometry")])
+    for _key, _what in (("cd_table", "engines on"), ("cd_table_power_off", "engines off")):
+        _cd = _aero.get(_key)
+        if str(_aero.get("drag_model") or "").lower() in ("table", "csv") and isinstance(_cd, list) and _cd \
+                and all(_finite(c) and c == 0 for c in _cd):
+            # a table of zeros flew without a word (review/REVIEW_19.md B6; the engines-off one, REVIEW_20.md)
+            W("DRAGZERO", f"the drag table has a Cd of 0 at every Mach number with the {_what}: the vehicle is flown "
+                          "with no drag then", field="mission.aerodynamics.mach_table",
+              options=[_set("Use the drag from this vehicle's geometry", "mission.aerodynamics.drag_model", "geometry")])
     if str(_aero.get("drag_model") or "").lower() == "csv" and not str(_aero.get("csv_file") or "").strip() \
             and _aero.get("mach_table") and _aero.get("cd_table"):
         # the owner asked that a table in plain view be flown, file or not (2026-12-25); every shipped design carries a
@@ -722,9 +723,24 @@ def validate_spec(spec) -> list:
         # "Air" was read as a ground launch without a word (review/REVIEW_19.md A2)
         P = "mission.launch_site.launched_from"
         near = str(how).strip().lower()
+        # "air" alone was then refused for the missing release point, and the fix check took the next offer of the
+        # family, "Launch from the ground instead": the button for "Air" launched from the ground (review/REVIEW_20.md
+        # B1). An air launch is offered whole: the release point and losses it needs come with it
+        blk = spec.mission.get("air_launch") or {}
+        air = {P: "air"}
+        if blk.get("release_altitude_m") is None:
+            air["mission.air_launch.release_altitude_m"] = PEGASUS_RELEASE[0]
+        if blk.get("release_speed_mps") is None:
+            air["mission.air_launch.release_speed_mps"] = PEGASUS_RELEASE[1]
+        if spec.mission.get("loss_model") not in ("user", "simulated"):
+            air["mission.losses.model"] = "simulated"
+        def air_opt(label):
+            return ({"label": label, "set": air, "note": "with Pegasus XL's release point and simulated losses where the "
+                     "design has none"} if len(air) > 1 else _set(label, P, "air"))
         E("LAUNCHFROM", f"launched from must be ground or air, not {how!r}", field=P,
-          options=([_set(f"Use {near!r}", P, near)] if near in ("ground", "air") else [])
-          + [_set("From the ground", P, "ground"), _set("Dropped from an aircraft", P, "air")])
+          options=([air_opt(f"Use 'air'") if near == "air" else _set(f"Use {near!r}", P, near)]
+                   if near in ("ground", "air") else [])
+          + [_set("From the ground", P, "ground")] + ([] if near == "air" else [air_opt("Dropped from an aircraft")]))
     al = spec.mission.get("air_launch")
     if al:
         # one click for the whole air launch: chosen on a ground design it is refused three ways at once (loss model,

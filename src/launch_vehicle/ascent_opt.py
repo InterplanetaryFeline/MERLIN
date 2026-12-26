@@ -184,10 +184,13 @@ def optimise(res, drag=None, atmosphere: str = "book_exponential", limits: Ascen
                             ("max_q_alpha_Pa_deg", "q.alpha", "the q.alpha load")):
         if base.feasible or getattr(limits, name) is None or not any(key in v for v in base.violations):
             continue
-        probes = [at(h, baseline_vertical_rise_s) for h in handover_bounds_m]
-        if all(c is not None and c.result is not None and any(key in v for v in c.violations) for c in probes):
+        # a probe whose ascent does not close says nothing about the limit: Pegasus XL's 5 km hand-over comes down
+        # before it has the speed, and its q.alpha limit was kept that way (review/REVIEW_20.md B2)
+        probes = [c for c in (at(h, baseline_vertical_rise_s) for h in handover_bounds_m)
+                  if c is not None and c.result is not None and getattr(c.result, "converged", False)]
+        if probes and all(any(key in v for v in c.violations) for c in probes):
             lim = getattr(limits, name)
-            lim_txt = (f"{lim / 1e3:,.1f} kPa" if name == "max_q_Pa" else f"{lim:,.0f} kPa.deg" if name == "max_q_alpha_Pa_deg"
+            lim_txt = (f"{lim / 1e3:,.1f} kPa" if name == "max_q_Pa" else f"{lim / 1e3:,.0f} kPa.deg" if name == "max_q_alpha_Pa_deg"
                        else f"{lim:,.2f} g")
             # the limit, not the held flight's value: that one (54.4 kPa) and the free baseline's below (74.6 kPa) read
             # as two baselines in one set of notes (review/REVIEW_19.md B5)

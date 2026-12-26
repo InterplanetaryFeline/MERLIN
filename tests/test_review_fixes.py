@@ -563,9 +563,10 @@ def test_the_orbit_miss_message_starts_its_sentences_in_capitals():
 # review/REVIEW_5.md: 100 more designs. A2's drag table is held in tests/test_error_fixes.py (DRAGMODEL).
 
 def test_an_override_under_a_block_the_design_does_not_have_is_refused_not_a_key_error():
-    """A1: mission.wind.kind on a design with no wind block raised KeyError: 'wind' through run_sizing (2 of 2)."""
-    with pytest.raises(ConfigError, match="unknown parameter path 'mission.wind.kind'"):
-        load_design(os.path.join(ROOT, "examples", "example_solid_smallsat.yaml"), ASSUMP, {"mission.wind.kind": "x"})
+    """A1: mission.wind.kind on a design with no wind block raised KeyError: 'wind' through run_sizing (2 of 2). The wind
+    block is created since 2026-12-26 (review/REVIEW_20.md B3); an unknown leaf under it is still refused, not a KeyError."""
+    with pytest.raises(ConfigError, match="unknown parameter path 'mission.wind.speed'"):
+        load_design(os.path.join(ROOT, "examples", "example_solid_smallsat.yaml"), ASSUMP, {"mission.wind.speed": "x"})
 
 
 def test_a_switch_to_pressure_feed_is_cleared_by_one_button():
@@ -1139,7 +1140,7 @@ def test_r19_launched_from_takes_ground_or_air_only():
     with pytest.raises(V.InputError) as ei:
         V.validate_spec(load_design(DEFAULT, ASSUMP, {"mission.launch_site.launched_from": "Air"}))
     i = next(i for i in ei.value.issues if i.code == "LAUNCHFROM")
-    assert i.field == "mission.launch_site.launched_from" and i.options[0]["value"] == "air"
+    assert i.field == "mission.launch_site.launched_from" and i.options[0]["set"]["mission.launch_site.launched_from"] == "air"
 
 
 def test_r19_one_click_for_a_whole_air_launch():
@@ -1179,4 +1180,43 @@ def test_r19_a_landing_with_no_propellant_kept_is_refused():
 
 def test_r19_the_divergence_limit_is_20000_t():
     from launch_vehicle import convergence
-    assert convergence.GLOM_DIVERGED_KG == 2e7
+    assert convergence.GLOM_DIVERGED_KG == 2e7 and convergence.GLOM_RUNAWAY_KG == 1e8
+
+
+# ---------------------------------------------------------------------------------------------- round 20 (2026-12-26)
+def test_r20_air_for_launched_from_is_offered_whole_and_sizes():
+    with pytest.raises(V.InputError) as ei:
+        V.validate_spec(load_design(DEFAULT, ASSUMP, {"mission.launch_site.launched_from": "Air"}))
+    o = ei.value.options[0]
+    assert o["label"] == "Use 'air'" and o["set"]["mission.launch_site.launched_from"] == "air"
+    s = load_design(DEFAULT, ASSUMP, o["set"])
+    assert s.mission["air_launch"] and not [i for i in V.validate_spec(s) if i.level == "ERROR"]
+
+
+def test_r20_an_engines_off_table_of_zeros_is_said_too():
+    s = load_design(DEFAULT, ASSUMP, {"mission.aerodynamics.drag_model": "table", "mission.aerodynamics.mach_table": [0.0, 2.0],
+                                      "mission.aerodynamics.cd_table": [0.3, 0.4],
+                                      "mission.aerodynamics.cd_table_power_off": [0.0, 0.0]})
+    assert any(i.code == "DRAGZERO" and "engines off" in i.message for i in V.validate_spec(s))
+
+
+def test_r20_lox_as_a_fuel_offers_fuels():
+    from launch_vehicle import choice_rules
+    s = load_design(DEFAULT, ASSUMP, {"stages[0].fuel": "LOX"})
+    with pytest.raises(V.InputError) as ei:
+        V.validate_spec(s)
+    opts = [o for i in ei.value.issues for o in (i.options or []) if o.get("path") == "stages[0].fuel"]
+    assert opts and opts[0]["value"] == "RP-1"
+
+
+def test_r20_a_wind_setting_creates_the_block():
+    s = load_design(os.path.join(ROOT, "examples", "example_boosters.yaml"), ASSUMP, {"mission.wind.kind": "steady",
+                                                                                        "mission.wind.gust_increment_mps": 9.0})
+    assert s.mission["wind"] == {"kind": "steady", "gust_increment_mps": 9.0}
+
+
+def test_r20_a_payload_fraction_under_a_tenth_of_a_per_cent_is_diverged():
+    from launch_vehicle import convergence
+    assert convergence.PAYLOAD_FRACTION_DIVERGED == 1e-3
+    assert "PAYLOAD_FRACTION_DIVERGED" in open(os.path.join(ROOT, "src", "launch_vehicle", "convergence.py"),
+                                               encoding="utf-8").read().split("if resid < cv.tol:", 1)[1][:900]

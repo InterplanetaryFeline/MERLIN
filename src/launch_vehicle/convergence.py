@@ -195,6 +195,12 @@ SHARE_HEADROOM = 1.05
 #: was 1e10 kg, and fix chains came back "sized" at 8.2e9 and 9.4e9 kg (review/REVIEW_16.md B1, REVIEW_18.md); then
 #: 1e8 kg, and one came back at 6.7e7 kg with a lift-off T/W of 0.02 (review/REVIEW_19.md A1)
 GLOM_DIVERGED_KG = 2e7
+#: the same, during the iterations: a first guess can pass 2e7 kg on its way down (SLS Block 1, whose answer is 2,300 t),
+#: so the iterations are stopped only past 1e8 kg and the 2e7 kg line is drawn on the converged answer
+GLOM_RUNAWAY_KG = 1e8
+#: a payload fraction below which the sizing is taken to have run away: ASSUMED, 0.1 %, some nine times below the lowest
+#: of the 24 real vehicles (Scout G-1, 0.87 %)
+PAYLOAD_FRACTION_DIVERGED = 1e-3
 #: how fast a core's minimum delta-v alongside its boosters rises with the delta-v it is given: ASSUMED from one
 #: measurement, 0.53 on Delta IV Heavy (5,139 -> 5,970 m/s given, 5,489 -> 5,973 m/s minimum; review/REVIEW_15.md A2)
 LIMIT_FOLLOWS = 0.5
@@ -906,8 +912,8 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
                             abs(L0 - (L_prev or L0)) / L0 if L_prev else 1.0, dv_change)
             if keep_history:
                 history.append(dict(iteration=it, glom_kg=glom, residual=resid, dry_kg=list(new_dry), loaded_kg=list(new_loaded), length_m=L0))
-            if not math.isfinite(glom) or glom > GLOM_DIVERGED_KG:
-                status, converged = f"diverged (non-finite or > {GLOM_DIVERGED_KG:.0e} kg)", False
+            if not math.isfinite(glom) or glom > GLOM_RUNAWAY_KG:
+                status, converged = f"diverged (non-finite or > {GLOM_RUNAWAY_KG:.0e} kg)", False
                 break
             prev = dict(glom=glom, dry=list(new_dry), loaded=list(new_loaded))
             dry, loaded = new_dry, new_loaded
@@ -916,6 +922,14 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
             final_envs = envs
             if resid < cv.tol:
                 converged, status = True, "converged"
+                if glom > GLOM_DIVERGED_KG:
+                    converged, status = False, f"diverged (> {GLOM_DIVERGED_KG:.0e} kg)"
+                elif spec.payload_mass_kg > 0 and spec.payload_mass_kg / glom < PAYLOAD_FRACTION_DIVERGED:
+                    # 12,000-19,000 t "vehicles" for a 4-10 t payload came back sized under the mass line, at lift-off
+                    # T/W 0.06 (review/REVIEW_20.md 1): a payload fraction no launcher has is a sizing that ran away
+                    converged = False
+                    status = (f"diverged (payload fraction {100 * spec.payload_mass_kg / glom:.3f} % is below "
+                              f"{100 * PAYLOAD_FRACTION_DIVERGED:g} %)")
                 break
             if resid < best * 0.999:
                 best, stall = resid, 0

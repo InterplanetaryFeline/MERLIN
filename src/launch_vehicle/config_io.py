@@ -250,8 +250,17 @@ def _read_frozen(sd: dict, ctx: str):
     return out
 
 
+#: the winds-aloft block's inputs, created on a design that has no wind block (example_boosters; review/REVIEW_20.md B3,
+#: REVIEW_18): the wind is optional, and a design without it flies Edberg & Costa's profile
+WIND_LEAVES = {"profile": dict(u="-", d="The winds-aloft profile: book_amr_95 (Edberg & Costa's), or a file"),
+               "kind": dict(u="-", d="gust_envelope | steady: what the profile's speeds are"),
+               "gust_increment_mps": dict(u="m/s", d="Gust added on top of a steady profile")}
+
+
 def creatable_meta(keys) -> dict | None:
     """Units and description of an optional input that may be created, or None."""
+    if len(keys) == 3 and list(keys[:2]) == ["mission", "wind"] and keys[2] in WIND_LEAVES:
+        return WIND_LEAVES[keys[2]]
     if len(keys) == 3 and list(keys[:2]) == ["mission", "cost"]:
         from . import cost as _cost                      # the Cost tab's settings (cost.INPUTS and per element)
         if _cost.known_input(keys[2]):
@@ -279,6 +288,9 @@ def creatable_parent(node, keys) -> None:
             raise ConfigError(f"unknown parameter path '{'.'.join(keys)}'")
         if not isinstance(node["mission"].get("cost"), dict):
             node["mission"]["cost"] = {}
+    if len(keys) == 3 and list(keys[:2]) == ["mission", "wind"] and creatable_leaf(keys) \
+            and isinstance(node.get("mission"), dict) and not isinstance(node["mission"].get("wind"), dict):
+        node["mission"]["wind"] = {}
     if len(keys) == 3 and list(keys[:2]) == ["mission", "air_launch"] and creatable_leaf(keys) \
             and isinstance(node.get("mission"), dict) and not isinstance(node["mission"].get("air_launch"), dict):
         node["mission"]["air_launch"] = {}

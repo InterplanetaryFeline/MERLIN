@@ -160,12 +160,19 @@ def evaluate(get, paths, ctx: Ctx):
                 rule_out(f"{s}.fuel", name, f"{name} is an oxidiser")
             elif role == "fuel":
                 rule_out(f"{s}.oxidizer", name, f"{name} is a fuel")
-        for path, val, role in ((f"{s}.fuel", fuel, "fuel"), (f"{s}.oxidizer", ox, "oxidizer")):
+        def usual(role, path, other):
+            # LOX given as the fuel was refused with nothing to click (review/REVIEW_20.md B3): the usual propellants of
+            # the role, those the library has, not the one in the other box
+            pref = ("RP-1", "LH2", "LCH4") if role == "fuel" else ("LOX", "N2O4")
+            have = [n for n in pref if ctx.roles.get(n) == role and not _same(n, other)]
+            return [{"label": f"Use {n}", "path": path, "value": n} for n in have][:3] or None
+        for path, val, role, other in ((f"{s}.fuel", fuel, "fuel", ox), (f"{s}.oxidizer", ox, "oxidizer", fuel)):
             if not _blank(val) and ctx.roles.get(val) not in (None, role):
-                conflicts.append(dict(field=path, message=f"Stage {i + 1}: {val} is not a {role}.", options=None))
+                conflicts.append(dict(field=path, message=f"Stage {i + 1}: {val} is not a {role}.",
+                                      options=usual(role, path, other)))
         if not _blank(fuel) and _same(fuel, ox):
             conflicts.append(dict(field=f"{s}.oxidizer", message=f"Stage {i + 1}: the fuel and the oxidiser are both "
-                                                                f"{fuel}.", options=None))
+                                                                f"{fuel}.", options=usual("oxidizer", f"{s}.oxidizer", fuel)))
         # 4b. the propellant-mass tank relation (Table 8.6) has coefficients for a few propellants only. Validation
         # already refuses the pair (TANKMER, with the fixes); here the page greys the option and says why
         if ctx.tank_mer is not None:
