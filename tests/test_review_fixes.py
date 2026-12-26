@@ -1261,3 +1261,36 @@ def test_r21_a_site_too_far_north_for_the_inclination_offers_a_latitude():
         orbit.launch_azimuth_deg(97.4, 90.0)
     lat = [o for o in ei.value.options if o["path"] == "mission.launch_site.latitude_deg"]
     assert lat and lat[0]["value"] == 82.6
+
+
+# ---------------------------------------------------------------------------------------------- round 22 (2026-12-26)
+def test_r22_a_missing_wind_profile_file_is_refused():
+    with pytest.raises(V.InputError) as ei:
+        V.validate_spec(load_design(DEFAULT, ASSUMP, {"mission.wind.profile": "no_such_profile.csv"}))
+    assert ei.value.field == "mission.wind.profile" and ei.value.options[0]["value"] == "book_amr_95"
+
+
+def test_r22_the_combination_matching_the_stage_comes_first():
+    from launch_vehicle.propellant_db import PropellantDBError
+    with pytest.raises(PropellantDBError) as ei:
+        load_design(DEFAULT, ASSUMP, {"stages[1].propellant_combination": "LOX/NoSuchFuel"})
+    assert ei.value.options[0]["value"] == "LOX/RP-1"
+
+
+def test_r22_the_fraction_fix_sets_the_fraction_and_two_boosters_are_lit():
+    src = open(os.path.join(ROOT, "src", "launch_vehicle", "recovery.py"), encoding="utf-8").read()
+    assert '"set": {f"{ctx}.recovery.propellant_method": "fraction",' in src
+    sp = load_design(os.path.join(ROOT, "validation", "sls_block1.yaml"), ASSUMP, {"boosters.n_total": 0})
+    with pytest.raises(V.InputError) as ei:
+        V.validate_spec(sp)
+    two = [o for i in ei.value.issues for o in (i.options or []) if o.get("set", {}).get("boosters.n_total") == 2]
+    assert two and two[0]["set"]["boosters.n_ground_lit"] == 2
+
+
+def test_r22_an_sso_from_too_far_north_offers_only_the_latitude():
+    from launch_vehicle import orbit
+    with pytest.raises((V.InputError, orbit.OrbitError, SizingError)) as ei:
+        size_vehicle(load_design(os.path.join(ROOT, "validation", "firefly_alpha.yaml"), ASSUMP,
+                                 {"mission.launch_site.latitude_deg": 90.0}), keep_history=False)
+    opts = [o for o in (getattr(ei.value, "options", None) or [])]
+    assert opts and not any(o.get("path") == "mission.orbit.inclination_deg" for o in opts)

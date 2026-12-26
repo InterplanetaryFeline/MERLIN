@@ -174,7 +174,13 @@ def expand_design(design: dict, assump: dict, reg: list) -> list:
             # refused at its field, with the library's combinations as fixes, those with the stage's oxidiser first
             ox = sd.get("oxidizer")
             ox = ox.get("v") if isinstance(ox, dict) else ox
-            names = sorted(combos, key=lambda k: (combos[k].oxidizer.lower() != str(ox or "").lower(), k))
+            fu = sd.get("fuel")
+            fu = fu.get("v") if isinstance(fu, dict) else fu
+            # the combination matching the stage's own fuel and oxidiser first: alphabetical order left LOX/RP-1 out on
+            # an RP-1 stage, and each offer was refused once for the fuel (review/REVIEW_22.md 3)
+            same = lambda a, b: str(a or "").lower() == str(b or "").lower()
+            names = sorted(combos, key=lambda k: (not (same(combos[k].oxidizer, ox) and same(combos[k].fuel, fu)),
+                                                  not same(combos[k].fuel, fu), not same(combos[k].oxidizer, ox), k))
             ex.field = f"stages[{i}].propellant_combination"
             ex.options = [{"label": f"Use {n}", "path": ex.field, "value": n} for n in names[:4]] \
                 + [{"label": "Name no combination (type the propellants)", "path": ex.field, "value": None}]

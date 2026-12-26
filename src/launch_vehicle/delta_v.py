@@ -139,7 +139,15 @@ def build_budget(earth: EarthModel, m: dict, ascent: dict | None = None) -> Delt
 
     az = m.get("launch_azimuth_deg")
     if az is None:
-        az = orb.launch_azimuth_deg(inc, lat)
+        try:
+            az = orb.launch_azimuth_deg(inc, lat)
+        except orb.OrbitError as ex:
+            if otype == "SSO":
+                # an SSO works its inclination out from the orbit, so "Set the inclination" was refused again word for
+                # word (review/REVIEW_21.md B2, REVIEW_22.md 5): only the site's latitude is offered
+                ex.options = [o for o in (ex.options or []) if o.get("path") != "mission.orbit.inclination_deg"]
+                ex.field = "mission.launch_site.latitude_deg"
+            raise
         az_src = "computed: sin(beta)=cos(i)/cos(lat), ascending pass"
     else:
         az_src = "user-specified"

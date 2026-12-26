@@ -728,4 +728,6 @@ def load_design(design_path, assumptions_path, overrides: dict | None = None) ->
     # real engines and motors, if the design names any: fills only what the design left out, and records every
     # filled value in the input register with the database row's own source (see engine_db)
     # the engine database and the propellant-combination library are resolved inside build_spec
-    return build_spec(design, assump, reg, name=meta.get("name", Path(design_path).stem))
+    spec = build_spec(design, assump, reg, name=meta.get("name", Path(design_path).stem))
+    spec.design_dir = os.path.dirname(os.path.abspath(design_path))     # where a design's own files are looked for
+    return spec

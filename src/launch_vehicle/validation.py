@@ -624,6 +624,15 @@ def validate_spec(spec) -> list:
     _check_wind_and_cost(spec, E)
     _w = spec.mission.get("wind") or {}
     _prof = _w.get("profile")
+    if _prof:
+        # a profile file that does not exist was accepted, and the loads skipped with a line on the server console only
+        # (review/REVIEW_22.md 2)
+        from . import wind as _windm
+        try:
+            _windm.load(_w, root=getattr(spec, "design_dir", None) or ".")
+        except _windm.WindError as ex:
+            E("WIND", f"the wind profile cannot be read: {ex}", field="mission.wind.profile",
+              options=[_set("Use Edberg & Costa's profile", "mission.wind.profile", "book_amr_95")])
     if (not _prof or str(_prof).strip().lower() in ("book_amr_95", "book", "default")) and \
             (_w.get("kind") == "steady" or (_finite(_w.get("gust_increment_mps")) and _w.get("gust_increment_mps") > 0)):
         # steady 0 to 20 m/s and the gust envelope gave the same loads (review/REVIEW_21.md A2): the built-in profile is
@@ -1399,7 +1408,9 @@ def _check_boosters(spec, E, W) -> None:
           options=[_set("Solid boosters", "boosters.type", "solid")])
     if b.n_total < 1:
         E("BOOSTN", "n_total must be >= 1", field="boosters.n_total",
-          options=[_set("Two boosters", "boosters.n_total", 2, "a balanced pair"), _go("Or remove the boosters", "boosters")])
+          # with none lit on the ground, two boosters were refused again for the lighting (review/REVIEW_22.md 5)
+          options=[{"label": "Two boosters, lit on the ground", "set": {"boosters.n_total": 2, "boosters.n_ground_lit": 2},
+                    "note": "a balanced pair"}, _go("Or remove the boosters", "boosters")])
     if not 0 <= b.n_ground_lit <= b.n_total:
         near = min(max(b.n_ground_lit, 1), max(b.n_total, 1))
         E("BOOSTN", "n_ground_lit must be between 0 and n_total", field="boosters.n_ground_lit",

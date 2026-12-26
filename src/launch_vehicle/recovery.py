@@ -388,7 +388,11 @@ def size(spec, keep_history: bool = True):
     up = 1 + r["reserve_fraction"]
     # always from the same start, not from the last landing: the same design must size to the same number every time
     memory, ratio, rounds = Memory(), first_guess(r), 0
-    to_fraction = {"label": "Use 8.5 % of the ascent propellant instead", "path": f"{ctx}.recovery.propellant_method", "value": "fraction"}
+    # the method and the fraction together: with the method already "fraction" and the fraction at 0, the method alone
+    # changed nothing and was refused again (review/REVIEW_22.md 4)
+    to_fraction = {"label": "Use 8.5 % of the ascent propellant instead",
+                   "set": {f"{ctx}.recovery.propellant_method": "fraction",
+                           f"{ctx}.recovery.propellant_fraction": DEFAULTS["propellant_fraction"]}}
     ship = {"label": "Land on a ship instead", "path": f"{ctx}.recovery.mode", "value": "ship"}
     simulated = spec.mission.get("loss_model") == "simulated"
 
