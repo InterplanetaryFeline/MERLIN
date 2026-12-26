@@ -1031,7 +1031,8 @@ def validate_spec(spec) -> list:
                                                    or 0 < e.chamber_pressure_Pa < CHAMBER_PC_MIN_PA):
             # -1 Pa reached the split optimiser and came back as "must be real number, not complex" (review/REVIEW_24.md)
             # 0.1 bar was accepted, and ran a stage away to a 4.2 km vehicle (review/REVIEW_23.md)
-            E("ENGPC", f"{p}: chamber pressure {e.chamber_pressure_Pa!r} Pa is below {CHAMBER_PC_MIN_PA / 1e5:g} bar, "
+            _pc = e.chamber_pressure_Pa / 1e5 if _finite(e.chamber_pressure_Pa) else e.chamber_pressure_Pa
+            E("ENGPC", f"{p}: chamber pressure {_pc:g} bar is below {CHAMBER_PC_MIN_PA / 1e5:g} bar, "
                        "less than any rocket engine burns at", field=f"{fp}.engine.chamber_pressure_Pa",
               options=[_set("Use 70 bar", f"{fp}.engine.chamber_pressure_Pa", 7.0e6, "a usual pump-fed chamber"),
                        _set("Use 15 bar", f"{fp}.engine.chamber_pressure_Pa", 1.5e6, "a usual pressure-fed chamber")])
