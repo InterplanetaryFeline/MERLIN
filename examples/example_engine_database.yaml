@@ -1,7 +1,7 @@
 # Default design: two-stage serial expendable LOX/RP-1 vehicle, 10 t payload to 400 km / 28.5 deg LEO.
 # SOFTWARE DEMONSTRATION ONLY - not a claim that a real vehicle can achieve this mission.
 # Leaf format: {v: value, u: units, d: description, s: source/justification, t: user|reference|assumed}
-meta: {name: "EXAMPLE-TSTO-LOX-RP1-10t-LEO", description: "Default two-stage kerolox demonstration"}
+meta: {name: "EXAMPLE-TSTO-RD180-RL10-10t-LEO", description: "Real engines from the database: RD-180 first stage, RL10C-1 upper stage"}
 
 mission:
   payload_mass_kg: {v: 10000.0, u: kg, d: "Payload mass delivered to the injection orbit (excludes adapter and fairing)", s: "User requirement; matches size of Edberg & Costa Example 1 (p.480) for comparison", t: user}

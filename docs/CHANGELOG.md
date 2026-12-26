@@ -5,6 +5,7 @@ was true of that version. [`ACCURACY.md`](ACCURACY.md) has the current measureme
 
 **Not yet released**
 
+- **The Open dialog: no two designs share a name, and the COMBO cases are examples** (asked 2026-12-26). `examples/example_engine_database.yaml` carried `example_design.yaml`'s name and description, so the list showed *EXAMPLE-TSTO-LOX-RP1-10t-LEO* twice; it is now *EXAMPLE-TSTO-RD180-RL10-10t-LEO*, "Real engines from the database: RD-180 first stage, RL10C-1 upper stage". The five `validation/combo_*` cases, one illustrative vehicle per propellant pair, were listed under *Check cases (real vehicles)*; they are listed under *Examples* now. The files stay in `validation/`, because the validation run scores them as a trend. A test fails if two designs share a name again.
 - **The open items of review rounds 18-25, fixed** (asked 2026-12-26):
   - *A refusal at a field you changed offers your design's own value back*, first: *Put back 340 s, the design's own*. An Isp of 0 had only *Pick a real engine*, with no value.
   - *A refusal with no fix of its own tries undoing your changes*, a block at a time (the launch site's name and latitude together, the orbit's type and inclination together), and offers the undos that size, within 120 s (assumed). If none does on its own, it offers *Undo all your changes (the design as saved)*, when that sizes. Saturn V landing on 5 t of user propellant gets two undos that size; Delta IV Heavy sent to GEO from 89.9° N gets the design as saved (714.2 t, which still breaks its own BOOSTBURN).

@@ -41,6 +41,8 @@ SAVE_DIR = os.path.join(ROOT, "designs")
 #: YAML files that live in the searched directories but are LIBRARIES, not designs. They would otherwise be
 #: offered in the Open dialog and fail to load as a vehicle. One line per new library file.
 NOT_DESIGNS = ("engineering_assumptions", "engine_database", "launch_sites", "my_library")
+#: validation/ files with this prefix are illustrative propellant comparisons, listed with the examples
+COMBO_PREFIX = "combo_"
 GROUP_LABELS = {"designs": "My designs", "config": "Starting points", "examples": "Examples",
                 "validation": "Check cases (real vehicles)"}
 
@@ -224,7 +226,10 @@ def list_designs():
             meta = probe.get("meta") if isinstance(probe.get("meta"), dict) else {}
             name = meta.get("name") or name
             desc = meta.get("description") or ""
-            out.append({"path": rel, "group": d, "group_label": GROUP_LABELS.get(d, d),
+            # the combo_* cases sit in validation/ because the validation run scores them as a trend, but they are
+            # one illustrative vehicle per propellant pair, not real vehicles: list them with the examples
+            grp = "examples" if d == "validation" and f.startswith(COMBO_PREFIX) else d
+            out.append({"path": rel, "group": grp, "group_label": GROUP_LABELS.get(grp, grp),
                         "name": name, "description": desc, "file": f})
     return out
 

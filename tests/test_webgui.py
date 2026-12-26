@@ -394,6 +394,18 @@ def test_the_new_check_cases_are_offered_in_the_open_dialog():
     assert groups["VAL-H-IIA-202"] == "validation"
 
 
+def test_no_two_designs_share_a_name_and_the_propellant_comparisons_are_examples():
+    """The Open dialog shows names, so two files under one name cannot be told apart (example_engine_database
+    carried example_design's name until 2026-12-26), and the COMBO cases are illustrative, not real vehicles."""
+    from collections import Counter
+    ds = webgui.list_designs()
+    dup = [n for n, k in Counter(d["name"] for d in ds).items() if k > 1]
+    assert not dup, f"designs share a name in the Open dialog: {dup}"
+    combos = [d for d in ds if d["file"].startswith("combo_")]
+    assert combos, "the propellant comparisons are missing from the Open dialog"
+    assert all(d["group"] == "examples" and d["group_label"] == "Examples" for d in combos), combos
+
+
 def test_every_new_engine_reaches_the_gui_dropdown():
     import yaml
     from launch_vehicle import gui_meta as M
