@@ -1651,8 +1651,13 @@ def check_result(res) -> list:
         if br.m_inert_each_kg <= 0:
             iss.append(Issue("ERROR", "BOOSTINERT", "booster inert mass is not positive"))
         s1 = res.stages[b.attach_stage - 1]
-        if s1.burn_time_s <= br.burn_time_s:
-            iss.append(Issue("ERROR", "BOOSTBURN", f"the core stage burn time {s1.burn_time_s:.0f} s does not exceed the "
+        # the core's burn as the phases fly it: a core throttled alongside its strap-ons (boosters.core_throttle_*) lasts
+        # longer than its full-flow burn time, which is what was compared until 2026-12-26 (148 s against 148 s on Falcon
+        # Heavy with its core throttled to 38 %, which outlasts its boosters by 87 s)
+        powered = [p.duration_s for p in (s1.phases or []) if p.duration_s > 0]
+        core_s = sum(powered) if powered else s1.burn_time_s
+        if core_s <= br.burn_time_s + 1e-3:                    # a core-alone phase of 1e-12 s is no phase
+            iss.append(Issue("ERROR", "BOOSTBURN", f"the core stage burn time {core_s:.0f} s does not exceed the "
                                                    f"strap-on burn time {br.burn_time_s:.0f} s"))
         iss.append(Issue("INFO", "BOOSTPHASE", f"parallel burn: {br.n_total} x {br.name}, "
                                                f"{len([p for p in s1.phases if p.duration_s > 0])} powered phases, "

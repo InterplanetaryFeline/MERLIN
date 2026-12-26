@@ -4,6 +4,8 @@
 
 1. The flight down on its own, from a given start: the descent propellant of Goldyn et al. (2025), Table 5.
 2. Whole vehicles, sized with their first stage landing: Falcon 9 and RETALT1 (examples/, tools/make_recovery_examples.py).
+3. Strap-on boosters that land: Falcon Heavy as it flew Jupiter 3 (examples/falcon_heavy_boosters_land.yaml), its booster
+   flight down set beside SpaceX's timeline for another Falcon Heavy flight that flew its boosters back.
 Nothing is fitted to these cases.
 """
 import math
@@ -86,6 +88,35 @@ def main():
     row("its descent propellant with reserve", 57.0, q["descent_propellant_kg"] / 1e3)
     row("its landing burn (published 9 to 11 t)", 10.0, q["flight"]["landing_kg"] / 1e3)
     row("its length", 103.0, rt.geometry.total_length, "m")
+    # strap-ons that land: the times SpaceX publishes for the Roman launch (another orbit, the same vehicle and landing)
+    j3 = sized("examples/falcon_heavy_boosters_land.yaml")
+    q = j3.booster_recovery
+    f, s = q["flight"], q["separation"]
+    L += ["", "## Strap-on boosters that land", "",
+          "Falcon Heavy as it flew Jupiter 3 (9.2 t, Falcon 9's stages frozen), side boosters back to the launch site. SpaceX's "
+          "times are its timeline for the Roman launch (spacex.com/launches/roman), a flight to another orbit.", "",
+          "| | SpaceX (Roman) | MERLIN (Jupiter 3) |", "|---|---|---|"]
+    L.append(f"| side boosters cut off | 144 s | {s['t']:.0f} s |")
+    L.append(f"| boostback burn | 65 s (2:43 to 3:48) | {f['boostback_s']:.0f} s |")
+    L.append(f"| entry burn | 10 s (6:19 to 6:29) | {f['entry_s']:.0f} s |")
+    L.append(f"| boosters land | 460 s (7:40) | {f['t_s']:.0f} s |")
+    L.append(f"| dropped at | - | {s['v']:,.0f} m/s, {s['h'] / 1e3:.0f} km |")
+    L.append(f"| descent propellant per booster, with the reserve | - | {q['descent_propellant_each_kg'] / 1e3:.1f} t "
+             f"({100 * q['share_of_ascent']:.1f} % of what it burns going up) |")
+    L.append(f"| lift-off mass | - | {j3.glom_kg / 1e3:,.1f} t |")
+    L.append(f"| delta-v spare over a standard GTO | about 800 m/s (the flight's GTO-1000) | {j3.dv_achieved_mps - j3.dv_required_mps:,.0f} m/s |")
+    # the same hardware thrown away, asked for SpaceX's published 63.8 t to LEO (examples/falcon_heavy.yaml)
+    fh = sized("examples/falcon_heavy.yaml")
+    verdict = next(i for i in fh.issues if i.code == "ALLFROZEN")
+    cap = next((o["value"] for o in (verdict.options or []) if o.get("path") == "mission.payload_mass_kg"), fh.payload_mass_kg)
+    L += ["", "## Falcon Heavy thrown away", "",
+          "The same hardware, every core thrown away, asked for SpaceX's 63.8 t to LEO (spacex.com/vehicles/falcon-heavy), at "
+          "the example's 200 km and 28.5 deg.", "",
+          "| | SpaceX | MERLIN | Difference |", "|---|---|---|---|"]
+    row("payload to LEO", 63.8, cap / 1e3)
+    L.append(f"| delta-v with 63.8 t on top, against what the orbit needs | - | {fh.dv_achieved_mps:,.0f} of {fh.dv_required_mps:,.0f} m/s "
+             f"({fh.dv_achieved_mps - fh.dv_required_mps:+,.0f} m/s) | |")
+    L.append(f"| lift-off mass | - | {fh.glom_kg / 1e3:,.1f} t | |")
     text = "\n".join(L) + "\n"
     with open(os.path.join(ROOT, "docs", "RECOVERY_VALIDATION_DATA.md"), "w", encoding="utf-8", newline="\n") as fh:
         fh.write(text)

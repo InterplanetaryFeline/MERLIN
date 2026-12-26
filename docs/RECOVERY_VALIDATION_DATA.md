@@ -34,3 +34,28 @@ Written by `tools/validate_recovery.py`; `docs/RECOVERY.md` discusses them.
 | its descent propellant with reserve | 57.0 t | 15.3 t | -73 % |
 | its landing burn (published 9 to 11 t) | 10.0 t | 5.2 t | -48 % |
 | its length | 103.0 m | 106.8 m | +4 % |
+
+## Strap-on boosters that land
+
+Falcon Heavy as it flew Jupiter 3 (9.2 t, Falcon 9's stages frozen), side boosters back to the launch site. SpaceX's times are its timeline for the Roman launch (spacex.com/launches/roman), a flight to another orbit.
+
+| | SpaceX (Roman) | MERLIN (Jupiter 3) |
+|---|---|---|
+| side boosters cut off | 144 s | 129 s |
+| boostback burn | 65 s (2:43 to 3:48) | 45 s |
+| entry burn | 10 s (6:19 to 6:29) | 0 s |
+| boosters land | 460 s (7:40) | 339 s |
+| dropped at | - | 1,756 m/s, 43 km |
+| descent propellant per booster, with the reserve | - | 49.6 t (14.3 % of what it burns going up) |
+| lift-off mass | - | 1,393.9 t |
+| delta-v spare over a standard GTO | about 800 m/s (the flight's GTO-1000) | 710 m/s |
+
+## Falcon Heavy thrown away
+
+The same hardware, every core thrown away, asked for SpaceX's 63.8 t to LEO (spacex.com/vehicles/falcon-heavy), at the example's 200 km and 28.5 deg.
+
+| | SpaceX | MERLIN | Difference |
+|---|---|---|---|
+| payload to LEO | 63.8 t | 47.0 t | -26 % |
+| delta-v with 63.8 t on top, against what the orbit needs | - | 8,222 of 9,000 m/s (-778 m/s) | |
+| lift-off mass | - | 1,447.0 t | |

@@ -13,7 +13,7 @@ The app is not signed, so Windows may warn before its first start.
 ## About
 
 Conceptual-design sizing for **multistage launch vehicles with liquid stages, solid motor stages and strap-on
-boosters**, thrown away or with a first stage that lands. You state a mission, and it closes the mass budget and then analyses the resulting vehicle.
+boosters**, thrown away or with a first stage and liquid boosters that land. You state a mission, and it closes the mass budget and then analyses the resulting vehicle.
 Every input carries its units, source and provenance, and every method cites where it comes from. The primary
 reference is Edberg & Costa, *Design of Rockets and Space Launch Vehicles*, 2nd ed. (AIAA, 2022).
 
@@ -70,8 +70,9 @@ python -m launch_vehicle.main family --help
   with its Isp carried to the first stage's own nozzle ([docs/SHARED_ENGINE.md](docs/SHARED_ENGINE.md)); mass ledger,
   centre of mass and moments of inertia at every flight event. A stage that already exists can be frozen at its own propellant,
   dry mass and thrust, and the others are sized around it.
-* **Recovery:** a first stage that lands on a ship or flies back to the launch site. Its descent is flown to find the
-  propellant it needs, and the payload that costs and the cost of reuse follow ([docs/RECOVERY.md](docs/RECOVERY.md)).
+* **Recovery:** a first stage, and liquid strap-on boosters, that land on a ship or fly back to the launch site. The descent
+  is flown to find the propellant it needs, and the payload that costs and the cost of reuse follow
+  ([docs/RECOVERY.md](docs/RECOVERY.md)). A Falcon Heavy example flies its side boosters back.
 * **Mission:** LEO, SSO, GTO and GEO delta-v budgets, 30 launch sites, and ascent losses from Edberg & Costa's methods
   or the vehicle's own simulated flight; propellant to bring the last stage down after the mission.
 * **Libraries:** real engines and motors, propellants, propellant combinations and tank materials, and your own
@@ -111,8 +112,8 @@ python -m launch_vehicle.main family --help
   candidate's shell masses to its flight loads, the structure is not re-sized to carry the loads it is shown to
   need. The vehicle is not re-sized around the better ascent the trajectory optimiser finds, and no motor casing is
   re-sized for the chamber pressure its own grain reaches.
-* **Only a first stage can come back**, landing on its engines: no winged, parachute or upper-stage recovery, and no
-  recovered boosters.
+* **Only a first stage and liquid boosters can come back**, landing on their engines: no winged, parachute or upper-stage
+  recovery, and no solid boosters.
 * **Edberg & Costa's loss methods do not see the ascent.** They charge losses from the ascent time, the lift-off
   acceleration and the mean Isp, so a closed mass budget does not mean the vehicle flies. Every sizing in the GUI is
   therefore flown once, and the Summary says when the vehicle does not reach its orbit; the stage-split optimiser flies
@@ -167,7 +168,7 @@ are written from `config/accuracy_record.json` by `tools/doc_tables.py`. No inpu
 | [`docs/KSP_EXPORT.md`](docs/KSP_EXPORT.md), [`docs/KSP_TRAJECTORY_CHECK.md`](docs/KSP_TRAJECTORY_CHECK.md) | the Kerbal Space Program export, and MERLIN's ascent against KSP's |
 | [`docs/MATLAB_EXPORT.md`](docs/MATLAB_EXPORT.md) | every field of the MATLAB export |
 | [`docs/CEA.md`](docs/CEA.md) | the engine estimate from NASA CEA (Isp, power cycle, flow separation, chamber size): how to use it, how it is built in, and how far it is from 24 real engines and 19 real vehicles |
-| [`docs/RECOVERY.md`](docs/RECOVERY.md) | a first stage that lands: how it is sized, checked against Falcon 9 and the RETALT1 study |
+| [`docs/RECOVERY.md`](docs/RECOVERY.md) | a first stage or boosters that land: how they are sized, checked against Falcon 9, the RETALT1 study and Falcon Heavy's published timeline |
 | [`docs/LENGTH_VALIDATION.md`](docs/LENGTH_VALIDATION.md) | the length of 16 real vehicles, with the masses taken as published |
 | [`docs/SHARED_ENGINE.md`](docs/SHARED_ENGINE.md) | stage 1 on stage 2's engines: how its Isp is carried, checked against Merlin 1D and Merlin Vacuum |
 | [`docs/VEHICLE_POSTER.md`](docs/VEHICLE_POSTER.md) | the Vehicle Poster: where every value on it comes from, its options, the PDF |
@@ -196,6 +197,7 @@ The others, and what they are used for:
 | E. L. Fleeman, *Tactical Missile Design* (AIAA, 2001), and the OpenRocket technical documentation (S. Niskanen) | drag from the vehicle's shape |
 | Arianespace, *Ariane 6 User's Manual*, Issue 2 (2021) | the heating limit for fairing jettison, and fairing venting |
 | P. Goldyn et al., *Preliminary Design of Expendable and Reusable Mixed-Staged Launch Vehicles* (J. Spacecraft and Rockets, 2025), with two RETALT papers of the FAR 2022 conference | landing a first stage: the descent, its legs, fins and reserve |
+| SpaceX's Falcon Heavy page and its Roman Space Telescope launch timeline; Everyday Astronaut's EchoStar 24 (Jupiter 3) launch page | the Falcon Heavy example whose side boosters fly back: the core's throttle, the payload, the landings |
 | [GMAT](https://sourceforge.net/projects/gmat/) R2026a and its help files (NASA) | the GMAT export and its check |
 | US Standard Atmosphere 1976 | air temperature and speed of sound |
 | NIMA TR8350.2, *Department of Defense World Geodetic System 1984*, 3rd ed. (2000) | the Earth's size, gravity, rotation and bulge (J2), the default Earth since 1.9.1 |

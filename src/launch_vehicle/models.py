@@ -173,6 +173,9 @@ class BoosterSpec:
     #: longest one booster may be (transport by road or rail); None = no limit. Read from 2026-12-24: the GUI offered
     #: "Maximum booster length" and nothing checked it
     max_length_m: Optional[float] = None
+    #: what becomes of each booster after it is dropped (recovery.read_boosters): None = thrown away. Liquid only.
+    #: Added 2026-12-26: Falcon Heavy's side boosters fly back, and nothing could say so
+    recovery: Optional[dict] = None
 
 
 @dataclass
@@ -363,6 +366,10 @@ class BoosterResult:
     x_offset_m: float = 0.0
     structural_factor_s: float = 0.0
     warnings: list = field(default_factory=list)
+    #: a booster that lands (boosters.recovery): the propellant each keeps for its descent, carried up unburned and
+    #: dropped with it (so it is inside m_inert_each_kg), and its legs, fins and other recovery hardware
+    m_recovery_prop_each_kg: float = 0.0
+    recovery_hardware_each_kg: float = 0.0
 
 
 @dataclass

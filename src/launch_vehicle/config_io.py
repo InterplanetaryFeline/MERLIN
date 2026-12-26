@@ -286,6 +286,12 @@ def creatable_leaf(keys) -> bool:
 def creatable_parent(node, keys) -> None:
     """A design without a `mission.cost` block gets an empty one when its first setting is made; a stage without a
     `frozen` block gets one when it is first frozen."""
+    if len(keys) == 3 and keys[0] == "boosters" and keys[1] == "recovery":
+        if keys[2] not in RECOVERY_KEYS:
+            raise ConfigError(f"unknown parameter path '{'.'.join(keys)}'")
+        if isinstance(node.get("boosters"), dict) and not isinstance(node["boosters"].get("recovery"), dict):
+            node["boosters"]["recovery"] = {}
+        return
     if len(keys) == 4 and keys[0] == "stages" and keys[2] in ("frozen", "recovery"):
         if keys[3] not in (FROZEN_KEYS if keys[2] == "frozen" else RECOVERY_KEYS):
             raise ConfigError(f"unknown parameter path '{'.'.join(keys)}'")
@@ -525,7 +531,26 @@ def _build_boosters(bd: dict) -> BoosterSpec:
         casing_volume_factor=bd.get("casing_volume_factor", 1.12), wall_t_assumed_m=bd.get("wall_thickness_assumed_m", 0.0),
         core_throttle_fraction=float(bd.get("core_throttle_fraction", 1.0) if bd.get("core_throttle_fraction") is not None else 1.0),
         core_throttle_after_s=float(bd.get("core_throttle_after_s", 0.0) or 0.0),
-        max_length_m=bd.get("max_length_m"))
+        max_length_m=bd.get("max_length_m"), recovery=_booster_recovery(bd))
+
+
+def _booster_recovery(bd: dict):
+    """boosters.recovery read like a stage's; a solid booster cannot land on its engines."""
+    from . import recovery as _rec
+    try:
+        r = _rec.read(bd.get("recovery"), "boosters")
+    except _rec.RecoveryError as ex:
+        err = ConfigError(str(ex), field=ex.field)
+        err.options = ex.options
+        raise err from ex
+    if r is not None and str(bd.get("type", "")).strip().lower() == "solid":
+        err = ConfigError("boosters.recovery: a solid booster cannot land on its engines (it cannot be throttled or "
+                          "relit), so it can only be thrown away", field="boosters.recovery.mode")
+        err.options = [{"label": "Throw the boosters away", "path": "boosters.recovery.mode", "value": "expendable"},
+                       {"label": "Use liquid boosters", "path": "boosters.type", "value": "liquid",
+                        "note": "a liquid booster needs its fuel, oxidiser and mixture ratio, and an inert mass method"}]
+        raise err
+    return r
 
 
 def build_spec(design: dict, assump: dict, reg: list | None = None, name: str = "design") -> VehicleSpec:

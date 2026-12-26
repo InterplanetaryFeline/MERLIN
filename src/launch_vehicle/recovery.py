@@ -207,6 +207,30 @@ def drawn(res) -> dict | None:
     return out
 
 
+def drawn_boosters(res) -> dict | None:
+    """Where one landing booster's folded legs and grid fins go on a side view (vehicle z), as `drawn` for a stage, or None
+    for boosters that are thrown away. Markings only, as the stage's."""
+    b = getattr(res.spec, "boosters", None)
+    geom = getattr(res, "geometry", None)
+    if b is None or not getattr(b, "recovery", None) or geom is None or not geom.booster_segments:
+        return None
+    segs = geom.booster_segments
+    case = next((s for s in segs if s.kind == "booster_case"), None)
+    if case is None:
+        return None
+    nose = next((s for s in segs if s.kind == "booster_nose"), None)
+    D, r = res.boosters.diameter_m, b.recovery
+    out = {"D": D, "legs": None, "fins": None}
+    if r["legs_fraction"] > 0:
+        out["legs"] = {"z0": case.z0, "z1": case.z0 + min(LEG_LENGTH_OVER_D * D, 0.6 * (case.z1 - case.z0)), "width": 0.30 * D,
+                       "depth": 0.09 * D}
+    if int(r["grid_fins"] or 0):
+        side, zt = FIN_LENGTH_OVER_D * D, (nose.z0 if nose is not None else case.z1)
+        out["fins"] = {"n": int(r["grid_fins"]), "z0": zt - 1.15 * side, "z1": zt - 0.15 * side, "width": FIN_WIDTH_OVER_D * D,
+                       "depth": FIN_DEPTH_M}
+    return out
+
+
 def hardware_kg(stage_result, stage) -> float:
     m = sum(v for k, v in stage_result.components.items() if k in HARDWARE)
     return m * (1 + stage.inert_margin_fraction)
@@ -237,18 +261,20 @@ def with_ratio(spec, ratio):
 
 
 def held(spec):
-    """The design with the last ratio found for it, or the first guess: for the live preview, which cannot wait."""
+    """The design with the last ratio found for it, or the first guess: for the live preview, which cannot wait. Landing
+    strap-ons are held the same way."""
+    if booster_needs_flight(spec):
+        spec = with_booster_ratio(spec, _LAST_BOOSTER.get(_booster_key(spec)) or booster_shares(spec.boosters)[0])
     if not needs_flight(spec):
         return spec
     r = recovered(spec).recovery
     return with_ratio(spec, _LAST.get(_key(spec)) or first_guess(r))
 
 
-def separation(res, memory=None) -> tuple:
-    """({h, v, gamma_rad, x, t} of the recovered stage when it is dropped, the Flight). The ascent need not close: a
-    vehicle short of its orbit still stages."""
+def _ascent(res, memory=None):
+    """(the flown ascent, the Flight): the first stage's flight, aimed nowhere. The ascent need not close: a vehicle short
+    of its orbit still stages."""
     from . import aerodynamics, ascent, trajectory as tj
-    k = recovered(res.spec).index
     o = tj.flight_options(res.spec)
     drag = aerodynamics.model_from_config(res.spec.mission.get("aerodynamics"))
     veh = tj.ascent_vehicle_from_result(res, drag, o["atmosphere"], last_ascent_stage=o["last_ascent_stage"])
@@ -260,6 +286,14 @@ def separation(res, memory=None) -> tuple:
     out = ascent.fly(f, sol, veh.name, 0.5, aim=False)        # the first stage's flight: the orbit's aim does not matter
     if memory is not None and out.converged:
         memory.solution = sol
+    return out, f
+
+
+def separation(res, memory=None) -> tuple:
+    """({h, v, gamma_rad, x, t} of the recovered stage when it is dropped, the Flight). The ascent need not close: a
+    vehicle short of its orbit still stages."""
+    k = recovered(res.spec).index
+    out, f = _ascent(res, memory)
     e = next((e for e in reversed(out.events) if e["name"].startswith(f"stage {k} ") and e["name"].endswith(("burnout", "cutoff"))), None)
     if e is None or e["h_m"] < 5e3:
         raise RecoveryError("the ascent of this vehicle fails before its first stage burns out, so there is no landing to fly",
@@ -484,3 +518,160 @@ def payload_cost(res) -> dict:
     except Exception:                                           # noqa: BLE001 - a comparison must not stop the sizing
         return {"payload_recovered_kg": None, "payload_expendable_kg": None, "payload_lost_fraction": None}
     return {"payload_recovered_kg": back, "payload_expendable_kg": away, "payload_lost_fraction": 1 - back / away if away > 0 else None}
+
+
+# --------------------------------------------------------------------------------------------- strap-on boosters that land
+# (M128, SUPPLEMENTARY.) The same three things as a stage that lands, carried by each booster: descent propellant kept in
+# its tanks and dropped with it, legs and grid fins, and the reserve. The booster's propellant load is an input, its tanks,
+# so what it keeps for landing comes out of it: it burns less, for a shorter time at the same thrust, and is dropped slower,
+# as Falcon Heavy's side boosters are. A booster is flown down from where the
+# ascent drops it, by the same descent model as a stage. Every booster of a group is the same, so one is flown per group,
+# and all carry what the hardest of them needs.
+
+#: descent propellant over landed mass before anything has flown: the slowest point of FIRST_GUESS, since a booster is
+#: dropped slower than a core stage would be. Only where the search starts
+BOOSTER_FIRST_GUESS = {"ship": FIRST_GUESS["ship"][0][1], "rtls": FIRST_GUESS["rtls"][0][1]}
+#: a booster has no throttle input: its descent burns at full thrust, as a stage with no minimum throttle given does
+BOOSTER_THROTTLE_MIN = 1.0
+
+
+def booster_recovery(spec):
+    """The boosters' recovery block, or None (no boosters, or thrown away)."""
+    b = getattr(spec, "boosters", None)
+    return getattr(b, "recovery", None) if b is not None else None
+
+
+def booster_shares(b) -> tuple:
+    """(a, b, c): each booster keeps a x its landed mass + b x its ascent propellant + c [kg] for its descent."""
+    r = getattr(b, "recovery", None) if b is not None else None
+    if not r:
+        return 0.0, 0.0, 0.0
+    if r["propellant_method"] == "fraction":
+        return 0.0, float(r["propellant_fraction"]), 0.0
+    if r["propellant_method"] == "user":
+        return 0.0, 0.0, float(r["propellant_kg"])
+    k = r.get("ratio")
+    return (float(k) if k is not None else BOOSTER_FIRST_GUESS[r["mode"]] * (1 + r["reserve_fraction"])), 0.0, 0.0
+
+
+def booster_needs_flight(spec) -> bool:
+    r = booster_recovery(spec)
+    return bool(r and r["propellant_method"] == "simulated" and r.get("ratio") is None)
+
+
+def with_booster_ratio(spec, ratio):
+    """A copy of the design whose boosters keep this descent propellant per kg landed (None: fly to find it)."""
+    s = copy.copy(spec)
+    s.boosters = copy.copy(spec.boosters)
+    s.boosters.recovery = dict(spec.boosters.recovery, ratio=ratio)
+    return s
+
+
+_LAST_BOOSTER: dict = {}                                       # design name and mode -> the last settled ratio, for the preview
+
+
+def _booster_key(spec):
+    r = booster_recovery(spec)
+    return spec.name, r["mode"], r["q_limit_Pa"]
+
+
+def booster_separations(res, memory=None) -> tuple:
+    """([{h, v, gamma_rad, x, t} of each booster group when it is dropped], the Flight, the descent atmosphere)."""
+    b = res.spec.boosters
+    out, f = _ascent(res, memory)
+    evs = [e for e in out.events if "Jettison" in e["name"] and b.name in e["name"]]
+    if not evs or min(e["h_m"] for e in evs) < 1e3:
+        raise RecoveryError("the ascent of this vehicle fails before its boosters burn out, so there is no landing to fly",
+                            "boosters.recovery.propellant_method",
+                            [{"label": "Keep a share of the boosters' propellant instead", "set": {
+                                "boosters.recovery.propellant_method": "fraction",
+                                "boosters.recovery.propellant_fraction": DEFAULTS["propellant_fraction"]},
+                              "note": "8.5 %, what Goldyn et al. (2025) advise for a landing downrange; flying back needs more"}])
+    return [dict(h=e["h_m"], v=e["v_mps"], gamma_rad=math.radians(e["gamma_deg"]), x=e["x_m"], t=e["t_s"]) for e in evs], f, DESCENT_ATMOSPHERE
+
+
+def booster_landed_kg(res) -> float:
+    br = res.boosters
+    return br.m_inert_each_kg - br.m_recovery_prop_each_kg
+
+
+def booster_descent(res, sep, flight, atmosphere, record=False, guess=None) -> dict:
+    """One booster's descent from `sep`."""
+    b, br = res.spec.boosters, res.boosters
+    r = b.recovery
+    n = max(1, int(b.n_engines or 1))
+    T = br.thrust_vac_each_N / n
+    ae = max(br.thrust_vac_each_N - (br.thrust_sl_each_N or br.thrust_vac_each_N), 0.0) / P0_PA / n
+    try:
+        return descent.fly(sep, booster_landed_kg(res), mode=r["mode"], q_limit_Pa=r["q_limit_Pa"], n_engines=n,
+                           thrust_vac_each_N=T, isp_vac_s=b.isp_vac_s, exit_area_each_m2=ae, throttle_min=BOOSTER_THROTTLE_MIN,
+                           diameter_m=b.diameter_m, mu=flight.mu, radius=flight.R, omega=flight.om, atmosphere=atmosphere,
+                           entry_engines=r["entry_engines"], landing_engines=r["landing_engines"], record=record,
+                           ratio_guess=guess)
+    except descent.DescentError as ex:
+        # the descent model names the stage's inputs; these are the boosters'
+        ex.field = (ex.field or "").replace("stages[0].recovery", "boosters.recovery") or "boosters.recovery.mode"
+        ex.options = [dict(o, path=o["path"].replace("stages[0].recovery", "boosters.recovery")) if o.get("path") else o
+                      for o in ex.options]
+        if "cannot hold the stage up" in str(ex) and n == 1:
+            ex.options.append({"label": "Give each booster more engines", "path": "boosters.n_engines",
+                               "note": "the booster's thrust is shared between them, so fewer can be lit to land"})
+        raise
+
+
+def size_boosters(spec, keep_history: bool = True):
+    """Size a vehicle whose strap-on boosters come back, with the propellant their own landing burns."""
+    from .convergence import SizingError, size_vehicle
+    from .simulated_loss import Memory
+    r = booster_recovery(spec)
+    up = 1 + r["reserve_fraction"]
+    memory, k, rounds = Memory(), booster_shares(spec.boosters)[0], 0
+    to_fraction = {"label": "Keep a share of the boosters' propellant instead", "set": {
+        "boosters.recovery.propellant_method": "fraction", "boosters.recovery.propellant_fraction": DEFAULTS["propellant_fraction"]},
+        "note": "8.5 % of the ascent propellant, what Goldyn et al. (2025) advise for a landing downrange"}
+    ship = {"label": "Land the boosters on a ship instead", "path": "boosters.recovery.mode", "value": "ship"}
+    expendable = {"label": "Throw the boosters away", "path": "boosters.recovery.mode", "value": "expendable"}
+    while True:
+        rounds += 1
+        try:
+            res = size_vehicle(with_booster_ratio(spec, k), keep_history)
+        except SizingError as ex:
+            if any(isinstance(o, dict) and ("value" in o or o.get("set")) for o in (getattr(ex, "options", None) or [])):
+                raise
+            raise SizingError(f"{str(ex).rstrip('. ')}. The boosters are set to land ({r['mode']}): the propellant they keep "
+                              "for that is part of why", field="boosters.recovery.mode",
+                              options=list(getattr(ex, "options", None) or []) + ([ship] if r["mode"] == "rtls" else [])
+                              + [to_fraction, expendable]) from ex
+        if not res.converged:
+            return res                                          # the sizing says why; nothing to land
+        try:
+            seps, f, atm = booster_separations(res, memory)
+            flights = [booster_descent(res, s, f, atm, guess=k / up) for s in seps]
+        except (RecoveryError, descent.DescentError) as ex:
+            raise SizingError(f"the boosters cannot be recovered as asked: {ex}", field=getattr(ex, "field", None) or "boosters.recovery.mode",
+                              options=list(getattr(ex, "options", None) or []) + ([ship] if r["mode"] == "rtls" else [])
+                              + [to_fraction, expendable]) from ex
+        worst = max(range(len(flights)), key=lambda i: flights[i]["ratio"])
+        new = flights[worst]["ratio"] * up
+        if abs(new - k) < TOL * (1 + new):
+            break
+        if rounds >= MAX_ROUNDS:
+            raise SizingError(f"the boosters' landing does not settle: keeping {k:.2f} kg of descent propellant per kg landed "
+                              f"they need {new:.2f}", field="boosters.recovery.mode", options=[to_fraction, expendable])
+        k = new
+    _LAST_BOOSTER[_booster_key(spec)] = k
+    flown = booster_descent(res, seps[worst], f, atm, record=True, guess=flights[worst]["ratio"])
+    res.booster_recovery = dict(booster_summary(res, flown), separation=seps[worst], rounds=rounds)
+    return res
+
+
+def booster_summary(res, flown: dict | None = None) -> dict:
+    """What the Recovery tab shows of the boosters: per booster, and for all of them."""
+    b, br = res.spec.boosters, res.boosters
+    r = b.recovery
+    hw = {k: v for k, v in br.components.items() if k in HARDWARE}
+    return {"name": b.name, "n": b.n_total, "mode": r["mode"], "method": r["propellant_method"],
+            "descent_propellant_each_kg": br.m_recovery_prop_each_kg,
+            "share_of_ascent": br.m_recovery_prop_each_kg / br.m_prop_each_kg if br.m_prop_each_kg else None,
+            "reserve_fraction": r["reserve_fraction"], "hardware_each_kg": br.recovery_hardware_each_kg, "hardware": hw,
+            "landed_each_kg": booster_landed_kg(res), "flight": flown}

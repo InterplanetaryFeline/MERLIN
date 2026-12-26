@@ -79,7 +79,9 @@ def test_the_boosters_tab_has_a_card_per_topic_in_order():
     for r in rows:
         if r["topic"] not in topics:
             topics.append(r["topic"])
-    assert topics == [t for t, _ in gui_meta._BOOSTER_TOPICS]
+    # a solid booster cannot land, so it has no recovery card
+    solid = _spec().boosters.kind == "solid"
+    assert topics == [t for t, _ in gui_meta._BOOSTER_TOPICS if not (solid and t == "Recovery and landing")]
     assert {r["section"] for r in rows} == {"Strap-on boosters"}
 
 

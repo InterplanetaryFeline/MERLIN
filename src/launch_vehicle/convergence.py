@@ -677,6 +677,9 @@ def _stage_pass(spec, st, dv, U, dry_prev, wiring_kg, avionics_kg, next_stage, n
 
 
 def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
+    if recovery.booster_needs_flight(spec):
+        # strap-ons that come back: their landing is flown around everything else (a core that lands included)
+        return recovery.size_boosters(spec, keep_history)
     if recovery.needs_flight(spec):
         # a stage that comes back: the propellant its landing takes is found by flying it (recovery.py)
         return recovery.size(spec, keep_history)
@@ -1094,6 +1097,8 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
     res.mass_properties = event_table(res)
     if recovery.recovered(spec):
         res.recovery = recovery.summary(res)
+    if recovery.booster_recovery(spec) and bres is not None:
+        res.booster_recovery = recovery.booster_summary(res)
     if deorbit.wanted(spec):
         res.deorbit = deorbit.summary(res)
     res.issues = [Issue("WARNING", "INPUT", str(w)) if not isinstance(w, Issue) else w for w in warns] + check_result(res)

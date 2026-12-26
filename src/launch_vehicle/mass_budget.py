@@ -171,6 +171,10 @@ def _liquid_booster_stack(spec, case, m_loaded, vf):
     case.L_ext = L
 
 
+#: rounds to settle a landing booster's descent propellant with its inert mass (each a few percent of the last change)
+DESCENT_ROUNDS = 40
+
+
 def build_booster(spec):
     """Size one strap-on booster and return (BoosterResult, BoosterGroup list ordered by ignition).
 
@@ -183,75 +187,99 @@ def build_booster(spec):
     from .geometry import cone_area
     from .tank_sizing import InfeasibleGeometry
     from .units import G0
+    from . import recovery
     b = spec.boosters
-    m_mission = b.prop_mass_each_kg
-    m_res = b.residual_fraction * m_mission
-    m_loaded = m_mission + m_res
-    if b.kind == "solid":
-        ps = spec.solid_propellants[b.propellant]
-        rho, vf = ps.density_kg_m3, b.casing_volume_factor
-        pname = b.propellant
-    else:
-        po, pf = spec.propellants[b.oxidizer], spec.propellants[b.fuel]
-        m_ox = m_loaded * b.of_ratio / (1.0 + b.of_ratio)
-        vol = m_ox / po.density_kg_m3 + (m_loaded - m_ox) / pf.density_kg_m3
-        rho, vf = m_loaded / vol, b.casing_volume_factor
-        pname = f"{b.oxidizer}/{b.fuel}"
-    try:
-        case = sm.size_motor_case(b.diameter_m, m_loaded, rho, b.dome_AR, b.wall_t_assumed_m, vf, pname)
-    except InfeasibleGeometry as ex:
-        # The casing sizer names its way out as a bare leaf - `diameter_m` - because it knows the geometry
-        # and not what owns it. `solid_motor.size_solid_stage` completes those into `stages[N].…` for a
-        # serial stage; nothing completed them for a BOOSTER, so the GUI was handed a path that resolves to
-        # nothing and the one-click fix failed with "unknown parameter path 'diameter_m'". Only reachable
-        # since boosters could be fitted from the browser, which is how it was found.
-        for opt in getattr(ex, "options", ()):
-            if opt.get("path") and not opt["path"].startswith("boosters."):
-                opt["path"] = f"boosters.{opt['path']}"
-        ex.field = next((o["path"] for o in getattr(ex, "options", ()) if o.get("path")), None)
-        ex.args = (f"strap-on booster '{b.name}': " + str(ex),)
-        raise
-    if b.kind != "solid":
-        # size_motor_case is reused for a liquid booster only to get a cylinder-plus-domes envelope that
-        # holds the propellant. Its central BORE is a cast-grain concept - the free volume a core burner
-        # needs for its flame front - and a liquid booster has no grain to bore. Leaving it set made every
-        # consumer of the geometry believe there was one: the schematic drew a hatched grain with a bore
-        # down the middle of a hydrogen tank, and the DXF put it on the LV_GRAIN layer. Clearing it here
-        # rather than special-casing each drawing keeps the one wrong number from spreading.
-        case.R_bore = 0.0
-        case.bore_full_length = False
-        _liquid_booster_stack(spec, case, m_loaded, vf)
-    if b.kind == "solid":
-        m_case, k_eff, src = sm.casing_mass(m_loaded, b.inert_mass_method, b.inert_mass_fraction, b.inert_mass_each_kg)
-    else:
-        if b.inert_mass_method not in ("mass_fraction", "user_mass"):
-            raise ValueError("a liquid strap-on booster needs inert_mass_method 'mass_fraction' or 'user_mass'"
-                             " - the published relations in solid_inert are fitted to SOLID stages and say "
-                             "nothing about a liquid booster")
-        m_case, k_eff, src = sm.casing_mass(m_loaded, b.inert_mass_method, b.inert_mass_fraction, b.inert_mass_each_kg)
-    case.mass_tank_kg = m_case
-    case.stage_level_inert = sm.is_stage_level(b.inert_mass_method)
-    # the nose cone exists geometrically whichever way its MASS is accounted for, and the booster's overall
-    # length below needs it, so it is computed before the branch rather than inside one arm of it
-    L_nose = b.nose_length_over_D * case.D_ext
-    if case.stage_level_inert:
-        # Same rule as a serial solid stage: a published relation fitted to flown stages already contains
-        # the nose cone and the attach hardware, so adding them again would count them twice. Most of the
-        # real strap-ons in those fits ARE boosters - Ariane's EAP, the Shuttle SRB, the H-IIA SRB-A - so
-        # the relation applies here at least as well as it does to a serial stage.
-        comps = {f"Booster inert ({b.inert_mass_method})": m_case}
-        m_inert = m_case + m_res
-    else:
-        comps = {"Casing / dry structure": m_case}
-        if L_nose > 0:
-            comps["Nose cone"] = spec.mer["unpressurized_kg_m2"] * cone_area(case.D_ext / 2, L_nose)
-        if b.attach_hw_mass_each_kg:
-            comps["Attach / separation hardware"] = b.attach_hw_mass_each_kg
-        base = sum(comps.values())
-        if b.inert_margin_fraction:
-            comps["Mass growth margin"] = b.inert_margin_fraction * base
-        m_inert = sum(comps.values()) + m_res
-    mdot = m_mission / b.burn_time_s
+    m_load = b.prop_mass_each_kg
+    m_res = b.residual_fraction * m_load
+    # a booster that lands keeps its descent propellant out of its load, unburned, and drops it with itself, as Falcon Heavy's
+    # side boosters do: the tanks are the same, the booster burns less on the way up (for a shorter time, at the same thrust)
+    # and is dropped slower. The descent propellant follows the landed mass, so the two are settled together
+    a_d, b_d, c_d = recovery.booster_shares(b)
+    m_desc = 0.0
+    for _round in range(DESCENT_ROUNDS):
+        m_loaded = m_load + m_res
+        if b.kind == "solid":
+            ps = spec.solid_propellants[b.propellant]
+            rho, vf = ps.density_kg_m3, b.casing_volume_factor
+            pname = b.propellant
+        else:
+            po, pf = spec.propellants[b.oxidizer], spec.propellants[b.fuel]
+            m_ox = m_loaded * b.of_ratio / (1.0 + b.of_ratio)
+            vol = m_ox / po.density_kg_m3 + (m_loaded - m_ox) / pf.density_kg_m3
+            rho, vf = m_loaded / vol, b.casing_volume_factor
+            pname = f"{b.oxidizer}/{b.fuel}"
+        try:
+            case = sm.size_motor_case(b.diameter_m, m_loaded, rho, b.dome_AR, b.wall_t_assumed_m, vf, pname)
+        except InfeasibleGeometry as ex:
+            # The casing sizer names its way out as a bare leaf - `diameter_m` - because it knows the geometry
+            # and not what owns it. `solid_motor.size_solid_stage` completes those into `stages[N].…` for a
+            # serial stage; nothing completed them for a BOOSTER, so the GUI was handed a path that resolves to
+            # nothing and the one-click fix failed with "unknown parameter path 'diameter_m'". Only reachable
+            # since boosters could be fitted from the browser, which is how it was found.
+            for opt in getattr(ex, "options", ()):
+                if opt.get("path") and not opt["path"].startswith("boosters."):
+                    opt["path"] = f"boosters.{opt['path']}"
+            ex.field = next((o["path"] for o in getattr(ex, "options", ()) if o.get("path")), None)
+            ex.args = (f"strap-on booster '{b.name}': " + str(ex),)
+            raise
+        if b.kind != "solid":
+            # size_motor_case is reused for a liquid booster only to get a cylinder-plus-domes envelope that
+            # holds the propellant. Its central BORE is a cast-grain concept - the free volume a core burner
+            # needs for its flame front - and a liquid booster has no grain to bore. Leaving it set made every
+            # consumer of the geometry believe there was one: the schematic drew a hatched grain with a bore
+            # down the middle of a hydrogen tank, and the DXF put it on the LV_GRAIN layer. Clearing it here
+            # rather than special-casing each drawing keeps the one wrong number from spreading.
+            case.R_bore = 0.0
+            case.bore_full_length = False
+            _liquid_booster_stack(spec, case, m_loaded, vf)
+        if b.kind == "solid":
+            m_case, k_eff, src = sm.casing_mass(m_loaded, b.inert_mass_method, b.inert_mass_fraction, b.inert_mass_each_kg)
+        else:
+            if b.inert_mass_method not in ("mass_fraction", "user_mass"):
+                raise ValueError("a liquid strap-on booster needs inert_mass_method 'mass_fraction' or 'user_mass'"
+                                 " - the published relations in solid_inert are fitted to SOLID stages and say "
+                                 "nothing about a liquid booster")
+            m_case, k_eff, src = sm.casing_mass(m_loaded, b.inert_mass_method, b.inert_mass_fraction, b.inert_mass_each_kg)
+        case.mass_tank_kg = m_case
+        case.stage_level_inert = sm.is_stage_level(b.inert_mass_method)
+        # the nose cone exists geometrically whichever way its MASS is accounted for, and the booster's overall
+        # length below needs it, so it is computed before the branch rather than inside one arm of it
+        L_nose = b.nose_length_over_D * case.D_ext
+        if case.stage_level_inert:
+            # Same rule as a serial solid stage: a published relation fitted to flown stages already contains
+            # the nose cone and the attach hardware, so adding them again would count them twice. Most of the
+            # real strap-ons in those fits ARE boosters - Ariane's EAP, the Shuttle SRB, the H-IIA SRB-A - so
+            # the relation applies here at least as well as it does to a serial stage.
+            comps = {f"Booster inert ({b.inert_mass_method})": m_case}
+            comps.update(recovery.hardware(b, m_case))
+            m_inert = sum(comps.values()) + m_res
+        else:
+            comps = {"Casing / dry structure": m_case}
+            if L_nose > 0:
+                comps["Nose cone"] = spec.mer["unpressurized_kg_m2"] * cone_area(case.D_ext / 2, L_nose)
+            if b.attach_hw_mass_each_kg:
+                comps["Attach / separation hardware"] = b.attach_hw_mass_each_kg
+            comps.update(recovery.hardware(b, sum(comps.values())))
+            base = sum(comps.values())
+            if b.inert_margin_fraction:
+                comps["Mass growth margin"] = b.inert_margin_fraction * base
+            m_inert = sum(comps.values()) + m_res
+        # a share of what it burns going up: x = f (load - x)
+        m_new = a_d * m_inert + b_d / (1.0 + b_d) * m_load + c_d
+        if abs(m_new - m_desc) < 0.01 + 1e-6 * m_new:
+            m_desc = m_new
+            break
+        m_desc = m_new
+    m_mission = m_load - m_desc
+    if m_mission <= 0.05 * m_load:
+        from .boosters import BoosterError
+        raise BoosterError(f"each booster would keep {m_desc:,.0f} kg of its {m_load:,.0f} kg load for its landing, leaving "
+                           "almost nothing to burn on the way up", field="boosters.recovery.mode",
+                           options=[{"label": "Land the boosters on a ship instead", "path": "boosters.recovery.mode", "value": "ship"},
+                                    {"label": "Throw the boosters away", "path": "boosters.recovery.mode", "value": "expendable"}])
+    # the engines are the same whatever is kept back: the burn time given (or worked out from the thrust) is the full load's
+    mdot = m_load / b.burn_time_s
+    burn_s = m_mission / mdot
     isp_eff = prop.effective_isp(b.isp_vac_s, b.isp_sl_s, b.isp_mode, b.isp_weight_sl, None)
     F_vac = mdot * G0 * b.isp_vac_s
     F_sl = mdot * G0 * b.isp_sl_s if b.isp_sl_s else None
@@ -261,8 +289,18 @@ def build_booster(spec):
         name=b.name, n_total=b.n_total, n_ground_lit=b.n_ground_lit, kind=b.kind, attach_stage=b.attach_stage,
         isp_eff_s=isp_eff, m_prop_each_kg=m_mission, m_inert_each_kg=m_inert, m_loaded_each_kg=m_mission + m_inert,
         m_total_kg=b.n_total * (m_mission + m_inert), thrust_vac_each_N=F_vac, thrust_sl_each_N=F_sl,
-        mdot_each_kgs=mdot, burn_time_s=b.burn_time_s, diameter_m=case.D_ext, length_m=length, case=case,
+        mdot_each_kgs=mdot, burn_time_s=burn_s, diameter_m=case.D_ext, length_m=length, case=case,
         components=comps, structural_factor_s=m_inert / (m_inert + m_mission))
+    if m_desc > 0 or b.recovery:
+        # inert here is what is dropped at burnout: the hardware and the residual, and the descent propellant with them
+        res.m_recovery_prop_each_kg = m_desc
+        res.recovery_hardware_each_kg = sum(v for k, v in comps.items() if k in recovery.HARDWARE) * (1 + (b.inert_margin_fraction or 0.0))
+        res.m_inert_each_kg = m_inert + m_desc
+        res.m_loaded_each_kg = m_mission + m_inert + m_desc
+        res.m_total_kg = b.n_total * res.m_loaded_each_kg
+        res.warnings.append(f"each booster keeps {m_desc:,.0f} kg of its {m_load:,.0f} kg load for its landing, so it burns "
+                            f"{burn_s:.0f} s instead of {b.burn_time_s:.0f} s")
+        m_inert = m_inert + m_desc
     res.warnings.append(f"casing/inert mass: {src}")
     if b.kind == "liquid":
         res.warnings.append("liquid booster: an oxidiser tank above a fuel tank, each with its own domes and sized for its "
@@ -273,9 +311,9 @@ def build_booster(spec):
     ref_sl = F_sl if F_sl else F_vac
     if b.n_ground_lit > 0:
         groups.append(BoosterGroup(f"{b.name} (ground-lit)", b.n_ground_lit, mdot, isp_eff, m_mission, m_inert,
-                                   b.burn_time_s, ref_sl))
+                                   burn_s, ref_sl))
     if n_air > 0:
-        groups.append(BoosterGroup(f"{b.name} (air-lit)", n_air, mdot, isp_eff, m_mission, m_inert, b.burn_time_s, F_vac))
+        groups.append(BoosterGroup(f"{b.name} (air-lit)", n_air, mdot, isp_eff, m_mission, m_inert, burn_s, F_vac))
     return res, groups
 
 

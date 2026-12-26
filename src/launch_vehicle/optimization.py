@@ -628,6 +628,15 @@ def apply_optimum(spec, verify: bool = True, **kw):
         if any(not str(f).startswith("vehicle.dv_") for f in (getattr(ex, "fields", None) or [getattr(ex, "field", None)])):
             return spec, None
     from . import recovery
+    if recovery.booster_needs_flight(spec):
+        # landing strap-ons: their landing is flown once at the design's own split and held while the split is searched
+        # (a booster is dropped at much the same speed whatever the split above it), then flown again at the optimum
+        try:
+            k = (size_vehicle(spec, keep_history=False).spec.boosters.recovery or {}).get("ratio")
+        except Exception:                                       # noqa: BLE001 - the search may find a split that lands
+            k = None
+        s, note = apply_optimum(recovery.with_booster_ratio(spec, k or recovery.booster_shares(spec.boosters)[0]), verify, **kw)
+        return (recovery.with_booster_ratio(s, None) if (note or {}).get("applied") else spec), note
     if recovery.needs_flight(spec):
         return recovery.optimise(spec, verify, **kw)            # comes back here with the landing propellant held
     frozen = [st.index for st in spec.stages if getattr(st, "frozen", None)]

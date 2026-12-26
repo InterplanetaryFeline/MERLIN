@@ -72,10 +72,67 @@ So recovery in MERLIN is as good as its dry masses. If you know the dry mass of 
 * **Cost.** Ten flights per stage is an assumption. Refurbishment defaults to the Space Shuttle's 2.3 % of the vehicle and
   11 % of the engines per flight (Koelle pp. 171-172), the only flown examples in that source; a stage designed for reuse should need less.
 
+## Strap-on boosters that land
+
+Liquid strap-ons can land too, each as a first stage does: set **After separation, each booster** in the *Recovery and
+landing* fold of the Boosters tab. A solid booster cannot (it cannot be throttled or relit), and is refused with the ways
+out. The example is *Falcon Heavy, side boosters land (Jupiter 3)*.
+
+* **What they keep comes out of their load.** The booster's propellant load is its tanks, so the descent propellant is
+  part of it: the booster burns less on the way up, for a shorter time at the same thrust, and is dropped slower, with the
+  propellant it kept. Falcon Heavy's side boosters fly this way. The legs, the grid fins and the reserve are the stage's.
+* **One booster is flown down per group.** Every booster of a group is the same, so all carry what the hardest landing
+  among them needs. A booster has no throttle input: its engines land at full thrust.
+* **No payload comparison.** The Recovery tab gives what each booster keeps and its flight down. To see what landing
+  costs, size again with the boosters thrown away.
+
+Falcon Heavy is built hardware, so the example freezes its core and upper stage at Falcon 9's published masses and thrust,
+and the result is what they deliver. Sized instead, its core came out so small beside the fixed boosters that they were
+dropped far too fast to fly back. The core also throttles while the boosters burn. SpaceX does not say how
+far; the example works it out from SpaceX's timeline for the Roman launch, where the boosters cut off at 2:24 and the core at
+3:51, which a Falcon 9 core lasts only at 0.378 of full flow from 10 s after lift-off (an input, worked out in the
+example's generator). Without that throttle the boosters are dropped too fast, and none flies back.
+
+<!-- generated: docs/RECOVERY_VALIDATION_DATA.md#Strap-on (tools/doc_tables.py; edit the data, not this table) -->
+| | SpaceX (Roman) | MERLIN (Jupiter 3) |
+|---|---|---|
+| side boosters cut off | 144 s | 129 s |
+| boostback burn | 65 s (2:43 to 3:48) | 45 s |
+| entry burn | 10 s (6:19 to 6:29) | 0 s |
+| boosters land | 460 s (7:40) | 339 s |
+| dropped at | - | 1,756 m/s, 43 km |
+| descent propellant per booster, with the reserve | - | 49.6 t (14.3 % of what it burns going up) |
+| lift-off mass | - | 1,393.9 t |
+| delta-v spare over a standard GTO | about 800 m/s (the flight's GTO-1000) | 710 m/s |
+<!-- end generated -->
+
+The expendable example, *Falcon Heavy (expendable)*, is the same hardware with every core thrown away, asked for SpaceX's
+published 63.8 t to LEO. Frozen, it no longer grows to fit the payload, so it says what Falcon 9's stages lift:
+
+<!-- generated: docs/RECOVERY_VALIDATION_DATA.md#Falcon_Heavy_thrown_away (tools/doc_tables.py; edit the data, not this table) -->
+| | SpaceX | MERLIN | Difference |
+|---|---|---|---|
+| payload to LEO | 63.8 t | 47.0 t | -26 % |
+| delta-v with 63.8 t on top, against what the orbit needs | - | 8,222 of 9,000 m/s (-778 m/s) | |
+| lift-off mass | - | 1,447.0 t | |
+<!-- end generated -->
+
+That is the finding, and no input is moved to close it. What might make up the difference is not measured: the real core
+is a strengthened stage, heavier than Falcon 9's figures, which would widen the gap; Edberg & Costa's loss relation, fitted
+to serial vehicles, may charge a three-core vehicle too much; and the published figure is a capability no flight has used.
+
+The first table sets the booster flight beside Roman's. MERLIN's boosters cut off earlier than SpaceX's: their mass flow comes
+from the published vacuum thrust and Isp, which burn the load faster than the published burn time does. The descent model
+flies the shortest landing it can (M121), with no entry burn when the fall stays under the dynamic pressure limit. The orbit asked of the example is a standard transfer orbit, less than the flight's
+GTO-1000; the delta-v left over is what that difference would take.
+
 ## Sources
 
 * P. Goldyn et al., *Preliminary Design of Expendable and Reusable Mixed-Staged Launch Vehicles*, Journal of Spacecraft and Rockets,
   2025, doi 10.2514/1.A36174.
 * G. De Zaiacomo et al., *Mission Engineering for the Recovery and Vertical Landing of an Orbital Launch Vehicle*, FAR 2022.
 * A. Marwege et al., *Key Technologies for Retro Propulsive Vertical Descent and Landing - RETALT - an Overview*, FAR 2022.
+* SpaceX, *Roman Space Telescope Mission* (spacex.com/launches/roman), the launch timeline, read 2026-12-26.
+* Everyday Astronaut, *EchoStar 24 | Falcon Heavy* (everydayastronaut.com/echostar-24-falcon-heavy-2), read 2026-12-26: Jupiter 3's
+  9,200 kg, its GTO-1000, the side boosters' landing at LZ-1 and LZ-2 and the expended centre core.
 * D. E. Koelle, *Handbook of Cost Engineering*, TRANSCOST 7.2, 2007.

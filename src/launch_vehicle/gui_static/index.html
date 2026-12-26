@@ -747,6 +747,17 @@ function previewSvg(pv) {
       for (const sg of b.segments) seg(sg, dx);
       const zb = Math.min(...b.segments.map(s => s.z0));
       if (b.exit_diameter_m && b.nozzle_length_m) bell(dx, Math.max(zb - b.nozzle_length_m, 0), zb, Math.min(b.exit_diameter_m, b.diameter_m));
+      /* a booster that lands: its folded legs at the base and grid fins under the nose, as the core's are drawn */
+      const D = b.diameter_m, R = D / 2, zt = Math.max(...b.segments.map(s => s.z1)), dark = "#5b6672";
+      const P = (pts, fill, t) => poly(pts.map(p => [dx + p[0], y(p[1])]), fill, ` ><title>${t}</title></polygon`);
+      if (b.legs) {
+        const z1 = zb + Math.min(2.4 * D, 0.5 * (zt - zb)), w = 0.15 * D;
+        P([[-w, zb], [w, zb], [0.45 * w, z1], [-0.45 * w, z1]], dark, "Booster landing legs, folded. Their mass is in the sizing; their size here is for show");
+      }
+      if (b.fins) {
+        const nose = b.segments.find(s => s.kind === "booster_nose"), top = nose ? nose.z0 : zt, s = 0.4 * D, w = 0.4 * D * 9 / 11 / 2;
+        P([[-w, top - 1.15 * s], [w, top - 1.15 * s], [w, top - 0.15 * s], [-w, top - 0.15 * s]], "#ffffff", `${b.fins} grid fins per booster, folded`);
+      }
     }
   }
   /* tanks side by side: the far ones first, so a nearer one covers them (geometry.bay_view) */
@@ -3075,7 +3086,7 @@ function TABS() {
                 ["studies", "Compare designs"], ["sensitivity", "Sensitivity"],
                 ["architecture", "Architecture & families"],
                 ["checks", "Checks"], ["model", "Model checks"]];
-  if (S.res && S.res.recovery) base.splice(3, 0, ["recovery", "Recovery"]);
+  if (S.res && (S.res.recovery || S.res.booster_recovery)) base.splice(3, 0, ["recovery", "Recovery"]);
   base = base.filter(t => !HIDDEN_TABS.includes(t[0]));
   for (const k of (S.res ? S.res.studies || [] : [])) if (STUDY_TABS[k]) base.push([STUDY_TABS[k][0], STUDY_TABS[k][1]]);
   base.push(["poster", "Vehicle Poster"]);
@@ -3678,16 +3689,32 @@ function trustBox(t) {
 /* -------------------------------------------------------------- Recovery tab */
 /* A first stage that lands (recovery.py): what it carries for it, what that costs in payload, and the flight down. */
 const RECOVERY_WAY = {ship: "lands on a ship downrange", rtls: "flies back and lands at the launch site"};
+/* strap-ons that land (recovery.booster_summary), in the shape of a stage's, per booster */
+function boosterAsStage(b) {
+  return {who: `Each of the ${b.n} boosters`, title: `Recovery of the ${b.n} boosters (${b.name})`, booster: true, mode: b.mode,
+          method: b.method, descent_propellant_kg: b.descent_propellant_each_kg, share_of_ascent: b.share_of_ascent,
+          reserve_fraction: b.reserve_fraction, hardware_kg: b.hardware_each_kg, hardware: b.hardware, landed_kg: b.landed_each_kg,
+          payload_lost_fraction: null, flight: b.flight, separation: b.separation};
+}
+function boosterRecoveryLine(b) {
+  return `Each of the ${b.n} boosters ${RECOVERY_WAY[b.mode]}: it keeps ${fmt(b.descent_propellant_each_kg)} kg of propellant for that, `
+    + `on top of its ascent load, and carries ${fmt(b.hardware_each_kg)} kg of recovery hardware. With the payload held, the vehicle grows to carry them.`;
+}
 function recoveryLine(q) {
   const lost = q.payload_lost_fraction;
-  return `Stage ${q.stage} ${RECOVERY_WAY[q.mode]}: it keeps ${fmt(q.descent_propellant_kg)} kg of propellant for that and carries `
+  return `${q.who || "Stage " + q.stage} ${RECOVERY_WAY[q.mode]}: it keeps ${fmt(q.descent_propellant_kg)} kg of propellant for that and carries `
     + `${fmt(q.hardware_kg)} kg of recovery hardware.`
     + (lost === null || lost === undefined ? "" : ` Thrown away instead, this vehicle would carry ${fmt(q.payload_expendable_kg)} kg, so recovery takes ${fmt(100 * lost, 0)} % of its payload.`);
 }
 function recoveryTab(v, r) {
-  const q = r.recovery, f = q.flight, t = x => fmt(x / 1e3, 1);
-  v.append(el("h2", {class: "sect", text: `Recovery of stage ${q.stage}`}));
-  v.append(el("p", {class: "small", text: recoveryLine(q)}));
+  if (r.recovery) recoverySection(v, r.recovery);
+  if (r.booster_recovery) recoverySection(v, boosterAsStage(r.booster_recovery));
+}
+function recoverySection(v, q) {
+  const f = q.flight, t = x => fmt(x / 1e3, 1);
+  v.append(el("h2", {class: "sect", text: q.title || `Recovery of stage ${q.stage}`}));
+  v.append(el("p", {class: "small", text: q.booster ? boosterRecoveryLine({n: q.who.match(/\d+/)[0], mode: q.mode,
+    descent_propellant_each_kg: q.descent_propellant_kg, hardware_each_kg: q.hardware_kg}) : recoveryLine(q)}));
   v.append(kpis([
     ["Descent propellant", t(q.descent_propellant_kg) + " t", `<span>${(100 * q.share_of_ascent).toFixed(1)} % of the ascent propellant</span>`],
     ["Recovery hardware", t(q.hardware_kg) + " t", ""],
@@ -3696,7 +3723,9 @@ function recoveryTab(v, r) {
       `<span>${fmt(q.payload_recovered_kg)} kg instead of ${fmt(q.payload_expendable_kg)} kg</span>`]]),
     ...(f ? [["Thrust / weight at landing", f.landing_tw.toFixed(1), `<span>${f.n_landing} engine${f.n_landing > 1 ? "s" : ""} at ${fmt(100 * f.throttle)} % thrust</span>`]] : []),
   ]));
-  v.append(el("p", {class: "small", text: "The payload comparison is the same vehicle flown without landing: the descent propellant is burned on the way up, "
+  if (q.booster) v.append(el("p", {class: "small", text: "Every booster is the same, so each carries what the hardest landing among them needs. "
+    + "No payload comparison is given for the boosters: to see it, size the design again with the boosters thrown away and compare the lift-off masses."}));
+  else v.append(el("p", {class: "small", text: "The payload comparison is the same vehicle flown without landing: the descent propellant is burned on the way up, "
     + "and the legs and fins stay at home. A vehicle designed to be thrown away would split its delta-v differently and do better."}));
   if (f) {
     v.append(el("h3", {class: "sect", text: "The flight down"}));
@@ -3715,8 +3744,9 @@ function recoveryTab(v, r) {
       ["Highest heat flux at the base", `${fmt(f.max_heat_W_m2 / 1e3)} kW/m² (a stagnation-point estimate)`],
     ]));
     if (f.landing_tw > 1.05)
-      v.append(el("p", {class: "small", text: `The landing engine${f.n_landing > 1 ? "s" : ""} cannot hover: at ${f.landing_tw.toFixed(1)} times the stage's weight the burn has to `
-        + "reach zero speed exactly at the ground, as Falcon 9's does. A deeper throttle (Minimum throttle, under Engine) softens it and costs propellant."}));
+      v.append(el("p", {class: "small", text: `The landing engine${f.n_landing > 1 ? "s" : ""} cannot hover: at ${f.landing_tw.toFixed(1)} times the ${q.booster ? "booster" : "stage"}'s weight the burn has to `
+        + "reach zero speed exactly at the ground, as Falcon 9's does. " + (q.booster ? "A booster has no throttle input, so its engines land at full thrust."
+        : "A deeper throttle (Minimum throttle, under Engine) softens it and costs propellant.")}));
     const h = f.history, phases = [...new Set(h.phase)], pal = {fall: "#4e79a7", turn: "#9aa7b4", "boostback burn": "#b07aa1", "entry burn": "#e15759", "landing burn": "#f28e2b"};
     /* one line per stretch, so a burn is not joined to the next one across the fall between them */
     const part = (fx, fy) => {
@@ -4795,6 +4825,7 @@ function render() {
     if (r.deorbit) v.append(el("p", {class: "note", style: NOTE, text: `Stage ${r.deorbit.stage} is brought down after the mission: it keeps `
       + `${fmt(r.deorbit.propellant_kg)} kg of propellant for a ${fmt(r.deorbit.dv_mps)} m/s burn that lowers its perigee to ${fmt(r.deorbit.perigee_m / 1e3)} km. The payload is not reduced for it: the vehicle is sized bigger instead.`}));
     if (r.recovery) v.append(el("p", {class: "note", style: NOTE, text: recoveryLine(r.recovery)}));
+    if (r.booster_recovery) v.append(el("p", {class: "note", style: NOTE, text: boosterRecoveryLine(r.booster_recovery)}));
     // An analysis that ran and had nothing to say gets no tab. Saying so beats leaving the user to wonder
     // whether their tick was ignored.
     const empty = r.studies_empty || [];
@@ -4897,7 +4928,7 @@ function render() {
       r.budget.map(b => [b.name, fmt(b.value_mps, 1), b.category, b.in_total ? "yes" : "no", b.source]), [1]));
     v.append(table(["", "m/s"], [{cls: "sum", cells: ["Total required", fmt(r.budget_total, 1)]}], [1]));
   }
-  else if (S.tab === "recovery" && r.recovery) recoveryTab(v, r);
+  else if (S.tab === "recovery" && (r.recovery || r.booster_recovery)) recoveryTab(v, r);
   else if (S.tab === "stages") {
     v.append(el("h2", {class: "sect", text: "Stages"}));
     v.append(table(["#", "Name", "Type", "Δv [m/s]", "Isp [s]", "Propellant [kg]", "Dry [kg]", "s", "Burn [s]", "T/W<sub>0</sub>", "a<sub>max</sub> [g]", "Length [m]"],

@@ -234,6 +234,26 @@ def list_designs():
     return out
 
 
+#: the boosters' recovery inputs say "booster" where the stage's say "stage"
+BOOSTER_RECOVERY_D = {
+    "mode": "What happens to each booster after it is dropped: expendable (thrown away), ship (lands on a ship downrange) or rtls "
+            "(flies back and lands at the launch site, as Falcon Heavy's side boosters do). A booster that comes back keeps the "
+            "propellant to land with, unburned, on top of its load, and carries legs and fins: the boosters grow, their burn does "
+            "not change, and with your payload held the whole vehicle grows",
+    "propellant_method": "Where each booster's descent propellant comes from: simulated (the ascent is flown, and the booster "
+                         "flown down from where it is dropped), fraction (a share of its ascent propellant) or user (a load you give)",
+    "propellant_fraction": "Descent propellant as a share of one booster's ascent propellant. 0.085 is advised for a landing "
+                           "downrange (Goldyn et al., 2025); flying back needs more",
+    "propellant_kg": "Descent propellant one booster keeps",
+    "q_limit_Pa": "Highest dynamic pressure a booster may meet on its way down. A lower limit needs a longer entry burn",
+    "legs_fraction": "Landing legs as a share of the rest of one booster's dry mass (0.09, Goldyn et al., 2025)",
+    "grid_fins": "Grid fins on each booster; each is sized from the booster diameter",
+    "other_hardware_kg": "Anything else recovery adds to one booster: cold-gas thrusters, heat shielding, strengthening",
+    "entry_engines": "Engines lit on each booster for the boostback and entry burns. Blank: a third of them (Engines per booster)",
+    "landing_engines": "Engines lit on each booster for the landing burn. Blank: the fewest that can stop it",
+}
+
+
 def _group_of(path):
     if path.startswith("mission."):
         return "Mission"
@@ -595,6 +615,22 @@ def design_inputs(design_path, assump_path, describe: bool = False):
                       "source": "Your choice: off unless you tick it" if typ == "bool" else "Assumed: well inside the atmosphere",
                       "provenance": "user" if typ == "bool" else "assumed", "group": _group_of(f"mission.{key}"), "type": typ, "required": False})
 
+    # What becomes of each strap-on after it is dropped (recovery.py, M128): expendable until chosen. A solid one cannot land
+    if spec.boosters is not None and spec.boosters.kind != "solid":
+        from . import recovery as _rec
+        rv = spec.boosters.recovery or {}
+        for key, default in _rec.DEFAULTS.items():
+            path = f"boosters.recovery.{key}"
+            if path in declared:
+                continue
+            meta = _creatable_meta(["recovery", key])
+            val = rv.get(key, default)
+            items.append({"path": path, "value": val, "units": meta["u"], "description": BOOSTER_RECOVERY_D.get(key, meta["d"]),
+                          "source": "Not stated in the design file" + ("" if val is None else ": the usual value"),
+                          "provenance": "user" if key in ("mode", "propellant_method", "propellant_kg") else "assumed",
+                          "group": _group_of(path), "type": "null" if val is None else "text" if isinstance(val, str) else "number",
+                          "required": False})
+
     # What becomes of the first stage after separation (recovery.py), newer than every design file: expendable until chosen
     if not spec.stages[0].is_solid:
         from . import recovery as _rec
@@ -699,7 +735,8 @@ def result_json(res, token):
         "budget_total": res.budget.total_mps,
         "stages": [_stage_json(s, st) for s, st in zip(res.stages, res.spec.stages)],
         "engine_match": getattr(res, "engine_match", None),
-        "recovery": getattr(res, "recovery", None), "deorbit": getattr(res, "deorbit", None),
+        "recovery": getattr(res, "recovery", None), "booster_recovery": getattr(res, "booster_recovery", None),
+        "deorbit": getattr(res, "deorbit", None),
         "boosters": (None if res.boosters is None else {
             "name": res.boosters.name, "n_total": res.boosters.n_total, "kind": res.boosters.kind,
             "m_prop_each_kg": res.boosters.m_prop_each_kg, "m_inert_each_kg": res.boosters.m_inert_each_kg,
@@ -1032,7 +1069,10 @@ def preview_geometry(design_path, overrides, assump_path=None) -> dict:
         bs = spec.boosters
         b = {"n": res.boosters.n_total, "x_m": g.booster_x_m, "segments": [seg(s) for s in g.booster_segments],
              "exit_diameter_m": bs.exit_diameter_m, "nozzle_length_m": bs.nozzle_length_m,
-             "diameter_m": res.boosters.diameter_m}
+             "diameter_m": res.boosters.diameter_m,
+             # boosters that land: their folded legs and grid fins, drawn as the core's are
+             "legs": bool(bs.recovery and bs.recovery["legs_fraction"] > 0),
+             "fins": int(bs.recovery["grid_fins"] or 0) if bs.recovery else 0}
     return {"ok": True, "converged": res.converged, "recovery": recovery.drawn(res), "segments": [seg(s) for s in g.segments], "stages": stages,
             "boosters": b, "total_length_m": g.total_length, "max_diameter_m": g.max_diameter,
             "max_span_m": g.max_span_m, "glom_kg": res.glom_kg, "liftoff_tw": res.liftoff_tw,
@@ -1743,7 +1783,7 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
             # stage 1 on a multiple of stage 2's engines: the analyses study the vehicle with the count that was chosen,
             # rather than choosing again at every point they re-size
             spec = res.spec
-        if getattr(res, "recovery", None):
+        if getattr(res, "recovery", None) or getattr(res, "booster_recovery", None):
             spec = res.spec                                  # the landing propellant found, not flown again by every analysis
         figs = _figures(res, outdir)
         extras = _run_studies(design_path, assump_path, spec, res, outdir, figs, studies, n_mc,

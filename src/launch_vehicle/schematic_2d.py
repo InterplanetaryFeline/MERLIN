@@ -23,7 +23,7 @@ from matplotlib.gridspec import GridSpec
 from matplotlib.patches import Polygon, Rectangle, Arc, Ellipse, Patch
 from . import propulsion as prop
 from .geometry import bay_view
-from .recovery import drawn
+from .recovery import drawn, drawn_boosters
 
 COL = {"aft_skirt": "#d9dee5", "tank_fuel": "#f6d7a7", "tank_oxidizer": "#a9d3f0", "tank_grain": "#d8c3a5",
        "intertank": "#e6e6e6", "fwd_skirt": "#d9dee5", "interstage": "#cfd6df", "fwd_adapter": "#cfd6df",
@@ -184,8 +184,13 @@ def _draw_segments(ax, segs, x0=0.0):
 def draw_recovery(ax, res):
     """The folded landing legs and grid fins of a first stage that lands: one facing the viewer, one at each side."""
     r = drawn(res)
-    if not r:
-        return
+    if r:
+        _legs_and_fins(ax, r, 0.0)
+
+
+def _legs_and_fins(ax, r, x0, z=5, sides=(-1, 1)):
+    """Folded legs and grid fins (recovery.drawn / drawn_boosters) on a body centred at x0: one facing the viewer and one
+    at each of `sides` (a booster shows only its outer one: the inner one faces the core)."""
     R = r["D"] / 2
     for what, p in (("legs", r["legs"]), ("fins", r["fins"])):
         if not p:
@@ -193,13 +198,14 @@ def draw_recovery(ax, res):
         z0, z1, w, t = p["z0"], p["z1"], p["width"] / 2, p["depth"]
         if what == "legs":
             h = z1 - z0
-            _poly(ax, [(-w, z0), (w, z0), (w, z0 + 0.10 * h), (0.45 * w, z1), (-0.45 * w, z1), (-w, z0 + 0.10 * h)], COL["leg"], lw=0.7, z=5)
-            for s in (-1, 1):
-                _poly(ax, [(s * R, z0), (s * (R + t), z0), (s * (R + t), z0 + 0.10 * h), (s * R, z1)], COL["leg"], lw=0.7, z=5)
+            _poly(ax, [(x0 - w, z0), (x0 + w, z0), (x0 + w, z0 + 0.10 * h), (x0 + 0.45 * w, z1), (x0 - 0.45 * w, z1), (x0 - w, z0 + 0.10 * h)],
+                  COL["leg"], lw=0.7, z=z)
+            for s in sides:
+                _poly(ax, [(x0 + s * R, z0), (x0 + s * (R + t), z0), (x0 + s * (R + t), z0 + 0.10 * h), (x0 + s * R, z1)], COL["leg"], lw=0.7, z=z)
         else:
-            _poly(ax, [(-w, z0), (w, z0), (w, z1), (-w, z1)], "white", lw=0.7, z=5, hatch="xxxx", alpha=0.95)
-            for s in (-1, 1):
-                _poly(ax, [(s * R, z0), (s * (R + t), z0), (s * (R + t), z1), (s * R, z1)], COL["leg"], lw=0.7, z=5)
+            _poly(ax, [(x0 - w, z0), (x0 + w, z0), (x0 + w, z1), (x0 - w, z1)], "white", lw=0.7, z=z, hatch="xxxx", alpha=0.95)
+            for s in sides:
+                _poly(ax, [(x0 + s * R, z0), (x0 + s * (R + t), z0), (x0 + s * (R + t), z1), (x0 + s * R, z1)], COL["leg"], lw=0.7, z=z)
 
 
 def _stack_tanks(seg):
@@ -237,6 +243,10 @@ def _draw_boosters(ax, res):
             x += x0
             _poly(ax, [(x - d / 2, z_exit), (x + d / 2, z_exit), (x + 0.18 * d, z_exit + L), (x - 0.18 * d, z_exit + L)],
                   COL["engine"] if k % 2 == 0 else "#a8a8a8", z=2.6)
+        rb = drawn_boosters(res)
+        if rb:
+            # over the booster's own body and tanks; the side facing the core is left off, so nothing covers the core
+            _legs_and_fins(ax, rb, x0, z=4.5, sides=(sgn,))
 
 
 def draw_hardware(ax, res, envelope=True):
@@ -452,7 +462,7 @@ def _drawing_key(res):
                Patch(fc="none", ec=RED, ls="--", label="payload envelope")]
     if res.boosters is not None:
         handles.append(Patch(fc=COL["booster_case"], ec="k", label="strap-on booster"))
-    r = drawn(res)
+    r = drawn(res) or drawn_boosters(res)
     if r and (r["legs"] or r["fins"]):
         handles.append(Patch(fc=COL["leg"], ec="k", label=" and ".join(w for w, k in (("landing legs", "legs"), ("grid fins", "fins")) if r[k]) + " (folded)"))
     return handles

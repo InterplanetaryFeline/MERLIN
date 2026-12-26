@@ -271,7 +271,7 @@ it moved (§7.2); editing the YAML by hand, you move them yourself and validatio
 | `tank.diameter_m` | **Optional**: tanks narrower than the stage (upper stages with tanks inside a wider skirt). Defaults to the stage diameter. Side by side it is the widest one tank may be; empty, each is as wide as the ring allows. |
 | `tank.construction` | **Optional** (*Tank construction*): `structural` - the tank wall is the stage's outer skin and carries the loads, so it has the stage's diameter; `skinned` - the tank sits inside a separate skin at the stage diameter, which carries the loads, and the skin's mass is added (Edberg & Costa Table 8.8 line 1, 13.3 kg/m², method M112); `exposed` - a tank narrower than the stage with nothing over it, so the stage necks in (Delta II's second stage, Vega's AVUM). Not stated: structural at the stage diameter, exposed when narrower, which is how every design was sized before the choice existed. |
 | `engine.feed_system` | **Optional** (*Propellant feed*): `pump` (turbopump; the default) or `pressure_fed` (method M113). Pressure-fed tanks must hold more than the chamber pressure, so they use the `pressure_vessel` method, and the helium and its COPV bottle (Edberg & Costa Table 8.7) replace the pressurant fraction. |
-| `recovery.*` | **Optional**, stage 1 only (*Recovery and landing*, §7.5b): whether the stage lands on a ship or flies back to the launch site, and what it carries for it. |
+| `recovery.*` | **Optional**, stage 1 (*Recovery and landing*, §7.5b; liquid strap-ons have their own, §5.5): whether the stage lands on a ship or flies back to the launch site, and what it carries for it. |
 | `tank.dome_aspect_ratio` | R/h (1 = hemisphere, √2 = 2:1 ellipsoid). |
 | `tank.ullage_fuel`, `ullage_oxidizer` | Ullage volume fractions (Edberg & Costa Eq. 8:8). |
 | `tank.mass_method_fuel`, `mass_method_oxidizer` | `akin_propellant_mass` (Table 8.6), `akin_volume` (Table 8.7), `pressure_vessel` (thin-wall membrane, supplementary), `mass_fraction`, `user_mass`. |
@@ -335,6 +335,7 @@ the liquid paths are measured against real vehicles.
 | `base_z_offset_m`, `radial_gap_m` | Where the booster sits relative to the core. |
 | `exit_diameter_m`, `nozzle_length_m` | Nozzle envelope (for the drawing and the length). |
 | `attach_hardware_mass_each_kg` | Attach/separation hardware carried on the booster. |
+| `recovery.*` | *Recovery and landing*: whether each booster lands on a ship or flies back to the launch site, and what it keeps and carries for it (§7.5b). Liquid boosters only. What it keeps for landing comes out of `propellant_mass_each_kg`. |
 | `core_throttle_fraction`, `core_throttle_after_s` | *Core thrust while the boosters burn* and *Core throttles down at*, under the booster burn time in the GUI. A liquid core can run at a fraction of its full thrust from a time after lift-off until the last booster burns out, so that it outlasts strap-ons of its own size (Delta IV Heavy's core throttles down partway through the strap-on burn). The vehicle always lifts off at full thrust, so the time must be above 0 s. The throttled engine keeps its full-thrust Isp. Leave the fraction at 1 for full thrust throughout. |
 
 With boosters attached, `thrust_to_weight_ignition` on the core engine means the **total** lift-off T/W
@@ -1328,6 +1329,13 @@ makes. [`RECOVERY.md`](RECOVERY.md) has the method, its sources and how it compa
 * To skip the simulation, set *Descent propellant from* to a share of the ascent propellant (8.5 % is advised for a ship) or
   to a mass you give.
 * The live preview does not fly: it uses the last landing found for the design, or a Falcon 9-like guess.
+
+**Strap-on boosters that land.** Liquid boosters have the same *Recovery and landing* fold on the Boosters tab, under
+**After separation, each booster**. What a booster keeps for its landing comes out of its propellant load, as Falcon Heavy's
+side boosters do: it burns less, for a shorter time at the same thrust, and is dropped slower. Each group is flown down from
+where the ascent drops it. The Recovery tab shows the boosters' landing below the stage's, if the stage lands too. Open
+*Falcon Heavy, side boosters land (Jupiter 3)* for an example; [`RECOVERY.md`](RECOVERY.md) says how it was built and how it
+compares with SpaceX's published timeline.
 
 ### 7.6 Compare designs in the GUI
 
