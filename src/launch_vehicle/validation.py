@@ -446,6 +446,11 @@ def _check_length_limits(spec, E) -> None:
 #: (Pegasus 11.9 km; a supersonic carrier near Mach 3 at 25 km)
 AIR_RELEASE_MAX_ALT_M = 25_000.0
 AIR_RELEASE_MAX_SPEED_MPS = 900.0
+#: the flight-path angle at release, ASSUMED: a carrier drops level (Pegasus XL) or climbing (LauncherOne pulls up),
+#: neither dives nor stands on its tail. 95 deg and -30 deg sized without a word (review/REVIEW_19.md B4)
+AIR_RELEASE_GAMMA_DEG = (-10.0, 45.0)
+#: Pegasus XL's release, the one-click value (Pegasus User's Guide 2020, Sec. 2.1: 11,900 m and Mach 0.82)
+PEGASUS_RELEASE = (11_900.0, 242.0)
 
 #: the heaviest adapter 'Mass I give' takes, as a multiple of the payload: ASSUMED. Real adapters are a few per cent
 #: of the payload; 10^12 kg diverged with no refusal (review/REVIEW_14.md)
@@ -597,6 +602,13 @@ def validate_spec(spec) -> list:
     _check_insulation_unused(spec, warns)
     _check_drag(spec.mission.get("aerodynamics") or {}, E)
     _aero = spec.mission.get("aerodynamics") or {}
+    _cd = _aero.get("cd_table")
+    if str(_aero.get("drag_model") or "").lower() in ("table", "csv") and isinstance(_cd, list) and _cd \
+            and all(_finite(c) and c == 0 for c in _cd):
+        # a table of zeros flew without a word (review/REVIEW_19.md B6)
+        W("DRAGZERO", "the drag table has a Cd of 0 at every Mach number: the vehicle is flown with no drag at all",
+          field="mission.aerodynamics.mach_table",
+          options=[_set("Use the drag from this vehicle's geometry", "mission.aerodynamics.drag_model", "geometry")])
     if str(_aero.get("drag_model") or "").lower() == "csv" and not str(_aero.get("csv_file") or "").strip() \
             and _aero.get("mach_table") and _aero.get("cd_table"):
         # the owner asked that a table in plain view be flown, file or not (2026-12-25); every shipped design carries a
@@ -643,7 +655,11 @@ def validate_spec(spec) -> list:
                                f"fairing diameter {f.diameter_m:.2f} m exceeds the upper stage ({spec.stages[-1].diameter_m:.2f} m): "
                                f"the fairing tapers down to it with a boattail skirt, dropped with the fairing (Edberg & Costa p.5)",
                                "fairing.boattail", None))
-    if f.envelope_diameter_m + 2 * f.radial_clearance_m > f.diameter_m:
+    if not _finite(f.radial_clearance_m) or f.radial_clearance_m < 0:
+        # -0.0585 m sized Pegasus untouched (review/REVIEW_19.md B7)
+        E("FAIRFIT", f"the fairing's radial clearance is {f.radial_clearance_m!r} m: it is 0 or more", field="fairing.radial_clearance_m",
+          options=[_set("Put back the usual 0.1 m", "fairing.radial_clearance_m", 0.1)])
+    elif f.envelope_diameter_m + 2 * f.radial_clearance_m > f.diameter_m:
         need = f.envelope_diameter_m + 2 * f.radial_clearance_m
         fits = f.diameter_m - 2 * f.radial_clearance_m
         opts = [{"label": f"Widen the fairing to {need:.2f} m",
@@ -701,25 +717,42 @@ def validate_spec(spec) -> list:
     if spec.mission.get("ascent_time_override_s"):
         W("ASCTIME", f"ascent time for the loss regression overridden to {spec.mission['ascent_time_override_s']:.0f} s "
                      "instead of the sum of the sized burn times (use only when a stage burns after a long coast)")
+    how = spec.mission.get("launched_from")
+    if how is not None and how not in ("ground", "air"):
+        # "Air" was read as a ground launch without a word (review/REVIEW_19.md A2)
+        P = "mission.launch_site.launched_from"
+        near = str(how).strip().lower()
+        E("LAUNCHFROM", f"launched from must be ground or air, not {how!r}", field=P,
+          options=([_set(f"Use {near!r}", P, near)] if near in ("ground", "air") else [])
+          + [_set("From the ground", P, "ground"), _set("Dropped from an aircraft", P, "air")])
     al = spec.mission.get("air_launch")
     if al:
+        # one click for the whole air launch: chosen on a ground design it is refused three ways at once (loss model,
+        # speed, altitude), and each fix cleared only one (review/REVIEW_19.md B1)
+        whole = {"label": "Drop it as Pegasus XL is: 11,900 m, 242 m/s, simulated losses",
+                 "set": {"mission.losses.model": "simulated", "mission.air_launch.release_altitude_m": PEGASUS_RELEASE[0],
+                         "mission.air_launch.release_speed_mps": PEGASUS_RELEASE[1]},
+                 "note": "Pegasus User's Guide 2020: Mach 0.82 at 11,900 m"}
+        need_whole = (spec.mission.get("loss_model") not in ("user", "simulated")) + (al.get("release_speed_mps") is None) \
+            + (al.get("release_altitude_m") is None) > 1
         if spec.mission.get("loss_model") not in ("user", "simulated"):
             E("AIRLAUNCH", "air-launched vehicles must use loss_model 'user' or 'simulated': Edberg & Costa's loss regression "
                            "(Eq. 3:37) was fitted to ground launches", field="mission.losses.model",
-              options=[_set("Fly the ascent for the losses (simulated)", "mission.losses.model", "simulated",
-                            "each candidate's ascent is flown from the release point")])
+              options=([whole] if need_whole else []) + [_set("Fly the ascent for the losses (simulated)", "mission.losses.model",
+                                                                    "simulated", "each candidate's ascent is flown from the release point")])
         for k in ("release_speed_mps", "release_altitude_m"):
             if al.get(k) is None:
-                typical, unit = (11_900.0, "m") if k == "release_altitude_m" else (240.0, "m/s")
+                typical, unit = (PEGASUS_RELEASE[0], "m") if k == "release_altitude_m" else (PEGASUS_RELEASE[1], "m/s")
                 E("AIRLAUNCH", f"an air launch needs the carrier's {k.replace('release_', 'release ').rsplit('_', 1)[0]}",
                   field=f"mission.air_launch.{k}",
-                  options=[_set(f"Use {typical:,.0f} {unit}", f"mission.air_launch.{k}", typical,
+                  options=([whole] if need_whole else []) + [
+                           _set(f"Use {typical:,.0f} {unit}", f"mission.air_launch.{k}", typical,
                                 "Pegasus XL's release, a usual value"),
                            _set("Launch from the ground instead", "mission.launch_site.launched_from", "ground")])
         # the release point was not range-checked: 0 m and 60 km were accepted without a word (review/REVIEW_16.md B2).
         # The ranges are ASSUMED, around carriers that exist (Pegasus 11.9 km, ~240 m/s; LauncherOne 10.7 km)
-        for k, lo, hi, unit, typical in (("release_altitude_m", 0.0, AIR_RELEASE_MAX_ALT_M, "m", 11_900.0),
-                                         ("release_speed_mps", 0.0, AIR_RELEASE_MAX_SPEED_MPS, "m/s", 240.0)):
+        for k, lo, hi, unit, typical in (("release_altitude_m", 0.0, AIR_RELEASE_MAX_ALT_M, "m", PEGASUS_RELEASE[0]),
+                                         ("release_speed_mps", 0.0, AIR_RELEASE_MAX_SPEED_MPS, "m/s", PEGASUS_RELEASE[1])):
             v = al.get(k)
             if v is not None and not (_finite(v) and lo < v <= hi):
                 E("AIRLAUNCH", f"the air-launch {k.replace('release_', 'release ').rsplit('_', 1)[0]} is {v!r} {unit}: "
@@ -727,6 +760,13 @@ def validate_spec(spec) -> list:
                   field=f"mission.air_launch.{k}",
                   options=[_set(f"Use {typical:,.0f} {unit}", f"mission.air_launch.{k}", typical,
                                 "Pegasus XL's release, a usual value")])
+        gam = al.get("flight_path_angle_deg")
+        if gam is not None and not (_finite(gam) and AIR_RELEASE_GAMMA_DEG[0] <= gam <= AIR_RELEASE_GAMMA_DEG[1]):
+            E("AIRLAUNCH", f"the flight-path angle at release is {gam!r} deg: it is from {AIR_RELEASE_GAMMA_DEG[0]:g} to "
+                           f"{AIR_RELEASE_GAMMA_DEG[1]:g} deg for an aircraft release (0 is level)",
+              field="mission.air_launch.flight_path_angle_deg",
+              options=[_set("Release level (0 deg)", "mission.air_launch.flight_path_angle_deg", 0.0,
+                            "as Pegasus XL is released")])
         if spec.mission.get("loss_model") == "simulated":
             W("AIRLAUNCH", "air launch: the horizontal component of the release speed is credited, and the simulated "
                            "flight starts at the release altitude and angle, so their benefit is in its losses")

@@ -1215,7 +1215,7 @@ def _land_fixes(design_path, assump_path, overrides, options, message=None, inpu
             out.append(_noted(o, "not checked before it is offered: it flies every split it tries, about a minute"))
             continue
         fam = {_fix_family(p) for p in ch}
-        merged, landed, last, after = dict(ch), False, None, None
+        merged, landed, last, after, left = dict(ch), False, None, None, []
         for _ in range(LAND_FIXES_MAX_STEPS):
             try:
                 # sized as run_sizing sizes it: a fix that turns the split optimiser on is checked with the optimiser's
@@ -1233,6 +1233,9 @@ def _land_fixes(design_path, assump_path, overrides, options, message=None, inpu
                     # and its button said nothing (review/REVIEW_6.md C2)
                     after = DIVERGED + str(getattr(r2, "status", "") or "")
                     break
+                # what it sizes may still break a check: "checked: it sizes" on a vehicle at lift-off T/W 0.65 read as
+                # "this works" (review/REVIEW_19.md B3)
+                left = sorted({i.code for i in (getattr(r2, "issues", None) or []) if getattr(i, "level", "") == "ERROR"})
                 landed = True
                 break
             except (SizingError, ConfigError, InputError, ValueError) as ex2:
@@ -1248,12 +1251,15 @@ def _land_fixes(design_path, assump_path, overrides, options, message=None, inpu
                     break
                 merged.update(_changes(o2))
                 last = o2
-        if landed and merged != ch and set(merged) == set(ch) and len(merged) == 1:
+        sized_words = ok_words + (f", but still breaks {', '.join(left)}" if left else "")
+        if landed and merged == ch and left:
+            out.append(_noted(o, f"checked: it {sized_words}"))
+        elif landed and merged != ch and set(merged) == set(ch) and len(merged) == 1:
             # the same input again, further: one fix, labelled with the value it now sets (the last offer's label)
             (p, v), = merged.items()
             out.append(dict({k: x for k, x in o.items() if k != "set"}, path=p, value=v,
                             label=(last or o).get("label", o.get("label")),
-                            note=(o.get("note") or "") + ("; " if o.get("note") else "") + f"checked: it {ok_words}"))
+                            note=(o.get("note") or "") + ("; " if o.get("note") else "") + f"checked: it {sized_words}"))
         elif landed and merged != ch:
             extra = len(merged) - len(ch)
             out.append(dict({k: v for k, v in o.items() if k not in ("path", "value")}, set=merged,
@@ -1261,7 +1267,7 @@ def _land_fixes(design_path, assump_path, overrides, options, message=None, inpu
                                                                     if extra else f"(taken further{so_that})"),
                             note=(o.get("note") or "") + ("; " if o.get("note") else "") +
                                  "changes " + ", ".join(sorted(merged))
-                                 + (f"; checked: it {ok_words}" if inputs_only else "")))
+                                 + (f"; checked: it {sized_words}" if inputs_only or left else "")))
         elif after is not None and message and after[:60] == str(message)[:60]:
             # sized, and refused again in the same words: it does not clear this on its own, so it goes last and says so
             out.append(dict(o, unlanded=True, note=(o.get("note") or "") + ("; " if o.get("note") else "") +

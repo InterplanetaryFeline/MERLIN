@@ -176,6 +176,9 @@ def optimise(res, drag=None, atmosphere: str = "book_exponential", limits: Ascen
     # which cannot throttle, is its thrust against the mass left, whatever the steering. Searched with it, nothing was
     # feasible and the tab came back empty for Scout G-1 and Minotaur I (asked 2026-12-25). It is set aside, and said.
     set_aside = []
+    unset = [t for n, t in (("max_q_Pa", "maximum dynamic pressure (constraints.max_dynamic_pressure_Pa)"),
+                            ("max_q_alpha_Pa_deg", "q.alpha (constraints.max_q_alpha_Pa_deg)"),
+                            ("max_axial_g", "axial acceleration (constraints.max_accel_g)")) if getattr(limits, n) is None]
     for name, key, text in (("max_axial_g", "axial acceleration", "the axial acceleration"),
                             ("max_q_Pa", "max-q", "the dynamic pressure"),
                             ("max_q_alpha_Pa_deg", "q.alpha", "the q.alpha load")):
@@ -183,8 +186,12 @@ def optimise(res, drag=None, atmosphere: str = "book_exponential", limits: Ascen
             continue
         probes = [at(h, baseline_vertical_rise_s) for h in handover_bounds_m]
         if all(c is not None and c.result is not None and any(key in v for v in c.violations) for c in probes):
-            worst = next(v for v in base.violations if key in v)
-            set_aside.append(f"{text[0].upper() + text[1:]} is over its limit on every pitch programme tried ({worst}), "
+            lim = getattr(limits, name)
+            lim_txt = (f"{lim / 1e3:,.1f} kPa" if name == "max_q_Pa" else f"{lim:,.0f} kPa.deg" if name == "max_q_alpha_Pa_deg"
+                       else f"{lim:,.2f} g")
+            # the limit, not the held flight's value: that one (54.4 kPa) and the free baseline's below (74.6 kPa) read
+            # as two baselines in one set of notes (review/REVIEW_19.md B5)
+            set_aside.append(f"{text[0].upper() + text[1:]} is over its {lim_txt} limit on every pitch programme tried, "
                              + ("so steering cannot bring it under: it is the motors' thrust against the mass left near "
                                 "burnout, and a solid motor cannot throttle." if key == "axial acceleration" else
                                 "from the lowest hand-over in the search to the highest, so no programme here brings it "
@@ -233,9 +240,10 @@ def optimise(res, drag=None, atmosphere: str = "book_exponential", limits: Ascen
             sweep.append(c.summary())
     binding = _binding_constraint(res, veh, limits, best, dt, mission, handover_bounds_m)
     gain = best.objective_mps - base.objective_mps if base.feasible else float("nan")
+    unset_note = ([f"This design sets no limit on {', '.join(unset)}, so the search does not hold one."] if unset else [])
     return dict(ok=True, baseline=base.summary(), best=best.summary(), sweep=sweep, evaluations=evals,
                 limits=_limits_dict(limits), binding=binding, speed_gain_mps=gain,
-                notes=set_aside + _notes(base, best, binding, limits, gain))
+                notes=set_aside + _notes(base, best, binding, limits, gain) + unset_note)
 
 
 def _limits_dict(limits: AscentLimits) -> dict:
@@ -358,9 +366,12 @@ def optimise_and_price(res, drag=None, atmosphere: str = "book_exponential", lim
     if not out.get("ok"):
         return out
     b, o = out["baseline"], out["best"]
-    out["payload_baseline"] = payload_for_programme(res, b["handover_h_m"], b["vertical_rise_s"], limits, drag,
+    # priced against the limits the search used: with one set aside, the original limits refused both programmes and the
+    # payload line went missing without a word (review/REVIEW_19.md B5)
+    used = AscentLimits(**out["limits"])
+    out["payload_baseline"] = payload_for_programme(res, b["handover_h_m"], b["vertical_rise_s"], used, drag,
                                                     atmosphere, **mission)
-    out["payload_optimum"] = payload_for_programme(res, o["handover_h_m"], o["vertical_rise_s"], limits, drag,
+    out["payload_optimum"] = payload_for_programme(res, o["handover_h_m"], o["vertical_rise_s"], used, drag,
                                                    atmosphere, **mission)
     pb, po = out["payload_baseline"], out["payload_optimum"]
     if pb.get("ok") and po.get("ok"):
@@ -371,6 +382,15 @@ def optimise_and_price(res, drag=None, atmosphere: str = "book_exponential", lim
             f"{out['payload_gain_kg']:+,.0f} kg ({100*out['payload_gain_kg']/max(pb['payload_kg'], 1):+.1f} %). "
             f"This is a trade on the vehicle as built - nothing is re-sized, so it is what better steering is "
             f"worth, not what a vehicle designed around it would be.")
+        if out["payload_gain_kg"] < 0:
+            # Vega's "optimum" lost 38 kg for 0.5 m/s, and was presented as the optimum (review/REVIEW_19.md B5)
+            out["notes"].append("The optimised programme carries less payload than the baseline: the speed it gains is "
+                                "bought with more than it is worth on this vehicle, so the baseline programme is the better "
+                                "one to fly.")
+    else:
+        why = (pb if not pb.get("ok") else po).get("reason") or (pb if not pb.get("ok") else po).get("note") or ""
+        out["notes"].append("The payload could not be priced: "
+                            + (str(why) if why else "no payload flew either programme to the orbit within the limits") + ".")
     return out
 
 

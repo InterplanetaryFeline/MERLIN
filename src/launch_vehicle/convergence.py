@@ -191,9 +191,10 @@ def _thrust_block(st, pre_kg, isp_ref_s, boost_mass_kg, boost_thrust_ref_N, mp_k
 #: headroom on the stage share offered when the boosters alone exceed it: the core's mass flow follows the stage's
 #: mass, so the limit moves as the stage grows, and an exact share would refuse again on the next iteration
 SHARE_HEADROOM = 1.05
-#: a lift-off mass past which the sizing is taken to have diverged: ASSUMED, 100,000 t, some twenty times Starship. It
-#: was 1e10 kg, and fix chains came back "sized" at 8.2e9 and 9.4e9 kg (review/REVIEW_16.md B1, REVIEW_18.md)
-GLOM_DIVERGED_KG = 1e8
+#: a lift-off mass past which the sizing is taken to have diverged: ASSUMED, 20,000 t, some four times Starship. It
+#: was 1e10 kg, and fix chains came back "sized" at 8.2e9 and 9.4e9 kg (review/REVIEW_16.md B1, REVIEW_18.md); then
+#: 1e8 kg, and one came back at 6.7e7 kg with a lift-off T/W of 0.02 (review/REVIEW_19.md A1)
+GLOM_DIVERGED_KG = 2e7
 #: how fast a core's minimum delta-v alongside its boosters rises with the delta-v it is given: ASSUMED from one
 #: measurement, 0.53 on Delta IV Heavy (5,139 -> 5,970 m/s given, 5,489 -> 5,973 m/s minimum; review/REVIEW_15.md A2)
 LIMIT_FOLLOWS = 0.5

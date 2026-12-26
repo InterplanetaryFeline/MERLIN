@@ -181,7 +181,7 @@ def test_an_impossible_limit_is_set_aside_and_said_never_passed_as_met():
     r, _, _ = vehicle()
     out = ao.optimise(r, limits=ao.AscentLimits(max_q_Pa=1.0), dt=0.6, max_evaluations=12)
     said = [n for n in out["notes"] if "on every pitch programme tried" in n]
-    assert said and "still exceeds it" in said[0] and "max-q" in said[0]
+    assert said and "still exceeds it" in said[0] and "dynamic pressure" in said[0]
     assert out["limits"]["max_q_Pa"] is None                       # what the optimum was searched against
 
 

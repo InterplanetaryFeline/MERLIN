@@ -93,6 +93,14 @@ def read(block: dict | None, ctx: str) -> dict | None:
                                 # "Leave it blank" was refused next under the method that needs it (review/REVIEW_17.md B2)
                                 [{"label": "Simulate the landing instead", "path": f"{ctx}.recovery.propellant_method",
                                   "value": "simulated"}])
+    if out["propellant_method"] == "fraction" and float(out["propellant_fraction"] or 0.0) == 0.0:
+        # a landing with none kept sized as if it were free, ship and RTLS alike (review/REVIEW_19.md nits)
+        raise RecoveryError(f"{ctx}: a landing needs some of the stage's propellant kept for it, and the fraction kept is 0",
+                            f"{ctx}.recovery.propellant_fraction",
+                            [{"label": "Put back the usual value", "path": f"{ctx}.recovery.propellant_fraction",
+                              "value": DEFAULTS["propellant_fraction"]},
+                             {"label": "Simulate the landing instead", "path": f"{ctx}.recovery.propellant_method",
+                              "value": "simulated"}])
     if out["propellant_method"] == "user" and out["propellant_kg"] is None:
         raise RecoveryError(f"{ctx}: type the descent propellant, or let it be simulated", f"{ctx}.recovery.propellant_kg",
                             [{"label": "Simulate the landing", "path": f"{ctx}.recovery.propellant_method", "value": "simulated"}])

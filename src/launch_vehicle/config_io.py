@@ -550,6 +550,7 @@ def build_spec(design: dict, assump: dict, reg: list | None = None, name: str = 
         design_margin_fraction=_need(loss, "design_margin_fraction", "mission.losses"),
         dv_override_mps=m.get("delta_v_override_mps"),
         air_launch=_air_launch(m, site),
+        launched_from=site.get("launched_from"),
         # the 3-DoF ascent trajectory study reads these; all optional, all defaulted
         aerodynamics=m.get("aerodynamics"),
         atmosphere_model=m.get("atmosphere_model"),

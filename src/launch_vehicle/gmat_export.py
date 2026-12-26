@@ -72,8 +72,11 @@ def orbit_elements(res, traj) -> dict:
     ex, ey = h * h / (mu * r) - 1.0, h * vr / mu                     # e cos(nu), e sin(nu)
     e = math.hypot(ex, ey)
     if a * (1 - e) - R < 100e3:
-        raise GmatExportError(f"the flight ends on a path that comes down to {(a * (1 - e) - R) / 1e3:,.0f} km, below "
-                              "GMAT's air model: it is not in orbit")
+        hp = (a * (1 - e) - R) / 1e3
+        # "comes down to -520 km" read oddly for a perigee under the ground (review/REVIEW_19.md B7)
+        raise GmatExportError((f"the flight ends on a path whose lowest point is {-hp:,.0f} km below the ground, so it falls back"
+                               if hp < 0 else f"the flight ends on a path that comes down to {hp:,.0f} km, below GMAT's "
+                               "air model") + ": it is not in orbit")
     m, info = res.spec.mission, res.budget.info
     inc, lat = math.radians(info["inclination_deg"]), math.radians(m["site_latitude_deg"])
     s = math.sin(lat) / math.sin(inc) if abs(math.sin(inc)) > 1e-9 else 0.0

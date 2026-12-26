@@ -1101,7 +1101,7 @@ def test_launched_from_decides_whether_the_release_point_is_read():
     assert sorted(i.field for i in asks) == ["mission.air_launch.release_altitude_m", "mission.air_launch.release_speed_mps"]
     for i in asks:
         labels = [o["label"] for o in i.options]
-        assert labels[0].startswith("Use ") and "Launch from the ground instead" in labels
+        assert any(l.startswith("Use ") for l in labels) and "Launch from the ground instead" in labels
     s = load_design(os.path.join(ROOT, "config", "default_design.yaml"), ASSUMP,
                     {"mission.launch_site.launched_from": "air", "mission.losses.model": "simulated",
                      "mission.air_launch.release_speed_mps": 240.0, "mission.air_launch.release_altitude_m": 11900.0})
@@ -1132,3 +1132,51 @@ def test_every_results_tab_has_a_theme():
     tabs |= set(_re.findall(r'\["([a-z_]+)", "', base)) - {"architecture", "model"}      # the two hidden tabs
     assert tabs <= themed, tabs - themed
     assert '["Programme", ["cost"]]' in groups and '<nav id="subtabs" class="sub"></nav>' in page
+
+
+# ---------------------------------------------------------------------------------------------- round 19 (2026-12-26)
+def test_r19_launched_from_takes_ground_or_air_only():
+    with pytest.raises(V.InputError) as ei:
+        V.validate_spec(load_design(DEFAULT, ASSUMP, {"mission.launch_site.launched_from": "Air"}))
+    i = next(i for i in ei.value.issues if i.code == "LAUNCHFROM")
+    assert i.field == "mission.launch_site.launched_from" and i.options[0]["value"] == "air"
+
+
+def test_r19_one_click_for_a_whole_air_launch():
+    with pytest.raises(V.InputError) as ei:
+        V.validate_spec(load_design(DEFAULT, ASSUMP, {"mission.launch_site.launched_from": "air"}))
+    whole = [o for i in ei.value.issues for o in (i.options or []) if "set" in o]
+    assert whole and whole[0]["set"] == {"mission.losses.model": "simulated", "mission.air_launch.release_altitude_m": 11900.0,
+                                        "mission.air_launch.release_speed_mps": 242.0}
+    s = load_design(DEFAULT, ASSUMP, dict({"mission.launch_site.launched_from": "air"}, **whole[0]["set"]))
+    assert not [i for i in V.validate_spec(s) if i.level == "ERROR"]
+    labels = [o["label"] for i in ei.value.issues for o in (i.options or [])]
+    assert "Use 242 m/s" in labels and "Use 240 m/s" not in labels
+
+
+def test_r19_release_angle_and_fairing_clearance_are_range_checked():
+    peg = os.path.join(ROOT, "validation", "pegasus_xl.yaml")
+    for ov, field in (({"mission.air_launch.flight_path_angle_deg": 95.0}, "mission.air_launch.flight_path_angle_deg"),
+                      ({"mission.air_launch.flight_path_angle_deg": -30.0}, "mission.air_launch.flight_path_angle_deg"),
+                      ({"fairing.radial_clearance_m": -0.0585}, "fairing.radial_clearance_m")):
+        with pytest.raises(V.InputError) as ei:
+            V.validate_spec(load_design(peg, ASSUMP, ov))
+        assert ei.value.field == field, ov
+
+
+def test_r19_a_drag_table_of_zeros_is_said():
+    s = load_design(DEFAULT, ASSUMP, {"mission.aerodynamics.drag_model": "table", "mission.aerodynamics.mach_table": [0.0, 2.0],
+                                      "mission.aerodynamics.cd_table": [0.0, 0.0]})
+    assert any(i.code == "DRAGZERO" for i in V.validate_spec(s))
+
+
+def test_r19_a_landing_with_no_propellant_kept_is_refused():
+    from launch_vehicle import recovery as R
+    with pytest.raises(R.RecoveryError) as ei:
+        R.read({"mode": "ship", "propellant_method": "fraction", "propellant_fraction": 0.0}, "stages[0]")
+    assert ei.value.field == "stages[0].recovery.propellant_fraction"
+
+
+def test_r19_the_divergence_limit_is_20000_t():
+    from launch_vehicle import convergence
+    assert convergence.GLOM_DIVERGED_KG == 2e7
