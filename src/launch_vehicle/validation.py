@@ -556,6 +556,21 @@ def _raise_input(errs):
             if key not in seen:
                 seen.add(key)
                 ways.append(o)
+    # two inputs wrong at once, each with a value to set: one button for both first, or each fix clears one error and the
+    # refusal comes back for the other (review/REVIEW_29.md N6, a bad wind kind and a negative gust)
+    firsts, taken = [], set()
+    for e in errs:
+        o = next((o for o in (e.options or []) if o.get("set") or (o.get("path") and "value" in o)), None)
+        ch = (o.get("set") or {o.get("path"): o.get("value")}) if o else None
+        if ch and not taken & set(ch):
+            taken |= set(ch)
+            firsts.append((o, ch))
+    if len(firsts) >= 2:
+        labs = [o["label"] for o, _c in firsts]
+        lab = (f"{labs[0]}, for {'both' if len(labs) == 2 else f'all {len(labs)}'}" if len(set(labs)) == 1 else
+               ", and ".join(x[:1].lower() + x[1:] if i else x for i, x in enumerate(labs)))
+        ways.insert(0, {"label": lab, "set": {k: v for _o, c in firsts for k, v in c.items()},
+                        "note": f"each of the {len(firsts)} inputs refused here, set at once"})
     ex.options = ways[:8] or None
     ex.issues = list(errs)
     raise ex
@@ -575,6 +590,14 @@ def validate_spec(spec) -> list:
     if N < 1:
         E("NSTAGE", "at least one stage is required", field="stage_count",
           options=[_go("Give the vehicle a stage", "stage_count")])
+    elif N == 1:
+        # single-stage vehicles are not supported (owner, 2026-12-27); refused before anything else is checked, since
+        # every other refusal of a one-stage vehicle would send the user down a road that ends here anyway
+        from .stage_count import SINGLE_STAGE_MESSAGE
+        E("NSTAGE", SINGLE_STAGE_MESSAGE, field="stage_count",
+          options=[_set("Make it a two-stage rocket", "stage_count", 2,
+                        "adds a stage on top, grafted from a shipped design, and splits the delta-v between the two")])
+        _raise_input(errs)
     if spec.payload_mass_kg <= 0:
         E("PAYLOAD", "payload mass must be positive", field="mission.payload_mass_kg")
     lat = spec.mission.get("site_latitude_deg")

@@ -631,9 +631,14 @@ def test_beside_the_split_search_the_weakest_upper_stage_is_offered_thrust():
     res = NS(issues=[], liftoff_tw=1.3,
              stages=[NS(index=1, tw_ignition=1.3, burn_time_s=150.0), NS(index=2, tw_ignition=0.4, burn_time_s=400.0)],
              spec=NS(mission={"loss_model": "edberg_costa"}, stages=[NS(index=1), st2]))
-    iss, = webgui.orbit_issue({"reached": False, "verdict": "suborbital", "headline": "Not in orbit."}, res)
+    from unittest import mock
+    # stage 1 sized by its T/W: the split search goes with the T/W search (round 30); with a typed stage-1 thrust it is
+    # not offered beside a thrust fix, test_r30_the_split_search_is_offered_with_the_thrust_to_weight_only_...
+    with mock.patch("launch_vehicle.optimization.tw_stages", return_value=[0]):
+        iss, = webgui.orbit_issue({"reached": False, "verdict": "suborbital", "headline": "Not in orbit."}, res)
     assert [o.get("path") or sorted(o["set"]) for o in iss["options"]] == [
-        "stages[1].engine.thrust_to_weight_ignition", ["mission.losses.model", "vehicle.optimise_dv_split"]]
+        "stages[1].engine.thrust_to_weight_ignition",
+        ["mission.losses.model", "vehicle.optimise_dv_split", "vehicle.optimise_thrust_to_weight"]]
 
 
 def test_an_unknown_stage_is_named_as_the_input_register_spells_it():
@@ -1574,3 +1579,81 @@ def test_r29_a_frozen_stage_that_leaves_the_open_stages_no_usable_propellant_is_
     assert "frozen stage 1 delivers too little" in str(ei.value)
     paths = [o.get("path") for o in ei.value.options]
     assert "stages[0].frozen.enabled" in paths and "mission.payload_mass_kg" in paths
+
+
+# ---------------------------------------------------------------------------------------------- round 30 (2026-12-27)
+def test_r30_two_bad_inputs_get_one_fix_that_sets_both():
+    spec = load_design(DEFAULT, ASSUMP, {"mission.wind.kind": "hurricane", "mission.wind.gust_increment_mps": -5.0})
+    with pytest.raises(V.InputError) as ei:
+        V.validate_spec(spec)
+    first = ei.value.options[0]
+    assert set(first.get("set") or {}) == {"mission.wind.kind", "mission.wind.gust_increment_mps"}, first
+    V.validate_spec(load_design(DEFAULT, ASSUMP, first["set"]))
+
+
+def test_r30_put_back_covers_every_typed_input_the_refusal_names():
+    import tempfile
+    from launch_vehicle import webgui
+    soyuz = os.path.join(ROOT, "validation", "soyuz2_1b.yaml")
+    with pytest.raises((V.InputError, ConfigError)) as ei:
+        webgui.run_sizing(soyuz, ASSUMP, {"boosters.n_total": 0, "boosters.n_ground_lit": 0}, tempfile.mkdtemp(), "r30")
+    both = [o for o in ei.value.options if set(o.get("set") or {}) == {"boosters.n_total", "boosters.n_ground_lit"}]
+    assert both, ei.value.options
+    V.validate_spec(load_design(soyuz, ASSUMP, both[0]["set"]))
+
+
+def test_r30_a_long_ascent_on_a_typed_engine_thrust_has_values_to_click():
+    a64 = os.path.join(ROOT, "validation", "ariane64.yaml")
+    ov = {"stages[0].recovery.mode": "ship", "stages[0].recovery.propellant_method": "user",
+          "stages[0].recovery.propellant_kg": 20000.0, "mission.orbit.type": "GEO_VIA_GTO",
+          "mission.orbit.inclination_deg": 90.0}
+    with pytest.raises(SizingError) as ei:
+        size_vehicle(load_design(a64, ASSUMP, ov), keep_history=False)
+    assert "far outside the range" in str(ei.value)
+    valued = [o for o in ei.value.options if o.get("path") and "value" in o]
+    paths = {o["path"] for o in valued}
+    assert "mission.losses.model" in paths
+    assert any(p.endswith("engine.thrust_vac_per_engine_N") for p in paths), paths
+
+
+def test_r30_the_lift_off_thrust_fix_is_sized_before_it_is_offered():
+    import tempfile
+    from launch_vehicle import webgui
+    d4h = os.path.join(ROOT, "validation", "delta4_heavy.yaml")
+    out = webgui.run_sizing(d4h, ASSUMP, {"boosters.propellant_mass_each_kg": 100000.0}, tempfile.mkdtemp(), "r30")
+    tw = next(i for i in out["issues"] if i.get("code") == "TWLIFT")
+    o = next(o for o in tw["options"] if str(o.get("path", "")).endswith("engine.thrust_vac_per_engine_N"))
+    assert o["note"].startswith("checked: sized with it"), o
+    r = size_vehicle(load_design(d4h, ASSUMP, {"boosters.propellant_mass_each_kg": 100000.0, o["path"]: o["value"]}),
+                     keep_history=False)
+    assert r.stages[0].tw_ignition >= 1.15 or "still below" in o["note"], (r.stages[0].tw_ignition, o)
+
+
+def test_r30_where_no_fix_clears_the_refusal_undoing_the_change_is_offered():
+    import tempfile
+    from launch_vehicle import webgui
+    d4h = os.path.join(ROOT, "validation", "delta4_heavy.yaml")
+    with pytest.raises(SizingError) as ei:
+        webgui.run_sizing(d4h, ASSUMP, {"mission.payload_mass_kg": 1.0}, tempfile.mkdtemp(), "r30")
+    assert any("mission.payload_mass_kg" in (o.get("set") or {o.get("path"): 1}) and not o.get("unlanded")
+               for o in ei.value.options), ei.value.options
+
+
+def test_r30_the_split_search_is_offered_with_the_thrust_to_weight_only_where_stage_1_follows_its_t_w():
+    from unittest import mock
+    from types import SimpleNamespace as NS
+    from launch_vehicle import webgui
+    up = [{"label": "Raise each stage-2 engine to 300 kN", "path": "stages[1].engine.thrust_vac_per_engine_N",
+           "value": 300000.0}]
+    res = NS(issues=[], liftoff_tw=1.4, stages=[NS(index=1, tw_ignition=1.4), NS(index=2, tw_ignition=0.3)],
+             spec=NS(stages=[NS(frozen=None), NS(frozen=None)], mission={"loss_model": "book_penalty"}))
+    oc = {"reached": False, "verdict": "suborbital", "headline": "x"}
+    for free, want in (([], False), ([0], True)):
+        with mock.patch("launch_vehicle.trajectory.underpowered_stages", return_value=[]), \
+                mock.patch.object(webgui, "_upper_thrust_fix", return_value=list(up)), \
+                mock.patch("launch_vehicle.optimization.tw_stages", return_value=free):
+            out = webgui.orbit_issue(oc, res)
+        search = [o for o in out[0]["options"] if "vehicle.optimise_dv_split" in (o.get("set") or {})]
+        assert bool(search) == want, (free, out[0]["options"])
+        if search:
+            assert search[0]["set"].get("vehicle.optimise_thrust_to_weight") is True

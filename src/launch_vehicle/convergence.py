@@ -517,8 +517,23 @@ def _long_ascent(spec, passes, t_asc, boost_T_sl):
         opts.append({"label": f"Give stage {j + 1} a T/W of {tw_new:.2f}" + (" at lift-off" if j == 0 else ""),
                      "path": path, "value": round(tw_new, 2),
                      "note": f"about a {LONG_ASCENT_TARGET_BURN_S:.0f} s burn for this stage"})
+    elif thrust_mode(st) == "fixed" and not st.is_solid and burn > LONG_ASCENT_TARGET_BURN_S \
+            and getattr(st.engine, "thrust_vac_per_engine_N", None):
+        # a typed engine thrust had only "Choose another loss model", nothing to click (review/REVIEW_29.md N6, Ariane 62
+        # and 64 to far orbits): the same burn target, as more engines of the same kind or as more thrust per engine
+        e = st.engine
+        k = math.ceil(e.n_engines * burn / LONG_ASCENT_TARGET_BURN_S)
+        F = round(e.thrust_vac_per_engine_N * burn / LONG_ASCENT_TARGET_BURN_S, -3)
+        note = f"about a {LONG_ASCENT_TARGET_BURN_S:.0f} s burn for this stage; not sized before it is offered"
+        if k <= 4 * max(e.n_engines, 1) and k > e.n_engines:
+            opts.append({"label": f"Give stage {j + 1} {k} engines", "path": f"stages[{j}].engine.n_engines",
+                         "value": k, "note": f"{k} of the same engine: " + note})
+        opts.append({"label": f"Raise each stage-{j + 1} engine to {F / 1e3:,.0f} kN",
+                     "path": f"stages[{j}].engine.thrust_vac_per_engine_N", "value": F, "note": note})
     if strap and getattr(spec.boosters, "thrust_mode", "burn_time") == "thrust":
         opts.append({"label": "Lower the strap-on thrust", "field": "boosters.thrust_vac_each_N"})
+    opts.append({"label": "Use the losses of the simulated flight", "path": "mission.losses.model", "value": "simulated",
+                 "note": "the losses come from flying the vehicle, so no regression range applies; slower"})
     opts.append({"label": "Choose another loss model", "field": "mission.losses.model"})
     return SizingError(
         f"ascent time {t_asc:,.0f} s is far outside the range Edberg & Costa's loss regression was fitted to, and the "

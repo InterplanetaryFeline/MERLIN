@@ -39,11 +39,15 @@ from .stage_type import DONORS, StageTypeError, current_type, donor_stage, _leaf
 
 from .paths import ROOT                                   # noqa: E402
 
-#: One stage is a legitimate vehicle (a sounding rocket, an SSTO study). The upper bound is not a modelling
-#: limit - the sizing loop and the trajectory integrate any number - but a conceptual-design guard: past six
+#: A vehicle has at least two stages: the owner ruled single-stage vehicles out on 2026-12-27 ("we should not
+#: support it"), and one stage to orbit was refused by the rocket equation in every review case that tried it. The
+#: upper bound is not a modelling limit - the sizing loop and the trajectory integrate any number - but a conceptual-design guard: past six
 #: stages the staging optimum is flat, the per-stage inert masses dominate, and a user who really wants more
 #: can write the YAML. It also keeps a slip of the keyboard from grafting four hundred stages.
-MIN_STAGES = 1
+MIN_STAGES = 2
+
+#: what a single-stage vehicle is told, in the owner's words (2026-12-27)
+SINGLE_STAGE_MESSAGE = "Life is not Kerbal Space Program buddy. Select at least a two stage rocket"
 MAX_STAGES = 6
 
 #: leaves taken from the stage below instead of from the donor, with the reason in the module docstring
@@ -228,6 +232,8 @@ def set_count(doc: dict, n: int, donor_path: str | None = None) -> dict:
         n = int(n)
     except (TypeError, ValueError):
         raise StageCountError(f"the number of stages must be a whole number, not {n!r}", "stage_count")
+    if n == 1:
+        raise StageCountError(SINGLE_STAGE_MESSAGE, "stage_count")
     if not MIN_STAGES <= n <= MAX_STAGES:
         raise StageCountError(
             f"the number of stages must be between {MIN_STAGES} and {MAX_STAGES}; {n} is outside what this "

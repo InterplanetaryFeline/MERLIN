@@ -725,9 +725,29 @@ const PV_FILL = {tank: "#cfe0f3", casing: "#ead9c6", fairing_boattail: "#ffffff"
 function svgEsc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
 function previewSvg(pv) {
   const L = pv.total_length_m, span = Math.max(pv.max_span_m || 0, pv.max_diameter_m || 1);
-  const fs = Math.max(L * 0.021, 0.25), pad = L * 0.04;
-  const half = Math.max(span * 0.8, L * 0.12);
-  const x0 = -half - L * 0.16, x1 = half + L * 0.30;              // room for the length line left, labels right
+  /* text about 1.7 times what it was: at 2.1 % of the length the labels were about 10 px and 18.5 m read as 185 m
+     (owner, 2026-12-27); the margin on the right grows with it so the longest label line still fits */
+  const fs = Math.max(L * 0.042, 0.45), pad = L * 0.05;
+  const half = Math.max(span * 0.6, L * 0.05);       // less empty width beside the rocket, so the text can be larger
+  /* the lines under each stage's name, each short enough to sit beside the rocket */
+  const labelLines = st => {
+    const lines = [`⌀ ${st.diameter_m.toFixed(2)} m · ${st.length_m.toFixed(1)} m`];
+    const narrow = [...new Set(pv.segments.filter(sg => sg.stage === st.index && sg.kind === "tank" && sg.d_bot < st.diameter_m - 1e-3)
+                                          .map(sg => sg.d_bot.toFixed(2)))];
+    if (narrow.length)
+      lines.push(`tanks ⌀ ${narrow.join(", ")} m`,
+                 pv.segments.some(sg => sg.stage === st.index && sg.skin_d) ? "inside a skin" : "(dashed: stage)");
+    const bay = pv.segments.find(sg => sg.stage === st.index && sg.tanks);
+    if (bay) lines.push(`${[...new Map(bay.tanks.map(t => [t.role, t])).values()].reduce((a, t) => a + t.count, 0)} tanks side by side`);
+    if (pv.recovery && pv.recovery.stage === st.index) lines.push("legs and grid fins, folded");
+    return lines;
+  };
+  /* the right margin is as wide as the longest label (about 0.6 em a character), not a fixed share of the length, which
+     left the drawing off to the left of the panel (owner, 2026-12-27) */
+  const em = t => [...t].length * 0.6;
+  const wide = Math.max(em(`${3} m`) * 0.9 * fs, ...pv.stages.filter(st => st.z0 !== null && st.z1 !== null).flatMap(st =>
+    [em(`Stage ${st.index}${st.type === "solid" ? " (solid)" : ""}`) * fs, ...labelLines(st).map(t => em(t) * 0.9 * fs)]));
+  const x1 = half + L * 0.03 + wide + L * 0.02, x0 = -half - L * 0.13;   // room for the length line left, labels right
   const y = z => L - z;
   const parts = [];
   const poly = (pts, fill, extra) => parts.push(`<polygon points="${pts.map(p => p[0].toFixed(3) + "," + p[1].toFixed(3)).join(" ")}" fill="${fill}" stroke="#33475b" stroke-width="1" vector-effect="non-scaling-stroke"${extra || ""}/>`);
@@ -820,29 +840,19 @@ function previewSvg(pv) {
     parts.push(`<line x1="${(-half).toFixed(3)}" y1="${y(st.z1).toFixed(3)}" x2="${(half + L * 0.02).toFixed(3)}" y2="${y(st.z1).toFixed(3)}" stroke="#6b7c8f" stroke-dasharray="4 3" stroke-width="1" vector-effect="non-scaling-stroke"/>`);
     const zm = (st.z0 + st.z1) / 2;
     parts.push(`<text x="${(half + L * 0.03).toFixed(3)}" y="${y(zm).toFixed(3)}" font-size="${fs.toFixed(3)}" fill="#1d2a38">Stage ${st.index}${st.type === "solid" ? " (solid)" : ""}</text>`);
-    parts.push(`<text x="${(half + L * 0.03).toFixed(3)}" y="${(y(zm) + fs * 1.15).toFixed(3)}" font-size="${(fs * 0.85).toFixed(3)}" fill="#55657a">⌀ ${st.diameter_m.toFixed(2)} m · ${st.length_m.toFixed(1)} m</text>`);
-    const narrow = [...new Set(pv.segments.filter(sg => sg.stage === st.index && sg.kind === "tank" && sg.d_bot < st.diameter_m - 1e-3)
-                                          .map(sg => sg.d_bot.toFixed(2)))];
-    if (narrow.length)
-      parts.push(`<text x="${(half + L * 0.03).toFixed(3)}" y="${(y(zm) + fs * 2.2).toFixed(3)}" font-size="${(fs * 0.85).toFixed(3)}" fill="#55657a">tanks ⌀ ${narrow.join(", ")} m `
-        + `${pv.segments.some(sg => sg.stage === st.index && sg.skin_d) ? "inside a skin" : "(dashed: stage)"}</text>`);
-    const bay = pv.segments.find(sg => sg.stage === st.index && sg.tanks);
-    if (bay) {
-      const each = [...new Map(bay.tanks.map(t => [t.role, t])).values()], n = each.reduce((a, t) => a + t.count, 0);
-      parts.push(`<text x="${(half + L * 0.03).toFixed(3)}" y="${(y(zm) + fs * 2.2).toFixed(3)}" font-size="${(fs * 0.85).toFixed(3)}" fill="#55657a">${n} tanks side by side</text>`);
-    }
-    if (pv.recovery && pv.recovery.stage === st.index)
-      parts.push(`<text x="${(half + L * 0.03).toFixed(3)}" y="${(y(zm) + fs * (narrow.length || bay ? 3.25 : 2.2)).toFixed(3)}" font-size="${(fs * 0.85).toFixed(3)}" fill="#55657a">legs and grid fins, folded</text>`);
+    const lines = labelLines(st);
+    lines.forEach((t, i) => parts.push(`<text x="${(half + L * 0.03).toFixed(3)}" y="${(y(zm) + fs * (1.2 + 1.1 * i)).toFixed(3)}" `
+      + `font-size="${(fs * 0.9).toFixed(3)}" fill="#55657a">${svgEsc(t)}</text>`));
   }
   // overall length
   const xl = -half - L * 0.06;
   parts.push(`<line x1="${xl}" y1="${y(0)}" x2="${xl}" y2="${y(L)}" stroke="#1f3864" stroke-width="1" vector-effect="non-scaling-stroke"/>`);
   for (const zz of [0, L]) parts.push(`<line x1="${xl - fs * 0.4}" y1="${y(zz)}" x2="${xl + fs * 0.4}" y2="${y(zz)}" stroke="#1f3864" stroke-width="1" vector-effect="non-scaling-stroke"/>`);
-  parts.push(`<text transform="translate(${(xl - fs * 0.5).toFixed(3)},${(L / 2).toFixed(3)}) rotate(-90)" text-anchor="middle" font-size="${fs.toFixed(3)}" fill="#1f3864">${L.toFixed(1)} m</text>`);
+  parts.push(`<text transform="translate(${(xl - fs * 0.5).toFixed(3)},${(L / 2).toFixed(3)}) rotate(-90)" text-anchor="middle" font-size="${(fs * 1.2).toFixed(3)}" font-weight="600" fill="#1f3864">${L.toFixed(1)} m</text>`);
   // a 10 m (or 1 m) scale bar
   const sb = L > 30 ? 10 : (L > 6 ? 5 : 1);
   parts.push(`<line x1="${(half + L * 0.03).toFixed(3)}" y1="${(L + pad * 0.5).toFixed(3)}" x2="${(half + L * 0.03 + sb).toFixed(3)}" y2="${(L + pad * 0.5).toFixed(3)}" stroke="#1d2a38" stroke-width="2" vector-effect="non-scaling-stroke"/>`);
-  parts.push(`<text x="${(half + L * 0.03).toFixed(3)}" y="${(L + pad * 0.5 - fs * 0.4).toFixed(3)}" font-size="${(fs * 0.8).toFixed(3)}" fill="#1d2a38">${sb} m</text>`);
+  parts.push(`<text x="${(half + L * 0.03).toFixed(3)}" y="${(L + pad * 0.5 - fs * 0.4).toFixed(3)}" font-size="${(fs * 0.9).toFixed(3)}" fill="#1d2a38">${sb} m</text>`);
   return `<svg viewBox="${x0.toFixed(3)} ${(-pad).toFixed(3)} ${(x1 - x0).toFixed(3)} ${(L + 2 * pad).toFixed(3)}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Side view of the vehicle to scale">${parts.join("")}</svg>`;
 }
 function drawPreview() {
@@ -2579,6 +2589,8 @@ function cfgTabs(secs) {
    ({path, value}) or several at once ({set: {path: value, ...}}) - both of a pressure-fed stage's tank pressures. */
 function optionChanges(o) {
   if (!o) return null;
+  /* the stage count is the shape of the design, not a field: applyOption rebuilds the document through its control */
+  if (o.path === "stage_count" && Number.isInteger(o.value)) return [["stage_count", o.value]];
   const pairs = o.set ? Object.entries(o.set) : (o.path && o.value !== undefined ? [[o.path, o.value]] : []);
   if (!pairs.length || !pairs.every(([p]) => S.items.some(i => i.path === p))) return null;
   return pairs;
@@ -2586,6 +2598,7 @@ function optionChanges(o) {
 function applyOption(o) {
   const pairs = optionChanges(o);
   if (!pairs) return false;
+  if (pairs[0][0] === "stage_count") { setStageCount(pairs[0][1]); return true; }
   for (const [p, v] of pairs) {
     /* a fix that sets a field to what the file already holds changes nothing, so it is not marked as changed */
     const it = (S.items || []).find(x => x.path === p);
@@ -3008,6 +3021,7 @@ function errorBox(e, lead) {
       title: opt.note || "",
       onclick: () => {
         if (!canApply) { if (canGo) gotoField(opt.field || opt.path); return; }
+        if (opt.path === "stage_count") { applyOption(opt); return; }    // rebuilt by the stage-count control
         applyOption(opt);
         busy(false, opt.set ? `${opt.label}. Press Size vehicle to try again.`
                             : `${labelOf(opt.path)} ${opt.value === null ? "cleared" : "set to " + opt.value}. Press Size vehicle to try again.`);
@@ -4783,16 +4797,15 @@ function render() {
       /* The search with simulated losses looks round the split it starts from, so it starts from the design file's
          split: started from 6 / 42 / 52 % it settled on 10 / 40 / 51 % at 406 t, against 34 / 25 / 41 % at 335 t from
          the file's 25 / 30 / 45 % (measured 2026-12-11). */
-      const opts = [];
       const fileSplit = (S.items.find(i => i.path === "vehicle.dv_fractions") || {}).value;
       /* every stage frozen: there is no split to choose, so no split is offered (the box above has the fixes) */
       const allFrozen = (r.issues || []).some(i => i.code === "ALLFROZEN");
-      if (r.loss_model !== "simulated" && !allFrozen)
-        opts.push({label: "Optimise the split on losses from the simulated flight",
-                   set: Object.assign({"vehicle.optimise_dv_split": true, "mission.losses.model": "simulated"},
-                                      Array.isArray(fileSplit) ? {"vehicle.dv_fractions": fileSplit} : {}),
-                   note: "every split the search tries is flown, so it can only settle on one that reaches orbit; slower "
-                         + "(about a minute on a three-stage vehicle)"});
+      /* the server's ORBITMISS fixes, so this box and the Checks tab offer the same: the box built its own split search
+         and offered it where the server had dropped it as refused every time (review/REVIEW_29.md N6). A split search
+         starts from the design file's split, as before */
+      const miss = (r.issues || []).find(i => i.code === "ORBITMISS");
+      const opts = ((miss && miss.options) || []).map(o => (o.set && o.set["vehicle.optimise_dv_split"] && Array.isArray(fileSplit))
+                                                       ? Object.assign({}, o, {set: Object.assign({}, o.set, {"vehicle.dv_fractions": fileSplit})}) : o);
       const why = [oc.verdict === "no_ascent" ? (oc.status || oc.headline) : oc.headline].concat(oc.diagnosis || [])
         .filter(Boolean).map(s => s.charAt(0).toUpperCase() + s.slice(1).replace(/\.?$/, ".")).join(" ");
       v.append(errorBox({message: (oc.verdict === "short" ? "It reaches orbit, but not the one asked for. "

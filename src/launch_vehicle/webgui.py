@@ -1226,9 +1226,23 @@ def _flies_every_split(design_path, assump_path, overrides, changes):
     return bool(getattr(sp, "optimise_dv", False)) and sp.mission.get("loss_model") == "simulated"
 
 
-def _put_back(design_path, overrides, field, options):
+def _put_back(design_path, overrides, field, options, fields=None):
     """A refusal at a field the user changed offers the design's own value back, first. An Isp of 0 was offered only
-    "Pick a real engine", with no value to click (review/REVIEW_25.md B3); the value the design file holds is one."""
+    "Pick a real engine", with no value to click (review/REVIEW_25.md B3); the value the design file holds is one.
+    Where the refusal names more than one input the user changed, all of them are put back by one button too: "Put back
+    4" boosters was refused next because the 0 typed for the ground-lit count stayed (review/REVIEW_29.md N6)."""
+    if fields and overrides:
+        both, said = {}, []
+        for f in dict.fromkeys(fields):
+            one = _put_back(design_path, overrides, f, None)
+            if one:
+                both[one[0]["path"]] = one[0]["value"]
+                shown = one[0]["label"][len("Put back "):].replace(", the design's own", "")
+                said.append(f"{re.split(r'[.]', one[0]['path'])[-1].replace('_', ' ')} {shown}")
+        if len(both) >= 2 and not any((o.get("set") or {}) == both for o in options or []):
+            options = [{"label": f"Put back the design's own {', '.join(said)}", "set": both,
+                        "note": "every input you changed that this refusal names, back to the value in the design file"}] \
+                      + list(options or [])
     if not field or not overrides:
         return options
     norm = lambda p: re.sub(r"\.(\d+)(?=\.|$)", r"[\1]", str(p))
@@ -1470,7 +1484,7 @@ def _land_fixes(design_path, assump_path, overrides, options, message=None, inpu
                 merged.update(_changes(o2))
                 last = o2
         sized_words = ok_words + (f", but still breaks {', '.join(left)}" if left else "")
-        if landed and merged == ch and left:
+        if landed and merged == ch:
             out.append(_noted(o, f"checked: it {sized_words}"))
         elif landed and merged != ch and set(merged) == set(ch) and len(merged) == 1:
             # the same input again, further: one fix, labelled with the value it now sets (the last offer's label)
@@ -1570,9 +1584,22 @@ def orbit_issue(oc, res) -> list:
                                              f"closes. Not sized before it is offered")]
         # the thrust fix first: on CZ-12 it reached orbit and the split search, listed first, was refused
         # (review/REVIEW_7.md C1)
-        opts = more + ([] if (all_frozen or simulated) else [
-            {"label": "Optimise the split on losses from the simulated flight",
-             "set": {"vehicle.optimise_dv_split": True, "mission.losses.model": "simulated"},
+        # with stage 1 on a typed engine thrust no split, and no T/W search, raises the lift-off thrust, and every split
+        # flown on its own losses came out heavier: Soyuz with landing boosters or a landing core lifted off at sea-level
+        # T/W 1.01-1.02 in every split tried, refused 4 of 4 with and without the T/W search (review/REVIEW_29.md N6,
+        # measured 2026-12-27). Offered there only when nothing else is. Where stage 1 is sized by its T/W, the T/W
+        # search goes with it (owner's suggestion, 2026-12-27), so the lift-off thrust can follow the split
+        from .optimization import tw_stages as _tws
+        try:
+            tw_free = not (all_frozen or simulated) and 0 in _tws(res.spec)
+        except AttributeError:                           # a stage with no propulsion block to read
+            tw_free = False
+        search = {"vehicle.optimise_dv_split": True, "mission.losses.model": "simulated"}
+        if tw_free:
+            search["vehicle.optimise_thrust_to_weight"] = True
+        opts = more + ([] if (all_frozen or simulated or (more and not tw_free)) else [
+            {"label": "Optimise the split" + (" and the thrust-to-weight" if tw_free else "")
+                      + " on losses from the simulated flight", "set": search,
              "note": "every split the search tries is flown, so it can only settle on one that reaches orbit; slower "
                      "(about a minute on a three-stage vehicle). Not sized before it is offered: it is refused when "
                      "every split it tries leaves a stage too weak to fly"}])  # REVIEW_5 B1: CZ-12 as shipped
@@ -1740,6 +1767,60 @@ def _widen_fixes(design_path, assump_path, overrides, issues, res):
                               + (why or f"{WIDEN_TRIES} widths were tried and the best was {L:.2f} m long, from {L0:.2f} m"))
 
 
+#: the time the lift-off thrust fix may take to be checked by sizing, on top of the sizing itself
+TWLIFT_CHECK_BUDGET_S = 60.0
+
+
+def _twlift_checked(design_path, assump_path, overrides, issues, res):
+    """The lift-off T/W fix scales the thrust by the shortfall at today's lift-off mass, and stronger engines weigh
+    more: on Delta IV Heavy the offer "for a lift-off T/W of about 1.15" sized at 1.12 (review/REVIEW_29.md N2). Here,
+    for the result the page shows (not inside a search, where it would multiply), the offer is sized; if it falls short
+    the thrust is interpolated between the design's and the offer's once and sized again, and the note says what the
+    sizing gave."""
+    from .optimization import apply_optimum
+    t0 = time.time()
+    tw_min = float((res.spec.constraints or {}).get("min_tw_liftoff", 1.0))
+    tw0 = res.stages[0].tw_ignition
+
+    def tw_at(path, F):
+        sp = load_design(design_path, assump_path, dict(overrides or {}, **{path: F}))
+        sp, _n = apply_optimum(sp)
+        r = size_vehicle(sp, keep_history=False)
+        return r.stages[0].tw_ignition if getattr(r, "converged", True) else None
+
+    for it in issues:
+        if it.get("code") != "TWLIFT":
+            continue
+        for o in it.get("options") or []:
+            path = o.get("path") or ""
+            if not (re.fullmatch(r"stages\[0\]\.engine\.thrust_vac_per_engine_N", path)
+                    or path == "boosters.thrust_vac_each_N") or not isinstance(o.get("value"), (int, float)):
+                continue
+            F = float(o["value"])
+            if path == "boosters.thrust_vac_each_N":
+                F0 = float(res.spec.boosters.thrust_vac_each_N)
+            else:
+                F0 = float(res.spec.stages[0].engine.thrust_vac_per_engine_N)
+            try:
+                tw1 = tw_at(path, F)
+                if tw1 is not None and tw0 < tw1 < tw_min and time.time() - t0 < TWLIFT_CHECK_BUDGET_S:
+                    from .validation import TWLIFT_HEADROOM
+                    F2 = math.ceil((F0 + (F - F0) * (TWLIFT_HEADROOM * tw_min - tw0) / (tw1 - tw0)) / 1e3) * 1e3
+                    tw2 = tw_at(path, F2)
+                    if tw2 is not None and tw2 > tw1:
+                        F, tw1 = F2, tw2
+            except (SizingError, ConfigError, InputError, ValueError):
+                tw1 = None
+            if tw1 is None:
+                continue                                       # left as offered: its note does not claim a sizing
+            o["value"] = F
+            o["label"] = re.sub(r"[\d,]+ kN", f"{F / 1e3:,.0f} kN", o.get("label", ""), count=1)
+            o["note"] = (f"checked: sized with it, the vehicle lifts off at T/W {tw1:.2f}"
+                         + ("" if tw1 >= tw_min else f", still below the minimum of {tw_min:g}"))
+            if time.time() - t0 > TWLIFT_CHECK_BUDGET_S:
+                return
+
+
 def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), n_mc=200):
     """Size a design with overrides, run whichever analyses were asked for, and remember it all under `token`."""
     with _LOCK:
@@ -1749,7 +1830,8 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
         except (ConfigError, InputError) as ex:
             # a refusal of the inputs themselves (a strap-on thrust outside its burn range, a latitude past the pole)
             # has its fixes checked too: they are sized as any other
-            ex.options = _put_back(design_path, overrides, getattr(ex, "field", None), getattr(ex, "options", None))
+            ex.options = _put_back(design_path, overrides, getattr(ex, "field", None), getattr(ex, "options", None),
+                                   getattr(ex, "fields", None))
             if getattr(ex, "options", None):
                 ex.options = _land_fixes(design_path, assump_path, overrides, ex.options, str(ex))
             if not getattr(ex, "options", None):
@@ -1763,13 +1845,24 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
         try:
             res = size_vehicle(spec)
         except (SizingError, InputError) as ex:
-            ex.options = _put_back(design_path, overrides, getattr(ex, "field", None), getattr(ex, "options", None))
+            ex.options = _put_back(design_path, overrides, getattr(ex, "field", None), getattr(ex, "options", None),
+                                   getattr(ex, "fields", None))
             if not getattr(spec, "optimise_dv", False):
                 ex.options = _land_fixes(design_path, assump_path, overrides, getattr(ex, "options", None), str(ex))
+                vals = [o for o in (ex.options or []) if isinstance(o, dict) and _changes(o)]
+                if vals and all(o.get("unlanded") for o in vals):
+                    # every fix offered came back with the same refusal (Delta IV Heavy with a 1 kg payload, review/
+                    # REVIEW_27.md F6): undoing the user's own changes is offered first, where one of them sizes
+                    ex.options = (_undo_fixes(design_path, assump_path, overrides) or []) + list(ex.options)
             elif isinstance(ex, InputError):
                 # a refusal of the inputs costs nothing to check against the input checks, optimiser or not
                 ex.options = _land_fixes(design_path, assump_path, overrides, getattr(ex, "options", None), str(ex),
                                          inputs_only=True)
+            elif opt_note and not opt_note.get("applied") and overrides:
+                # the optimiser tried its splits and none sized, so a split or a lever of this one split is unlikely to
+                # either: on Delta IV Heavy with a 1 kg payload both offers were refused again (review/REVIEW_27.md F6).
+                # The design as saved sizes, so undoing the user's own change is offered first, where one sizes
+                ex.options = (_undo_fixes(design_path, assump_path, overrides) or []) + list(ex.options or [])
             if not getattr(ex, "options", None):
                 ex.options = _undo_fixes(design_path, assump_path, overrides) or None
             # the optimiser found no split that sizes, so the design's own split was sized and refused: say both, or the
@@ -1816,6 +1909,7 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
                                      "options": [{"label": "Use my fixed values (optimiser off)",
                                                   "path": "vehicle.optimise_dv_split", "value": False}]})
         _widen_fixes(design_path, assump_path, overrides, out["issues"], res)
+        _twlift_checked(design_path, assump_path, overrides, out["issues"], res)
         from . import trust
         out["trust"] = trust.assess(res, os.path.splitext(os.path.basename(design_path))[0])
         # the page needs the applied split so the panel can show the numbers the result was actually

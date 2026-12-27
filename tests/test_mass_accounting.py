@@ -5,24 +5,18 @@ from launch_vehicle.convergence import size_vehicle
 from launch_vehicle.units import G0
 
 
-def test_single_stage_mass_accounting():
-    def mod(design, assump):
-        design["stages"] = design["stages"][:1]
-        design["vehicle"]["dv_fractions"] = [1.0]
-        design["fairing"]["diameter_m"] = design["stages"][0]["diameter_m"]
-        design["fairing"]["jettison_at_stage_start"] = 2          # N+1: carried to burnout (conservative)
-        design["mission"]["delta_v_override_mps"] = 5000.0
-        design["mission"]["payload_envelope_diameter_m"] = 3.0
-        design["stages"][0]["engine"]["thrust_to_weight_ignition"] = 1.3
-    r = size_vehicle(custom_spec(mod))
-    s = r.stages[0]
+def test_top_stage_mass_accounting():
+    """The top stage closes on its own: it was a single-stage vehicle until single stages were ruled out (owner,
+    2026-12-27); the same sums hold for the uppermost stage of a two-stage vehicle, whose payload is the real one."""
+    r = default_result()
+    s = r.stages[-1]
     assert r.converged
-    # GLOM = payload + PAF + fairing + dry + loaded propellant
-    assert r.glom_kg == pytest.approx(r.payload_mass_kg + r.paf_mass_kg + r.fairing_mass_kg + s.m_dry_kg + s.m_prop_loaded_kg, rel=1e-12)
-    # burnout = payload+PAF+fairing + dry + residual + margin
-    assert s.m_burnout_kg == pytest.approx(r.payload_mass_kg + r.paf_mass_kg + r.fairing_mass_kg + s.m_dry_kg + s.m_residual_kg + s.m_margin_prop_kg, rel=1e-12)
-    # rocket equation reproduces the allocated dv (Isp_eff = 290 s weighted)
-    assert s.dv_check_mps == pytest.approx(5000.0, rel=1e-9)
+    # burnout = what it carries + dry + residual + margin
+    assert s.m_burnout_kg == pytest.approx(s.m_carried_kg + s.m_dry_kg + s.m_residual_kg + s.m_margin_prop_kg, rel=1e-9)
+    # ignition = what it carries + dry + everything loaded
+    assert s.m_ignition_kg == pytest.approx(s.m_carried_kg + s.m_dry_kg + s.m_prop_loaded_kg, rel=1e-9)
+    # rocket equation reproduces the allocated dv
+    assert s.dv_check_mps == pytest.approx(s.dv_mps, rel=1e-9)
 
 
 def test_multistage_mass_accounting_closes():

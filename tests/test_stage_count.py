@@ -46,6 +46,7 @@ def test_adding_and_removing_lands_on_the_asked_for_count():
         assert sc.current_count(doc) == n, f"asked for {n}, got {sc.current_count(doc)}"
         assert note["now"] == n
         assert note["changed"] == (n != 2)
+    assert sc.MIN_STAGES == 2, "single-stage vehicles are not supported (owner, 2026-12-27)"
 
 
 def test_no_change_is_reported_as_no_change_and_leaves_the_document_alone():
@@ -57,12 +58,12 @@ def test_no_change_is_reported_as_no_change_and_leaves_the_document_alone():
 
 
 def test_a_count_outside_the_bounds_is_refused_and_names_the_field():
-    for bad in (0, -1, sc.MAX_STAGES + 1, 99):
+    for bad in (0, -1, 1, sc.MAX_STAGES + 1, 99):
         try:
             sc.set_count(base_doc(), bad)
         except sc.StageCountError as ex:
             assert ex.field == "stage_count"
-            assert str(bad) in ex.message
+            assert str(bad) in ex.message or (bad == 1 and "Kerbal" in ex.message), ex.message
         else:
             raise AssertionError(f"{bad} stages was accepted")
 
@@ -122,9 +123,10 @@ def test_removing_stages_pulls_the_fairing_jettison_stage_back_inside():
 
 def test_removing_stages_pulls_last_ascent_stage_back_inside():
     doc = base_doc()
-    doc["mission"]["last_ascent_stage"]["v"] = 2
-    note = sc.set_count(doc, 1)
-    assert val(doc["mission"]["last_ascent_stage"]) == 1
+    sc.set_count(doc, 3)
+    doc["mission"]["last_ascent_stage"]["v"] = 3
+    note = sc.set_count(doc, 2)
+    assert val(doc["mission"]["last_ascent_stage"]) == 2
     assert any("last ascent" in s for s in note["side_effects"]), note["side_effects"]
 
 
@@ -140,7 +142,11 @@ def test_the_fairing_is_never_left_narrower_than_the_new_top_stage():
     """Drop the narrow upper stage off a wide core and the fairing would sit on a stage wider than itself,
     which validation rejects outright. It is a consequence of the count change, so it is fixed and declared."""
     doc = base_doc()
-    note = sc.set_count(doc, 1)
+    sc.set_count(doc, 3)
+    doc["stages"][1]["diameter_m"]["v"] = val(doc["stages"][0]["diameter_m"])     # a wide stage 2 under a narrow top
+    doc["stages"][2]["diameter_m"]["v"] = 1.0
+    doc["fairing"]["diameter_m"]["v"] = 1.2
+    note = sc.set_count(doc, 2)
     top_d = val(doc["stages"][-1]["diameter_m"])
     assert val(doc["fairing"]["diameter_m"]) >= top_d - 1e-9
     assert any("fairing" in s for s in note["side_effects"]), note["side_effects"]
@@ -205,9 +211,10 @@ def test_a_stage_is_added_on_top_and_the_lower_stages_are_untouched():
 
 def test_removing_takes_from_the_top():
     doc = base_doc()
-    first = copy.deepcopy(doc["stages"][0])
-    sc.set_count(doc, 1)
-    assert doc["stages"][0] == first
+    sc.set_count(doc, 3)
+    first = copy.deepcopy(doc["stages"][:2])
+    sc.set_count(doc, 2)
+    assert doc["stages"] == first
 
 
 def test_a_design_with_no_stages_is_refused_rather_than_grafted_onto():
@@ -273,23 +280,29 @@ def test_a_three_stage_version_of_the_default_sizes_and_beats_the_two_stage():
         os.unlink(path)
 
 
-def test_a_single_stage_to_this_orbit_is_refused_with_the_reason_and_a_way_out():
-    """One stage cannot reach LEO on kerosene, and the tool should say THAT rather than 'mu*s >= 1'."""
+def test_a_single_stage_design_is_refused_with_a_one_click_way_to_two_stages():
+    """Single-stage vehicles are not supported (owner, 2026-12-27). A file written by hand with one stage is
+    refused with the owner's message before anything else, and the fix rebuilds it as two stages."""
+    from launch_vehicle.validation import InputError
     doc = base_doc()
-    sc.set_count(doc, 1)
+    doc["stages"] = doc["stages"][:1]
+    doc["vehicle"]["dv_fractions"]["v"] = [1.0]
+    doc["fairing"]["jettison_at_stage_start"]["v"] = 2
+    doc["fairing"]["diameter_m"]["v"] = max(val(doc["fairing"]["diameter_m"]), val(doc["stages"][0]["diameter_m"]))
     path = _write(doc)
     try:
         try:
             size_vehicle(load_design(path, ASSUMPTIONS))
-        except SizingError as ex:
-            msg = str(ex)
-            assert "mass ratio" in msg, msg
-            assert "MORE STAGES" in msg.upper(), msg
-            labels = [o.get("label", "") for o in (ex.options or [])]
-            assert any("another stage" in lbl for lbl in labels), labels
-            assert ex.field is not None
+        except InputError as ex:
+            assert sc.SINGLE_STAGE_MESSAGE in str(ex), str(ex)
+            assert "Kerbal" in str(ex)
+            opts = [o for o in (ex.options or []) if o.get("path") == "stage_count"]
+            assert opts and opts[0]["value"] == 2, ex.options
+            assert ex.field == "stage_count"
         else:
-            raise AssertionError("a single-stage kerosene vehicle to LEO was accepted")
+            raise AssertionError("a single-stage vehicle was accepted")
+        sc.set_count(doc, 2)                       # what the fix does through the page's stage-count control
+        assert sc.current_count(doc) == 2
     finally:
         os.unlink(path)
 
@@ -297,8 +310,9 @@ def test_a_single_stage_to_this_orbit_is_refused_with_the_reason_and_a_way_out()
 def test_the_note_names_every_change_it_made():
     """The note is what the user is shown. A change it does not mention is a change made behind their back."""
     doc = base_doc()
-    doc["fairing"]["jettison_at_stage_start"]["v"] = 3
-    note = sc.set_count(doc, 1)
+    sc.set_count(doc, 3)
+    doc["fairing"]["jettison_at_stage_start"]["v"] = 4
+    note = sc.set_count(doc, 2)
     text = note["note"].lower()
     for expected in ("dv_fractions", "fairing"):
         assert expected in text, f"{expected!r} was changed but the note does not say so: {note['note']}"
@@ -348,7 +362,7 @@ def test_a_design_whose_split_was_already_the_wrong_length_comes_out_right():
     they never touched, so the length is made exact rather than trusted to the arithmetic."""
     # every case must be a real change of count: asking for the count a design already has is a no-op by
     # design, and should NOT quietly repair a field the user did not touch
-    for junk, target in [([0.3, 0.3, 0.4], 4), ([0.5], 3), ([], 3), ([0.2] * 5, 1), ([0.2] * 5, 3)]:
+    for junk, target in [([0.3, 0.3, 0.4], 4), ([0.5], 3), ([], 3), ([0.2] * 5, 3), ([0.2] * 5, 4)]:
         doc = base_doc()
         doc["vehicle"]["dv_fractions"]["v"] = list(junk)
         sc.set_count(doc, target)

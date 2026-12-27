@@ -964,9 +964,11 @@ def test_a_propellant_with_no_tank_coefficient_is_refused_before_sizing_with_a_f
     with pytest.raises(InputError) as e:
         size_vehicle(load_design(design, assump, ov))
     assert "TANKMER" in str(e.value) and e.value.field == "stages[0].tank.mass_method_fuel"
-    paths = {o["path"] for o in e.value.options}
+    paths = {o["path"] for o in e.value.options if "path" in o}
     assert paths == {"stages[0].tank.mass_method_fuel", "stages[0].tank.mass_method_oxidizer"}, \
         "both tanks need another method, so both must be offered - not only the first error's"
+    # and one button for both first (review/REVIEW_29.md N6)
+    assert set(e.value.options[0].get("set") or {}) == paths, e.value.options[0]
     ov.update({"stages.0.tank.mass_method_fuel": "akin_volume", "stages.0.tank.mass_method_oxidizer": "akin_volume"})
     assert size_vehicle(load_design(design, assump, ov)).glom_kg > 0
 
