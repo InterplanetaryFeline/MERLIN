@@ -1248,6 +1248,8 @@ def _put_back(design_path, overrides, field, options, fields=None):
     norm = lambda p: re.sub(r"\.(\d+)(?=\.|$)", r"[\1]", str(p))
     if not any(norm(k) == norm(field) for k in overrides):
         return options
+    if options is not None:
+        options = _put_back_block(design_path, overrides, field, fields, options)
     try:
         cur, _m, reg = load_yaml_annotated(design_path)
         units = next((r.get("units") for r in reg if norm(r.get("path")) == norm(field)), "-")
@@ -1266,6 +1268,33 @@ def _put_back(design_path, overrides, field, options, fields=None):
         shown = repr(cur)
     return [{"label": f"Put back {shown}, the design's own", "path": field, "value": cur,
              "note": "the value in the design file, before your change"}] + list(options or [])
+
+
+def _put_back_block(design_path, overrides, field, fields, options):
+    """Every input the user changed in the block the refusal sits in, put back by one button: Soyuz with no boosters
+    and 5,000 t in each was refused for the count, and every fix was then refused for the 5,000 t, which the refusal did
+    not name and so no fix took out (review/REVIEW_30.md D1). Offered last, where the block holds a change the refusal
+    does not name; the values are the design file's, so the block is as it was saved."""
+    norm = lambda p: re.sub(r"\.(\d+)(?=\.|$)", r"[\1]", str(p))
+    block = norm(field).split(".")[0]
+    named = {norm(f) for f in (fields or [field])}
+    mine = [k for k in overrides if norm(k).split(".")[0] == block]
+    if len(mine) < 2 or all(norm(k) in named for k in mine):
+        return options
+    back = {}
+    for k in mine:
+        one = _put_back(design_path, {k: overrides[k]}, norm(k), None)
+        if not one:
+            return options                     # one of them is not in the file (or is unchanged): not this block's undo
+        back[one[0]["path"]] = one[0]["value"]
+    if any((o.get("set") or {}) == back for o in options or []):
+        return options
+    m = re.fullmatch(r"stages\[(\d+)\]", block)
+    word = f"stage-{int(m.group(1)) + 1}" if m else {"boosters": "booster"}.get(block, block)
+    return list(options or []) + [{"label": f"Put back every {word} input you changed ({len(back)})", "set": back,
+                                   "note": "the block as the design file has it, including "
+                                           + ", ".join(p.split(".")[-1].replace("_", " ") for p in back
+                                                       if norm(p) not in named)}]
 
 
 #: a refusal with nothing to offer tries undoing the user's changes, a group at a time, for at most this long
@@ -1519,6 +1548,7 @@ def _land_fixes(design_path, assump_path, overrides, options, message=None, inpu
                                      + ", ".join(sorted(merged)) + "; " + then))
             else:
                 out.append(dict(o, note=(o.get("note") or "") + ("; " if o.get("note") else "") + then))
+            out[-1]["refused"] = True          # it does not size either: read by the undo-first rule in run_sizing
         else:
             out.append(o)
     out = [o for o in out if not (isinstance(o, dict) and o.get("unlanded"))] + \
@@ -1796,6 +1826,10 @@ def _twlift_checked(design_path, assump_path, overrides, issues, res):
             if not (re.fullmatch(r"stages\[0\]\.engine\.thrust_vac_per_engine_N", path)
                     or path == "boosters.thrust_vac_each_N") or not isinstance(o.get("value"), (int, float)):
                 continue
+            if time.time() - t0 > TWLIFT_CHECK_BUDGET_S:
+                # the note promised "about" a T/W the sizing never gave (review/REVIEW_30.md D3): say it is unchecked
+                o["note"] = (o.get("note") + "; " if o.get("note") else "") + "not checked: the time for checking ran out"
+                continue
             F = float(o["value"])
             if path == "boosters.thrust_vac_each_N":
                 F0 = float(res.spec.boosters.thrust_vac_each_N)
@@ -1803,12 +1837,18 @@ def _twlift_checked(design_path, assump_path, overrides, issues, res):
                 F0 = float(res.spec.stages[0].engine.thrust_vac_per_engine_N)
             try:
                 tw1 = tw_at(path, F)
-                if tw1 is not None and tw0 < tw1 < tw_min and time.time() - t0 < TWLIFT_CHECK_BUDGET_S:
+                Fa, twa = F0, tw0
+                # secant steps between the last two sizings, up to three: one step reached 1.71 against a minimum of
+                # 1.8 on Ariane 5 (review/REVIEW_30.md D3)
+                for _step in range(3):
+                    if not (tw1 is not None and twa < tw1 < tw_min and time.time() - t0 < TWLIFT_CHECK_BUDGET_S):
+                        break
                     from .validation import TWLIFT_HEADROOM
-                    F2 = math.ceil((F0 + (F - F0) * (TWLIFT_HEADROOM * tw_min - tw0) / (tw1 - tw0)) / 1e3) * 1e3
+                    F2 = math.ceil((Fa + (F - Fa) * (TWLIFT_HEADROOM * tw_min - twa) / (tw1 - twa)) / 1e3) * 1e3
                     tw2 = tw_at(path, F2)
-                    if tw2 is not None and tw2 > tw1:
-                        F, tw1 = F2, tw2
+                    if tw2 is None or tw2 <= tw1:
+                        break
+                    Fa, twa, F, tw1 = F, tw1, F2, tw2
             except (SizingError, ConfigError, InputError, ValueError):
                 tw1 = None
             if tw1 is None:
@@ -1817,8 +1857,6 @@ def _twlift_checked(design_path, assump_path, overrides, issues, res):
             o["label"] = re.sub(r"[\d,]+ kN", f"{F / 1e3:,.0f} kN", o.get("label", ""), count=1)
             o["note"] = (f"checked: sized with it, the vehicle lifts off at T/W {tw1:.2f}"
                          + ("" if tw1 >= tw_min else f", still below the minimum of {tw_min:g}"))
-            if time.time() - t0 > TWLIFT_CHECK_BUDGET_S:
-                return
 
 
 def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), n_mc=200):
@@ -1834,6 +1872,11 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
                                    getattr(ex, "fields", None))
             if getattr(ex, "options", None):
                 ex.options = _land_fixes(design_path, assump_path, overrides, ex.options, str(ex))
+                vals = [o for o in ex.options if isinstance(o, dict) and _changes(o)]
+                if vals and all(o.get("unlanded") or o.get("refused") for o in vals):
+                    # every fix is refused again, for this or for something else: Falcon Heavy with two typing errors
+                    # was a dead end (review/REVIEW_30.md D1); undoing the user's own changes is offered first
+                    ex.options = (_undo_fixes(design_path, assump_path, overrides) or []) + list(ex.options)
             if not getattr(ex, "options", None):
                 ex.options = _undo_fixes(design_path, assump_path, overrides) or None
             raise
@@ -1850,9 +1893,10 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
             if not getattr(spec, "optimise_dv", False):
                 ex.options = _land_fixes(design_path, assump_path, overrides, getattr(ex, "options", None), str(ex))
                 vals = [o for o in (ex.options or []) if isinstance(o, dict) and _changes(o)]
-                if vals and all(o.get("unlanded") for o in vals):
+                if vals and all(o.get("unlanded") or o.get("refused") for o in vals):
                     # every fix offered came back with the same refusal (Delta IV Heavy with a 1 kg payload, review/
-                    # REVIEW_27.md F6): undoing the user's own changes is offered first, where one of them sizes
+                    # REVIEW_27.md F6), or with another (Falcon Heavy with two typing errors, review/REVIEW_30.md D1):
+                    # undoing the user's own changes is offered first, where one of them sizes
                     ex.options = (_undo_fixes(design_path, assump_path, overrides) or []) + list(ex.options)
             elif isinstance(ex, InputError):
                 # a refusal of the inputs costs nothing to check against the input checks, optimiser or not

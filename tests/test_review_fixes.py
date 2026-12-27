@@ -1657,3 +1657,49 @@ def test_r30_the_split_search_is_offered_with_the_thrust_to_weight_only_where_st
         assert bool(search) == want, (free, out[0]["options"])
         if search:
             assert search[0]["set"].get("vehicle.optimise_thrust_to_weight") is True
+
+
+# ---------------------------------------------------------------------------------------------- round 31 (2026-12-27)
+def test_r31_a_booster_dome_flatter_than_a_hemisphere_is_refused_with_a_fix_not_a_crash():
+    from launch_vehicle.validation import InputError
+    d4h = os.path.join(ROOT, "validation", "delta4_heavy.yaml")
+    with pytest.raises(InputError) as ei:
+        size_vehicle(load_design(d4h, ASSUMP, {"boosters.dome_aspect_ratio": 0.5}), keep_history=False)
+    assert "BOOSTDOME" in str(ei.value)
+    opts = [o for o in ei.value.options or [] if o.get("path") == "boosters.dome_aspect_ratio"]
+    assert opts and opts[0]["value"] == 1.0, ei.value.options
+
+
+def test_r31_a_lift_off_thrust_fix_not_sized_in_time_says_so():
+    from unittest import mock
+    from types import SimpleNamespace as NS
+    from launch_vehicle import webgui
+    res = NS(spec=NS(constraints={"min_tw_liftoff": 1.15}), stages=[NS(tw_ignition=1.0)])
+    issues = [{"code": "TWLIFT", "options": [{"label": "Raise each stage-1 engine to 6,428 kN", "value": 6428000.0,
+                                              "path": "stages[0].engine.thrust_vac_per_engine_N",
+                                              "note": "for a lift-off T/W of about 1.15"}]}]
+    with mock.patch.object(webgui, "TWLIFT_CHECK_BUDGET_S", -1.0):
+        webgui._twlift_checked("x.yaml", ASSUMP, {}, issues, res)
+    assert issues[0]["options"][0]["note"].endswith("not checked: the time for checking ran out"), issues
+
+
+def test_r31_where_every_fix_of_an_input_refusal_is_refused_again_undoing_is_offered_first():
+    import tempfile
+    from launch_vehicle import webgui
+    fh = os.path.join(ROOT, "examples", "falcon_heavy_boosters_land.yaml")
+    ov = {"boosters.thrust_mode": "thrust", "boosters.n_total": 1, "boosters.n_ground_lit": 1,
+          "boosters.thrust_vac_each_N": 0.0, "stages[0].engine.thrust_to_weight_ignition": 1.6}
+    with pytest.raises(ConfigError) as ei:
+        webgui.run_sizing(fh, ASSUMP, ov, tempfile.mkdtemp(), "r31")
+    first = ei.value.options[0]
+    assert first["label"].startswith("Undo"), ei.value.options
+
+
+def test_r31_put_back_offers_every_input_changed_in_the_refused_block():
+    from launch_vehicle import webgui
+    soyuz = os.path.join(ROOT, "validation", "soyuz2_1b.yaml")
+    ov = {"boosters.n_total": 0, "boosters.n_ground_lit": 0, "boosters.propellant_mass_each_kg": 5000000.0}
+    out = webgui._put_back(soyuz, ov, "boosters.n_total", [], ["boosters.n_total", "boosters.n_ground_lit"])
+    last = out[-1]
+    assert last["label"] == "Put back every booster input you changed (3)", out
+    assert set(last["set"]) == set(ov) and last["set"]["boosters.n_total"] == 4, last

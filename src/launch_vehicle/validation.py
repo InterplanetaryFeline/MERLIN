@@ -1500,6 +1500,11 @@ def _check_boosters(spec, E, W) -> None:
     if b.diameter_m <= 0:
         E("BOOSTDIA", "booster diameter must be positive", field="boosters.diameter_m",
           options=[_go("Pick a real booster (fills its diameter)", "boosters.from_database")])
+    if not (float(getattr(b, "dome_AR", 1.0)) >= 1.0):
+        # the casing's domes are semi-oblate spheroids (Edberg & Costa Table 8.2); below 1 the dome would be
+        # deeper than a hemisphere and the area formula has no answer: it crashed the sizing (review/REVIEW_30.md C1)
+        E("BOOSTDOME", f"booster dome aspect ratio must be >= 1, not {b.dome_AR:g}", field="boosters.dome_aspect_ratio",
+          options=[_set("Hemispherical domes (1)", "boosters.dome_aspect_ratio", 1.0, "the deepest legal dome")])
     f_thr = float(getattr(b, "core_throttle_fraction", 1.0) or 1.0)
     if f_thr < 1.0:
         core = spec.stages[b.attach_stage - 1]
@@ -1829,7 +1834,7 @@ _CODE_FIELD = {
     "SOLIDRESID": "{s}.residual_fraction",
     "BOOSTN": "boosters.n_total", "BOOSTAIR": "boosters.n_ground_lit", "BOOSTPROP": "boosters.propellant",
     "BOOSTINERT": "boosters.inert_mass_method", "BOOSTMASS": "boosters.propellant_mass_each_kg",
-    "BOOSTDIA": "boosters.diameter_m",
+    "BOOSTDIA": "boosters.diameter_m", "BOOSTDOME": "boosters.dome_aspect_ratio",
 }
 #: for errors raised outside validation as a bare sentence: a key or phrase in the text -> the input
 _TEXT_FIELD = (
