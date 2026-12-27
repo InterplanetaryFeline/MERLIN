@@ -109,6 +109,93 @@ def solid_stage_components(spec, stage, case, layout, avionics_kg, wiring_kg) ->
 BOOSTER_TANK_ORDER = ("fuel", "oxidizer")
 
 
+def booster_fits(spec, diameter_m: float, m_load: float) -> bool:
+    """Whether a strap-on booster of this diameter holds this propellant load: its casing (solid) or its skin and its two
+    tanks (liquid). The load and width fixes are checked with it: worked out from the casing alone, a liquid booster's
+    were refused next by its tanks (review/REVIEW_27.md F2, F3)."""
+    import copy
+    from . import solid_motor as sm
+    from .tank_sizing import InfeasibleGeometry
+    b = spec.boosters
+    if not (diameter_m and diameter_m > 0 and m_load > 0):
+        return False
+    m_loaded = m_load * (1.0 + b.residual_fraction)
+    if b.kind == "solid":
+        rho, pname = spec.solid_propellants[b.propellant].density_kg_m3, b.propellant
+    else:
+        po, pf = spec.propellants[b.oxidizer], spec.propellants[b.fuel]
+        m_ox = m_loaded * b.of_ratio / (1.0 + b.of_ratio)
+        rho, pname = m_loaded / (m_ox / po.density_kg_m3 + (m_loaded - m_ox) / pf.density_kg_m3), f"{b.oxidizer}/{b.fuel}"
+    from . import tank_sizing as ts
+    s = copy.copy(spec)
+    s.boosters = copy.copy(b)
+    s.boosters.diameter_m = diameter_m
+    # Checked as the converged design is, with no tolerance: inside the sizing loop a too-wide tank is let through
+    # (tank_sizing.tolerate_oversized_tanks), and every load "fitted" there, so none was narrowed (review/REVIEW_28.md F2)
+    prev = ts.oversized_tanks_tolerated()
+    ts._tolerance.allow = False
+    try:
+        case = sm.size_motor_case(diameter_m, m_loaded, rho, b.dome_AR, b.wall_t_assumed_m, b.casing_volume_factor, pname)
+        if b.kind != "solid":
+            _liquid_booster_stack(s, case, m_loaded, b.casing_volume_factor)
+    except InfeasibleGeometry:
+        return False
+    finally:
+        ts._tolerance.allow = prev
+    return True
+
+
+def fitting_diameter(spec, m_load: float, start_m: float | None = None) -> float | None:
+    """The widest booster, in centimetres, at or below `start_m` (else the design's diameter) that holds `m_load`; None if
+    none down to a tenth of it does. Steps of 5 % (ASSUMED)."""
+    D = float(start_m or spec.boosters.diameter_m or 0.0)
+    for _ in range(45):
+        d = math.floor(D * 100.0) / 100.0
+        if d <= 0:
+            return None
+        if booster_fits(spec, d, m_load):
+            return d
+        D *= 0.95
+    return None
+
+
+def fitting_load(spec, m_from: float, diameter_m: float | None = None) -> float | None:
+    """The least propellant load per booster, to 10 kg, from `m_from` up in steps of 10 % (ASSUMED), that a booster of
+    this diameter holds with a barrel between its domes; None past a hundred times `m_from`."""
+    D = float(diameter_m or spec.boosters.diameter_m)
+    m = max(float(m_from), 10.0)
+    for _ in range(50):
+        v = float(math.ceil(m / 10.0) * 10.0)
+        if booster_fits(spec, D, v):
+            return v
+        m *= 1.1
+    return None
+
+
+def fit_load_fix(spec, opt: dict) -> dict:
+    """A fix that sets the booster's propellant load, made to build: when the booster at its width cannot hold the new load,
+    it narrows the booster too (to the widest that holds it), or the fix says it was not checked."""
+    v = opt.get("value") if opt.get("path") == "boosters.propellant_mass_each_kg" else None
+    if spec.boosters is None or not v:
+        return opt
+    try:
+        if booster_fits(spec, spec.boosters.diameter_m, v):
+            return opt
+        m0 = float(spec.boosters.prop_mass_each_kg or v)
+        D = fitting_diameter(spec, v, start_m=spec.boosters.diameter_m * (v / m0) ** (1.0 / 3.0) if m0 > 0 else None)
+    except (KeyError, AttributeError, ValueError, TypeError):
+        return opt
+    if D is None:
+        return dict(opt, note=(opt.get("note", "") + "; " if opt.get("note") else "")
+                    + f"the booster at {spec.boosters.diameter_m:.2f} m is then too wide for its domes: narrow it too")
+    out = {k: x for k, x in opt.items() if k not in ("path", "value")}
+    out.update(label=f"{opt['label']}, on {D:.2f} m boosters",
+               set={"boosters.propellant_mass_each_kg": v, "boosters.diameter_m": D},
+               note=(opt.get("note", "") + "; " if opt.get("note") else "")
+               + f"narrowed from {spec.boosters.diameter_m:.2f} m, the widest booster whose domes still leave it a barrel")
+    return out
+
+
 def _liquid_booster_stack(spec, case, m_loaded, vf):
     """A liquid strap-on built as its core is: a fuel tank and an oxidiser tank, in the core stage's order (else
     BOOSTER_TANK_ORDER), each with its own
@@ -145,12 +232,24 @@ def _liquid_booster_stack(spec, case, m_loaded, vf):
             if p in to:
                 path, lab = to[p]
                 o = dict(o, path=path, label=(f"{lab} {o['value']:.2f} m" if lab else o.get("label")))
+                if lab:
+                    # it spoke of a stage and its envelope (review/REVIEW_29.md R4)
+                    o["note"] = "the widest booster whose domes still leave a barrel between them"
             elif p:
+                continue
+            elif str(o.get("label", "")).startswith("Give the stage more propellant"):
+                # a booster's load is typed, not worked out from a delta-v split (review/REVIEW_28.md R4); the load
+                # that fills the tank was offered and refused next (twice the load: the core no longer outlasts it)
                 continue
             opts.append(o)
         ex.options = opts
         ex.field = next((o["path"] for o in opts if o.get("path")), "boosters.diameter_m")
-        ex.args = (f"strap-on booster '{b.name}': a tank: " + str(ex),)
+        msg = str(ex).replace("Either set this stage's tank.diameter_m below that - a stage whose tanks do not fill its "
+                              "envelope is normal, and several real upper stages are built that way - or flatten the "
+                              "domes by raising tank.dome_aspect_ratio, or give the stage more propellant",
+                              "Either make the booster narrower (boosters.diameter_m), or flatten its domes "
+                              "(boosters.dome_aspect_ratio)")
+        ex.args = (f"strap-on booster '{b.name}': a tank: " + msg,)
         raise
     D = b.diameter_m
     aft, inter, fwd = (getattr(core, k, f) * D for k, f in (("aft_skirt_over_D", 0.3), ("intertank_over_D", 0.3),
@@ -219,6 +318,35 @@ def build_booster(spec):
             for opt in getattr(ex, "options", ()):
                 if opt.get("path") and not opt["path"].startswith("boosters."):
                     opt["path"] = f"boosters.{opt['path']}"
+            # a booster's own words and its own input: "this stage", and a propellant "that follows from the split",
+            # which for a booster is typed (review/REVIEW_26.md C8)
+            m_min = getattr(ex, "m_min_kg", None)
+            if b.kind != "solid":
+                # the casing algebra stands in for a liquid booster's skin; its values did not clear the tanks that are
+                # checked next, and it spoke of a "solid motor" (review/REVIEW_27.md F3)
+                D_ok = fitting_diameter(spec, m_load)
+                m_ok = fitting_load(spec, m_min or m_load)
+                ex.args = (f"each booster's {m_load:,.0f} kg of propellant is too little for a booster {b.diameter_m:.2f} m "
+                           "wide: its domes alone hold more, so there is no barrel length left between them"
+                           + (f". At this width it holds at least {m_ok:,.0f} kg" if m_ok else "")
+                           + (f"; for this load it is at most {D_ok:.2f} m wide" if D_ok else ""),)
+                opts = []
+                if D_ok:
+                    opts.append({"label": f"Make each booster no wider than {D_ok:.2f} m", "path": "boosters.diameter_m",
+                                 "value": D_ok, "note": "the widest whose skin and two tanks hold this load, each with a "
+                                                        "barrel between its domes"})
+                if m_ok:
+                    opts.append({"label": f"Carry {m_ok:,.0f} kg of propellant per booster",
+                                 "path": "boosters.propellant_mass_each_kg", "value": m_ok,
+                                 "note": "the least this booster's skin and two tanks hold at its diameter"})
+                ex.options = opts
+            for opt in getattr(ex, "options", ()):
+                opt["label"] = opt["label"].replace("Make this stage", "Make each booster")
+                if m_min and not opt.get("path") and opt["label"].startswith("Carry at least"):
+                    v = float(math.ceil(1.05 * m_min / 10.0) * 10.0)
+                    opt.update(label=f"Carry {v:,.0f} kg of propellant per booster", path="boosters.propellant_mass_each_kg",
+                               value=v, note="5 % above the least the casing holds at this diameter, so that its two domes "
+                                             "leave a barrel")
             ex.field = next((o["path"] for o in getattr(ex, "options", ()) if o.get("path")), None)
             ex.args = (f"strap-on booster '{b.name}': " + str(ex),)
             raise
@@ -264,6 +392,17 @@ def build_booster(spec):
             if b.inert_margin_fraction:
                 comps["Mass growth margin"] = b.inert_margin_fraction * base
             m_inert = sum(comps.values()) + m_res
+        other = float((b.recovery or {}).get("other_hardware_kg") or 0.0)
+        own = m_inert - m_res - sum(v for k, v in comps.items() if k in recovery.HARDWARE)
+        if other > own:
+            # 1,000 t on a 396 t booster came back as a Python trace, after a landing of 1,419 t (review/REVIEW_26.md C1)
+            from .convergence import SizingError
+            raise SizingError(f"each booster would carry {other:,.0f} kg of other recovery hardware, more than the "
+                              f"{own:,.0f} kg the rest of it weighs dry", field="boosters.recovery.other_hardware_kg",
+                              options=[{"label": "Put back 0 kg, the usual value", "path": "boosters.recovery.other_hardware_kg",
+                                        "value": 0.0},
+                                       {"label": "Throw the boosters away", "path": "boosters.recovery.mode",
+                                        "value": "expendable"}])
         # a share of what it burns going up: x = f (load - x)
         m_new = a_d * m_inert + b_d / (1.0 + b_d) * m_load + c_d
         if abs(m_new - m_desc) < 0.01 + 1e-6 * m_new:
@@ -272,11 +411,28 @@ def build_booster(spec):
         m_desc = m_new
     m_mission = m_load - m_desc
     if m_mission <= 0.05 * m_load:
-        from .boosters import BoosterError
-        raise BoosterError(f"each booster would keep {m_desc:,.0f} kg of its {m_load:,.0f} kg load for its landing, leaving "
-                           "almost nothing to burn on the way up", field="boosters.recovery.mode",
-                           options=[{"label": "Land the boosters on a ship instead", "path": "boosters.recovery.mode", "value": "ship"},
-                                    {"label": "Throw the boosters away", "path": "boosters.recovery.mode", "value": "expendable"}])
+        # a refusal the page can show, with fixes aimed at what was typed: it came back as a Python trace whose
+        # "land on a ship" button kept the same 10,000 t of descent propellant (review/REVIEW_26.md)
+        from .convergence import SizingError
+        method = (b.recovery or {}).get("propellant_method")
+        f0 = recovery.DEFAULTS["propellant_fraction"]
+        keep = {"label": f"Keep {f0:.1%} of the load for the landing instead", "set": {
+            "boosters.recovery.propellant_method": "fraction", "boosters.recovery.propellant_fraction": f0},
+            "note": "what Goldyn et al. (2025) advise for a landing downrange"}
+        expendable = {"label": "Throw the boosters away", "path": "boosters.recovery.mode", "value": "expendable"}
+        if method == "user":
+            typed = round(f0 / (1.0 + f0) * m_load, -1)
+            field = "boosters.recovery.propellant_kg"
+            opts = [{"label": f"Keep {typed:,.0f} kg for the landing", "path": field, "value": typed,
+                     "note": f"{f0:.1%} of what each booster burns going up"}, expendable]
+        elif method == "fraction":
+            field, opts = "boosters.recovery.propellant_fraction", [keep, expendable]
+        else:
+            field = "boosters.recovery.mode"
+            opts = ([{"label": "Land the boosters on a ship instead", "path": field, "value": "ship"}]
+                    if (b.recovery or {}).get("mode") == "rtls" else []) + [keep, expendable]
+        raise SizingError(f"each booster would keep {m_desc:,.0f} kg of its {m_load:,.0f} kg load for its landing, leaving "
+                          "almost nothing to burn on the way up", field=field, options=opts)
     # the engines are the same whatever is kept back: the burn time given (or worked out from the thrust) is the full load's
     mdot = m_load / b.burn_time_s
     burn_s = m_mission / mdot
@@ -314,6 +470,8 @@ def build_booster(spec):
                                    burn_s, ref_sl))
     if n_air > 0:
         groups.append(BoosterGroup(f"{b.name} (air-lit)", n_air, mdot, isp_eff, m_mission, m_inert, burn_s, F_vac))
+    for g in groups:
+        g.m_load_each_kg = m_load               # what was typed; the mission propellant is less when the boosters land
     return res, groups
 
 

@@ -164,7 +164,8 @@ def barrel_length(V_int: float, R: float, AR: float, n_domes_volume: float = 2.0
                 # Only offer the dome remedy when the required aspect ratio is still a tank. The algebra
                 # always yields a number, but a dome at R/h = 27 is a flat plate, not an end cap: offering
                 # it as a one-click fix would be the tool giving advice no designer should take.
-                ({"label": f"Flatten the domes to an aspect ratio of {max(ar_min, AR):.2f}",
+                # the label said 2.16 and the value set 2.18 (review/REVIEW_28.md R4): it names what it sets
+                ({"label": f"Flatten the domes to an aspect ratio of {round(max(ar_min, AR) + 0.02, 2):.2f}",
                   "path": "tank.dome_aspect_ratio", "value": round(max(ar_min, AR) + 0.02, 2),
                   "note": "a higher R/h makes each dome shallower, so the two caps hold less and a barrel "
                           "remains. Shallow domes are heavier for the same pressure"}

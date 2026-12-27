@@ -81,6 +81,14 @@ class BoosterGroup:
         return self.n * self.m_loaded_each_kg
 
 
+def _typed_load(g, mission_each):
+    """The load typed in boosters.propellant_mass_each_kg, and the load that gives this mission propellant: the two differ
+    when the boosters land, and the label quoted the mission figure, 386,852 kg against 395,700 typed (review/REVIEW_26.md C5)."""
+    mission = getattr(g, "m_prop_mission_each_kg", 0.0)
+    load = getattr(g, "m_load_each_kg", None) or mission
+    return load, (mission_each * load / mission if mission > 0 else mission_each)
+
+
 def mass_averaged_isp(items: list) -> float:
     """Eq. 5:66 expressed with specific impulses: Isp_ave = sum(mdot_i Isp_i)/sum(mdot_i)."""
     num = sum(m * i for m, i in items)
@@ -157,8 +165,8 @@ def phase_sequence(m_start_kg: float, mdot_core_kgs: float, isp_core_eff_s: floa
             # configuration has already failed, which of the two levers is worth offering first.
             oversized = m_boost > prop_left
             m_each_fit = prop_left / g.n if g.n else 0.0
-            shrink = {"label": f"Carry {m_each_fit:,.0f} kg per booster instead of "
-                               f"{getattr(g, 'm_prop_mission_each_kg', 0.0):,.0f} kg",
+            typed, m_each_fit = _typed_load(g, m_each_fit)
+            shrink = {"label": f"Carry {m_each_fit:,.0f} kg per booster instead of {typed:,.0f} kg",
                       "path": "boosters.propellant_mass_each_kg", "value": round(m_each_fit, 1),
                       "note": "brings the boosters' total propellant down to what the core itself carries. "
                               "At the same burn time that lowers their thrust in proportion, which is what "
@@ -284,9 +292,8 @@ def solve_core_propellant(dv_target_mps: float, u_above_kg: float, dry_core_kg: 
             n_boost = sum(g.n for g in groups) or 1
             lever = []
             if m_boost > m_min:
-                each = m_min / n_boost
-                lever.append({"label": f"Carry {each:,.0f} kg per booster instead of "
-                                       f"{getattr(g0_, 'm_prop_mission_each_kg', 0.0):,.0f} kg",
+                typed, each = _typed_load(g0_, m_min / n_boost)
+                lever.append({"label": f"Carry {each:,.0f} kg per booster instead of {typed:,.0f} kg",
                               "path": "boosters.propellant_mass_each_kg", "value": round(each, 1), "booster": "shrink",
                               "note": "brings the boosters' total propellant down to what the core burns alongside "
                                       "them. At the same burn time that lowers their thrust in proportion - a starting "

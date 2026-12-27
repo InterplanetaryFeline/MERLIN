@@ -970,7 +970,9 @@ def validate_spec(spec) -> list:
                                   f"or size the stage on vacuum Isp"), "isp_sl_s"
             E("ISP", f"{p}: sea-level Isp {e.isp_sl_s:.0f} s exceeds vacuum Isp {e.isp_vac_s:.0f} s{why}",
               field=f"stages[{st.index - 1}].engine.{where}",
-              options=[_set(f"Clear the sea-level Isp and size on vacuum Isp", f"{fp}.engine.isp_sl_s", None,
+              # with no vacuum Isp to size on, these were offered and refused next (review/REVIEW_26.md C8)
+              options=[_go("Type the engine's vacuum Isp", f"{fp}.engine.isp_vac_s")] if not (e.isp_vac_s or 0) > 0 else
+                     [_set(f"Clear the sea-level Isp and size on vacuum Isp", f"{fp}.engine.isp_sl_s", None,
                             "a stage that does not fly at sea level needs none; a first stage then takes its sea-level "
                             "thrust from its nozzle exit area")] if e.isp_mode != "weighted" else
                      [{"label": "Size on vacuum Isp, and clear the sea-level one",
@@ -1032,7 +1034,10 @@ def validate_spec(spec) -> list:
             # -1 Pa reached the split optimiser and came back as "must be real number, not complex" (review/REVIEW_24.md)
             # 0.1 bar was accepted, and ran a stage away to a 4.2 km vehicle (review/REVIEW_23.md)
             _pc = e.chamber_pressure_Pa / 1e5 if _finite(e.chamber_pressure_Pa) else e.chamber_pressure_Pa
-            E("ENGPC", f"{p}: chamber pressure {_pc:g} bar is below {CHAMBER_PC_MIN_PA / 1e5:g} bar, "
+            # -1 Pa read "-1e-05 bar is below 2 bar" (review/REVIEW_26.md C8)
+            _what = (f"is negative ({e.chamber_pressure_Pa:g} Pa)" if _finite(e.chamber_pressure_Pa) and e.chamber_pressure_Pa < 0
+                     else f"{_pc:g} bar is below {CHAMBER_PC_MIN_PA / 1e5:g} bar")
+            E("ENGPC", f"{p}: chamber pressure {_what}, "
                        "less than any rocket engine burns at", field=f"{fp}.engine.chamber_pressure_Pa",
               options=[_set("Use 70 bar", f"{fp}.engine.chamber_pressure_Pa", 7.0e6, "a usual pump-fed chamber"),
                        _set("Use 15 bar", f"{fp}.engine.chamber_pressure_Pa", 1.5e6, "a usual pressure-fed chamber")])
@@ -1429,7 +1434,7 @@ def _check_boosters(spec, E, W) -> None:
         near = min(max(b.n_ground_lit, 1), max(b.n_total, 1))
         E("BOOSTN", "n_ground_lit must be between 0 and n_total", field="boosters.n_ground_lit",
           options=[_set(f"Light {near} on the ground", "boosters.n_ground_lit", near, "the nearest legal number")])
-    if b.n_ground_lit == 0:
+    if b.n_ground_lit == 0 and b.n_total >= 1:
         E("BOOSTN", "at least one booster group must be ground-lit (air-lit-only sets are not modelled)",
           field="boosters.n_ground_lit", options=[_set(f"Light all {b.n_total} on the ground", "boosters.n_ground_lit", b.n_total)])
     if b.n_ground_lit < b.n_total:
@@ -1501,6 +1506,22 @@ TWLIFT_HEADROOM = 1.03
 ACCEL_TOL_G = 0.005
 
 
+def unfreeze_fix(st) -> dict:
+    """Unfreeze one stage, saying what stays fixed: a stage with a fixed engine thrust keeps it, so a stage grown for the
+    mission may not leave the pad. "Its thrust is then sized to the lift-off T/W" was said of Falcon Heavy's core, which
+    grew to 2.3 Mt on Falcon 9's nine engines and lifted off at T/W 0.98 (review/REVIEW_26.md C4)."""
+    j = st.index - 1
+    out = {"label": f"Unfreeze stage {st.index}", "path": f"stages[{j}].frozen.enabled", "value": False}
+    e = None if st.is_solid else getattr(st, "engine", None)
+    if e is not None and e.tw_ignition is None and e.thrust_vac_per_engine_N:
+        out["note"] = (f"it is then sized for the mission, but keeps its {e.n_engines} engine{'s' if e.n_engines != 1 else ''} of "
+                       f"{e.thrust_vac_per_engine_N / 1e3:,.0f} kN: a heavier stage on the same thrust may not leave the pad"
+                       if j == 0 else "its thrust stays the engines' it has, which a heavier stage may not fly on")
+    elif e is not None and e.tw_ignition is not None:
+        out["note"] = "its thrust is then sized to its T/W"
+    return out
+
+
 def _twlift_fixes(res, st, tw_min):
     """One-click fixes for a lift-off T/W below the minimum: the stage-1 T/W itself when it sets the thrust; otherwise
     the per-engine thrust, or the strap-on thrust when it is set directly, raised to give the vehicle tw_min (with
@@ -1518,8 +1539,7 @@ def _twlift_fixes(res, st, tw_min):
                         "path": f"stages[{j}].frozen.thrust_vac_N", "value": F,
                         "note": f"its hardware is fixed, so this is the thrust it is built with; for a lift-off T/W of "
                                 f"about {tw_min:.2f}"})
-        out.append({"label": "Unfreeze stage 1", "path": f"stages[{j}].frozen.enabled", "value": False,
-                    "note": "its thrust is then sized to the lift-off T/W"})
+        out.append(unfreeze_fix(st))
     elif st.is_solid:
         return None
     p = getattr(st, "engine", None)
@@ -1562,7 +1582,10 @@ def check_result(res) -> list:
     for s in res.stages:
         st = spec.stages[s.index - 1]
         if s.index == 1 and s.tw_ignition < c.get("min_tw_liftoff", 1.0):
-            iss.append(Issue("ERROR", "TWLIFT", f"lift-off T/W {s.tw_ignition:.2f} is below the minimum of "
+            # "1.15 is below the minimum of 1.15" (review/REVIEW_28.md R4): as many decimals as tell them apart
+            tw_min_ = float(c.get("min_tw_liftoff", 1.0))
+            dec = next((d for d in (2, 3, 4) if round(s.tw_ignition, d) < round(tw_min_, d)), 5)
+            iss.append(Issue("ERROR", "TWLIFT", f"lift-off T/W {s.tw_ignition:.{dec}f} is below the minimum of "
                                                 f"{c.get('min_tw_liftoff', 1.0)}" + (": this vehicle cannot leave the pad"
                                                                                     if s.tw_ignition < 1.0 else ""),
                              options=_twlift_fixes(res, st, float(c.get("min_tw_liftoff", 1.0)))))
@@ -1694,6 +1717,13 @@ def check_result(res) -> list:
                                                 "(p.443) recommends 0.15 m_PL for small payloads "
                                                 "(vehicle.payload_adapter_method: fraction or auto)"))
     if not res.converged:
+        if str(res.status).startswith("diverged"):
+            # "Raise each stage-1 engine to 894,019 kN" and a 9.4 km length limit were worked out from a 68,000 t iterate
+            # (review/REVIEW_27.md F5): the numbers of a run that diverged are not a vehicle
+            for i in iss:
+                if i.options:
+                    i.options = None
+                    i.message = f"{i.message} (from a sizing that diverged, so no value is offered: see CONV)"
         iss.append(Issue("ERROR", "CONV", f"sizing did not converge: {res.status}"))
     losses = {"simulated": "the losses of its own simulated ascent", "user": "ascent losses you gave"}.get(
         res.spec.mission.get("loss_model"), "a regression for the ascent losses")

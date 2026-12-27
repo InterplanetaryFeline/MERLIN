@@ -331,7 +331,9 @@ def _checked_shrink(spec, opt):
             return size_vehicle(s, keep_history=False).converged
         except (SizingError, ValueError) as ex2:
             # past this refusal, onto another with its own fix; a casing with no barrel is this load's own dead end
-            return not sized_only and "more than its delta-v share" not in str(ex2) and "no barrel length" not in str(ex2)
+            # (a liquid booster's tanks say it as "too wide", review/REVIEW_27.md F2)
+            return (not sized_only and "more than its delta-v share" not in str(ex2) and "no barrel length" not in str(ex2)
+                    and "TOO WIDE" not in str(ex2).upper())
         finally:
             _IN_RELIEF.pop()
 
@@ -614,6 +616,9 @@ def _stage_pass(spec, st, dv, U, dry_prev, wiring_kg, avionics_kg, next_stage, n
                             # an explanation is text, not a button: it goes into the message
                             why = "".join(". " + o["note"][:1].upper() + o["note"][1:] for o in opts if o.get("explain"))
                             opts = [o for o in opts if not o.get("explain")]
+                        # a smaller load per booster was refused next as too wide for its domes (review/REVIEW_27.md F2)
+                        from .mass_budget import fit_load_fix
+                        opts = [fit_load_fix(spec, o) if isinstance(o, dict) else o for o in (opts or [])]
                         raise SizingError(f"stage {st.index}: {ex}{why}",
                                           field=getattr(ex, "field", None), options=opts) from ex
                     if abs(mp_new - mp) <= 1e-13 * max(mp, 1.0):
@@ -1004,6 +1009,24 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
             if relief:
                 field, options = relief["path"], [relief] + list(options or [])
         field, options = burn_fixes_as_thrust(spec, field, options)
+        frozen_ = [s_ for s_ in spec.stages if s_.frozen]
+        if "leaves no usable propellant" in str(ex) and frozen_ and not all(s_.frozen for s_ in spec.stages):
+            # "mu=43.9 leaves no usable propellant" named neither the cause nor a way out (review/REVIEW_29.md N4): the
+            # frozen stages give too little, so the open stages are asked for a mass ratio no stage reaches
+            from .validation import unfreeze_fix
+            import re as _re
+            m_ = _re.search(r"mu=([0-9.]+)", str(ex))
+            ex = SizingError(
+                f"frozen stage{'s' if len(frozen_) > 1 else ''} {', '.join(str(s_.index) for s_ in frozen_)} "
+                f"deliver{'' if len(frozen_) > 1 else 's'} too little of the delta-v, so an open stage is "
+                f"asked for a mass ratio{' of ' + m_.group(1) if m_ else ''} that leaves no room for its own unburned "
+                f"propellant ({ex})")
+            payload = round(0.5 * spec.payload_mass_kg, 0)
+            options = [unfreeze_fix(s_) for s_ in frozen_] + (
+                [{"label": f"Halve the payload, to {payload:,.0f} kg", "path": "mission.payload_mass_kg", "value": payload,
+                  "note": "a starting point: a lighter payload asks less of the open stages"}] if payload > 0 else []) \
+                + list(options or [])
+            field = field or f"stages[{frozen_[0].index - 1}].frozen.enabled"
         if not options and "leaves no usable propellant" in str(ex):
             # a landing fraction the field accepts (0.5) left nothing to burn, and nothing was offered
             # (review/REVIEW_21.md B2): the propellant kept for landing is the cause, so it is the fix
@@ -1026,6 +1049,9 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
     if results[0] is None:
         raise SizingError(f"sizing failed before any usable iteration: {status}")
     if converged:
+        # every stage is checked before refusing: narrowing stage 4's too-wide tanks was refused next for stage 5's
+        # (review/REVIEW_28.md R3), so when several are too wide a fix narrows them all at once
+        bad = []
         for j in range(N):
             st = spec.stages[j]
             if st.is_solid:
@@ -1033,13 +1059,35 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
             try:
                 ts.size_stage_tanks(st, results[j][0]["loaded"], spec.propellants, spec.mer)
             except ts.InfeasibleGeometry as ex:
-                raise SizingError(
-                    f"the converged design is infeasible: stage {st.index} is not buildable: {ex}",
-                    field=getattr(ex, "field", None), options=getattr(ex, "options", None)) from ex
+                bad.append((st, ex))
             except (KeyError, TypeError):
                 # The pass dictionary's key for the loaded mass differs across stage types; the geometry was
                 # already exercised inside the loop, so a key mismatch here must not invent a failure.
                 pass
+        if bad:
+            st, ex = bad[0]
+            opts = list(getattr(ex, "options", None) or [])
+            if len(bad) > 1:
+                narrow = {}
+                for st_b, ex_b in bad:
+                    o = next((o for o in getattr(ex_b, "options", None) or []
+                              if str(o.get("path", "")).endswith(".tank.diameter_m")), None)
+                    if o:
+                        narrow[o["path"]] = o["value"]
+                if len(narrow) == len(bad):
+                    names = ", ".join(str(s_.index) for s_, _ in bad[:-1]) + f" and {bad[-1][0].index}"
+                    # one stage's own fixes leave the other too wide, and were refused next for it: not offered
+                    opts = [o for o in opts if not (o.get("path") or o.get("set"))]
+                    opts.insert(0, {"label": f"Narrow the tanks of stages {names}",
+                                    "set": narrow,
+                                    "note": "each to the widest tank whose end caps still leave a barrel: "
+                                            + ", ".join(f"stage {s_.index} {narrow[p_]:.2f} m" for (s_, _), p_
+                                                        in zip(bad, narrow))})
+            raise SizingError(
+                f"the converged design is infeasible: stage {st.index} is not buildable: {ex}"
+                + (f" (stage{'s' if len(bad) > 2 else ''} {', '.join(str(s_.index) for s_, _ in bad[1:])} too)"
+                   if len(bad) > 1 else ""),
+                field=getattr(ex, "field", None), options=opts) from ex
     # ---- assemble final results from the last pass --------------------------------------
     stage_res = []
     for j in range(N):
@@ -1213,8 +1261,8 @@ def _all_frozen_verdict(spec, res, cap_given=None):
         elif cap is not None or tw0 < tw_min:
             cap = m_tw
             pad = " (with more it cannot leave the pad: its lift-off T/W would be below 1)"
-    unfreeze = [{"label": f"Unfreeze stage {j + 1}", "path": f"stages[{j}].frozen.enabled", "value": False}
-                for j in range(len(spec.stages))]
+    from .validation import unfreeze_fix
+    unfreeze = [unfreeze_fix(spec.stages[j]) for j in range(len(spec.stages))]
     if cap is not None:                # the figure the sentence gives is the one the button sets
         cap = float(m0) if abs(cap - m0) < 1.0 else float(math.floor(cap))
     lift = (f"it lifts the {m0:,.0f} kg asked for to this orbit, and no more{pad}" if cap is not None and abs(cap - m0) < 1.0 else

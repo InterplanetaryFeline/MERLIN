@@ -424,7 +424,8 @@ def test_a_vehicle_whose_ascent_does_not_close_is_refused_with_a_way_out():
     with pytest.raises(SizingError) as e:
         sized("delta2_7920", **{"mission.losses.model": "simulated"})
     assert e.value.field == "mission.losses.model"
-    assert e.value.options and e.value.options[0]["value"] == "book_penalty"
+    # the loss regression is offered; at a lift-off T/W below 1 the thrust fixes come first (review/REVIEW_27.md F4)
+    assert e.value.options and e.value.options[-1]["value"] == "book_penalty"
 
 
 def test_the_split_search_follows_the_losses():

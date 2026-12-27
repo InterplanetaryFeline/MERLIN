@@ -171,7 +171,7 @@ def size_motor_case(D_ext: float, m_prop_loaded_kg: float, rho_prop: float, dome
         R_max = (3.0 * dome_AR * V_case / (4.0 * math.pi)) ** (1.0 / 3.0)
         D_max = 2.0 * (R_max + wall_t_m)
         m_min = rho_prop * (4.0 * math.pi * R ** 3 / (3.0 * dome_AR)) / volume_factor
-        raise InfeasibleGeometry(
+        err = InfeasibleGeometry(
             f"solid motor: the casing needs {V_case:.3f} m^3 for its propellant, but two domes alone take "
             f"{2*dome_volume(R, dome_AR):.3f} m^3 at radius {R:.3f} m, so there is no barrel length left. "
             f"Either make the motor no wider than {D_max:.3f} m, or give it at least {m_min:,.0f} kg of "
@@ -191,6 +191,8 @@ def size_motor_case(D_ext: float, m_prop_loaded_kg: float, rho_prop: float, dome
                  "note": "propellant mass follows from the delta-v split, so raise this stage's share of "
                          "the delta-v, or the payload, rather than typing a propellant mass"},
             ])
+        err.m_min_kg = m_min                    # a strap-on booster's propellant is typed: its caller offers this value
+        raise err
     # Central bore holding the non-propellant volume (grain openings + insulation + igniter, Eq. 8:24).
     # Normal case: a bore through the barrel only. For a short, fat motor that bore would be unrealistically
     # wide, so it is run through the domes as well and its radius solved for the same grain volume.

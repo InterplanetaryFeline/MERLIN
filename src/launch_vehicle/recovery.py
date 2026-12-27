@@ -54,9 +54,24 @@ class RecoveryError(ValueError):
         self.field, self.options = field, list(options or ())
 
 
+def _usual(k, v) -> str:
+    """A default as a label says it (review/REVIEW_27.md F7: "Put back the usual value" did not say 8.5 %)."""
+    if k.endswith("fraction"):
+        return f"{100 * v:g} %"
+    if k == "q_limit_Pa":
+        return f"{v / 1e3:g} kPa"
+    if k.endswith("_kg"):
+        return f"{v:,.0f} kg"
+    return f"{v:g}"
+
+
 def read(block: dict | None, ctx: str) -> dict | None:
     """The stage's `recovery` block with its defaults filled in, or None for an expendable stage."""
     b = {k: v for k, v in (block or {}).items() if v is not None and v != ""}
+    for k in ("mode", "propellant_method"):
+        # "RTLS" was refused, and each of its three fixes sized (review/REVIEW_26.md C8)
+        if isinstance(b.get(k), str):
+            b[k] = b[k].strip().lower()
     if b.get("mode", "expendable") == "expendable":
         return None
     out = dict(DEFAULTS, **b)
@@ -66,9 +81,34 @@ def read(block: dict | None, ctx: str) -> dict | None:
            "legs_fraction": (0.0, 1.0), "grid_fins": (0, 12), "other_hardware_kg": (0.0, 1e6), "propellant_kg": (0.0, 1e7),
            "entry_engines": (1, 99), "landing_engines": (1, 99)}
     if out["mode"] not in MODES:
+        # a landing chosen here was refused next for another input of the block, -5 kg typed with "parachute"
+        # (review/REVIEW_28.md R2): the landing fixes put those back too
+        fixes = {}
+        for k, (lo, hi) in num.items():
+            unread_k = (k == "propellant_kg" and out["propellant_method"] != "user") or \
+                       (k == "propellant_fraction" and out["propellant_method"] != "fraction")
+            if out.get(k) is None or unread_k:
+                continue
+            try:
+                ok = lo <= float(out[k]) <= hi
+            except (TypeError, ValueError):
+                ok = False
+            if not ok:
+                if DEFAULTS.get(k) is not None:
+                    fixes[f"{ctx}.recovery.{k}"] = DEFAULTS[k]
+                else:
+                    fixes[f"{ctx}.recovery.propellant_method"] = "simulated"
+        if out["propellant_method"] not in METHODS:
+            fixes[f"{ctx}.recovery.propellant_method"] = "simulated"
+
+        def land(label, mode):
+            if not fixes:
+                return {"label": label, "path": f"{ctx}.recovery.mode", "value": mode}
+            return {"label": label, "set": dict({f"{ctx}.recovery.mode": mode}, **fixes),
+                    "note": "also sets " + ", ".join(f"{k.rsplit('.', 1)[1].replace('_', ' ')} to {v!r}" for k, v in fixes.items())
+                            + ": what was typed for it is out of range, and the landing would be refused next for it"}
         raise RecoveryError(f"{ctx}: recovery must be one of {', '.join(MODES)}, not {out['mode']!r}", f"{ctx}.recovery.mode",
-                            [{"label": "Land on a ship downrange", "path": f"{ctx}.recovery.mode", "value": "ship"},
-                             {"label": "Fly back to the launch site", "path": f"{ctx}.recovery.mode", "value": "rtls"},
+                            [land("Land on a ship downrange", "ship"), land("Fly back to the launch site", "rtls"),
                              {"label": "Expendable", "path": f"{ctx}.recovery.mode", "value": "expendable"}])
     if out["propellant_method"] not in METHODS:
         raise RecoveryError(f"{ctx}: the descent propellant must be one of {', '.join(METHODS)}", f"{ctx}.recovery.propellant_method",
@@ -88,7 +128,8 @@ def read(block: dict | None, ctx: str) -> dict | None:
             d = DEFAULTS[k]
             raise RecoveryError(f"{ctx}: recovery {k.replace('_', ' ')} must be between {lo:g} and {hi:g}, not {out[k]}",
                                 f"{ctx}.recovery.{k}",
-                                [{"label": "Put back the usual value", "path": f"{ctx}.recovery.{k}", "value": d}]
+                                [{"label": f"Put back {_usual(k, d)}, the usual value", "path": f"{ctx}.recovery.{k}",
+                                  "value": d}]
                                 if d is not None else
                                 # "Leave it blank" was refused next under the method that needs it (review/REVIEW_17.md B2)
                                 [{"label": "Simulate the landing instead", "path": f"{ctx}.recovery.propellant_method",
@@ -97,13 +138,23 @@ def read(block: dict | None, ctx: str) -> dict | None:
         # a landing with none kept sized as if it were free, ship and RTLS alike (review/REVIEW_19.md nits)
         raise RecoveryError(f"{ctx}: a landing needs some of the stage's propellant kept for it, and the fraction kept is 0",
                             f"{ctx}.recovery.propellant_fraction",
-                            [{"label": "Put back the usual value", "path": f"{ctx}.recovery.propellant_fraction",
+                            [{"label": f"Put back {_usual('propellant_fraction', DEFAULTS['propellant_fraction'])}, the usual value",
+                              "path": f"{ctx}.recovery.propellant_fraction",
                               "value": DEFAULTS["propellant_fraction"]},
                              {"label": "Simulate the landing instead", "path": f"{ctx}.recovery.propellant_method",
                               "value": "simulated"}])
     if out["propellant_method"] == "user" and out["propellant_kg"] is None:
         raise RecoveryError(f"{ctx}: type the descent propellant, or let it be simulated", f"{ctx}.recovery.propellant_kg",
                             [{"label": "Simulate the landing", "path": f"{ctx}.recovery.propellant_method", "value": "simulated"}])
+    if out["propellant_method"] == "user" and float(out["propellant_kg"]) == 0.0:
+        # 0 kg typed landed for free, where a fraction of 0 was refused (review/REVIEW_26.md C2)
+        raise RecoveryError(f"{ctx}: a landing needs some propellant kept for it, and the descent propellant typed is 0 kg",
+                            f"{ctx}.recovery.propellant_kg",
+                            [{"label": "Simulate the landing instead", "path": f"{ctx}.recovery.propellant_method",
+                              "value": "simulated"},
+                             {"label": f"Keep {DEFAULTS['propellant_fraction']:.1%} of the ascent propellant instead",
+                              "set": {f"{ctx}.recovery.propellant_method": "fraction",
+                                      f"{ctx}.recovery.propellant_fraction": DEFAULTS["propellant_fraction"]}}])
     return out
 
 
@@ -433,7 +484,9 @@ def size(spec, keep_history: bool = True):
     def splits(total):
         """The ways to drop the stage slower: let the search find the split, or type the share that usually works."""
         out = []
-        if len(spec.stages) < 2:
+        # a frozen stage takes no share of the delta-v: the split fixes were offered on the q-limit refusal of a frozen
+        # core, and each was refused after 154 s (review/REVIEW_27.md F1)
+        if len(spec.stages) < 2 or st.frozen or all(s.frozen for s in spec.stages):
             return out
         if not (spec.optimise_dv and simulated):
             out.append({"label": "Let MERLIN find a split that lands", "set": {"vehicle.optimise_dv_split": True, "mission.losses.model": "simulated"},
@@ -461,6 +514,12 @@ def size(spec, keep_history: bool = True):
                               "part of why", field=f"{ctx}.recovery.mode",
                               options=list(getattr(ex, "options", None) or []) + ([ship] if r["mode"] == "rtls" else [])
                               + ([to_fraction] if r.get("propellant_method") == "simulated" else []) + [expendable]) from ex
+        if not res.converged and st.frozen:
+            # "grows without end" was said of a frozen stage, with split fixes that cannot apply (review/REVIEW_26.md C6)
+            raise SizingError(f"stage {st.index} is frozen, so its propellant load is fixed, and the sizing does not settle "
+                              f"with it keeping enough of that load to land ({r['mode']})", field=f"{ctx}.recovery.mode",
+                              options=([ship] if r["mode"] == "rtls" else [])
+                              + ([to_fraction] if r.get("propellant_method") == "simulated" else []) + [expendable])
         if not res.converged:
             raise SizingError(f"no vehicle closes with stage {st.index} landing from this split: it is dropped so fast that the "
                               "propellant it must keep to land makes it grow without end", field=f"{ctx}.recovery.mode",
@@ -477,13 +536,19 @@ def size(spec, keep_history: bool = True):
         if abs(new - ratio(dv)) < TOL * (1 + new):
             break
         if rounds >= MAX_ROUNDS:
-            raise SizingError(f"the recovery of stage {st.index} does not settle: carrying {ratio(dv):.2f} t of descent propellant "
-                              f"per tonne landed it needs {new:.2f}. Usually the stage is too close to what it can carry: give it "
-                              "a smaller share of the delta-v, or more thrust", field=f"{ctx}.recovery.mode",
+            # it read as if enough were kept and still refused (review/REVIEW_27.md F7): it is the round limit
+            raise SizingError(f"the recovery of stage {st.index} does not settle: after {rounds} rounds the descent propellant "
+                              f"still swings, the last sized with {ratio(dv):.2f} t per tonne landed and flown needing {new:.2f}. "
+                              + ("The stage is frozen, so its load and thrust stay as typed: keep a share of its propellant "
+                                 "for the landing instead, or let it be expended" if st.frozen else
+                                 "Usually the stage is too close to what it can carry: give it a smaller share of the "
+                                 "delta-v, or more thrust"), field=f"{ctx}.recovery.mode",
                               options=[to_fraction, expendable])
         ratio = _table(res, sep, f, atm, dv, now["ratio"], up, DV_STEPS_MPS)
     _LAST[_key(spec)] = ratio
     res.recovery = dict(summary(res, descent_of(res, sep, f, atm, record=True, guess=now["ratio"])), separation=sep, rounds=rounds)
+    _frozen_payload_landed(spec, res, lambda s: size(s, False))
+    _LAST[_key(spec)] = ratio
     return res
 
 
@@ -640,8 +705,8 @@ def size_boosters(spec, keep_history: bool = True):
                 raise
             raise SizingError(f"{str(ex).rstrip('. ')}. The boosters are set to land ({r['mode']}): the propellant they keep "
                               "for that is part of why", field="boosters.recovery.mode",
-                              options=list(getattr(ex, "options", None) or []) + ([ship] if r["mode"] == "rtls" else [])
-                              + [to_fraction, expendable]) from ex
+                              options=_once(list(getattr(ex, "options", None) or []) + ([ship] if r["mode"] == "rtls" else [])
+                                            + [to_fraction, expendable])) from ex
         if not res.converged:
             return res                                          # the sizing says why; nothing to land
         try:
@@ -649,20 +714,49 @@ def size_boosters(spec, keep_history: bool = True):
             flights = [booster_descent(res, s, f, atm, guess=k / up) for s in seps]
         except (RecoveryError, descent.DescentError) as ex:
             raise SizingError(f"the boosters cannot be recovered as asked: {ex}", field=getattr(ex, "field", None) or "boosters.recovery.mode",
-                              options=list(getattr(ex, "options", None) or []) + ([ship] if r["mode"] == "rtls" else [])
-                              + [to_fraction, expendable]) from ex
+                              options=_once(list(getattr(ex, "options", None) or []) + ([ship] if r["mode"] == "rtls" else [])
+                                            + [to_fraction, expendable])) from ex
         worst = max(range(len(flights)), key=lambda i: flights[i]["ratio"])
         new = flights[worst]["ratio"] * up
         if abs(new - k) < TOL * (1 + new):
             break
         if rounds >= MAX_ROUNDS:
-            raise SizingError(f"the boosters' landing does not settle: keeping {k:.2f} kg of descent propellant per kg landed "
-                              f"they need {new:.2f}", field="boosters.recovery.mode", options=[to_fraction, expendable])
+            raise SizingError(f"the boosters' landing does not settle: after {rounds} rounds the descent propellant still "
+                              f"swings, the last sized with {k:.2f} kg per kg landed and flown needing {new:.2f}",
+                              field="boosters.recovery.mode",
+                              options=([ship] if r["mode"] == "rtls" else []) + [to_fraction, expendable])
         k = new
     _LAST_BOOSTER[_booster_key(spec)] = k
     flown = booster_descent(res, seps[worst], f, atm, record=True, guess=flights[worst]["ratio"])
     res.booster_recovery = dict(booster_summary(res, flown), separation=seps[worst], rounds=rounds)
+    _frozen_payload_landed(spec, res, lambda s: size_boosters(s, False))
+    _LAST_BOOSTER[_booster_key(spec)] = k
     return res
+
+
+def _once(opts):
+    """The options with repeats dropped: the same change offered twice, with different notes (review/REVIEW_29.md N5)."""
+    out, seen = [], set()
+    for o in opts:
+        key = repr(sorted((o.get("set") or {o.get("path"): o.get("value")}).items())) if isinstance(o, dict) else repr(o)
+        if key not in seen:
+            seen.add(key)
+            out.append(o)
+    return out
+
+
+def _frozen_payload_landed(spec, res, sizer):
+    """With every stage frozen, the payload the verdict offers was found with the landing propellant of the payload asked
+    for; another payload separates the boosters (or the stage) elsewhere and needs another landing, and the figure fell
+    38-151 m/s short (review/REVIEW_26.md C3). Flown again here with its own landing. Only when the verdict is a refusal:
+    a vehicle that reaches its orbit is not flown again to refine the payload it could carry."""
+    from .convergence import _IN_VERDICT
+    from . import simulated_loss as sl
+    if _IN_VERDICT or sl._IN_FROZEN_PAYLOAD or not all(st.frozen for st in spec.stages):
+        return
+    if not any(getattr(i, "code", "") == "ALLFROZEN" and i.level == "ERROR" for i in res.issues):
+        return
+    sl._frozen_payload(spec, res, None, False, None, sizer=sizer)
 
 
 def booster_summary(res, flown: dict | None = None) -> dict:

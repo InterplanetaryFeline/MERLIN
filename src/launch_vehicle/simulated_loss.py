@@ -84,13 +84,19 @@ def size(spec, keep_history: bool = True, memory: Memory | None = None, tol_mps:
             return res
         new, out = flown(res, memory)
         if new is None:
+            # a frozen stage 1 at T/W 0.45 was offered only the loss regression, which flew suborbital (review/REVIEW_27.md
+            # F4): the thrust fixes come first when it cannot leave the pad
+            lift = []
+            if not spec.mission.get("air_launch") and (res.liftoff_tw or 0.0) < 1.0:
+                from .validation import _twlift_fixes
+                lift = _twlift_fixes(res, spec.stages[0], float((spec.constraints or {}).get("min_tw_liftoff", 1.0))) or []
             raise SizingError(
                 "the simulated ascent of this vehicle does not close, so there are no losses to size it with: "
                 + (out.notes[-1] if out.notes else out.status),
                 field="mission.losses.model",
-                options=[{"label": "Use Edberg & Costa's loss regression instead", "path": "mission.losses.model",
-                          "value": "book_penalty",
-                          "note": "the Trajectory analysis then says why the ascent of the sized vehicle fails"}])
+                options=lift + [{"label": "Use Edberg & Costa's loss regression instead", "path": "mission.losses.model",
+                                 "value": "book_penalty",
+                                 "note": "the Trajectory analysis then says why the ascent of the sized vehicle fails"}])
         tried.append((loss, new))
         if abs(new - loss) < tol_mps:
             break
@@ -125,11 +131,12 @@ FROZEN_PAYLOAD_TRIES = 4
 _IN_FROZEN_PAYLOAD = []
 
 
-def _frozen_payload(spec, res, loss, keep_history, tol_mps):
+def _frozen_payload(spec, res, loss, keep_history, tol_mps, sizer=None):
     """With every stage frozen, the verdict's payload search (convergence._all_frozen_verdict) flies each trial with the
     losses of the payload asked for, but a heavier payload flies a slower, lossier ascent: its figure fell 48-64 m/s
     short. The figure is flown again here with its own settled losses, corrected by a secant on the delta-v to spare,
-    and the verdict rewritten with the payload that lands."""
+    and the verdict rewritten with the payload that lands. `sizer`: how each trial is sized instead (recovery.py, whose
+    trials fly their own landings), and then the verdict keeps the losses the result was sized with."""
     from .convergence import SizingError, ALL_FROZEN_TOL_MPS, _all_frozen_verdict, _IN_VERDICT
     k = next((i for i, it in enumerate(res.issues) if getattr(it, "code", "") == "ALLFROZEN"), None)
     if k is None:
@@ -147,7 +154,7 @@ def _frozen_payload(spec, res, loss, keep_history, tol_mps):
             s = copy.copy(spec)
             s.payload_mass_kg = x
             try:
-                r = size(s, keep_history=False, tol_mps=tol_mps)
+                r = sizer(s) if sizer else size(s, keep_history=False, tol_mps=tol_mps)
             except (SizingError, ValueError):
                 return
             f = r.dv_achieved_mps - r.dv_required_mps - aim
@@ -163,7 +170,7 @@ def _frozen_payload(spec, res, loss, keep_history, tol_mps):
         _IN_VERDICT.pop()
         _IN_FROZEN_PAYLOAD.pop()
     if settled is not None and abs(settled - float(opt["value"])) >= 1.0:
-        res.issues[k] = _all_frozen_verdict(with_loss(spec, loss), res, cap_given=settled)
+        res.issues[k] = _all_frozen_verdict(res.spec if sizer else with_loss(spec, loss), res, cap_given=settled)
 
 
 # --------------------------------------------------------------------------------------------- the stage split

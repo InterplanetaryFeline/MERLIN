@@ -1434,3 +1434,143 @@ def test_open_sensitivity_runs_in_the_background_with_progress_and_can_be_cancel
     jid = webgui._start_sensitivity({"path": path, "overrides": {}})["job"]
     webgui._SENS_JOBS[jid]["cancel"].set()
     assert _wait_job(webgui._SENS_JOBS[jid])["state"] == "cancelled"
+
+
+# ---------------------------------------------------------------------------------------------- round 26 (2026-12-27)
+def test_r26_a_negative_chamber_pressure_says_negative():
+    with pytest.raises(V.InputError) as ei:
+        V.validate_spec(load_design(DEFAULT, ASSUMP, {"stages[0].engine.chamber_pressure_Pa": -1.0}))
+    msg = next(i.message for i in ei.value.issues if i.code == "ENGPC")
+    assert "is negative" in msg and "e-05" not in msg
+
+
+def test_r26_a_vacuum_isp_of_zero_is_not_offered_to_size_on_vacuum_isp():
+    with pytest.raises(V.InputError) as ei:
+        V.validate_spec(load_design(DEFAULT, ASSUMP, {"stages[0].engine.isp_vac_s": 0.0}))
+    labels = [o["label"] for i in ei.value.issues for o in (i.options or [])]
+    assert labels and not [x for x in labels if "size on vacuum isp" in x.lower()]
+
+
+# ---------------------------------------------------------------------------------------------- round 27 (2026-12-27)
+def test_r27_a_diverged_sizing_offers_no_values_worked_out_from_its_last_iterate():
+    res = _size(os.path.join(ROOT, "validation", "delta4_heavy.yaml"),
+                {"mission.orbit.type": "GEO_DIRECT", "mission.orbit.inclination_deg": 90, "constraints.max_accel_g": 8})
+    assert not res.converged and str(res.status).startswith("diverged")
+    assert not [i for i in res.issues if i.options and i.code != "CONV" and i.level != "INFO"]
+
+
+# ---------------------------------------------------------------------------------------------- round 28 (2026-12-27)
+FH_LAND = os.path.join(ROOT, "examples", "falcon_heavy_boosters_land.yaml")
+
+
+def test_r28_a_smaller_load_per_booster_is_narrowed_inside_the_sizing_loop():
+    # the loop tolerates too-wide tanks, and the fit check ran under it: no load was ever narrowed (REVIEW_28.md F2)
+    ov = {"stages[0].frozen.enabled": False, "stages[1].frozen.enabled": False, "boosters.n_total": 6,
+          "boosters.n_ground_lit": 6, "boosters.recovery.mode": "ship"}
+    with pytest.raises(SizingError) as ei:
+        size_vehicle(load_design(FH_LAND, ASSUMP, ov), keep_history=False)
+    carry = [o for o in ei.value.options if o["label"].startswith("Carry")]
+    assert carry and carry[0].get("set", {}).get("boosters.diameter_m", 9) < 3.7, carry
+    with pytest.raises(SizingError) as e2:
+        size_vehicle(load_design(FH_LAND, ASSUMP, dict(ov, **carry[0]["set"])), keep_history=False)
+    assert "TOO WIDE" not in str(e2.value).upper() and e2.value.options
+
+
+def test_r28_a_booster_thrust_out_of_range_on_a_frozen_core_aims_at_a_burn_the_core_outlasts():
+    with pytest.raises(ConfigError) as ei:
+        load_design(FH_LAND, ASSUMP, {"boosters.thrust_mode": "thrust", "boosters.thrust_vac_each_N": 600000.0})
+    o = next(o for o in ei.value.options if o.get("path") == "boosters.thrust_vac_each_N")
+    spec = load_design(FH_LAND, ASSUMP, {"boosters.thrust_mode": "thrust", "boosters.thrust_vac_each_N": o["value"]})
+    st = spec.stages[0]
+    core_burn = st.frozen["m_prop_kg"] * 9.80665 * st.prop_system.isp_vac_s / st.frozen["thrust_vac_N"]
+    assert spec.boosters.burn_time_s < core_burn
+
+
+def test_r28_a_landing_chosen_for_an_unknown_mode_also_puts_back_a_bad_descent_propellant():
+    ov = {"stages[0].recovery.mode": "parachute", "stages[0].recovery.propellant_method": "user",
+          "stages[0].recovery.propellant_kg": -5.0}
+    path = os.path.join(ROOT, "examples", "example_design.yaml")
+    with pytest.raises(ConfigError) as ei:
+        load_design(path, ASSUMP, ov)
+    ship = next(o for o in ei.value.options if o["label"].startswith("Land on a ship"))
+    load_design(path, ASSUMP, dict(ov, **ship["set"]))          # not refused again for the -5 kg
+
+
+def test_r28_two_stages_with_too_wide_tanks_get_one_fix_that_narrows_both():
+    from unittest import mock
+    from launch_vehicle import tank_sizing as ts
+    real = ts.size_stage_tanks
+
+    def fake(st, *a, **k):
+        if not ts.oversized_tanks_tolerated():
+            raise ts.InfeasibleGeometry("THE TANK IS TOO WIDE FOR WHAT IT HOLDS", options=[
+                {"label": "Narrow this stage's tanks to 1.00 m", "path": f"stages[{st.index - 1}].tank.diameter_m",
+                 "value": 1.0 + st.index / 10}])
+        return real(st, *a, **k)
+    spec = load_design(DEFAULT, ASSUMP)
+    with mock.patch.object(ts, "size_stage_tanks", fake):
+        with pytest.raises(SizingError) as ei:
+            size_vehicle(spec, keep_history=False)
+    liquid = [st.index for st in spec.stages if not st.is_solid]
+    assert len(liquid) >= 2
+    first = ei.value.options[0]
+    assert first["label"].startswith("Narrow the tanks of stages")
+    assert first["set"] == {f"stages[{i - 1}].tank.diameter_m": 1.0 + i / 10 for i in liquid}
+    assert not [o for o in ei.value.options[1:] if o.get("path") or o.get("set")]
+
+
+def test_r28_the_dome_ratio_offered_is_the_one_it_sets():
+    from launch_vehicle import tank_sizing as ts
+    with pytest.raises(ts.InfeasibleGeometry) as ei:
+        ts.barrel_length(6.0, 1.5, 2.0)
+    o = next(o for o in ei.value.options if str(o.get("path", "")).endswith("dome_aspect_ratio"))
+    assert f"{o['value']:.2f}" in o["label"]
+
+
+def test_r28_a_liquid_booster_too_wide_for_its_load_is_told_about_the_booster():
+    with pytest.raises(SizingError) as ei:
+        size_vehicle(load_design(os.path.join(ROOT, "validation", "soyuz2_1b.yaml"), ASSUMP,
+                                 {"boosters.diameter_m": 4.0}), keep_history=False)
+    msg = str(ei.value)
+    assert "TOO WIDE" in msg and "this stage's tank.diameter_m" not in msg and "boosters.diameter_m" in msg
+    assert not [o for o in ei.value.options if "more propellant" in o["label"]]
+    assert not [o for o in ei.value.options if "stage" in o.get("note", "")]
+
+
+# ---------------------------------------------------------------------------------------------- round 29 (2026-12-27)
+def test_r29_a_booster_burn_time_typed_outside_the_range_is_refused_with_a_burn_inside_it():
+    with pytest.raises(ConfigError) as ei:
+        load_design(BOOSTERS, ASSUMP, {"boosters.burn_time_s": 2000.0})
+    o = ei.value.options[0]
+    assert o["path"] == "boosters.burn_time_s" and 5.0 <= o["value"] <= 600.0
+    load_design(BOOSTERS, ASSUMP, {"boosters.burn_time_s": o["value"]})
+
+
+def test_r29_no_boosters_at_all_is_not_offered_to_light_all_zero():
+    spec = load_design(BOOSTERS, ASSUMP, {"boosters.n_total": 0, "boosters.n_ground_lit": 0})
+    with pytest.raises(V.InputError) as ei:
+        V.validate_spec(spec)
+    labels = [o["label"] for i in ei.value.issues for o in (i.options or [])]
+    assert labels and not [x for x in labels if "Light all 0" in x]
+
+
+def test_r29_one_change_is_offered_once():
+    from launch_vehicle.recovery import _once
+    a = {"label": "A", "set": {"x": 1, "y": 2}, "note": "one"}
+    b = {"label": "A", "set": {"y": 2, "x": 1}, "note": "two"}
+    c = {"label": "C", "path": "x", "value": 1}
+    assert _once([a, b, c]) == [a, c]
+
+
+def test_r29_a_frozen_stage_that_leaves_the_open_stages_no_usable_propellant_is_named_with_fixes():
+    path = os.path.join(ROOT, "examples", "falcon9_recovered.yaml")
+    base = size_vehicle(load_design(path, ASSUMP), keep_history=False)
+    s1 = base.stages[0]
+    ov = {"stages[0].frozen.enabled": True, "stages[0].frozen.propellant_mass_kg": round(0.8 * s1.m_prop_mission_kg),
+          "stages[0].frozen.dry_mass_kg": round(s1.m_dry_kg), "stages[0].frozen.thrust_vac_N": round(s1.thrust_vac_N),
+          "stages[0].recovery.q_limit_Pa": 20000.0}
+    with pytest.raises(SizingError) as ei:
+        size_vehicle(load_design(path, ASSUMP, ov), keep_history=False)
+    assert "frozen stage 1 delivers too little" in str(ei.value)
+    paths = [o.get("path") for o in ei.value.options]
+    assert "stages[0].frozen.enabled" in paths and "mission.payload_mass_kg" in paths

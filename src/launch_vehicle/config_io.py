@@ -455,7 +455,7 @@ def _booster_thrust_mode(bd: dict) -> str:
     return str(bd.get("thrust_mode") or "burn_time").strip().lower()
 
 
-def _booster_burn_time(bd: dict, c: str = "boosters") -> float:
+def _booster_burn_time(bd: dict, c: str = "boosters", core_burn_s: float | None = None) -> float:
     """The burn time of one booster: the one given, or with `thrust_mode: thrust` the time its mission propellant
     lasts at the vacuum thrust given (t = m_prop g0 Isp_vac / F_vac, the same relation mass_budget uses the other way
     round), so the rest of the model sees a burn time either way."""
@@ -467,7 +467,19 @@ def _booster_burn_time(bd: dict, c: str = "boosters") -> float:
                       {"label": "From the vacuum thrust", "path": f"{c}.thrust_mode", "value": "thrust"}]
         raise ex
     if mode != "thrust":
-        return _need(bd, "burn_time_s", c)
+        tb = _need(bd, "burn_time_s", c)
+        lo, hi = BOOSTER_BURN_RANGE_S
+        # 2,000 s typed was accepted while the same burn reached from a thrust was refused (review/REVIEW_29.md N3)
+        if isinstance(tb, (int, float)) and not isinstance(tb, bool) and not lo <= float(tb) <= hi:
+            top = hi if not core_burn_s or not lo <= 0.95 * core_burn_s < hi else 0.95 * core_burn_s
+            to = round(min(max(float(tb), lo), top), 1)
+            ex = ConfigError(f"{c}.burn_time_s: a strap-on burns for {lo:.0f}-{hi:.0f} s, not {float(tb):,.0f} s",
+                             field=f"{c}.burn_time_s")
+            ex.options = [{"label": f"Burn for {to:,.0f} s", "path": f"{c}.burn_time_s", "value": to,
+                           "note": "the nearest burn in the range" + (", and one the frozen core outlasts"
+                                                                       if to < hi and float(tb) > hi else "")}]
+            raise ex
+        return tb
     F = bd.get("thrust_vac_each_N")
     if isinstance(F, bool) or not isinstance(F, (int, float)) or not F > 0:
         ex = ConfigError(f"{c}.thrust_vac_each_N: the boosters' thrust is set by a vacuum thrust, so it needs a number "
@@ -478,9 +490,13 @@ def _booster_burn_time(bd: dict, c: str = "boosters") -> float:
     t = mg / float(F)
     lo, hi = BOOSTER_BURN_RANGE_S
     if not lo <= t <= hi:
-        tt = min(max(t, lo), hi)
+        # a frozen core burns for a fixed time, and boosters that outlast it are refused next: the 600 s edge was offered
+        # on a frozen Falcon Heavy whatever thrust was typed, and refused every time (review/REVIEW_28.md R1). Aimed
+        # at 95 % of the core's burn (ASSUMED) when that is inside the range
+        top = hi if not core_burn_s or not lo <= 0.95 * core_burn_s < hi else 0.95 * core_burn_s
+        tt = min(max(t, lo), top)
         # rounded to a kilonewton inward, so the burn it gives is inside the range (rounding out gave 601 s)
-        Fo = (-(-mg / tt // 1e3) if t > hi else mg / tt // 1e3) * 1e3
+        Fo = (-(-mg / tt // 1e3) if t > tt else mg / tt // 1e3) * 1e3
         ex = ConfigError(f"{c}.thrust_vac_each_N: {float(F) / 1e3:,.0f} kN each burns the strap-ons' propellant in "
                          f"{t:,.0f} s, outside the {lo:.0f}-{hi:.0f} s a strap-on burns", field=f"{c}.thrust_vac_each_N")
         ex.options = [{"label": f"{'Lower' if Fo < float(F) else 'Raise'} the thrust to {Fo / 1e3:,.0f} kN each "
@@ -509,7 +525,18 @@ def _booster_engines(bd: dict, c: str) -> int:
     return int(n)
 
 
-def _build_boosters(bd: dict) -> BoosterSpec:
+def _frozen_core_burn(bd: dict, stages) -> float | None:
+    """How long the frozen stage the boosters are strapped to burns at full thrust (t = m_prop g0 Isp_vac / F_vac), or
+    None when it is not frozen or the figures are missing."""
+    try:
+        st = stages[int(bd.get("attach_stage", 1)) - 1]
+        fz = st.frozen
+        return fz["m_prop_kg"] * G0 * st.prop_system.isp_vac_s / fz["thrust_vac_N"] if fz else None
+    except (IndexError, KeyError, TypeError, ValueError, AttributeError, ZeroDivisionError):
+        return None
+
+
+def _build_boosters(bd: dict, core_burn_s: float | None = None) -> BoosterSpec:
     c = "boosters"
     n = int(_need(bd, "n_total", c))
     return BoosterSpec(
@@ -518,7 +545,7 @@ def _build_boosters(bd: dict) -> BoosterSpec:
         propellant=bd.get("propellant"), fuel=bd.get("fuel"), oxidizer=bd.get("oxidizer"),
         of_ratio=bd.get("mixture_ratio_OF"), isp_vac_s=_need(bd, "isp_vac_s", c), isp_sl_s=bd.get("isp_sl_s"),
         isp_mode=_need(bd, "isp_effective_mode", c), isp_weight_sl=bd.get("isp_sl_weight", 1.0 / 3.0),
-        prop_mass_each_kg=_need(bd, "propellant_mass_each_kg", c), burn_time_s=_booster_burn_time(bd, c),
+        prop_mass_each_kg=_need(bd, "propellant_mass_each_kg", c), burn_time_s=_booster_burn_time(bd, c, core_burn_s),
         thrust_mode=_booster_thrust_mode(bd), thrust_vac_each_N=bd.get("thrust_vac_each_N"),
         n_engines=_booster_engines(bd, c),
         residual_fraction=bd.get("residual_fraction", 0.0),
@@ -725,7 +752,8 @@ def build_spec(design: dict, assump: dict, reg: list | None = None, name: str = 
         constraints=design.get("constraints", {}), inputs_register=reg or [],
         mer_scatter=assump.get("mer_scatter", {}),
         solid_propellants=solid_props,
-        boosters=_build_boosters(design["boosters"]) if design.get("boosters") else None)
+        boosters=_build_boosters(design["boosters"], _frozen_core_burn(design["boosters"], stages))
+        if design.get("boosters") else None)
     spec.engine_db_notes = _engine_notes
     spec.propellant_combination_notes = _combo_notes
     spec.launch_site_note = _site_note
