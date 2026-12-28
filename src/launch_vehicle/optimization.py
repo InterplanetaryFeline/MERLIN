@@ -636,7 +636,23 @@ def apply_optimum(spec, verify: bool = True, **kw):
         except Exception:                                       # noqa: BLE001 - the search may find a split that lands
             k = None
         s, note = apply_optimum(recovery.with_booster_ratio(spec, k or recovery.booster_shares(spec.boosters)[0]), verify, **kw)
-        return (recovery.with_booster_ratio(s, None) if (note or {}).get("applied") else spec), note
+        if not (note or {}).get("applied"):
+            return spec, note
+        s = recovery.with_booster_ratio(s, None)
+        if verify and k is not None:
+            # the optimum was found with the landing held at the own split's ratio; flown at the optimum, the landing
+            # can take more: Soyuz with boosters returning to the pad sized at its own 57 / 43 % and was refused at
+            # the 31 / 69 % found that way, and every fix offered was refused again (review/REVIEW_30.md D1, case 43).
+            # It is sized once as run_sizing will size it, and where it is refused the design's own split is kept
+            try:
+                size_vehicle(s, keep_history=False)
+            except (InputError, SizingError) as ex:
+                pct = lambda fr: " / ".join(f"{100 * x:.1f} %" for x in fr)                   # noqa: E731
+                return spec, {"applied": False, "objective": note.get("objective"),
+                              "why": f"the split it found, {pct(note.get('now') or [])}, sizes with the strap-ons' "
+                                     "landing propellant held at your own split's and is refused once their landing "
+                                     f"is flown at it ({str(ex)[:120].rstrip()}...), so your own split is sized"}
+        return s, note
     if recovery.needs_flight(spec):
         return recovery.optimise(spec, verify, **kw)            # comes back here with the landing propellant held
     frozen = [st.index for st in spec.stages if getattr(st, "frozen", None)]

@@ -1692,7 +1692,8 @@ def test_r31_where_every_fix_of_an_input_refusal_is_refused_again_undoing_is_off
     with pytest.raises(ConfigError) as ei:
         webgui.run_sizing(fh, ASSUMP, ov, tempfile.mkdtemp(), "r31")
     first = ei.value.options[0]
-    assert first["label"].startswith("Undo"), ei.value.options
+    # the undo, or a fix that takes the next refusal's fix on too: either way the first button sizes
+    assert first["label"].startswith("Undo") or first["note"].endswith("checked: it sizes"), ei.value.options
 
 
 def test_r31_put_back_offers_every_input_changed_in_the_refused_block():
@@ -1700,6 +1701,180 @@ def test_r31_put_back_offers_every_input_changed_in_the_refused_block():
     soyuz = os.path.join(ROOT, "validation", "soyuz2_1b.yaml")
     ov = {"boosters.n_total": 0, "boosters.n_ground_lit": 0, "boosters.propellant_mass_each_kg": 5000000.0}
     out = webgui._put_back(soyuz, ov, "boosters.n_total", [], ["boosters.n_total", "boosters.n_ground_lit"])
-    last = out[-1]
+    last = out[0]          # first since round 31 (review/REVIEW_31.md N2): it was the one option of five that sized
     assert last["label"] == "Put back every booster input you changed (3)", out
     assert set(last["set"]) == set(ov) and last["set"]["boosters.n_total"] == 4, last
+
+
+def test_r31_a_split_found_with_the_strap_ons_landing_held_is_sized_before_it_is_applied():
+    import tempfile
+    from launch_vehicle import webgui
+    soyuz = os.path.join(ROOT, "validation", "soyuz2_1b.yaml")
+    out = webgui.run_sizing(soyuz, ASSUMP, {"boosters.recovery.mode": "rtls"}, tempfile.mkdtemp(), "r31")
+    # it sizes (it was refused at the optimum found with the landing held, and every fix with it); the split shown is
+    # the design's own, and the note says why
+    opt = out.get("optimised") or {}
+    assert not opt.get("applied") and "landing is flown" in opt.get("why", ""), opt
+
+
+def test_r31_a_fix_refused_next_for_something_else_takes_that_ones_fix_on_once():
+    import tempfile
+    from launch_vehicle import webgui
+    f9 = os.path.join(ROOT, "examples", "falcon9_recovered.yaml")
+    ov = {"stages[0].recovery.q_limit_Pa": 20000.0, "stages[0].frozen.enabled": True,
+          "stages[0].frozen.propellant_mass_kg": 287366.9, "stages[0].frozen.dry_mass_kg": 16107.9,
+          "stages[0].frozen.thrust_vac_N": 8458018.6}
+    from unittest import mock
+    with mock.patch.object(webgui, "LAND_FIXES_CROSS_BUDGET_S", 1e9), pytest.raises(SizingError) as ei:
+        webgui.run_sizing(f9, ASSUMP, ov, tempfile.mkdtemp(), "r31")
+    first = ei.value.options[0]
+    assert first["label"].startswith("Unfreeze stage 1, then "), ei.value.options
+    assert first["note"].endswith("checked: it sizes"), first
+    assert first["set"]["stages[0].frozen.enabled"] is False and len(first["set"]) > 1, first
+
+
+def test_r31_a_step_across_that_fails_keeps_the_fixes_of_the_same_family():
+    import tempfile
+    from launch_vehicle import webgui
+    from launch_vehicle.validation import InputError
+    ret = os.path.join(ROOT, "examples", "retalt1.yaml")
+    ov = {"stages[1].engine.from_database": "RD-253", "stages[1].engine.thrust_to_weight_ignition": 0.05}
+    with pytest.raises(InputError) as ei:
+        webgui.run_sizing(ret, ASSUMP, ov, tempfile.mkdtemp(), "r31")
+    opts = ei.value.options
+    assert opts[0]["label"].startswith("Undo") and "sizes" in opts[0]["note"], opts
+    both = next(o for o in opts if o["label"].startswith("Use UDMH, and use N2O4"))
+    assert "stages[1].tank.mass_method_fuel" in both["set"], both
+
+
+# ---------------------------------------------------------------------------------------------- round 32 (2026-12-28)
+def test_r32_a_lift_off_thrust_fix_keeps_its_sizing_when_a_later_step_is_refused():
+    from launch_vehicle import webgui
+    from launch_vehicle.optimization import apply_optimum
+    a5 = os.path.join(ROOT, "validation", "ariane5_eca.yaml")
+    ov = {"constraints.min_tw_liftoff": 2.2}
+    res = size_vehicle(apply_optimum(load_design(a5, ASSUMP, ov))[0], keep_history=False)
+    issues = [{"code": "TWLIFT", "options": [{"label": "Raise each stage-1 engine to 12,907 kN", "value": 12907000.0,
+                                              "path": "stages[0].engine.thrust_vac_per_engine_N",
+                                              "note": "for a lift-off T/W of about 2.20"}]}]
+    webgui._twlift_checked(a5, ASSUMP, ov, issues, res)
+    assert issues[0]["options"][0]["note"].startswith("checked: sized with it"), issues
+
+
+def test_r32_a_sizing_that_diverges_offers_the_undo_that_sizes():
+    import tempfile
+    from launch_vehicle import webgui
+    atlas = os.path.join(ROOT, "validation", "atlas5_551.yaml")
+    ov = {"mission.orbit.type": "GEO_DIRECT", "mission.orbit.inclination_deg": 45.0, "mission.payload_mass_kg": 15991.9}
+    out = webgui.run_sizing(atlas, ASSUMP, ov, tempfile.mkdtemp(), "r32")
+    conv = next(i for i in out["issues"] if i.get("code") == "CONV")
+    assert conv["options"] and all("checked: it sizes" in o["note"] for o in conv["options"]), conv
+
+
+# ---------------------------------------------------------------------------------------------- round 33 (2026-12-28)
+def test_r33_a_lift_off_t_w_option_is_sized_and_says_what_it_gives():
+    from launch_vehicle import webgui
+    from launch_vehicle.optimization import apply_optimum
+    ov = {"stages[0].engine.thrust_to_weight_ignition": 1.05}
+    res = size_vehicle(apply_optimum(load_design(DEFAULT, ASSUMP, ov))[0], keep_history=False)
+    tw = next(i for i in res.issues if i.code == "TWLIFT")
+    issues = [{"code": "TWLIFT", "options": [dict(o) for o in (tw.options or [])]}]
+    webgui._twlift_checked(DEFAULT, ASSUMP, ov, issues, res)
+    o = next(o for o in issues[0]["options"] if o.get("path") == "stages[0].engine.thrust_to_weight_ignition")
+    assert o["note"].startswith("checked: sized with it, the vehicle lifts off at T/W"), o
+
+
+def test_r33_an_orbit_fix_is_flown_and_the_undo_comes_first_when_none_reaches_orbit():
+    import tempfile
+    from launch_vehicle import webgui
+    atlas = os.path.join(ROOT, "validation", "atlas5_551.yaml")
+    ov = {"boosters.n_total": 1, "boosters.n_ground_lit": 1}
+    out = webgui.run_sizing(atlas, ASSUMP, ov, tempfile.mkdtemp(), "r33")
+    miss = next(i for i in out["issues"] if i.get("code") == "ORBITMISS")
+    opts = miss["options"]
+    assert opts[0]["label"].startswith("Undo your change to boosters"), opts
+    thrust = next(o for o in opts if o["label"].startswith("Raise each stage-2 engine"))
+    assert "checked: sized and flown with it" in thrust["note"], thrust
+    assert "not sized before" not in thrust["note"].lower(), thrust
+
+
+def test_r33_with_strap_ons_the_split_search_alone_comes_before_the_one_with_the_t_w():
+    from launch_vehicle import webgui
+    res = _size(BOOSTERS)
+    opts = webgui.orbit_issue({"reached": False, "verdict": "suborbital", "headline": "not in orbit"}, res)[0]["options"]
+    labels = [o["label"] for o in opts]
+    assert labels[-2:] == ["Optimise the split on losses from the simulated flight",
+                           "Optimise the split and the thrust-to-weight on losses from the simulated flight"], labels
+
+
+def test_r33_a_frozen_vehicle_short_of_its_orbit_has_its_unfreeze_fix_checked_and_chained():
+    import tempfile
+    from launch_vehicle import webgui
+    fh = os.path.join(ROOT, "examples", "falcon_heavy.yaml")
+    ov = {"stages[0].recovery.mode": "rtls", "stages[0].recovery.propellant_method": "user",
+          "stages[0].recovery.propellant_kg": 40000.0}
+    out = webgui.run_sizing(fh, ASSUMP, ov, tempfile.mkdtemp(), "r33")
+    af = next(i for i in out["issues"] if i.get("code") == "ALLFROZEN" and i.get("level") == "ERROR")
+    un = next(o for o in af["options"] if o["label"].startswith("Unfreeze stage 1"))
+    assert "checked: it sizes" in un["note"], un
+
+
+def test_r34_a_negative_perigee_is_offered_a_perigee_that_sizes():
+    import tempfile
+    from launch_vehicle import webgui
+    soyuz = os.path.join(ROOT, "validation", "soyuz2_1b.yaml")
+    ov = {"mission.orbit.type": "CUSTOM", "mission.orbit.perigee_altitude_km": -20.0,
+          "mission.orbit.apogee_altitude_km": 35786.0, "mission.orbit.inclination_deg": 51.8}
+    with pytest.raises(Exception) as ei:
+        webgui.run_sizing(soyuz, ASSUMP, ov, tempfile.mkdtemp(), "r34")
+    opts = getattr(ei.value, "options", None) or []
+    assert any(o.get("path") == "mission.orbit.perigee_altitude_km" and o.get("value") == 200.0 for o in opts), opts
+
+
+def test_r34_the_orbit_miss_undo_says_whether_it_reaches_orbit():
+    import tempfile
+    from launch_vehicle import webgui
+    from unittest import mock
+    atlas = os.path.join(ROOT, "validation", "atlas5_551.yaml")
+    # under load the 60 s budget ran out before the undo was flown (the shim, 2026-12-28): the budget is not under test
+    with mock.patch.object(webgui, "ORBIT_FIX_CHECK_BUDGET_S", 1e9):
+        out = webgui.run_sizing(atlas, ASSUMP, {"boosters.n_total": 1, "boosters.n_ground_lit": 1}, tempfile.mkdtemp(),
+                                "r34")
+    miss = next(i for i in out["issues"] if i.get("code") == "ORBITMISS")
+    assert "flown, it" in miss["options"][0]["note"], miss["options"][0]
+
+
+def test_r34_frozen_stage_1_lift_off_fixes_are_sized_and_say_what_they_give():
+    from launch_vehicle import webgui
+    from launch_vehicle.optimization import apply_optimum
+    # stage 1 alone frozen at 80 % of its sized thrust: "Raise frozen stage 1's thrust" and "Unfreeze stage 1"
+    ov = {k: v for k, v in _frozen(default_sized(), thrust=0.8).items() if k.startswith("stages[0]")}
+    res = size_vehicle(apply_optimum(load_design(DEFAULT, ASSUMP, ov))[0], keep_history=False)
+    tw = next(i for i in res.issues if i.code == "TWLIFT")
+    issues = [{"code": "TWLIFT", "options": [dict(o) for o in (tw.options or [])]}]
+    webgui._twlift_checked(DEFAULT, ASSUMP, ov, issues, res)
+    valued = [o for o in issues[0]["options"] if _changes(o)]
+    assert valued and all("checked" in (o.get("note") or "") for o in valued), issues
+
+
+def test_r34_an_undo_that_changes_nothing_is_not_offered_on_an_orbit_miss():
+    import tempfile
+    from launch_vehicle import webgui
+    a5 = os.path.join(ROOT, "validation", "ariane5_eca.yaml")
+    ov = {"mission.launch_site.site": "SUAS Aerospace (proposed, south-west Ireland)",
+          "mission.orbit.type": "GEO_VIA_GTO", "mission.orbit.inclination_deg": 90.0}
+    out = webgui.run_sizing(a5, ASSUMP, ov, tempfile.mkdtemp(), "r34")
+    miss = next(i for i in out["issues"] if i.get("code") == "ORBITMISS")
+    assert not any(o["label"].startswith("Undo your change to mission.launch_site") for o in miss["options"]), miss
+    assert any(o["label"].startswith("Undo your change to mission.orbit") for o in miss["options"]), miss
+
+
+def test_r34_a_frozen_unfreeze_takes_on_the_put_back_of_the_refusal_it_meets():
+    import tempfile
+    from launch_vehicle import webgui
+    fh = os.path.join(ROOT, "examples", "falcon_heavy.yaml")
+    ov = {"stages[1].tank.tanks_per_propellant": 3, "stages[1].tank.arrangement": "common_bulkhead",
+          "mission.cost_year": 1990, "stages[0].tank.arrangement": "side_by_side", "stages[0].tank.construction": "skinned"}
+    out = webgui.run_sizing(fh, ASSUMP, ov, tempfile.mkdtemp(), "r34")
+    af = next(i for i in out["issues"] if i.get("code") == "ALLFROZEN" and i.get("level") == "ERROR")
+    assert any(o["label"].startswith("Unfreeze stage 1, then ") for o in af["options"]), af["options"]

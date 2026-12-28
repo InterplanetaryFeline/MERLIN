@@ -67,7 +67,13 @@ def orbit_from_altitudes(earth: EarthModel, perigee_alt_m: float, apogee_alt_m: 
                          eccentricity: float | None = None, inclination_deg: float = 0.0) -> OrbitElements:
     R = earth.radius_m
     if perigee_alt_m <= 0:
-        raise OrbitError("perigee altitude must be > 0", field="mission.orbit.perigee_altitude_km")
+        # refused with nothing to click (review/REVIEW_33.md F4): 200 km is an ASSUMED low perigee (several shipped
+        # examples use it), kept below a lower apogee where one is given
+        p_fix = 200.0 if apogee_alt_m is None or apogee_alt_m >= 200e3 else max(apogee_alt_m / 1e3, 1.0)
+        raise OrbitError("perigee altitude must be > 0", field="mission.orbit.perigee_altitude_km",
+                         options=[{"label": f"Set the perigee to {p_fix:,.0f} km",
+                                   "path": "mission.orbit.perigee_altitude_km", "value": p_fix,
+                                   "note": "a low perigee above the atmosphere (assumed)"}])
     rp = R + perigee_alt_m
     if apogee_alt_m is None and eccentricity is None:
         apogee_alt_m = perigee_alt_m
@@ -80,7 +86,9 @@ def orbit_from_altitudes(earth: EarthModel, perigee_alt_m: float, apogee_alt_m: 
                                        "note": "the apogee altitude then sets the orbit on its own"}])
     if apogee_alt_m is None:
         if not (0 <= eccentricity < 1):
-            raise OrbitError("eccentricity must satisfy 0 <= e < 1", field="mission.orbit.eccentricity")
+            raise OrbitError("eccentricity must satisfy 0 <= e < 1", field="mission.orbit.eccentricity",
+                             options=[{"label": "Make it circular (eccentricity 0)", "path": "mission.orbit.eccentricity",
+                                       "value": 0.0}])
         ra = rp * (1 + eccentricity) / (1 - eccentricity)
         apogee_alt_m = ra - R
     ra = R + apogee_alt_m

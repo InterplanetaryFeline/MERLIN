@@ -74,6 +74,11 @@ def test_the_governs_table_says_no_orbit_and_drops_the_failed_flights_dynamic_pr
 def test_the_summary_fix_optimises_on_flown_losses_from_the_files_split():
     # simulated losses alone refuse a split that cannot fly, and the search started from that split settles near it
     # (10 / 40 / 51 % at 406 t on the three-stage example, against 34 / 25 / 41 % at 335 t from the file's split)
+    # Since 2026-12-27 the box draws the server's ORBITMISS fixes (the same as the Checks tab), whose split search
+    # flies the simulated losses (webgui.orbit_issue), and starts that search from the file's split
     page = _page()
-    assert 'set: Object.assign({"vehicle.optimise_dv_split": true, "mission.losses.model": "simulated"},' in page
-    assert 'Array.isArray(fileSplit) ? {"vehicle.dv_fractions": fileSplit} : {}' in page
+    assert 'const miss = (r.issues || []).find(i => i.code === "ORBITMISS");' in page
+    assert ('Object.assign({}, o, {set: Object.assign({}, o.set, {"vehicle.dv_fractions": fileSplit})})' in page)
+    import inspect
+    from launch_vehicle import webgui
+    assert '"mission.losses.model": "simulated"' in inspect.getsource(webgui.orbit_issue)

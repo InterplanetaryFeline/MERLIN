@@ -1179,6 +1179,8 @@ def poster_bytes(st, options, fmt="svg") -> bytes:
 #: how long a refusal may spend checking that its one-click fixes land, and how many follow-up fixes it merges
 LAND_FIXES_BUDGET_S = 15.0
 LAND_FIXES_MAX_STEPS = 5
+#: a fix that clears the refusal and meets another may take that one's first fix on too, once, within this long
+LAND_FIXES_CROSS_BUDGET_S = 90.0
 
 
 #: a stage's propellants and the tank methods they need are one family: a database engine that burns another pair is
@@ -1227,6 +1229,15 @@ def _flies_every_split(design_path, assump_path, overrides, changes):
 
 
 def _put_back(design_path, overrides, field, options, fields=None):
+    """`_put_back_named`, then every input the user changed in the refused block, first (`_put_back_block`)."""
+    out = _put_back_named(design_path, overrides, field, options, fields)
+    norm = lambda p: re.sub(r"\.(\d+)(?=\.|$)", r"[\1]", str(p))
+    if options is not None and field and overrides and any(norm(k) == norm(field) for k in overrides):
+        out = _put_back_block(design_path, overrides, field, fields, out)
+    return out
+
+
+def _put_back_named(design_path, overrides, field, options, fields=None):
     """A refusal at a field the user changed offers the design's own value back, first. An Isp of 0 was offered only
     "Pick a real engine", with no value to click (review/REVIEW_25.md B3); the value the design file holds is one.
     Where the refusal names more than one input the user changed, all of them are put back by one button too: "Put back
@@ -1248,8 +1259,6 @@ def _put_back(design_path, overrides, field, options, fields=None):
     norm = lambda p: re.sub(r"\.(\d+)(?=\.|$)", r"[\1]", str(p))
     if not any(norm(k) == norm(field) for k in overrides):
         return options
-    if options is not None:
-        options = _put_back_block(design_path, overrides, field, fields, options)
     try:
         cur, _m, reg = load_yaml_annotated(design_path)
         units = next((r.get("units") for r in reg if norm(r.get("path")) == norm(field)), "-")
@@ -1291,10 +1300,12 @@ def _put_back_block(design_path, overrides, field, fields, options):
         return options
     m = re.fullmatch(r"stages\[(\d+)\]", block)
     word = f"stage-{int(m.group(1)) + 1}" if m else {"boosters": "booster"}.get(block, block)
-    return list(options or []) + [{"label": f"Put back every {word} input you changed ({len(back)})", "set": back,
-                                   "note": "the block as the design file has it, including "
-                                           + ", ".join(p.split(".")[-1].replace("_", " ") for p in back
-                                                       if norm(p) not in named)}]
+    # first: the block as saved is what sized, and on Soyuz it was the one option of five that did (review/
+    # REVIEW_31.md N2); the put-backs of the named inputs alone come after it
+    return [{"label": f"Put back every {word} input you changed ({len(back)})", "set": back,
+             "note": "the block as the design file has it, including "
+                     + ", ".join(p.split(".")[-1].replace("_", " ") for p in back if norm(p) not in named)}] \
+        + list(options or [])
 
 
 #: a refusal with nothing to offer tries undoing the user's changes, a group at a time, for at most this long
@@ -1302,7 +1313,31 @@ UNDO_BUDGET_S = 120.0
 UNDO_MAX_GROUPS = 6
 
 
-def _undo_fixes(design_path, assump_path, overrides):
+def _undo_groups(design_path, overrides):
+    """The user's overrides a block at a time, as _undo_fixes groups them: (block, keys, {key: the file's value})."""
+    if not overrides:
+        return []
+    norm = lambda p: re.sub(r"\.(\d+)(?=\.|$)", r"[\1]", str(p))
+    groups = {}
+    for k in overrides:
+        groups.setdefault(norm(k).rsplit(".", 1)[0], []).append(k)
+    try:
+        raw = load_yaml_annotated(design_path)[0]
+    except Exception:                                    # noqa: BLE001
+        return []
+
+    def own(path):
+        cur = raw
+        try:
+            for k in re.sub(r"\[(\d+)\]", r".\1", str(path)).split("."):
+                cur = cur[int(k)] if isinstance(cur, list) else cur[k]
+            return cur
+        except (KeyError, IndexError, ValueError, TypeError):
+            return None
+    return [(p, ks, {norm(k): own(k) for k in ks}) for p, ks in groups.items()]
+
+
+def _undo_fixes(design_path, assump_path, overrides, same_as_kg=None):
     """For a refusal that has no fix of its own: undo the user's changes a group at a time (the inputs of one block
     together: the launch site's name and latitude, the orbit's type and inclination), size each, and offer those that
     size. Delta IV Heavy sent to GEO from 89.9 deg N, and Saturn V landing with 5 t of propellant, diverged with nothing
@@ -1333,7 +1368,7 @@ def _undo_fixes(design_path, assump_path, overrides):
     def shown(v):
         if isinstance(v, float):
             return f"{v:,.0f}" if abs(v) >= 1000 else f"{v:g}"
-        return "none" if v is None else str(v)
+        return "not set" if v is None else str(v)   # "site none" read as a site called none
 
     from .optimization import apply_optimum
 
@@ -1357,6 +1392,10 @@ def _undo_fixes(design_path, assump_path, overrides):
             break
         r = sizes({k: v for k, v in overrides.items() if k not in keys})
         if r is None:
+            continue
+        if same_as_kg is not None and abs(r.glom_kg - same_as_kg) < 1.0:
+            # it sizes to the vehicle the user already has: undoing Ariane 5's launch-site name, with its latitude
+            # stated, gave the same 840.7 t (review/REVIEW_33.md, case 3). A button that changes nothing is not offered
             continue
         sets = {norm(k): own(k) for k in keys}
         what = ", ".join(f"{p.rsplit('.', 1)[-1].replace('_', ' ')} {shown(v)}" for p, v in sets.items())
@@ -1441,6 +1480,15 @@ def _start_sensitivity(b) -> dict:
     return {"job": jid}
 
 
+def _none_land(options):
+    """True when none of the valued fixes was found to land: each came back refused (`unlanded`, `refused`) or went out
+    unchecked when the time ran out, and at least one was refused. On retalt1 with RD-253 the third fix went unchecked
+    under load and the undo was not offered (round 31 tests)."""
+    vals = [o for o in (options or []) if isinstance(o, dict) and _changes(o)]
+    return bool(vals) and any(o.get("unlanded") or o.get("refused") for o in vals) and all(
+        o.get("unlanded") or o.get("refused") or "not checked" in (o.get("note") or "") for o in vals)
+
+
 def _land_fixes(design_path, assump_path, overrides, options, message=None, inputs_only=False):
     """The refusal's one-click fixes, each sized to see whether it lands. A fix whose sizing is refused again with a
     fix of the same family (`_fix_family`) - the other tank of the same stage, the next stage up that is now too wide -
@@ -1473,10 +1521,11 @@ def _land_fixes(design_path, assump_path, overrides, options, message=None, inpu
         if not inputs_only and _flies_every_split(design_path, assump_path, overrides, ch):
             # a split search on the simulated flight flies every split it tries: landing it took 148 s and 217 s and
             # used up the budget of the fixes after it (review/REVIEW_4.md B3). It is offered as it is, and says so
-            out.append(_noted(o, "not checked before it is offered: it flies every split it tries, about a minute"))
+            out.append(_noted(o, "not checked before it is offered: it flies every split it tries, a minute or more"))
             continue
         fam = {_fix_family(p) for p in ch}
         merged, landed, last, after, left = dict(ch), False, None, None, []
+        crossed = None                     # the label of a fix of another family taken on once (review/REVIEW_30.md D1)
         for _ in range(LAND_FIXES_MAX_STEPS):
             try:
                 # sized as run_sizing sizes it: a fix that turns the split optimiser on is checked with the optimiser's
@@ -1508,12 +1557,62 @@ def _land_fixes(design_path, assump_path, overrides, options, message=None, inpu
                          and _changes(o2) and {_fix_family(p) for p in _changes(o2)} <= fam
                          and any(p not in merged or merged[p] != v for p, v in _changes(o2).items())]
                 o2 = next((c for c in cands if c.get("label") == o.get("label")), cands[0] if cands else None)
+                if (not o2 and crossed is None and not inputs_only and not after.startswith(DIVERGED)
+                        and not (message and after[:60] == str(message)[:60])
+                        and time.time() - t0 < LAND_FIXES_CROSS_BUDGET_S):
+                    # it clears this refusal and meets another: that one's first fix is taken on, once. Falcon 9 with a
+                    # frozen stage 1 offered "Unfreeze stage 1", refused next because its landing did not settle, and
+                    # "Use 8.5 % of the ascent propellant" then sized (review/REVIEW_30.md D1, case 51)
+                    # with the put-backs run_sizing adds to that refusal: Falcon Heavy's unfreeze met a 4,713 s ascent
+                    # whose only fix, putting back the user's stage-1 tank change, was added by _put_back and so was
+                    # never seen here (review/REVIEW_33.md F5)
+                    nxt = _put_back(design_path, overrides, getattr(ex2, "field", None), getattr(ex2, "options", None),
+                                    getattr(ex2, "fields", None)) or []
+                    o2 = next((c for c in nxt if isinstance(c, dict) and _changes(c)
+                               and not (set(_changes(c)) & set(merged))), None)
+                    if o2:
+                        crossed, before_cross = o2.get("label", "its fix"), (dict(merged), after, last)
+                        merged.update(_changes(o2))
+                        last = o2
+                        continue
+                    break
                 if not o2 or time.time() - t0 > LAND_FIXES_BUDGET_S:
                     break
                 merged.update(_changes(o2))
                 last = o2
         sized_words = ok_words + (f", but still breaks {', '.join(left)}" if left else "")
-        if landed and merged == ch:
+        if crossed is not None and not landed:
+            # the step across did not land either: offered as it was, with what it met on its own
+            (merged, after, last), crossed = before_cross, None
+        if (not landed and after is not None and not inputs_only and overrides and not after.startswith(DIVERGED)
+                and not (message and after[:60] == str(message)[:60]) and time.time() - t0 < LAND_FIXES_CROSS_BUDGET_S):
+            # last, one of the user's own changes undone with it: Falcon Heavy's "Unfreeze stage 1" met a 4,713 s
+            # ascent, whose engine fix met a third refusal, and the unfreeze sized with the user's stage-1 tank change
+            # undone (review/REVIEW_33.md F5)
+            for parent, keys, sets in _undo_groups(design_path, overrides):
+                if set(keys) & set(merged) or time.time() - t0 > LAND_FIXES_CROSS_BUDGET_S:
+                    continue
+                try:
+                    from .optimization import apply_optimum
+                    sp, _note = apply_optimum(load_design(design_path, assump_path, dict(
+                        {k: v for k, v in overrides.items() if k not in keys}, **merged)))
+                    r2 = size_vehicle(sp, keep_history=False)
+                except Exception:                        # noqa: BLE001 - this undo does not land it either
+                    continue
+                if not getattr(r2, "converged", True):
+                    continue
+                left = sorted({i.code for i in (r2.issues or []) if getattr(i, "level", "") == "ERROR"})
+                merged = dict(merged, **sets)
+                landed, crossed = True, f"undo your change to {parent}"
+                sized_words = ok_words + (f", but still breaks {', '.join(left)}" if left else "")
+                break
+        if landed and crossed is not None:
+            out.append(dict({k: v for k, v in o.items() if k not in ("path", "value")}, set=merged,
+                            label=f"{o.get('label', 'Fix it')}, then {crossed[:1].lower()}{crossed[1:]}",
+                            note=(o.get("note") or "") + ("; " if o.get("note") else "") + "on its own it is refused "
+                                 "next for something else, whose fix this takes on too; changes "
+                                 + ", ".join(sorted(merged)) + f"; checked: it {sized_words}"))
+        elif landed and merged == ch:
             out.append(_noted(o, f"checked: it {sized_words}"))
         elif landed and merged != ch and set(merged) == set(ch) and len(merged) == 1:
             # the same input again, further: one fix, labelled with the value it now sets (the last offer's label)
@@ -1630,15 +1729,38 @@ def orbit_issue(oc, res) -> list:
         opts = more + ([] if (all_frozen or simulated or (more and not tw_free)) else [
             {"label": "Optimise the split" + (" and the thrust-to-weight" if tw_free else "")
                       + " on losses from the simulated flight", "set": search,
-             "note": "every split the search tries is flown, so it can only settle on one that reaches orbit; slower "
-                     "(about a minute on a three-stage vehicle). Not sized before it is offered: it is refused when "
-                     "every split it tries leaves a stage too weak to fly"}])  # REVIEW_5 B1: CZ-12 as shipped
+             "note": "every split the search tries is flown, so it can only settle on one that reaches orbit; slower: "
+                     + ("with the thrust-to-weight searched too it took about 3 minutes on a four-stage vehicle and "
+                        "ran past 10 on a three-stage one with strap-ons" if tw_free else
+                        "about a minute on a three-stage vehicle")
+                     + " (measured, review/REVIEW_31.md N1). Not sized before it is offered: it is refused when "
+                       "every split it tries leaves a stage too weak to fly"}])  # REVIEW_5 B1: CZ-12 as shipped
+        b_ = getattr(res.spec, "boosters", None)
+        if tw_free and b_ is not None and int(getattr(b_, "n_total", 0) or 0) > 0 and opts and "set" in opts[-1] \
+                and opts[-1]["set"].get("vehicle.optimise_thrust_to_weight"):
+            # with strap-ons the T/W search ran past 10 minutes twice (review/REVIEW_32.md N1); the split alone reached
+            # orbit on one of them in 164 s and was refused on the other in 120 s (measured 2026-12-28), so it goes first
+            opts.insert(len(opts) - 1, {
+                "label": "Optimise the split on losses from the simulated flight",
+                "set": {"vehicle.optimise_dv_split": True, "mission.losses.model": "simulated"},
+                "note": "every split the search tries is flown, so it can only settle on one that reaches orbit; with "
+                        "strap-ons it took 2-3 minutes (measured, review/REVIEW_32.md N1), against more than 10 with the "
+                        "thrust-to-weight searched too. Not sized before it is offered: it is refused when every split it "
+                        "tries leaves a stage too weak to fly"})
     head = (oc.get("headline") or oc.get("status") or "").strip().rstrip(".")
     why = next((d for d in (oc.get("diagnosis") or []) if d.startswith("why it did not")), "")
     msg = ("Flown, it reaches orbit but not the one asked for. " if short
            else "Flown, the sized vehicle does not reach orbit. ") + head[:1].upper() + head[1:] + "." + \
           ((" " + why[:1].upper() + why[1:].rstrip(".") + ".") if why else "") + \
           " The mass closed on the delta-v budget; the Summary and the Trajectory analysis show the flight."
+    if not opts:
+        # stages 1-2 of three frozen: no split to search and no upper stage to strengthen, so the miss had nothing to
+        # click while the TWLIFT fix, "Raise frozen stage 1's thrust", reached orbit (review/REVIEW_33.md, case 41)
+        tw_ = next((i for i in res.issues if getattr(i, "code", "") == "TWLIFT" and getattr(i, "options", None)), None)
+        if tw_ is not None:
+            opts = [dict(o) for o in tw_.options if isinstance(o, dict) and _changes(o)]
+            if opts and field is None:
+                field = opts[0].get("path")
     return [{"level": "WARNING" if short else "ERROR", "code": "ORBITMISS", "message": msg,
              "field": field, "options": opts or None}]
 
@@ -1823,6 +1945,30 @@ def _twlift_checked(design_path, assump_path, overrides, issues, res):
             continue
         for o in it.get("options") or []:
             path = o.get("path") or ""
+            thrust = (re.fullmatch(r"stages\[0\]\.engine\.thrust_vac_per_engine_N", path)
+                      or path == "boosters.thrust_vac_each_N") and isinstance(o.get("value"), (int, float))
+            if not thrust and _changes(o):
+                # the stage's own T/W sets its thrust, so the offer is sized once and the lift-off it gives is said: these
+                # were the only TWLIFT options with no check note (review/REVIEW_32.md N2). So are a frozen stage's
+                # thrust and its unfreeze, which had none either (review/REVIEW_33.md F2)
+                if time.time() - t0 > TWLIFT_CHECK_BUDGET_S:
+                    o["note"] = (o.get("note") + "; " if o.get("note") else "") + "not checked: the time for checking ran out"
+                    continue
+                try:
+                    sp = load_design(design_path, assump_path, dict(overrides or {}, **_changes(o)))
+                    sp, _n = apply_optimum(sp)
+                    r = size_vehicle(sp, keep_history=False)
+                except (SizingError, ConfigError, InputError, ValueError) as ex:
+                    o["note"] = ((o.get("note") + "; " if o.get("note") else "") + "checked: sized with it, the design is "
+                                 "refused: " + str(ex)[:140].rstrip() + ("..." if len(str(ex)) > 140 else ""))
+                    continue
+                if not getattr(r, "converged", True):
+                    o["note"] = (o.get("note") + "; " if o.get("note") else "") + "checked: sized with it, it does not converge"
+                    continue
+                tw1 = float(r.liftoff_tw or r.stages[0].tw_ignition)
+                o["note"] = (f"checked: sized with it, the vehicle lifts off at T/W {tw1:.2f}"
+                             + ("" if tw1 >= tw_min - 5e-3 else f", still below the minimum of {tw_min:g}"))
+                continue
             if not (re.fullmatch(r"stages\[0\]\.engine\.thrust_vac_per_engine_N", path)
                     or path == "boosters.thrust_vac_each_N") or not isinstance(o.get("value"), (int, float)):
                 continue
@@ -1837,26 +1983,109 @@ def _twlift_checked(design_path, assump_path, overrides, issues, res):
                 F0 = float(res.spec.stages[0].engine.thrust_vac_per_engine_N)
             try:
                 tw1 = tw_at(path, F)
-                Fa, twa = F0, tw0
-                # secant steps between the last two sizings, up to three: one step reached 1.71 against a minimum of
-                # 1.8 on Ariane 5 (review/REVIEW_30.md D3)
-                for _step in range(3):
-                    if not (tw1 is not None and twa < tw1 < tw_min and time.time() - t0 < TWLIFT_CHECK_BUDGET_S):
-                        break
-                    from .validation import TWLIFT_HEADROOM
-                    F2 = math.ceil((Fa + (F - Fa) * (TWLIFT_HEADROOM * tw_min - twa) / (tw1 - twa)) / 1e3) * 1e3
-                    tw2 = tw_at(path, F2)
-                    if tw2 is None or tw2 <= tw1:
-                        break
-                    Fa, twa, F, tw1 = F, tw1, F2, tw2
-            except (SizingError, ConfigError, InputError, ValueError):
-                tw1 = None
+            except (SizingError, ConfigError, InputError, ValueError) as ex:
+                # said, not left silent: the note promised "about" a T/W (review/REVIEW_31.md N3)
+                o["note"] = ((o.get("note") + "; " if o.get("note") else "") + "checked: sized with it, the design is "
+                             "refused: " + str(ex)[:140].rstrip() + ("..." if len(str(ex)) > 140 else ""))
+                continue
             if tw1 is None:
-                continue                                       # left as offered: its note does not claim a sizing
+                o["note"] = (o.get("note") + "; " if o.get("note") else "") + "checked: sized with it, it does not converge"
+                continue
+            Fa, twa = F0, tw0
+            # secant steps between the last two sizings, up to three: one step reached 1.71 against a minimum of 1.8 on
+            # Ariane 5 (review/REVIEW_30.md D3). A step that is refused keeps the last sizing that was not: one refused
+            # step threw away Ariane 5's first sizing at 1.60 and left the option unchecked (review/REVIEW_31.md N3)
+            for _step in range(3):
+                if not (twa < tw1 < tw_min and time.time() - t0 < TWLIFT_CHECK_BUDGET_S):
+                    break
+                from .validation import TWLIFT_HEADROOM
+                F2 = math.ceil((Fa + (F - Fa) * (TWLIFT_HEADROOM * tw_min - twa) / (tw1 - twa)) / 1e3) * 1e3
+                try:
+                    tw2 = tw_at(path, F2)
+                except (SizingError, ConfigError, InputError, ValueError):
+                    break
+                if tw2 is None or tw2 <= tw1:
+                    break
+                Fa, twa, F, tw1 = F, tw1, F2, tw2
             o["value"] = F
             o["label"] = re.sub(r"[\d,]+ kN", f"{F / 1e3:,.0f} kN", o.get("label", ""), count=1)
             o["note"] = (f"checked: sized with it, the vehicle lifts off at T/W {tw1:.2f}"
                          + ("" if tw1 >= tw_min else f", still below the minimum of {tw_min:g}"))
+
+
+#: seconds the ORBITMISS thrust fixes may take to be sized and flown (a flight is about 2 s; the sizing is most of it)
+ORBIT_FIX_CHECK_BUDGET_S = 60.0
+
+
+def _orbitmiss_checked(design_path, assump_path, overrides, issues, root="", res=None):
+    """The thrust fixes under ORBITMISS were "not sized before it is offered", and in four cases in each of three rounds
+    they sized and still did not reach orbit: Soyuz with its boosters landing, Ariane 5 sent to a polar GEO from
+    Ireland, Atlas V with one solid (review/REVIEW_32.md N4). Doubling the offered thrust, and the split search, did not
+    reach orbit either (measured 2026-12-28). Each fix that changes inputs, other than the split search (minutes, not
+    seconds), is sized and flown within ORBIT_FIX_CHECK_BUDGET_S, and its note says what the flight gave. Where none
+    reaches orbit and the user changed the design, undoing those changes is offered first, as for a refusal."""
+    from . import trajectory as _tj
+    from .optimization import apply_optimum
+    t0 = time.time()
+    for it in issues:
+        if it.get("code") != "ORBITMISS" or it.get("level") != "ERROR":
+            continue
+        checked, reached = 0, 0
+        for o in it.get("options") or []:
+            ch = _changes(o)
+            if not ch or "vehicle.optimise_dv_split" in ch:
+                continue
+            note = re.sub(r"[;.]? ?[Nn]ot sized before it is offered", "", o.get("note") or "").strip().rstrip(";.")
+            if time.time() - t0 > ORBIT_FIX_CHECK_BUDGET_S:
+                o["note"] = (note + "; " if note else "") + "not checked: the time for checking ran out"
+                continue
+            try:
+                sp, _n = apply_optimum(load_design(design_path, assump_path, dict(overrides or {}, **ch)))
+                r = size_vehicle(sp, keep_history=False)
+            except (SizingError, ConfigError, InputError, ValueError) as ex:
+                o["note"] = ((note + "; " if note else "") + "checked: sized with it, the design is refused: "
+                             + str(ex)[:140].rstrip() + ("..." if len(str(ex)) > 140 else ""))
+                o["refused"] = True
+                checked += 1
+                continue
+            oc = _tj.orbit_check(r, None, root=root) or {}
+            checked += 1
+            if oc.get("reached"):
+                reached += 1
+                o["note"] = (note + "; " if note else "") + "checked: sized and flown with it, it reaches orbit"
+            else:
+                v = {"short": "in orbit but short of the one asked for", "suborbital": "not in orbit: it comes back down",
+                     "no_ascent": "the ascent does not close", "not_checked": "the sizing does not converge"}.get(
+                    oc.get("verdict"), "the flight could not be checked")
+                o["note"] = (note + "; " if note else "") + f"checked: sized and flown with it, it still misses: {v}"
+                o["unlanded"] = True
+        if not reached and overrides and (checked or it.get("options")):
+            # also where the split search was the only offer: Soyuz landing stage 1 at 5 % had nothing that reached
+            # orbit, and the undo did (review/REVIEW_33.md, case 31). Each undo is flown too, within the same budget:
+            # sized only, its note did not say whether it reaches orbit (6 of 11 did)
+            undo = _undo_fixes(design_path, assump_path, overrides,
+                               same_as_kg=getattr(res, "glom_kg", None) if res is not None else None) or []
+            same = []
+            for o in undo:
+                if time.time() - t0 > ORBIT_FIX_CHECK_BUDGET_S:
+                    break
+                try:
+                    sp, _n = apply_optimum(load_design(design_path, assump_path,
+                                                       dict({k: v for k, v in overrides.items()}, **_changes(o))))
+                    r_u = size_vehicle(sp, keep_history=False)
+                    oc = _tj.orbit_check(r_u, None, root=root) or {}
+                except Exception:                        # noqa: BLE001 - unflown, its note stays as it was
+                    continue
+                if res is not None and not oc.get("reached") and abs(r_u.glom_kg - res.glom_kg) < 1.0:
+                    # undoing Ariane 5's launch-site name, with its latitude stated, sized the same 840.7 t and missed
+                    # the same way (review/REVIEW_33.md, case 3): a button that changes nothing is not offered
+                    same.append(o)
+                    continue
+                o["note"] = (o.get("note") or "") + ("; flown, it reaches orbit" if oc.get("reached")
+                                                     else "; flown, it does not reach orbit either")
+            undo = [o for o in undo if o not in same]
+            if undo:
+                it["options"] = undo + list(it.get("options") or [])
 
 
 def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), n_mc=200):
@@ -1872,8 +2101,7 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
                                    getattr(ex, "fields", None))
             if getattr(ex, "options", None):
                 ex.options = _land_fixes(design_path, assump_path, overrides, ex.options, str(ex))
-                vals = [o for o in ex.options if isinstance(o, dict) and _changes(o)]
-                if vals and all(o.get("unlanded") or o.get("refused") for o in vals):
+                if _none_land(ex.options):
                     # every fix is refused again, for this or for something else: Falcon Heavy with two typing errors
                     # was a dead end (review/REVIEW_30.md D1); undoing the user's own changes is offered first
                     ex.options = (_undo_fixes(design_path, assump_path, overrides) or []) + list(ex.options)
@@ -1892,8 +2120,7 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
                                    getattr(ex, "fields", None))
             if not getattr(spec, "optimise_dv", False):
                 ex.options = _land_fixes(design_path, assump_path, overrides, getattr(ex, "options", None), str(ex))
-                vals = [o for o in (ex.options or []) if isinstance(o, dict) and _changes(o)]
-                if vals and all(o.get("unlanded") or o.get("refused") for o in vals):
+                if _none_land(ex.options):
                     # every fix offered came back with the same refusal (Delta IV Heavy with a 1 kg payload, review/
                     # REVIEW_27.md F6), or with another (Falcon Heavy with two typing errors, review/REVIEW_30.md D1):
                     # undoing the user's own changes is offered first, where one of them sizes
@@ -1954,6 +2181,20 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
                                                   "path": "vehicle.optimise_dv_split", "value": False}]})
         _widen_fixes(design_path, assump_path, overrides, out["issues"], res)
         _twlift_checked(design_path, assump_path, overrides, out["issues"], res)
+        _orbitmiss_checked(design_path, assump_path, overrides, out["issues"],
+                           root=os.path.dirname(os.path.abspath(design_path)), res=res)
+        for it in out["issues"]:
+            if it.get("code") == "ALLFROZEN" and it.get("level") == "ERROR" and it.get("options"):
+                # "Unfreeze stage 1" on Falcon Heavy was refused for a 3,120 s ascent, and the step after it sized
+                # (review/REVIEW_32.md N3): the fixes are checked, and chained, as a refusal's are. Frozen sizings are
+                # quick: under a second on that case (measured 2026-12-28)
+                it["options"] = _land_fixes(design_path, assump_path, overrides, it["options"], it.get("message"))
+        if overrides and not getattr(res, "converged", True):
+            # a sizing that diverged: its other errors defer to CONV, and CONV had nothing to click (Atlas V sent
+            # straight to GEO with 16 t, review/REVIEW_31.md N4). The design as saved sizes, so undoing is offered
+            for it in out["issues"]:
+                if it.get("code") == "CONV" and not it.get("options"):
+                    it["options"] = _undo_fixes(design_path, assump_path, overrides) or None
         from . import trust
         out["trust"] = trust.assess(res, os.path.splitext(os.path.basename(design_path))[0])
         # the page needs the applied split so the panel can show the numbers the result was actually
