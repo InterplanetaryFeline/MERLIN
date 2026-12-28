@@ -791,8 +791,12 @@ def _trajectory(res, extras, figures):
     out.append(_tbl(["Ascent", "Value"], rows))
     out.append(_img(figures.get("trajectory_png"),
                     "<b>Figure T.</b> The ascent: altitude and speed, flight path angle and dynamic pressure "
-                    "(Edberg & Costa's own checklist on p.379), the ground track with its events, and the loss budget "
-                    "the integration produced."))
+                    "(Edberg & Costa's own checklist on p.379), altitude against downrange with its events, and the loss "
+                    "budget the integration produced."))
+    out.append(_img(figures.get("orbit_png"),
+                    "<b>Figure T2.</b> The orbit: the ground track and the flight in its orbit plane, carried once "
+                    "round the orbit it ends on (two-body), the osculating perigee and apogee against the orbit asked "
+                    "for, and speed against altitude."))
     out.append(f"<h3>Loss budget to the {'first cutoff' if tr.converged else 'end of the flight shown'}, computed rather than fitted (Edberg & Costa Eq. 6:58)</h3>")
     tot = tr.total_loss_mps or 1.0
     lrows = [["Gravity loss", _f(tr.gravity_loss_mps, 1), f"{100*tr.gravity_loss_mps/tot:.1f}",

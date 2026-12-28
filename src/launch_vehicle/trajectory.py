@@ -946,6 +946,118 @@ def fly_design(res, drag: aero.DragModel | None = None, atmosphere: str = "book_
     return out
 
 
+def _kepler_path(r0: float, vh: float, vr: float, mu: float, dts: list) -> tuple:
+    """Two-body motion from an in-plane state (radius, inertial horizontal and radial speed) [m, m/s]: the central
+    angle travelled [rad] and the radius [m] after each time in `dts` [s]. A bound orbit only (Kepler's equation,
+    Newton's method on the eccentric anomaly)."""
+    h = r0 * vh
+    p = h * h / mu
+    ec, es = p / r0 - 1.0, vr * h / mu
+    e = math.hypot(ec, es)
+    nu0 = math.atan2(es, ec)
+    a = p / (1.0 - e * e)
+    n = math.sqrt(mu / a ** 3)
+    beta = e / (1.0 + math.sqrt(1.0 - e * e))
+    nu_of = lambda E: E + 2.0 * math.atan2(beta * math.sin(E), 1.0 - beta * math.cos(E))   # continuous in E
+    E0 = 2.0 * math.atan2(math.sqrt(1 - e) * math.sin(nu0 / 2), math.sqrt(1 + e) * math.cos(nu0 / 2))
+    M0 = E0 - e * math.sin(E0)
+    ang, rad = [], []
+    for dt in dts:
+        M = M0 + n * dt
+        E = M
+        for _ in range(30):
+            E -= (E - e * math.sin(E) - M) / (1.0 - e * math.cos(E))
+        ang.append(nu_of(E) - nu_of(E0))
+        rad.append(a * (1.0 - e * math.cos(E)))
+    return ang, rad
+
+
+def orbit_track(res, traj, n_rev: int = 360) -> dict | None:
+    """The flight as a picture of the orbit: where it is over the turning Earth (the ground track), where it is in
+    its orbit plane, and the osculating perigee and apogee it climbs through, followed once round the orbit it ends
+    on. None when there is no flight.
+
+    The flight is integrated in the orbit plane, in a frame turning at omega cos(lat) sin(az) (ascent.flight_for), so
+    the inertial central angle from the pad is x/R + omega_frame t. The plane is fixed in space: the pad is at angle
+    u0 from the ascending node (ascent.start_angle) at lift-off, and latitude and longitude follow from spherical
+    trigonometry with the Earth turned underneath. After the last recorded sample the vehicle is carried on as a
+    two-body orbit with the true mu, without the bulge, for one period, or until the path meets the ground. What
+    this draws is the flight already computed; nothing here changes a result."""
+    if traj is None or not getattr(traj, "attempted", True) or len(traj.t_s) < 2:
+        return None
+    from .units import EARTH_MODELS
+    spec = res.spec
+    earth = EARTH_MODELS[spec.earth_model]
+    info = res.budget.info
+    m = spec.mission
+    lat0 = float(m.get("site_latitude_deg") or 0.0)
+    lon_given = m.get("site_longitude_deg")
+    lon0 = float(lon_given) if lon_given is not None else 0.0
+    az = float(info.get("azimuth_deg") or 90.0)
+    rot = bool(m.get("include_earth_rotation", True))
+    R, mu = earth.radius_m, earth.mu_m3s2
+    fin = traj.final_state or {}
+    R, mu = fin.get("r_planet_m", R), fin.get("mu", mu)
+    om_e = earth.omega_rad_s if rot else 0.0
+    om = om_e * math.cos(math.radians(lat0)) * math.sin(math.radians(az))
+    inc = math.radians(float(info.get("inclination_deg", abs(lat0))))
+    p0 = math.radians(lat0)
+    t = list(traj.t_s)
+    ang = [x / R + om * tt for x, tt in zip(traj.x_m, t)]
+    rad = [R + h for h in traj.h_m]
+    vh = [v * math.cos(math.radians(g)) + om * r for v, g, r in zip(traj.v_mps, traj.gamma_deg, rad)]
+    vr = [v * math.sin(math.radians(g)) for v, g in zip(traj.v_mps, traj.gamma_deg)]
+    n_flight = len(t)
+    # the orbit it ends on, once round
+    r_end, vh_end, vr_end = rad[-1], vh[-1], vr[-1]
+    if fin:
+        r_end, vh_end, vr_end = R + fin["h_m"], fin["horizontal_mps"], fin["vertical_mps"]
+    eps = 0.5 * (vh_end ** 2 + vr_end ** 2) - mu / r_end
+    period, landed = None, False
+    if eps < 0.0 and vh_end > 0.0:
+        a = -mu / (2.0 * eps)
+        period = 2.0 * math.pi * math.sqrt(a ** 3 / mu)
+        dts = [period * k / n_rev for k in range(1, n_rev + 1)]
+        da, rr = _kepler_path(r_end, vh_end, vr_end, mu, dts)
+        t_end, a_end = t[-1], ang[-1]
+        for dt, d_a, r_ in zip(dts, da, rr):
+            if r_ < R:                                   # the path meets the ground: it is not an orbit
+                landed = True
+                break
+            t.append(t_end + dt)
+            ang.append(a_end + d_a)
+            rad.append(r_)
+    # ground track: the plane fixed in space, the Earth turning under it
+    from .ascent import start_angle
+    u0 = start_angle(p0, inc, math.radians(az))
+    node = math.radians(lon0) - math.atan2(math.cos(inc) * math.sin(u0), math.cos(u0))
+    lat, lon = [], []
+    for a_, tt in zip(ang, t):
+        u = u0 + a_
+        lat.append(math.degrees(math.asin(max(-1.0, min(1.0, math.sin(inc) * math.sin(u))))))
+        lo = math.degrees(node + math.atan2(math.cos(inc) * math.sin(u), math.cos(u)) - om_e * tt)
+        lon.append((lo + 180.0) % 360.0 - 180.0)
+    # osculating perigee and apogee along the flight (two-body, true mu)
+    peri, apo = [], []
+    for r_, a_h, a_v in zip(rad[:n_flight], vh, vr):
+        e_ = 0.5 * (a_h * a_h + a_v * a_v) - mu / r_
+        L = r_ * a_h
+        ecc = math.sqrt(max(0.0, 1.0 + 2.0 * e_ * L * L / (mu * mu)))
+        pp = L * L / mu
+        peri.append(pp / (1.0 + ecc) - R)
+        apo.append(pp / (1.0 - ecc) - R if e_ < 0.0 and ecc < 1.0 else float("nan"))
+    o = info.get("orbit")
+    ins = traj.insertion or {}
+    return dict(t_s=t, angle_rad=ang, r_m=rad, lat_deg=lat, lon_deg=lon, n_flight=n_flight,
+                v_inertial_mps=[math.hypot(a_h, a_v) for a_h, a_v in zip(vh, vr)],
+                perigee_alt_m=peri, apogee_alt_m=apo, period_s=period, meets_ground=landed,
+                r_planet_m=R, mu=mu, site_lat_deg=lat0, site_lon_deg=lon0, longitude_given=lon_given is not None,
+                inclination_deg=math.degrees(inc), azimuth_deg=az, earth_turning=rot,
+                target_perigee_alt_m=getattr(o, "perigee_alt_m", None), target_apogee_alt_m=getattr(o, "apogee_alt_m", None),
+                verdict=ins.get("verdict"), headline=ins.get("headline") or "", converged=bool(traj.converged),
+                events=[e for e in traj.events if e["name"].endswith(("cutoff", "burnout"))])
+
+
 def orbit_check(res, traj=None, root: str = "") -> dict | None:
     """Does this sized vehicle reach its orbit when it is flown? {reached, verdict, headline, status, diagnosis}, or
     None when the question has no answer here (the ascent model cannot fly this mission, or the flight raised).

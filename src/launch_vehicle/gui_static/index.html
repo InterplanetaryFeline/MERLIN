@@ -428,8 +428,20 @@ html[data-theme="dark"] #view iframe{filter:invert(.9) hue-rotate(180deg)}
      with your changes applied and marked as yours. It can be reopened here or run from the command line.</p>
   <label for="saveName">Name</label><input id="saveName" type="text">
   <label for="saveDesc">Description</label><textarea id="saveDesc" rows="2"></textarea>
+  <label for="saveGroup">Group</label>
+  <div style="display:flex;gap:8px;align-items:center"><select id="saveGroup" style="flex:1"></select>
+    <button id="grpNew" type="button" title="A group of your own designs: a folder under designs/">New group&hellip;</button></div>
+  <div id="grpNewRow" hidden><div style="margin-top:6px;display:flex;gap:8px;align-items:center">
+    <input id="grpNewName" type="text" placeholder="Name of the new group" style="flex:1">
+    <button class="primary" id="grpNewGo" type="button">Add</button></div></div>
   <p class="small" id="saveNote"></p>
 </div><div class="ft"><button id="saveCancel">Cancel</button><button class="primary" id="saveGo">Save</button></div></dialog>
+
+<dialog id="dlgUnsaved"><div class="bd">
+  <h3>Save your changes first?</h3>
+  <p class="small" id="unsavedNote"></p>
+</div><div class="ft"><button id="unsavedCancel">Cancel</button><span style="flex:1"></span>
+  <button id="unsavedDiscard">Don't save</button><button class="primary" id="unsavedSave">Save</button></div></dialog>
 
 <dialog id="dlgLibrary"><div class="bd">
   <h3>My library: your own propellants and tank materials</h3>
@@ -4754,7 +4766,7 @@ function render() {
     if (d) v.append(el("p", {class: "small", text: d}));
     v.append(el("div", {class: "msg info"}, [
       el("b", {text: "Ready. "}),
-      el("span", {text: "Change what you like on the left, then press Size vehicle. Pick analyses first if you want loads, structure or cost."})]));
+      el("span", {text: "Change what you like in the Configure tab, then press Size vehicle. Pick analyses first if you want loads, structure or cost."})]));
     return;
   }
   const r = S.res, base = S.baseline;
@@ -5248,6 +5260,7 @@ function render() {
       /* the Stability tab draws its own charts; its picture stays in the report */
       if (def[2] && (r.figures || []).includes(def[2]) && !(S.tab === "stability" && ss)) v.append(fig(def[2]));
       if (S.tab === "loads" && (r.figures || []).includes("wind_png")) v.append(fig("wind_png"));
+      if (S.tab === "trajectory" && (r.figures || []).includes("orbit_png")) v.append(fig("orbit_png"));
       if (S.tab === "trajectory" && ss && ss.timeline && ss.timeline.length) v.append(timelineTable(ss.timeline));
       if (S.tab === "trajectory" && ss && ss.drag_rows && ss.drag_rows.length) v.append(dragTable(ss));
       if (S.tab === "staging") stagingNotes(v, ss);
@@ -5267,6 +5280,11 @@ function renderPick() {
   const host = $("#pick"); host.textContent = "";
   const f = $("#pickFilter").value.trim().toLowerCase();
   const groups = new Map();
+  /* your groups, in order, with the empty ones too, so a group just made is there to be seen (asked 2026-12-28) */
+  if (!f) {
+    if (S.designs.some(d => d.group === "designs")) groups.set("My designs", []);
+    for (const g of S.userGroups || []) groups.set("My designs: " + g, []);
+  }
   for (const d of S.designs) {
     if (f && !(d.name.toLowerCase().includes(f) || d.path.toLowerCase().includes(f))) continue;
     if (!groups.has(d.group_label)) groups.set(d.group_label, []);
@@ -5275,8 +5293,10 @@ function renderPick() {
   if (!groups.size) { host.append(el("p", {class: "small", text: "Nothing matches."})); return; }
   for (const [label, list] of groups) {
     host.append(el("div", {class: "g", text: label}));
+    if (!list.length) host.append(el("p", {class: "small", style: "margin:2px 0 4px",
+                                          text: "Empty: Save as puts a design here."}));
     for (const d of list)
-      host.append(el("button", {onclick: () => { $("#dlgOpen").close(); loadDesign(d.path); }},
+      host.append(el("button", {onclick: async () => { $("#dlgOpen").close(); if (await guardUnsaved("open " + d.name)) loadDesign(d.path); }},
         [el("span", {text: d.name}), el("span", {class: "ds", text: d.description || d.path})]));
   }
 }
@@ -5292,7 +5312,7 @@ function renderStudyHints() {
 
 async function init() {
   const d = await api("/api/designs");
-  S.designs = d.designs; S.studyDefs = d.studies || [];
+  S.designs = d.designs; S.studyDefs = d.studies || []; S.userGroups = d.user_groups || [];
   S.meta_trades = d.trade_studies || [];
   try { S.cad = await api("/api/cad_formats"); } catch (e) { S.cad = null; }
   S.combinations = d.combinations || null;
@@ -5366,11 +5386,30 @@ $("#reset").onclick = async () => {
   resetInputs(); renderInputs(); countOverrides();
 };
 $("#open").onclick = () => { renderPick(); $("#dlgOpen").showModal(); };
+/* a new group is made where it is used, beside the Group list in the Save dialog (asked 2026-12-28) */
+$("#grpNew").onclick = () => { $("#grpNewRow").hidden = false; $("#grpNewName").focus(); };
+async function addGroup() {
+  const name = $("#grpNewName").value.trim();
+  if (!name) { $("#saveNote").textContent = "Give the new group a name first."; return false; }
+  try {
+    const out = await api("/api/group", {method: "POST", headers: {"Content-Type": "application/json"},
+                                         body: JSON.stringify({name})});
+    S.userGroups = out.user_groups || [];
+    fillGroups(out.group);
+    $("#grpNewName").value = ""; $("#grpNewRow").hidden = true;
+    $("#saveNote").textContent = out.existed ? `There is already a group "${out.group}"; it is picked.`
+                                             : `Group "${out.group}" made; the design will be saved in it.`;
+    return true;
+  } catch (e) { $("#saveNote").textContent = e.message; return false; }
+}
+$("#grpNewGo").onclick = addGroup;
+$("#grpNewName").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); addGroup(); } };
 $("#openCancel").onclick = () => $("#dlgOpen").close();
 $("#pickFilter").oninput = renderPick;
 $("#studiesBtn").onclick = () => $("#dlgStudies").showModal();
 $("#studiesClose").onclick = () => $("#dlgStudies").close();
-$("#saveCancel").onclick = () => $("#dlgSave").close();
+$("#saveCancel").onclick = () => { $("#dlgSave").close(); afterSave(false); };
+$("#dlgSave").oncancel = () => afterSave(false);             // Esc
 
 /* ---------------------------------------------------------------- New, Save, Save as
    Save means "write this back where it came from"; Save as means "and now work on a copy". The one thing
@@ -5384,7 +5423,48 @@ function askSave(prefill) {
   $("#saveNote").textContent = n ? `${n} changed value${n === 1 ? "" : "s"} will be saved as yours.`
                                  : "No values changed; this saves a copy of the file as it stands.";
   S.replaceOk = false;
+  /* the group it goes in: the one the open design is in, if it is one of yours; shipped folders are never offered */
+  const m = /^designs\/([^/]+)\/[^/]+$/.exec(S.path || "");
+  fillGroups(m && (S.userGroups || []).includes(m[1]) ? m[1] : "");
+  $("#grpNewRow").hidden = true; $("#grpNewName").value = "";
   $("#dlgSave").showModal();
+}
+
+function fillGroups(pick) {
+  const sel = $("#saveGroup"); sel.textContent = "";
+  sel.append(el("option", {value: "", text: "My designs (no group)"}));
+  for (const g of S.userGroups || []) sel.append(el("option", {value: g, text: g}));
+  sel.value = pick || "";
+}
+
+/* ---- unsaved changes: New and Open ask first (asked 2026-12-28). The blanks New leaves for you to fill in are not
+   changes of yours, so a fresh New design opened twice does not ask. Resolves true to go ahead. */
+function unsavedChanges() {
+  const blank = new Set(((S.newDesign || {}).blank || []).map(d => d.path));
+  const n = Object.entries(S.overrides || {}).filter(([k, v]) => !(v === null && blank.has(k))).length;
+  const shape = S.shapeOrigin ? S.shapeOrigin.changes.map(c => c.what) : [];
+  return [n ? `${n} changed value${n === 1 ? "" : "s"}` : "", shape.length ? `a changed shape (${shape.join(", ")})` : ""]
+    .filter(Boolean).join(" and ");
+}
+let _afterSave = null;
+function afterSave(ok) { const f = _afterSave; _afterSave = null; if (f) f(ok); }
+function guardUnsaved(what) {
+  const ch = unsavedChanges();
+  if (!ch) return Promise.resolve(true);
+  return new Promise(resolve => {
+    $("#unsavedNote").textContent = `${S.meta.name || S.path} has changes that are not saved: ${ch}. `
+                                    + `Save them before you ${what}?`;
+    const done = v => { $("#dlgUnsaved").close(); resolve(v); };
+    $("#unsavedCancel").onclick = () => done(false);
+    $("#unsavedDiscard").onclick = () => done(true);
+    $("#unsavedSave").onclick = async () => {
+      $("#dlgUnsaved").close();
+      if (S.writable) resolve(await saveInPlace());
+      else { _afterSave = resolve; askSave(); }       // a shipped file or a draft: Save asks for a name
+    };
+    $("#dlgUnsaved").oncancel = () => resolve(false);  // Esc
+    $("#dlgUnsaved").showModal();
+  });
 }
 
 async function writeDesign(body, onErr) {
@@ -5400,6 +5480,7 @@ $("#new").onclick = async () => {
   /* A new design starts from the shipped default - that is where the structure, the units and Edberg & Costa's own
      coefficients live - and then clears the brief: what you are launching, to where, from where, and how big
      a rocket. Nothing the METHOD owns is cleared, because a blank MER helps nobody. */
+  if (!(await guardUnsaved("start a new design"))) return;
   await loadDesign("config/default_design.yaml");
   const byPath = {};
   for (const it of S.items) byPath[it.path] = it;
@@ -5439,17 +5520,22 @@ $("#attn").onclick = () => {
   if (miss.length) gotoField(miss[0].path);
 };
 
-$("#save").onclick = async () => {
-  if (!S.writable) { askSave(); return; }                 // shipped file: Save has to become Save as
+async function saveInPlace() {
   busy(true, "saving");
   const out = await writeDesign({path: S.path, overrides: S.overrides, target: S.path,
                                  override_sources: S.overrideSources,
                                  name: $("#name").value.trim() || S.meta.name || "",
                                  description: S.meta.description || ""},
                                 (e) => { busy(false, ""); showError(new Error(e.error || "save failed")); });
-  if (!out) return;
+  if (!out) return false;
   await loadDesign(out.path);
   busy(false, "Saved to " + out.path);
+  return true;
+}
+
+$("#save").onclick = async () => {
+  if (!S.writable) { askSave(); return; }                 // shipped file: Save has to become Save as
+  await saveInPlace();
 };
 
 $("#saveAs").onclick = () => askSave();
@@ -5457,9 +5543,12 @@ $("#saveAs").onclick = () => askSave();
 $("#saveGo").onclick = async () => {
   const name = $("#saveName").value.trim();
   if (!name) { $("#saveNote").textContent = "Give it a name first."; return; }
+  // a new group's name typed but not added yet: add it, then save in it
+  if (!$("#grpNewRow").hidden && $("#grpNewName").value.trim() && !(await addGroup())) return;
+  const group = $("#saveGroup").value;
   const out = await writeDesign(
     {path: S.path, overrides: S.overrides, override_sources: S.overrideSources,
-     name, description: $("#saveDesc").value.trim(),
+     name, description: $("#saveDesc").value.trim(), group,
      replace: !!S.replaceOk},
     (e, exists) => {
       if (exists) {
@@ -5473,8 +5562,10 @@ $("#saveGo").onclick = async () => {
   if (!out) return;
   $("#dlgSave").close();
   const d = await api("/api/designs"); S.designs = d.designs; S.meta_trades = d.trade_studies || [];
+  S.userGroups = d.user_groups || [];
   await loadDesign(out.path);
   busy(false, "Saved to " + out.path);
+  afterSave(true);
 };
 
 /* resizable split */

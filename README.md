@@ -175,7 +175,6 @@ are written from `config/accuracy_record.json` by `tools/doc_tables.py`. No inpu
 | [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | what changed in each version |
 | [`outputs/engineering_method_register.xlsx`](outputs/engineering_method_register.xlsx) | every method with its source, assumptions, limits and verification |
 | [`docs/VALIDATION_REPORT.md`](docs/VALIDATION_REPORT.md) | the validation runs against 24 real vehicles, the delta-v check, structural factors, and Edberg & Costa's Saturn V load examples |
-| `docs/*_DATA.md` | the measurements the documents above show, each written by the tool it names; `tools/doc_tables.py` copies them into the documents, and a test fails if the two differ |
 
 ## Sources
 

@@ -45,6 +45,38 @@ NOT_DESIGNS = ("engineering_assumptions", "engine_database", "launch_sites", "my
 COMBO_PREFIX = "combo_"
 GROUP_LABELS = {"designs": "My designs", "config": "Starting points", "examples": "Examples",
                 "validation": "Check cases (real vehicles)"}
+#: folders under designs/ that hold something other than a group of your designs: they are never offered as groups
+NOT_GROUPS = ("comparisons", "families")
+#: a group's name, as a folder under designs/: letters, digits, spaces, dot, dash and underscore
+_GROUP_OK = re.compile(r"[A-Za-z0-9 _.\-]+")
+
+
+def user_groups() -> list:
+    """Your own groups of designs: the folders under designs/ (asked for 2026-12-28). Empty ones too, so a group
+    made before anything is saved in it can be picked. Hidden folders (the drafts) and NOT_GROUPS are left out."""
+    try:
+        names = os.listdir(SAVE_DIR)
+    except OSError:
+        return []
+    return sorted((n for n in names if os.path.isdir(os.path.join(SAVE_DIR, n)) and not n.startswith(".")
+                   and n.lower() not in NOT_GROUPS), key=str.lower)
+
+
+def group_dir(name, create=False) -> str:
+    """The folder of group `name` under designs/, refusing a name that is not a plain folder name. `create` makes it."""
+    g = str(name or "").strip()
+    if not g:
+        return SAVE_DIR
+    if not _GROUP_OK.fullmatch(g) or g.startswith(".") or g.lower() in NOT_GROUPS or len(g) > 60:
+        raise ConfigError(f"'{g}' cannot be a group name: use letters, digits, spaces, dots, dashes and underscores, "
+                          f"up to 60, not starting with a dot" + (f", and not '{g}', which designs/ already uses for "
+                          f"something else" if g.lower() in NOT_GROUPS else ""))
+    d = os.path.join(SAVE_DIR, g)
+    if create:
+        os.makedirs(d, exist_ok=True)
+    elif not os.path.isdir(d):
+        raise ConfigError(f"there is no group '{g}'")
+    return d
 
 #: The analyses, grouped so the dialog reads as three short lists instead of eleven loose checkboxes.
 STUDY_GROUPS = {
@@ -199,7 +231,12 @@ def _safe_design_path(path):
 def list_designs():
     """Every design the GUI can open, grouped so the check cases are findable as check cases."""
     out = []
+    dirs = []
     for d in SEARCH_DIRS:
+        dirs.append(d)
+        if d == "designs":                       # your groups right after your ungrouped designs
+            dirs += [f"designs/{g}" for g in user_groups()]
+    for d in dirs:
         full = os.path.join(ROOT, d)
         if not os.path.isdir(full):
             continue
@@ -229,7 +266,8 @@ def list_designs():
             # the combo_* cases sit in validation/ because the validation run scores them as a trend, but they are
             # one illustrative vehicle per propellant pair, not real vehicles: list them with the examples
             grp = "examples" if d == "validation" and f.startswith(COMBO_PREFIX) else d
-            out.append({"path": rel, "group": grp, "group_label": GROUP_LABELS.get(grp, grp),
+            label = GROUP_LABELS.get(grp) or (f"My designs: {grp[len('designs/'):]}" if grp.startswith("designs/") else grp)
+            out.append({"path": rel, "group": grp, "group_label": label,
                         "name": name, "description": desc, "file": f})
     return out
 
@@ -2371,7 +2409,7 @@ def _sweep_drafts():
 
 
 def save_design(base_path, overrides, name, description="", filename=None, target=None, replace=False,
-                override_sources=None):
+                override_sources=None, group=None):
     """Write the current configuration out as a complete, annotated design file of its own.
 
     The overrides are applied to the ANNOTATED document, not the unwrapped one, so the saved file keeps every
@@ -2386,6 +2424,9 @@ def save_design(base_path, overrides, name, description="", filename=None, targe
     * no target, and the name is free: a new file in designs/. That is the first Save, and Save as.
     * no target, and the name is taken: refused with DesignExists, so the page can ask before replacing
       someone's earlier work. `replace=True` is that answer.
+
+    `group` puts a new file in that group's folder under designs/ (made if it is not there); none, or "", in designs/
+    itself. A group is never one of the shipped folders: everything is written under designs/.
 
     `base_path` is always the document the values are read from, which on a plain Save is the bound file
     itself - so Save is a genuine round trip and not a re-derivation from whatever the design began life as.
@@ -2403,7 +2444,7 @@ def save_design(base_path, overrides, name, description="", filename=None, targe
         stem = _safe_name(filename or name)
         if not stem:
             raise ConfigError("give the configuration a name before saving")
-        path = os.path.join(SAVE_DIR, stem + ".yaml")
+        path = os.path.join(group_dir(group, create=True), stem + ".yaml")
         if os.path.exists(path) and not replace:
             raise DesignExists(_rel(path))
     with open(base_path, encoding="utf-8") as fh:
@@ -2415,7 +2456,7 @@ def save_design(base_path, overrides, name, description="", filename=None, targe
     raw["meta"] = {"name": name or stem,
                    "description": description or f"Saved from the GUI, based on "
                                                  f"{os.path.relpath(base_path, ROOT)}"}
-    os.makedirs(SAVE_DIR, exist_ok=True)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     # Write to a temporary file beside the target, prove it loads, and only then move it into place. The
     # previous order - write, then validate - left a broken file on disk whenever validation failed, so a
     # part-filled new design both reported an error AND created the file it was complaining about.
@@ -2535,6 +2576,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(200, f.read(), "image/png" if name.endswith(".png") else "image/x-icon")
             if u.path == "/api/designs":
                 return self._send(200, {"designs": list_designs(), "version": __version__,
+                                        "user_groups": user_groups(),
                                         "assumptions": os.path.relpath(DEFAULT_ASSUMPTIONS, ROOT),
                                         "groups": [{"key": k, "label": GROUP_LABELS.get(k, k)}
                                                    for k in SEARCH_DIRS],
@@ -2834,10 +2876,19 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(200, save_design(base, b.get("overrides") or {}, b.get("name") or "",
                                                        b.get("description") or "", b.get("filename"),
                                                        target=b.get("target"), replace=bool(b.get("replace")),
-                                                       override_sources=b.get("override_sources") or None))
+                                                       override_sources=b.get("override_sources") or None,
+                                                       group=b.get("group") or None))
                 except DesignExists as ex:
                     # 409, and flagged, so the page can offer to replace instead of just reporting a failure
                     return self._send(409, {"error": str(ex), "exists": True, "path": ex.path})
+            if u.path == "/api/group":
+                # a new group of your designs: a folder under designs/ (asked for 2026-12-28)
+                g = str(b.get("name") or "").strip()
+                if not g:
+                    return self._send(400, {"error": "give the group a name"})
+                existed = g in user_groups()
+                group_dir(g, create=True)
+                return self._send(200, {"group": g, "existed": existed, "user_groups": user_groups()})
             if u.path == "/api/stage_type":
                 # Changing a stage from liquid to solid adds and removes keys, so it cannot be an override:
                 # the document is transformed and parked as a draft, which the page then loads.

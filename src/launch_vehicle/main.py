@@ -75,6 +75,13 @@ def _studies(design, assump, spec, res, outdir, figs, want, n_mc, verbose, appli
                 figs["trajectory_png"] = os.path.join(outdir, "trajectory.png")
                 charts.draw_trajectory(tr, figs["trajectory_png"], None,
                                        title=f"{spec.name} - ascent trajectory")
+                try:                                             # the orbit it reaches: a picture, never a refusal
+                    trk = trajectory_mod.orbit_track(res, tr)
+                    if trk:
+                        figs["orbit_png"] = os.path.join(outdir, "orbit.png")
+                        charts.draw_orbit(trk, figs["orbit_png"], None, title=f"{spec.name} - the orbit")
+                except Exception as ex:                          # noqa: BLE001
+                    print(f"    orbit figure skipped: {type(ex).__name__}: {ex}", file=sys.stderr)
             elif verbose:
                 # No chart at all, rather than four empty axes that read as a vehicle which never moved
                 print(f"    ascent not attempted: {tr.status.split('.')[0]}", flush=True)

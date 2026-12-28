@@ -155,8 +155,8 @@ def draw_trajectory(tr, path_png=None, path_pdf=None, title=""):
     """The ascent: what the vehicle did, and what it cost.
 
     Four panels, because four things decide whether a trajectory is any good: the altitude and speed histories,
-    the flight path angle and dynamic pressure (Edberg & Costa's own checklist on p.379), the ground track, and the
-    loss budget that the whole integration exists to produce. The histories and the track stop at the first cutoff: a
+    the flight path angle and dynamic pressure (Edberg & Costa's own checklist on p.379), altitude against downrange,
+    and the loss budget that the whole integration exists to produce. The histories and the track stop at the first cutoff: a
     coast and a second burn take the better part of an hour and would squash the ascent into the axis. What happens
     after it is said in the line under the title.
     """
@@ -187,7 +187,7 @@ def draw_trajectory(tr, path_png=None, path_pdf=None, title=""):
     a2.set_title("Flight path angle and dynamic pressure", fontsize=10)
 
     plot_ground_track(a3, tr)
-    a3.set_title(f"Ground track - {tr.downrange_m/1e3:,.0f} km downrange at the {end}", fontsize=10)
+    a3.set_title(f"Altitude against downrange - {tr.downrange_m/1e3:,.0f} km at the {end}", fontsize=10)
 
     names = ["gravity", "drag", "propulsion\n(back pressure)", "steering"]
     vals = [tr.gravity_loss_mps, tr.drag_loss_mps, tr.propulsion_loss_mps, tr.steering_loss_mps]
@@ -212,6 +212,120 @@ def draw_trajectory(tr, path_png=None, path_pdf=None, title=""):
              ha="center", fontsize=8, color="0.3")
     fig.subplots_adjust(top=0.885)
     _save(fig, path_png, path_pdf)
+    return fig
+
+
+def _broken(lon, lat):
+    """A ground track with a gap where it crosses longitude +-180, so no line is drawn across the map."""
+    xs, ys = [], []
+    for i, (a, b) in enumerate(zip(lon, lat)):
+        if i and abs(a - lon[i - 1]) > 180.0:
+            xs.append(float("nan"))
+            ys.append(float("nan"))
+        xs.append(a)
+        ys.append(b)
+    return xs, ys
+
+
+def draw_orbit(trk, path_png=None, path_pdf=None, title=""):
+    """The orbit the flight reaches, from `trajectory.orbit_track`: four panels.
+
+    The ground track and the flight in its orbit plane show where the vehicle goes, followed once round the orbit it
+    ends on; the osculating perigee and apogee show it climbing to the orbit asked for (dashed); speed against altitude
+    shows it meeting the circular-orbit speed. Laid out as the KSP trajectory check's orbit figure
+    (tools/ksp_trajectory_check.py), with MERLIN's flight alone."""
+    import math
+    fig, axes = plt.subplots(2, 2, figsize=(12.6, 9.4))
+    (a1, a2), (a3, a4) = axes
+    n = trk["n_flight"]
+    R = trk["r_planet_m"]
+    t_min = [x / 60.0 for x in trk["t_s"]]
+    once = "" if trk["period_s"] is None else (", then where it comes down" if trk["meets_ground"]
+                                                else ", then once round its orbit")
+    flown, after = "the flight", "once round (two-body)"
+
+    # ground track
+    xs, ys = _broken(trk["lon_deg"][:n], trk["lat_deg"][:n])
+    a1.plot(xs, ys, color=ACC, lw=1.8, label=flown)
+    if len(trk["t_s"]) > n:
+        xs, ys = _broken(trk["lon_deg"][n - 1:], trk["lat_deg"][n - 1:])
+        a1.plot(xs, ys, color=ACC, lw=1.1, ls="--", label=after if not trk["meets_ground"] else "the path after it")
+    a1.plot([trk["site_lon_deg"]], [trk["site_lat_deg"]], "k^", ms=7, label="the pad")
+    if trk["meets_ground"]:
+        a1.plot([trk["lon_deg"][-1]], [trk["lat_deg"][-1]], "x", color=RED, ms=8, mew=2, label="meets the ground")
+    lim = min(90.0, max(30.0, trk["inclination_deg"] + 12.0)) if trk["inclination_deg"] <= 90 else 90.0
+    a1.set_xlim(-180, 180); a1.set_ylim(-lim, lim)
+    a1.set_xticks(range(-180, 181, 60))
+    a1.set_xlabel("longitude [deg]" if trk["longitude_given"] else "longitude from the pad [deg] (the site has no longitude)")
+    a1.set_ylabel("latitude [deg]")
+    a1.set_title(f"Ground track{once} - inclination {trk['inclination_deg']:.1f} deg", fontsize=10)
+    a1.grid(alpha=0.3); a1.legend(fontsize=7.5, loc="lower left")
+
+    # the flight in its orbit plane
+    top = max(trk["r_m"]) - R
+    k = 10.0 if top < 2.0e6 else 1.0
+    th = [2 * math.pi * i / 360 for i in range(361)]
+    a2.fill([math.cos(x) * R / 1e3 for x in th], [math.sin(x) * R / 1e3 for x in th], color="0.88", zorder=0)
+    rr = [(R + k * (r - R)) / 1e3 for r in trk["r_m"]]
+    X = [r * math.sin(a) for r, a in zip(rr, trk["angle_rad"])]
+    Y = [r * math.cos(a) for r, a in zip(rr, trk["angle_rad"])]
+    a2.plot(X[:n], Y[:n], color=ACC, lw=1.8, label=flown)
+    if len(X) > n:
+        a2.plot(X[n - 1:], Y[n - 1:], color=ACC, lw=1.1, ls="--", label=after if not trk["meets_ground"] else "the path after it")
+    for e in trk["events"]:
+        i = min(range(n), key=lambda j: abs(trk["t_s"][j] - e["t_s"]))
+        a2.plot([X[i]], [Y[i]], "o", color=RED, ms=4, zorder=5)
+    a2.plot([0], [R / 1e3], "k^", ms=7, label="the pad")
+    a2.set_aspect("equal")
+    from matplotlib.ticker import MaxNLocator
+    a2.xaxis.set_major_locator(MaxNLocator(5))
+    a2.yaxis.set_major_locator(MaxNLocator(6))
+    a2.set_xlabel("km")
+    a2.set_title("The flight in its orbit plane" + (", heights x 10" if k != 1 else "")
+                 + " (inertial; the pad at the top)", fontsize=10)
+    a2.legend(fontsize=7.5, loc="lower left")
+
+    # osculating perigee and apogee against the target
+    tp, ta = trk["target_perigee_alt_m"], trk["target_apogee_alt_m"]
+    tf = t_min[:n]
+    a3.plot(tf, [x / 1e3 for x in trk["apogee_alt_m"]], color=RED, lw=1.6, label="apogee")
+    below = max(trk["perigee_alt_m"]) < -0.35 * max([x for x in trk["apogee_alt_m"] if x == x] + [1e5])
+    a3.plot(tf, [x / 1e3 for x in trk["perigee_alt_m"]], color=ACC, lw=1.6,
+            label="perigee (below the plot: the path comes back down)" if below else "perigee")
+    # scaled to what was flown: a missed GTO drawn to 35,786 km is a flat line at zero
+    apo_ok = [x for x in trk["apogee_alt_m"] if x == x]
+    hi = max([max(apo_ok) if apo_ok else 0.0, tp or 0.0, 1e5])
+    for v, c, w in ((ta, RED, "apogee"), (tp, ACC, "perigee")):
+        if v is None:
+            continue
+        if v <= 2.0 * hi:
+            hi = max(hi, v)
+            a3.axhline(v / 1e3, color=c, lw=1.0, ls="--", label=f"{w} asked for, {v/1e3:,.0f} km")
+        else:
+            a3.plot([], [], color=c, lw=1.0, ls="--", label=f"{w} asked for, {v/1e3:,.0f} km (above the plot)")
+    a3.axhline(0, color="0.6", lw=0.8)
+    hi /= 1e3
+    a3.set_ylim(-0.35 * hi, 1.3 * hi)
+    a3.set_xlabel("time from lift-off [min]"); a3.set_ylabel("altitude [km]")
+    a3.set_title("The orbit it is on, as it climbs (osculating, two-body)", fontsize=10)
+    a3.grid(alpha=0.3); a3.legend(fontsize=7.5, loc="upper left")
+
+    # inertial speed against altitude
+    a4.plot([(r - R) / 1e3 for r in trk["r_m"][:n]], trk["v_inertial_mps"], color=ACC, lw=1.7, label=flown)
+    hmax = max(r - R for r in trk["r_m"][:n])
+    hs = [hmax * 1.15 * i / 100 for i in range(101)]
+    a4.plot([h / 1e3 for h in hs], [math.sqrt(trk["mu"] / (R + h)) for h in hs], ":", color="0.45", lw=1.2,
+            label="circular-orbit speed at that height")
+    a4.set_xlim(0, max(hmax * 1.15, 1.0) / 1e3)
+    a4.set_xlabel("altitude [km]"); a4.set_ylabel("inertial speed [m/s]")
+    a4.set_title("Speed against altitude", fontsize=10)
+    a4.grid(alpha=0.3); a4.legend(fontsize=7.5, loc="lower right")
+
+    fig.suptitle(title or "The orbit", fontsize=11.5, y=0.985)
+    fig.text(0.5, 0.948, trk["headline"] or ("" if trk["converged"] else "the ascent does not close"),
+             ha="center", fontsize=8.5, color="0.3")
+    fig.subplots_adjust(top=0.9)
+    _save(fig, path_png, path_pdf, rect=(0, 0, 1, 0.94))
     return fig
 
 
