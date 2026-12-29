@@ -70,11 +70,36 @@ def test_an_empty_group_is_listed_and_the_folders_that_are_not_groups_are_not():
         _drop_group()
 
 
-@pytest.mark.parametrize("bad", ["../escape", "a/b", ".hidden", "comparisons", "x" * 61, "semi;colon"])
+@pytest.mark.parametrize("bad", ["../escape", "a/b", ".hidden", "comparisons", "x" * 61, "semi;colon",
+                                 # review/REVIEW_34.md: Windows device names (G2), a trailing dot (G1), names the open
+                                 # list already uses (G4), and a name that is not text (G5)
+                                 "nul", "CON", "com1", "aux.txt", "comparisons.", "trailing.", "examples",
+                                 "Validation", "config", 123, True])
 def test_a_group_name_that_is_not_a_plain_folder_name_is_refused(bad):
     with pytest.raises(ConfigError):
         webgui.group_dir(bad, create=True)
     assert not os.path.exists(os.path.join(webgui.SAVE_DIR, "escape"))
+
+
+def test_a_refused_group_name_comes_with_one_that_is_taken():
+    for bad, want in (("nul", "nul designs"), ("examples", "examples designs"), ("comparisons.", "comparisons designs"),
+                      ("a:b", "a_b")):
+        assert webgui.group_suggestion(bad) == want
+        with pytest.raises(ConfigError, match="there is no group"):    # the name passes; only the folder is missing
+            webgui.group_dir(want)
+    s = _page()
+    assert "err.suggest = j.suggest" in s and "e.suggest" in s.split("async function addGroup()")[1][:1500]
+
+
+def test_a_group_is_found_whatever_the_case_it_is_typed_in():
+    _drop_group()
+    try:
+        webgui.group_dir(GROUP, create=True)
+        assert os.path.basename(webgui.group_dir(GROUP.upper(), create=True)) == GROUP, \
+            "Windows does not tell the two apart: the folder as it is spelt (review/REVIEW_34.md G3)"
+        assert [g for g in webgui.user_groups() if g.lower() == GROUP.lower()] == [GROUP]
+    finally:
+        _drop_group()
 
 
 def test_no_group_means_designs_itself():
@@ -133,6 +158,68 @@ def test_the_orbit_figure_shows_the_default_vehicle_reaching_its_orbit():
         assert os.path.getsize(png) > 20000
     finally:
         shutil.rmtree(d, ignore_errors=True)
+
+
+def test_the_figure_ends_on_the_orbit_the_verdict_names():
+    """The curves ended 420-480 km above the headline's GTO apogee and 19 km under its perigee at latitude 62, because
+    the figure used the true mu and the verdict the local pull with the bulge (review/REVIEW_34.md N-b)."""
+    res = default_sized()
+    tr = trajectory.fly_design(res, **trajectory.flight_options(res.spec))
+    trk = trajectory.orbit_track(res, tr)
+    n = trk["n_flight"]
+    assert trk["perigee_alt_m"][n - 1] == pytest.approx(tr.insertion["perigee_alt_m"], abs=100.0)
+    assert trk["apogee_alt_m"][n - 1] == pytest.approx(tr.insertion["apogee_alt_m"], abs=100.0)
+
+
+def test_a_path_under_the_orbit_floor_is_not_drawn_as_an_orbit():
+    """"Not in orbit: 82 x 185 km" was drawn as a closed ellipse with no mark (review/REVIEW_34.md N-a): a path whose
+    perigee is under the floor the verdict judges by is drawn down to that floor."""
+    import copy
+    res = default_sized()
+    tr = copy.copy(trajectory.fly_design(res, **trajectory.flight_options(res.spec)))
+    fin = dict(tr.final_state)
+    mu, R = fin["mu_local"], fin["r_planet_m"]
+    ra, rp = R + fin["h_m"], R + 80e3
+    fin.update(horizontal_mps=math.sqrt(mu * 2 * rp / (ra * (ra + rp))), vertical_mps=0.0)
+    tr.final_state = fin
+    tr.insertion = dict(tr.insertion, verdict="suborbital")
+    trk = trajectory.orbit_track(res, tr)
+    assert trk["meets_ground"] and trk["comes_down_at_m"] == trajectory.ORBIT_FLOOR_ALTITUDE_M
+    after = trk["r_m"][trk["n_flight"]:]
+    assert after and min(after) >= R + trajectory.ORBIT_FLOOR_ALTITUDE_M - 1.0
+    assert trk["t_s"][-1] - trk["t_s"][trk["n_flight"] - 1] < trk["period_s"], "not once round"
+
+
+def test_a_vehicle_that_never_leaves_the_pad_gets_a_sentence_not_four_empty_panels():
+    import copy
+    res = default_sized()
+    tr = copy.copy(trajectory.fly_design(res, **trajectory.flight_options(res.spec)))
+    tr.t_s, tr.x_m, tr.h_m, tr.v_mps, tr.gamma_deg = [0.0, 0.75], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [90.0, 90.0]
+    tr.final_state = None
+    trk = trajectory.orbit_track(res, tr)
+    assert trk["left_pad"] is False
+    d = tempfile.mkdtemp()
+    try:
+        fig = charts.draw_orbit(trk, os.path.join(d, "o.png"), None)
+        assert len(fig.axes) == 1 and "does not leave the pad" in " ".join(t.get_text() for t in fig.axes[0].texts)
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def test_a_slow_orbit_is_tracked_over_the_ground_for_a_day():
+    with open(os.path.join(webgui.ROOT, "src", "launch_vehicle", "charts.py"), encoding="utf-8") as fh:
+        s = fh.read()
+    assert "the first day after it (two-body)" in s and "86400.0" in s
+
+
+def test_unfreezing_the_shipped_falcon_heavy_takes_on_the_thrust_it_needs_to_lift_off():
+    """A plain "Unfreeze stage 1" sized to a lift-off T/W of 0.98 (review/REVIEW_34.md F5)."""
+    out = webgui.run_sizing(os.path.join(webgui.ROOT, "examples", "falcon_heavy.yaml"), webgui.DEFAULT_ASSUMPTIONS, {},
+                            tempfile.mkdtemp(), "t")
+    af = next(i for i in out["issues"] if i["code"] == "ALLFROZEN" and i["level"] == "ERROR")
+    unf = [o for o in af["options"] if o["label"].startswith("Unfreeze stage 1")]
+    assert unf and all(", then " in o["label"] for o in unf), [o["label"] for o in unf]
+    assert all("TWLIFT" not in (o.get("note") or "") for o in unf)
 
 
 def test_a_flight_that_comes_back_down_is_drawn_to_where_it_meets_the_ground():

@@ -49,6 +49,12 @@ GROUP_LABELS = {"designs": "My designs", "config": "Starting points", "examples"
 NOT_GROUPS = ("comparisons", "families")
 #: a group's name, as a folder under designs/: letters, digits, spaces, dot, dash and underscore
 _GROUP_OK = re.compile(r"[A-Za-z0-9 _.\-]+")
+#: names a group may not take: the folders the open list already shows under their own headings, which would then
+#: appear twice ("Examples" and "My designs: examples", review/REVIEW_34.md G4)
+RESERVED_GROUPS = NOT_GROUPS + ("examples", "validation", "config", "designs", "drafts")
+#: names Windows keeps for devices, with or without an extension: a folder "nul" is never made and a save into it
+#: failed with a trace (review/REVIEW_34.md G2)
+_WINDOWS_DEVICES = {"con", "prn", "aux", "nul", *(f"com{i}" for i in range(1, 10)), *(f"lpt{i}" for i in range(1, 10))}
 
 
 def user_groups() -> list:
@@ -62,15 +68,42 @@ def user_groups() -> list:
                    and n.lower() not in NOT_GROUPS), key=str.lower)
 
 
+def group_suggestion(name) -> str:
+    """A name close to `name` that group_dir takes: the one-click way out of a refusal. "" when there is none."""
+    g = re.sub(r"[^A-Za-z0-9 _.\-]+", "_", str(name if name is not None else "")).strip().strip(".").strip()[:52]
+    if not g:
+        return ""
+    if g.lower() in RESERVED_GROUPS or g.split(".")[0].strip().lower() in _WINDOWS_DEVICES:
+        g = f"{g} designs"
+    try:
+        group_dir(g)
+    except ConfigError as ex:
+        if "there is no group" not in str(ex):
+            return ""
+    return g
+
+
 def group_dir(name, create=False) -> str:
     """The folder of group `name` under designs/, refusing a name that is not a plain folder name. `create` makes it."""
-    g = str(name or "").strip()
+    if name is not None and not isinstance(name, str):
+        # 123 or true made groups "123" and "True" (review/REVIEW_34.md G5)
+        raise ConfigError("a group name is text: put it in quotes")
+    g = (name or "").strip()
     if not g:
         return SAVE_DIR
-    if not _GROUP_OK.fullmatch(g) or g.startswith(".") or g.lower() in NOT_GROUPS or len(g) > 60:
+    taken = g.lower() in RESERVED_GROUPS
+    device = g.split(".")[0].strip().lower() in _WINDOWS_DEVICES
+    if (not _GROUP_OK.fullmatch(g) or g.startswith(".") or g.endswith(".") or taken or device or len(g) > 60):
+        # a trailing dot is dropped by Windows: "comparisons." made designs/comparisons, which is never listed (G1)
         raise ConfigError(f"'{g}' cannot be a group name: use letters, digits, spaces, dots, dashes and underscores, "
-                          f"up to 60, not starting with a dot" + (f", and not '{g}', which designs/ already uses for "
-                          f"something else" if g.lower() in NOT_GROUPS else ""))
+                          f"up to 60, not starting or ending with a dot"
+                          + (f", and not '{g}', which MERLIN already uses for something else" if taken else "")
+                          + (f", and not '{g.split('.')[0]}', which Windows keeps for a device" if device else ""))
+    # the folder as it is spelt on disk: Windows does not tell "Mission A" from "mission a" (G3)
+    try:
+        g = next((n for n in os.listdir(SAVE_DIR) if n.lower() == g.lower()), g)
+    except OSError:
+        pass
     d = os.path.join(SAVE_DIR, g)
     if create:
         os.makedirs(d, exist_ok=True)
@@ -1564,6 +1597,8 @@ def _land_fixes(design_path, assump_path, overrides, options, message=None, inpu
         fam = {_fix_family(p) for p in ch}
         merged, landed, last, after, left = dict(ch), False, None, None, []
         crossed = None                     # the label of a fix of another family taken on once (review/REVIEW_30.md D1)
+        r2 = None
+        why_cross = "on its own it is refused next for something else, whose fix this takes on too"
         for _ in range(LAND_FIXES_MAX_STEPS):
             try:
                 # sized as run_sizing sizes it: a fix that turns the split optimiser on is checked with the optimiser's
@@ -1618,6 +1653,30 @@ def _land_fixes(design_path, assump_path, overrides, options, message=None, inpu
                     break
                 merged.update(_changes(o2))
                 last = o2
+        if (landed and "TWLIFT" in left and r2 is not None and crossed is None and not inputs_only
+                and time.time() - t0 < LAND_FIXES_CROSS_BUDGET_S):
+            # it sizes but cannot lift off: the shipped Falcon Heavy, all frozen, offered a plain "Unfreeze stage 1",
+            # which sized to a lift-off T/W of 0.98 (review/REVIEW_34.md F5). The lift-off fix is taken on with it,
+            # when the two together size and lift off
+            tw_iss = next((i for i in (r2.issues or []) if getattr(i, "code", "") == "TWLIFT"), None)
+            for o3 in (getattr(tw_iss, "options", None) or []):
+                c3 = _changes(o3) if isinstance(o3, dict) else {}
+                if not c3 or set(c3) & set(merged) or time.time() - t0 > LAND_FIXES_CROSS_BUDGET_S:
+                    continue
+                try:
+                    from .optimization import apply_optimum
+                    sp, _note = apply_optimum(load_design(design_path, assump_path, dict(overrides or {}, **merged, **c3)))
+                    r3 = size_vehicle(sp, keep_history=False)
+                except Exception:                        # noqa: BLE001 - this one does not land it
+                    continue
+                if not getattr(r3, "converged", True):
+                    continue
+                left3 = sorted({i.code for i in (r3.issues or []) if getattr(i, "level", "") == "ERROR"})
+                if "TWLIFT" in left3:
+                    continue
+                merged, left, crossed = dict(merged, **c3), left3, o3.get("label", "its lift-off fix")
+                why_cross = "on its own it sizes but cannot lift off, so the lift-off fix is taken on too"
+                break
         sized_words = ok_words + (f", but still breaks {', '.join(left)}" if left else "")
         if crossed is not None and not landed:
             # the step across did not land either: offered as it was, with what it met on its own
@@ -1647,8 +1706,7 @@ def _land_fixes(design_path, assump_path, overrides, options, message=None, inpu
         if landed and crossed is not None:
             out.append(dict({k: v for k, v in o.items() if k not in ("path", "value")}, set=merged,
                             label=f"{o.get('label', 'Fix it')}, then {crossed[:1].lower()}{crossed[1:]}",
-                            note=(o.get("note") or "") + ("; " if o.get("note") else "") + "on its own it is refused "
-                                 "next for something else, whose fix this takes on too; changes "
+                            note=(o.get("note") or "") + ("; " if o.get("note") else "") + why_cross + "; changes "
                                  + ", ".join(sorted(merged)) + f"; checked: it {sized_words}"))
         elif landed and merged == ch:
             out.append(_noted(o, f"checked: it {sized_words}"))
@@ -2883,12 +2941,15 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(409, {"error": str(ex), "exists": True, "path": ex.path})
             if u.path == "/api/group":
                 # a new group of your designs: a folder under designs/ (asked for 2026-12-28)
-                g = str(b.get("name") or "").strip()
-                if not g:
+                g = b.get("name")
+                if g is None or (isinstance(g, str) and not g.strip()):
                     return self._send(400, {"error": "give the group a name"})
-                existed = g in user_groups()
-                group_dir(g, create=True)
-                return self._send(200, {"group": g, "existed": existed, "user_groups": user_groups()})
+                had = {n.lower() for n in user_groups()}
+                try:
+                    g = os.path.basename(group_dir(g, create=True))
+                except ConfigError as ex:
+                    return self._send(400, {"error": str(ex), "suggest": group_suggestion(g)})     # as spelt on disk, when it was there already
+                return self._send(200, {"group": g, "existed": g.lower() in had, "user_groups": user_groups()})
             if u.path == "/api/stage_type":
                 # Changing a stage from liquid to solid adds and removes keys, so it cannot be an override:
                 # the document is transformed and parked as a draft, which the page then loads.

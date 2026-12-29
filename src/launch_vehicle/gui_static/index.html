@@ -2874,6 +2874,7 @@ async function api(path, opts) {
     err.field = j.field || null;
     err.options = j.options || null;
     err.fields = j.fields || null;           // every input the refusal names, not only the first
+    err.suggest = j.suggest || null;         // a value that would be taken (a group name)
     throw err;
   }
   return j;
@@ -5400,7 +5401,17 @@ async function addGroup() {
     $("#saveNote").textContent = out.existed ? `There is already a group "${out.group}"; it is picked.`
                                              : `Group "${out.group}" made; the design will be saved in it.`;
     return true;
-  } catch (e) { $("#saveNote").textContent = e.message; return false; }
+  } catch (e) {
+    $("#saveNote").textContent = e.message;
+    if (e.suggest) {                           // the one-click way out: a name that is taken
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "primary"; b.style.marginLeft = "8px";
+      b.textContent = `Use "${e.suggest}"`;
+      b.onclick = () => { $("#grpNewName").value = e.suggest; addGroup(); };
+      $("#saveNote").append(" ", b);
+    }
+    return false;
+  }
 }
 $("#grpNewGo").onclick = addGroup;
 $("#grpNewName").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); addGroup(); } };

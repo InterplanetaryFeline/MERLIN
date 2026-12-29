@@ -235,30 +235,49 @@ def draw_orbit(trk, path_png=None, path_pdf=None, title=""):
     shows it meeting the circular-orbit speed. Laid out as the KSP trajectory check's orbit figure
     (tools/ksp_trajectory_check.py), with MERLIN's flight alone."""
     import math
+    if not trk.get("left_pad", True):
+        # nothing to draw: four empty panels under "it comes down before it has the speed" (review/REVIEW_34.md N-c)
+        fig, ax = plt.subplots(figsize=(12.6, 4.0))
+        ax.axis("off")
+        ax.text(0.5, 0.55, f"The vehicle does not leave the pad: the highest it gets is {trk.get('peak_alt_m', 0.0):,.0f} m,"
+                " so there is no path or orbit to draw.", ha="center", va="center", fontsize=12)
+        ax.text(0.5, 0.35, "Its thrust at lift-off is below its weight; the Summary's checks say by how much and offer the fix.",
+                ha="center", va="center", fontsize=9.5, color="0.35")
+        fig.suptitle(title or "The orbit", fontsize=11.5)
+        _save(fig, path_png, path_pdf)
+        return fig
     fig, axes = plt.subplots(2, 2, figsize=(12.6, 9.4))
     (a1, a2), (a3, a4) = axes
     n = trk["n_flight"]
     R = trk["r_planet_m"]
     t_min = [x / 60.0 for x in trk["t_s"]]
-    once = "" if trk["period_s"] is None else (", then where it comes down" if trk["meets_ground"]
-                                                else ", then once round its orbit")
+    floor_km = (trk.get("comes_down_at_m") or 0.0) / 1e3
+    down = f"falls below {floor_km:,.0f} km" if floor_km else "meets the ground"
+    once = "" if trk["period_s"] is None else (f", then where it {down if floor_km else 'comes down'}"
+                                                if trk["meets_ground"] else ", then once round its orbit")
     flown, after = "the flight", "once round (two-body)"
 
-    # ground track
+    # ground track; a slow orbit wraps round the turning Earth many times (an 11-day SLS orbit drew a stack of
+    # stripes, review/REVIEW_34.md N-d), so the track after the flight is drawn for a day at most
+    m = len(trk["t_s"])
+    day_cut = m > n and trk["t_s"][-1] - trk["t_s"][n - 1] > 86400.0
+    if day_cut:
+        m = max(i for i, x in enumerate(trk["t_s"]) if x - trk["t_s"][n - 1] <= 86400.0) + 1
     xs, ys = _broken(trk["lon_deg"][:n], trk["lat_deg"][:n])
     a1.plot(xs, ys, color=ACC, lw=1.8, label=flown)
-    if len(trk["t_s"]) > n:
-        xs, ys = _broken(trk["lon_deg"][n - 1:], trk["lat_deg"][n - 1:])
-        a1.plot(xs, ys, color=ACC, lw=1.1, ls="--", label=after if not trk["meets_ground"] else "the path after it")
+    if m > n:
+        xs, ys = _broken(trk["lon_deg"][n - 1:m], trk["lat_deg"][n - 1:m])
+        a1.plot(xs, ys, color=ACC, lw=1.1, ls="--",
+                label="the path after it" if trk["meets_ground"] else ("the first day after it (two-body)" if day_cut else after))
     a1.plot([trk["site_lon_deg"]], [trk["site_lat_deg"]], "k^", ms=7, label="the pad")
     if trk["meets_ground"]:
-        a1.plot([trk["lon_deg"][-1]], [trk["lat_deg"][-1]], "x", color=RED, ms=8, mew=2, label="meets the ground")
+        a1.plot([trk["lon_deg"][-1]], [trk["lat_deg"][-1]], "x", color=RED, ms=8, mew=2, label=down)
     lim = min(90.0, max(30.0, trk["inclination_deg"] + 12.0)) if trk["inclination_deg"] <= 90 else 90.0
     a1.set_xlim(-180, 180); a1.set_ylim(-lim, lim)
     a1.set_xticks(range(-180, 181, 60))
     a1.set_xlabel("longitude [deg]" if trk["longitude_given"] else "longitude from the pad [deg] (the site has no longitude)")
     a1.set_ylabel("latitude [deg]")
-    a1.set_title(f"Ground track{once} - inclination {trk['inclination_deg']:.1f} deg", fontsize=10)
+    a1.set_title(f"Ground track{', then the first day' if day_cut else once} - inclination {trk['inclination_deg']:.1f} deg", fontsize=10)
     a1.grid(alpha=0.3); a1.legend(fontsize=7.5, loc="lower left")
 
     # the flight in its orbit plane
@@ -275,6 +294,8 @@ def draw_orbit(trk, path_png=None, path_pdf=None, title=""):
     for e in trk["events"]:
         i = min(range(n), key=lambda j: abs(trk["t_s"][j] - e["t_s"]))
         a2.plot([X[i]], [Y[i]], "o", color=RED, ms=4, zorder=5)
+    if trk["meets_ground"]:
+        a2.plot([X[-1]], [Y[-1]], "x", color=RED, ms=8, mew=2, label=down)
     a2.plot([0], [R / 1e3], "k^", ms=7, label="the pad")
     a2.set_aspect("equal")
     from matplotlib.ticker import MaxNLocator
@@ -295,9 +316,12 @@ def draw_orbit(trk, path_png=None, path_pdf=None, title=""):
     # scaled to what was flown: a missed GTO drawn to 35,786 km is a flat line at zero
     apo_ok = [x for x in trk["apogee_alt_m"] if x == x]
     hi = max([max(apo_ok) if apo_ok else 0.0, tp or 0.0, 1e5])
+    same = tp is not None and ta is not None and abs(ta - tp) < 1.0
     for v, c, w in ((ta, RED, "apogee"), (tp, ACC, "perigee")):
-        if v is None:
+        if v is None or (same and w == "apogee"):
             continue
+        if same:                                     # a circular target: one line, or the red one hides under the blue
+            w = "perigee and apogee"
         if v <= 2.0 * hi:
             hi = max(hi, v)
             a3.axhline(v / 1e3, color=c, lw=1.0, ls="--", label=f"{w} asked for, {v/1e3:,.0f} km")
@@ -305,7 +329,7 @@ def draw_orbit(trk, path_png=None, path_pdf=None, title=""):
             a3.plot([], [], color=c, lw=1.0, ls="--", label=f"{w} asked for, {v/1e3:,.0f} km (above the plot)")
     a3.axhline(0, color="0.6", lw=0.8)
     hi /= 1e3
-    a3.set_ylim(-0.35 * hi, 1.3 * hi)
+    a3.set_ylim(-0.35 * hi, 1.6 * hi)                # room for the legend above the target lines
     a3.set_xlabel("time from lift-off [min]"); a3.set_ylabel("altitude [km]")
     a3.set_title("The orbit it is on, as it climbs (osculating, two-body)", fontsize=10)
     a3.grid(alpha=0.3); a3.legend(fontsize=7.5, loc="upper left")

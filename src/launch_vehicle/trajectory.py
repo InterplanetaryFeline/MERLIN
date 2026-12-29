@@ -981,8 +981,14 @@ def orbit_track(res, traj, n_rev: int = 360) -> dict | None:
     the inertial central angle from the pad is x/R + omega_frame t. The plane is fixed in space: the pad is at angle
     u0 from the ascending node (ascent.start_angle) at lift-off, and latitude and longitude follow from spherical
     trigonometry with the Earth turned underneath. After the last recorded sample the vehicle is carried on as a
-    two-body orbit with the true mu, without the bulge, for one period, or until the path meets the ground. What
-    this draws is the flight already computed; nothing here changes a result."""
+    two-body orbit for one period, or until the path meets the ground (or, on a path whose perigee is under the
+    100 km floor insertion_orbit judges by, until it falls below that floor). What this draws is the flight already
+    computed; nothing here changes a result.
+
+    The two-body sums use the pull the verdict uses: with the Earth's bulge (M127) the local mu_at of ascent.Flight,
+    mu (1 - 1.5 J2 (R/r)^2 (3 sin^2(phi) - 1)), at each sample, and at the end the final state's mu_local. With the
+    true mu instead, the curves ended 420-480 km above the headline's apogee on a GTO and 19 km under its perigee at
+    latitude 62 (review/REVIEW_34.md N-b)."""
     if traj is None or not getattr(traj, "attempted", True) or len(traj.t_s) < 2:
         return None
     from .units import EARTH_MODELS
@@ -1002,34 +1008,47 @@ def orbit_track(res, traj, n_rev: int = 360) -> dict | None:
     om = om_e * math.cos(math.radians(lat0)) * math.sin(math.radians(az))
     inc = math.radians(float(info.get("inclination_deg", abs(lat0))))
     p0 = math.radians(lat0)
+    from .ascent import start_angle
+    u0 = start_angle(p0, inc, math.radians(az))
+    # the pull the verdict judges by: the local mu with the bulge, as ascent.Flight.mu_at
+    j2 = earth.j2 if (getattr(earth, "j2_in_ascent", False) and fin and fin.get("mu_local", mu) != mu) else 0.0
+    def mu_at(r_, a_):
+        s_ = math.sin(inc) * math.sin(u0 + a_)
+        return mu * (1.0 - 1.5 * j2 * (R / r_) ** 2 * (3.0 * s_ * s_ - 1.0))
     t = list(traj.t_s)
     ang = [x / R + om * tt for x, tt in zip(traj.x_m, t)]
     rad = [R + h for h in traj.h_m]
     vh = [v * math.cos(math.radians(g)) + om * r for v, g, r in zip(traj.v_mps, traj.gamma_deg, rad)]
     vr = [v * math.sin(math.radians(g)) for v, g in zip(traj.v_mps, traj.gamma_deg)]
     n_flight = len(t)
+    left_pad = max(traj.h_m) >= 100.0
     # the orbit it ends on, once round
-    r_end, vh_end, vr_end = rad[-1], vh[-1], vr[-1]
+    r_end, vh_end, vr_end, mu_end = rad[-1], vh[-1], vr[-1], mu_at(rad[-1], ang[-1])
     if fin:
         r_end, vh_end, vr_end = R + fin["h_m"], fin["horizontal_mps"], fin["vertical_mps"]
-    eps = 0.5 * (vh_end ** 2 + vr_end ** 2) - mu / r_end
+        mu_end = fin.get("mu_local", mu)
+        if abs(fin.get("t_s", t[-1]) - t[-1]) < 1e-3:       # the last sample is the final state: end on its numbers
+            rad[-1], vh[-1], vr[-1] = r_end, vh_end, vr_end
+    ins = traj.insertion or {}
+    # a path under the floor the verdict uses is not an orbit: it is drawn down to that floor, not round and round
+    floor = ORBIT_FLOOR_ALTITUDE_M if ins.get("verdict") == "suborbital" else 0.0
+    eps = 0.5 * (vh_end ** 2 + vr_end ** 2) - mu_end / r_end
     period, landed = None, False
     if eps < 0.0 and vh_end > 0.0:
-        a = -mu / (2.0 * eps)
-        period = 2.0 * math.pi * math.sqrt(a ** 3 / mu)
+        a = -mu_end / (2.0 * eps)
+        period = 2.0 * math.pi * math.sqrt(a ** 3 / mu_end)
         dts = [period * k / n_rev for k in range(1, n_rev + 1)]
-        da, rr = _kepler_path(r_end, vh_end, vr_end, mu, dts)
-        t_end, a_end = t[-1], ang[-1]
+        da, rr = _kepler_path(r_end, vh_end, vr_end, mu_end, dts)
+        t_end, a_end, r_prev = t[-1], ang[-1], r_end
         for dt, d_a, r_ in zip(dts, da, rr):
-            if r_ < R:                                   # the path meets the ground: it is not an orbit
+            if r_ < R or (floor and r_ < R + floor and r_ < r_prev):   # it meets the ground (or falls below the floor)
                 landed = True
                 break
             t.append(t_end + dt)
             ang.append(a_end + d_a)
             rad.append(r_)
+            r_prev = r_
     # ground track: the plane fixed in space, the Earth turning under it
-    from .ascent import start_angle
-    u0 = start_angle(p0, inc, math.radians(az))
     node = math.radians(lon0) - math.atan2(math.cos(inc) * math.sin(u0), math.cos(u0))
     lat, lon = [], []
     for a_, tt in zip(ang, t):
@@ -1037,20 +1056,21 @@ def orbit_track(res, traj, n_rev: int = 360) -> dict | None:
         lat.append(math.degrees(math.asin(max(-1.0, min(1.0, math.sin(inc) * math.sin(u))))))
         lo = math.degrees(node + math.atan2(math.cos(inc) * math.sin(u), math.cos(u)) - om_e * tt)
         lon.append((lo + 180.0) % 360.0 - 180.0)
-    # osculating perigee and apogee along the flight (two-body, true mu)
+    # osculating perigee and apogee along the flight (two-body, with the pull the verdict uses)
     peri, apo = [], []
-    for r_, a_h, a_v in zip(rad[:n_flight], vh, vr):
-        e_ = 0.5 * (a_h * a_h + a_v * a_v) - mu / r_
+    for i_, (r_, a_h, a_v) in enumerate(zip(rad[:n_flight], vh, vr)):
+        m_ = mu_end if i_ == n_flight - 1 else mu_at(r_, ang[i_])
+        e_ = 0.5 * (a_h * a_h + a_v * a_v) - m_ / r_
         L = r_ * a_h
-        ecc = math.sqrt(max(0.0, 1.0 + 2.0 * e_ * L * L / (mu * mu)))
-        pp = L * L / mu
+        ecc = math.sqrt(max(0.0, 1.0 + 2.0 * e_ * L * L / (m_ * m_)))
+        pp = L * L / m_
         peri.append(pp / (1.0 + ecc) - R)
         apo.append(pp / (1.0 - ecc) - R if e_ < 0.0 and ecc < 1.0 else float("nan"))
     o = info.get("orbit")
-    ins = traj.insertion or {}
     return dict(t_s=t, angle_rad=ang, r_m=rad, lat_deg=lat, lon_deg=lon, n_flight=n_flight,
                 v_inertial_mps=[math.hypot(a_h, a_v) for a_h, a_v in zip(vh, vr)],
                 perigee_alt_m=peri, apogee_alt_m=apo, period_s=period, meets_ground=landed,
+                comes_down_at_m=floor, left_pad=left_pad, peak_alt_m=max(traj.h_m),
                 r_planet_m=R, mu=mu, site_lat_deg=lat0, site_lon_deg=lon0, longitude_given=lon_given is not None,
                 inclination_deg=math.degrees(inc), azimuth_deg=az, earth_turning=rot,
                 target_perigee_alt_m=getattr(o, "perigee_alt_m", None), target_apogee_alt_m=getattr(o, "apogee_alt_m", None),
