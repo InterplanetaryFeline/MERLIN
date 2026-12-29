@@ -1033,8 +1033,11 @@ def orbit_track(res, traj, n_rev: int = 360) -> dict | None:
     # a path under the floor the verdict uses is not an orbit: it is drawn down to that floor, not round and round
     floor = ORBIT_FLOOR_ALTITUDE_M if ins.get("verdict") == "suborbital" else 0.0
     eps = 0.5 * (vh_end ** 2 + vr_end ** 2) - mu_end / r_end
+    ecc_end = math.sqrt(max(0.0, 1.0 + 2.0 * eps * (r_end * vh_end) ** 2 / (mu_end * mu_end)))
     period, landed = None, False
-    if eps < 0.0 and vh_end > 0.0:
+    # a vehicle that never left the pad is not carried round: launched north with no Earth turning under the plane its
+    # speed is ~0, the orbit a line (e = 1), and the two-body path divided by zero (review/REVIEW_35.md N1)
+    if left_pad and eps < 0.0 and vh_end > 0.0 and ecc_end < 1.0 - 1e-9:
         a = -mu_end / (2.0 * eps)
         period = 2.0 * math.pi * math.sqrt(a ** 3 / mu_end)
         dts = [period * k / n_rev for k in range(1, n_rev + 1)]

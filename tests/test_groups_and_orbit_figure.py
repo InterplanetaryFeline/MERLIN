@@ -11,6 +11,7 @@ import shutil
 import tempfile
 
 import pytest
+from unittest import mock
 
 from launch_vehicle import charts, trajectory, webgui
 from launch_vehicle.config_io import ConfigError
@@ -89,6 +90,46 @@ def test_a_refused_group_name_comes_with_one_that_is_taken():
             webgui.group_dir(want)
     s = _page()
     assert "err.suggest = j.suggest" in s and "e.suggest" in s.split("async function addGroup()")[1][:1500]
+
+
+def test_a_group_name_that_is_a_file_in_designs_is_refused_not_a_trace():
+    """makedirs on a file raised FileExistsError, a trace in the answer (review/REVIEW_35.md G6)."""
+    d = tempfile.mkdtemp()
+    try:
+        open(os.path.join(d, "notes.txt"), "w").close()
+        with mock.patch.object(webgui, "SAVE_DIR", d):
+            for n in ("notes.txt", "NOTES.TXT"):
+                with pytest.raises(ConfigError, match="already has a file"):
+                    webgui.group_dir(n, create=True)
+                assert webgui.group_suggestion(n) == n.replace(".", "_")
+            # a device name with an extension, and nothing left after the dots, still get a way out (G7)
+            assert webgui.group_suggestion("nul.tar.gz") == "nul_tar_gz"
+            assert webgui.group_suggestion("..") == "new group"
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def test_a_file_name_that_windows_keeps_for_a_device_is_renamed():
+    assert webgui._safe_name("CON") == "CON_design"          # review/REVIEW_35.md G8
+    assert webgui._safe_name("lpt1.v2") == "lpt1_design.v2"
+    assert webgui._safe_name("Falcon") == "Falcon"
+    # no double extension (review/REVIEW_36.md G10)
+    assert webgui._safe_name("aux.yaml") == "aux_design"
+    assert webgui._safe_name("my rocket.YML") == "my_rocket"
+
+
+def test_a_suggestion_is_numbered_when_the_close_name_is_taken():
+    """"drafts" gave "new group 2" once "drafts designs" existed, and after "new group 9" nothing (REVIEW_36.md G9)."""
+    d = tempfile.mkdtemp()
+    try:
+        with mock.patch.object(webgui, "SAVE_DIR", d):
+            os.mkdir(os.path.join(d, "drafts designs"))
+            assert webgui.group_suggestion("drafts") == "drafts designs 2"
+            for i in ["", *(f" {k}" for k in range(2, 12))]:
+                os.mkdir(os.path.join(d, "new group" + i))
+            assert webgui.group_suggestion("..") == "new group 12"
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
 
 
 def test_a_group_is_found_whatever_the_case_it_is_typed_in():
@@ -206,6 +247,25 @@ def test_a_vehicle_that_never_leaves_the_pad_gets_a_sentence_not_four_empty_pane
         shutil.rmtree(d, ignore_errors=True)
 
 
+def test_a_vehicle_that_stands_still_on_a_polar_heading_does_not_break_the_figure():
+    """North from the pad the turning frame adds almost no speed, the 'orbit' is a line (e = 1), and the two-body path
+    divided by zero, so Figure T2 was missing (review/REVIEW_35.md N1)."""
+    import copy
+    res = default_sized()
+    tr = copy.copy(trajectory.fly_design(res, **trajectory.flight_options(res.spec)))
+    tr.t_s, tr.x_m, tr.h_m, tr.v_mps, tr.gamma_deg = [0.0, 0.75], [0.0, 0.0], [0.0, -1.0], [0.0, 1e-9], [0.0, 0.0]
+    fin = dict(tr.final_state, t_s=0.75, h_m=-1.0, horizontal_mps=1e-9, vertical_mps=0.0)
+    tr.final_state = fin
+    trk = trajectory.orbit_track(res, tr)
+    assert trk["left_pad"] is False and trk["period_s"] is None and len(trk["t_s"]) == trk["n_flight"]
+
+
+def test_the_gmat_refusal_quotes_the_perigee_the_verdict_quotes():
+    with open(os.path.join(webgui.ROOT, "src", "launch_vehicle", "gmat_export.py"), encoding="utf-8") as fh:
+        s = fh.read()
+    assert 'ins_p = (getattr(traj, "insertion", None) or {}).get("perigee_alt_m")' in s    # REVIEW_35.md N2
+
+
 def test_a_slow_orbit_is_tracked_over_the_ground_for_a_day():
     with open(os.path.join(webgui.ROOT, "src", "launch_vehicle", "charts.py"), encoding="utf-8") as fh:
         s = fh.read()
@@ -220,6 +280,8 @@ def test_unfreezing_the_shipped_falcon_heavy_takes_on_the_thrust_it_needs_to_lif
     unf = [o for o in af["options"] if o["label"].startswith("Unfreeze stage 1")]
     assert unf and all(", then " in o["label"] for o in unf), [o["label"] for o in unf]
     assert all("TWLIFT" not in (o.get("note") or "") for o in unf)
+    # and flown, since the result misses its orbit: the note says what the flight gives (review/REVIEW_35.md F5)
+    assert all("flown with it" in (o.get("note") or "") for o in af["options"] if "checked: it sizes" in (o.get("note") or ""))
 
 
 def test_a_flight_that_comes_back_down_is_drawn_to_where_it_meets_the_ground():

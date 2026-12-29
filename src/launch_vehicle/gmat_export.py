@@ -71,8 +71,11 @@ def orbit_elements(res, traj) -> dict:
     a, h = -mu / (2 * eps), r * vh
     ex, ey = h * h / (mu * r) - 1.0, h * vr / mu                     # e cos(nu), e sin(nu)
     e = math.hypot(ex, ey)
-    if a * (1 - e) - R < 100e3:
-        hp = (a * (1 - e) - R) / 1e3
+    ins_p = (getattr(traj, "insertion", None) or {}).get("perigee_alt_m")
+    if a * (1 - e) - R < 100e3 or (ins_p is not None and ins_p < 100e3):
+        # the number the orbit check quotes, from the local pull with the bulge: "comes down to 90 km" here against
+        # "82 x 185 km" in the verdict for the same flight (review/REVIEW_35.md N2)
+        hp = (ins_p if ins_p is not None else a * (1 - e) - R) / 1e3
         # "comes down to -520 km" read oddly for a perigee under the ground (review/REVIEW_19.md B7)
         raise GmatExportError((f"the flight ends on a path whose lowest point is {-hp:,.0f} km below the ground, so it falls back"
                                if hp < 0 else f"the flight ends on a path that comes down to {hp:,.0f} km, below GMAT's "

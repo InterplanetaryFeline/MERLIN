@@ -185,8 +185,11 @@ def size_motor_case(D_ext: float, m_prop_loaded_kg: float, rho_prop: float, dome
                 # other designs, and it is nearly free - 2 % to 20 % moves that vehicle's GLOM by 0.2 %.
                 {"label": f"Make this stage no wider than {0.95 * D_max:.3f} m",
                  "path": "diameter_m", "value": round(0.95 * D_max, 3),
+                 # it promised "it stays feasible once the design re-converges", and on Epsilon at 300 kg and
+                 # Minotaur I at 50 kg the stage below was then too wide for its own propellant (review/REVIEW_36.md K1)
                  "note": "5 % inside the widest motor whose two domes still fit inside the propellant "
-                         "volume, so that it stays feasible once the design re-converges"},
+                         "volume, with room for the propellant to move as the design re-converges; a smaller "
+                         "payload can leave the stage below too wide as well, and its own fix then says so"},
                 {"label": f"Carry at least {m_min:,.0f} kg of propellant at {2*(R + wall_t_m):.3f} m",
                  "note": "propellant mass follows from the delta-v split, so raise this stage's share of "
                          "the delta-v, or the payload, rather than typing a propellant mass"},

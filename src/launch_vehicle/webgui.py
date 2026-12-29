@@ -70,17 +70,27 @@ def user_groups() -> list:
 
 def group_suggestion(name) -> str:
     """A name close to `name` that group_dir takes: the one-click way out of a refusal. "" when there is none."""
-    g = re.sub(r"[^A-Za-z0-9 _.\-]+", "_", str(name if name is not None else "")).strip().strip(".").strip()[:52]
-    if not g:
-        return ""
-    if g.lower() in RESERVED_GROUPS or g.split(".")[0].strip().lower() in _WINDOWS_DEVICES:
-        g = f"{g} designs"
-    try:
-        group_dir(g)
-    except ConfigError as ex:
-        if "there is no group" not in str(ex):
-            return ""
-    return g
+    g = re.sub(r"[^A-Za-z0-9 _.\-]+", "_", str(name if name is not None else "")).strip().strip(".").strip()[:50]
+    # "nul.tar.gz designs" is still "nul" to Windows, and ".." leaves nothing: neither had a way out (REVIEW_35.md G7)
+    flat = re.sub(r"\s*\.\s*", "_", g)
+    # numbered forms of the close name before an unrelated one: "drafts" gave "new group 2" once "drafts designs" was
+    # there, and after "new group 9" nothing (review/REVIEW_36.md G9)
+    def state(c):                                        # "new", "there" (a group already), or "bad" (refused)
+        try:
+            group_dir(c)
+            return "there"
+        except ConfigError as ex:
+            return "new" if "there is no group" in str(ex) else "bad"
+    bases = list(dict.fromkeys(x for x in (g, flat, f"{g} designs", f"{flat} designs") if x))
+    for c in bases:
+        if state(c) == "new":
+            return c
+    first = next((b for b in bases if state(b) == "there"), None)
+    for b in ([first] if first else []) + ["new group"]:
+        for c in [b] + [f"{b} {i}" for i in range(2, 100)]:
+            if state(c) == "new":
+                return c
+    return ""
 
 
 def group_dir(name, create=False) -> str:
@@ -105,6 +115,9 @@ def group_dir(name, create=False) -> str:
     except OSError:
         pass
     d = os.path.join(SAVE_DIR, g)
+    if os.path.exists(d) and not os.path.isdir(d):
+        # a file of that name (my_library.yaml): makedirs raised FileExistsError, a trace (review/REVIEW_35.md G6)
+        raise ConfigError(f"'{g}' cannot be a group name: designs/ already has a file called that")
     if create:
         os.makedirs(d, exist_ok=True)
     elif not os.path.isdir(d):
@@ -1653,30 +1666,6 @@ def _land_fixes(design_path, assump_path, overrides, options, message=None, inpu
                     break
                 merged.update(_changes(o2))
                 last = o2
-        if (landed and "TWLIFT" in left and r2 is not None and crossed is None and not inputs_only
-                and time.time() - t0 < LAND_FIXES_CROSS_BUDGET_S):
-            # it sizes but cannot lift off: the shipped Falcon Heavy, all frozen, offered a plain "Unfreeze stage 1",
-            # which sized to a lift-off T/W of 0.98 (review/REVIEW_34.md F5). The lift-off fix is taken on with it,
-            # when the two together size and lift off
-            tw_iss = next((i for i in (r2.issues or []) if getattr(i, "code", "") == "TWLIFT"), None)
-            for o3 in (getattr(tw_iss, "options", None) or []):
-                c3 = _changes(o3) if isinstance(o3, dict) else {}
-                if not c3 or set(c3) & set(merged) or time.time() - t0 > LAND_FIXES_CROSS_BUDGET_S:
-                    continue
-                try:
-                    from .optimization import apply_optimum
-                    sp, _note = apply_optimum(load_design(design_path, assump_path, dict(overrides or {}, **merged, **c3)))
-                    r3 = size_vehicle(sp, keep_history=False)
-                except Exception:                        # noqa: BLE001 - this one does not land it
-                    continue
-                if not getattr(r3, "converged", True):
-                    continue
-                left3 = sorted({i.code for i in (r3.issues or []) if getattr(i, "level", "") == "ERROR"})
-                if "TWLIFT" in left3:
-                    continue
-                merged, left, crossed = dict(merged, **c3), left3, o3.get("label", "its lift-off fix")
-                why_cross = "on its own it sizes but cannot lift off, so the lift-off fix is taken on too"
-                break
         sized_words = ok_words + (f", but still breaks {', '.join(left)}" if left else "")
         if crossed is not None and not landed:
             # the step across did not land either: offered as it was, with what it met on its own
@@ -1703,6 +1692,38 @@ def _land_fixes(design_path, assump_path, overrides, options, message=None, inpu
                 landed, crossed = True, f"undo your change to {parent}"
                 sized_words = ok_words + (f", but still breaks {', '.join(left)}" if left else "")
                 break
+        if (landed and "TWLIFT" in left and r2 is not None and not inputs_only
+                and time.time() - t0 < LAND_FIXES_CROSS_BUDGET_S):
+            # it sizes but cannot lift off: the shipped Falcon Heavy, all frozen, offered a plain "Unfreeze stage 1",
+            # which sized to a lift-off T/W of 0.98 (review/REVIEW_34.md F5). The lift-off fix is taken on with it,
+            # when the two together size and lift off
+            tw_iss = next((i for i in (r2.issues or []) if getattr(i, "code", "") == "TWLIFT"), None)
+            for o3 in (getattr(tw_iss, "options", None) or []):
+                c3 = _changes(o3) if isinstance(o3, dict) else {}
+                if not c3 or set(c3) & set(merged) or time.time() - t0 > LAND_FIXES_CROSS_BUDGET_S:
+                    continue
+                try:
+                    from .optimization import apply_optimum
+                    sp, _note = apply_optimum(load_design(design_path, assump_path, dict(overrides or {}, **merged, **c3)))
+                    r3 = size_vehicle(sp, keep_history=False)
+                except Exception:                        # noqa: BLE001 - this one does not land it
+                    continue
+                if not getattr(r3, "converged", True):
+                    continue
+                left3 = sorted({i.code for i in (r3.issues or []) if getattr(i, "level", "") == "ERROR"})
+                if "TWLIFT" in left3:
+                    continue
+                lab3 = o3.get("label", "its lift-off fix")
+                if crossed is None:
+                    why_cross = "on its own it sizes but cannot lift off, so the lift-off fix is taken on too"
+                else:
+                    # after a step across: "Unfreeze stage 1, then undo your change to stages[0].tank" sized at a
+                    # lift-off T/W of 0.98 (review/REVIEW_35.md, F5 on round 34's case 5)
+                    lab3 = f"{crossed}, and {lab3[:1].lower()}{lab3[1:]}"
+                    why_cross += "; it then sizes but cannot lift off, so the lift-off fix is taken on too"
+                merged, left, crossed = dict(merged, **c3), left3, lab3
+                break
+        sized_words = ok_words + (f", but still breaks {', '.join(left)}" if left else "")
         if landed and crossed is not None:
             out.append(dict({k: v for k, v in o.items() if k not in ("path", "value")}, set=merged,
                             label=f"{o.get('label', 'Fix it')}, then {crossed[:1].lower()}{crossed[1:]}",
@@ -2113,6 +2134,37 @@ def _twlift_checked(design_path, assump_path, overrides, issues, res):
 ORBIT_FIX_CHECK_BUDGET_S = 60.0
 
 
+def _flown_fixes(design_path, assump_path, overrides, options, root=""):
+    """Each fix whose note says it sizes, sized and flown within ORBIT_FIX_CHECK_BUDGET_S: its note then says whether it
+    reaches orbit, and the ones that do go first. For fixes of a sized result that misses its orbit."""
+    from . import trajectory as _tj
+    from .optimization import apply_optimum
+    t0, good, rest = time.time(), [], []
+    for o in options or []:
+        ch = _changes(o) if isinstance(o, dict) else {}
+        nt = o.get("note") or "" if isinstance(o, dict) else ""
+        # every fix that sizes, chained ones too, whose notes say "checked: it sizes, but ..." after other words: those
+        # went unflown and never said they still miss (review/REVIEW_36.md R1)
+        if (not ch or "checked: it sizes" not in nt or "flown with it" in nt or o.get("refused")
+                or time.time() - t0 > ORBIT_FIX_CHECK_BUDGET_S):
+            rest.append(o)
+            continue
+        try:
+            sp, _n = apply_optimum(load_design(design_path, assump_path, dict(overrides or {}, **ch)))
+            oc = _tj.orbit_check(size_vehicle(sp, keep_history=False), None, root=root) or {}
+        except Exception:                                # noqa: BLE001 - unflown, its note stays as it was
+            rest.append(o)
+            continue
+        if oc.get("reached"):
+            good.append(dict(o, note=o["note"] + "; flown with it, it reaches orbit"))
+        else:
+            v = {"short": "in orbit but short of the one asked for", "suborbital": "not in orbit: it comes back down",
+                 "no_ascent": "the ascent does not close", "not_checked": "the sizing does not converge"}.get(
+                oc.get("verdict"), "the flight could not be checked")
+            rest.append(dict(o, note=o["note"] + f"; flown with it, it still misses: {v}", unlanded=True))
+    return good + rest
+
+
 def _orbitmiss_checked(design_path, assump_path, overrides, issues, root="", res=None):
     """The thrust fixes under ORBITMISS were "not sized before it is offered", and in four cases in each of three rounds
     they sized and still did not reach orbit: Soyuz with its boosters landing, Ariane 5 sent to a polar GEO from
@@ -2285,6 +2337,18 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
                 # (review/REVIEW_32.md N3): the fixes are checked, and chained, as a refusal's are. Frozen sizings are
                 # quick: under a second on that case (measured 2026-12-28)
                 it["options"] = _land_fixes(design_path, assump_path, overrides, it["options"], it.get("message"))
+                if any(i.get("code") == "ORBITMISS" and i.get("level") == "ERROR" for i in out["issues"]):
+                    # "Unfreeze stage 1, then raise the strap-on thrust" said "checked: it sizes" over a Falcon Heavy
+                    # that lifted off and came back down from 200 km (review/REVIEW_35.md F5): each is flown too
+                    it["options"] = _flown_fixes(design_path, assump_path, overrides, it["options"],
+                                                 root=os.path.dirname(os.path.abspath(design_path)))
+        for it in out["issues"]:
+            # a fix whose own check found the design refused with it is a button that cannot work: "Unfreeze stage 1"
+            # said so in its note and was still offered (review/REVIEW_36.md R3). Dropped where something else is left
+            opts = it.get("options") or []
+            keep = [o for o in opts if not (isinstance(o, dict) and o.get("refused"))]
+            if len(keep) < len(opts) and any(isinstance(o, dict) and _changes(o) for o in keep):
+                it["options"] = keep
         if overrides and not getattr(res, "converged", True):
             # a sizing that diverged: its other errors defer to CONV, and CONV had nothing to click (Atlas V sent
             # straight to GEO with 16 t, review/REVIEW_31.md N4). The design as saved sizes, so undoing is offered
@@ -2564,7 +2628,11 @@ def _rel(path) -> str:
 def _safe_name(name: str) -> str:
     """A file name from a person's title: no separators, no traversal, no surprises."""
     stem = _SAFE.sub("_", str(name or "").strip()).strip("._-")
-    return stem[:80]
+    stem = re.sub(r"\.ya?ml$", "", stem, flags=re.I).strip("._-")[:80]   # aux.yaml gave aux_design.yaml.yaml (REVIEW_36 G10)
+    head, dot, tail = stem.partition(".")
+    if head.strip().lower() in _WINDOWS_DEVICES:
+        stem = head + "_design" + dot + tail      # CON.yaml is a device to older Windows (review/REVIEW_35.md G8)
+    return stem
 
 
 # --------------------------------------------------------------------------- HTTP
