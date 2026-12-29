@@ -24,8 +24,8 @@ from validate_ascent import reference_tables                                    
 ASSUMP = os.path.join(ROOT, "config", "engineering_assumptions.yaml")
 
 
-def one(key, ref, model):
-    path = os.path.join(ROOT, "validation", key + ".yaml")
+def one(key, ref, model, folder="validation"):
+    path = os.path.join(ROOT, folder, key + ".yaml")
     spec, _note = apply_optimum(load_design(path, ASSUMP, {"mission.losses.model": model} if model else None))
     res = size_vehicle(spec, keep_history=False)
     if not res.converged:
@@ -67,6 +67,20 @@ def main(only=()):
             x = row[lab]
             print(f"{key:14s} {lab:10s} {time.time() - t:6.1f} s  " + (f"GLOM {100 * x['glom']:+.1f} %  length {100 * x['length']:+.1f} %  orbit {x['reaches']}"
                                                                        if "glom" in x else x["failed"][:100]), flush=True)
+        if os.path.exists(os.path.join(ROOT, "validation", "estimates", key + ".yaml")):
+            # the same vehicle with MERLIN's own engine-mass and casing estimates in place of the real engines' published
+            # masses (validation/estimates/, owner 2026-12-29), so the estimates stay measured
+            row["estimates"] = {}
+            for lab, model in (("formula", None), ("simulated", "simulated")):
+                t = time.time()
+                try:
+                    row["estimates"][lab], _k = one(key, ref, model, os.path.join("validation", "estimates"))
+                except Exception as ex:                              # noqa: BLE001 - a result too
+                    row["estimates"][lab] = {"failed": str(ex)[:200]}
+                x = row["estimates"][lab]
+                print(f"{key:14s} {lab:10s} {time.time() - t:6.1f} s  estimates: " + (
+                    f"GLOM {100 * x['glom']:+.1f} %  length {100 * x['length']:+.1f} %  orbit {x['reaches']}"
+                    if "glom" in x else x["failed"][:100]), flush=True)
         if "kind" not in row:
             row["kind"] = trust.kind_of(load_design(os.path.join(ROOT, "validation", key + ".yaml"), ASSUMP))
         rec["vehicles"][key] = row

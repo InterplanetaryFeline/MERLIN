@@ -255,7 +255,8 @@ mission:
       v: 0.0
       u: m/s
       d: Gust speed added on top of a 'steady' profile. REQUIRED for kind = steady and refused if left at zero, because Edberg & Costa give no increment for an arbitrary site and guessing one here would be indistinguishable
-        from the answer being right. Ignored for a gust_envelope profile
+        from the answer being right. A value above zero replaces the gust a profile file declares in its header; zero keeps the file's. A steady profile is never flown with no gust - for data that already contains the gust,
+        declare it gust_envelope instead. Ignored for a gust_envelope profile
       s: No Edberg & Costa value for an arbitrary site
       t: assumed
 fairing:
@@ -714,11 +715,11 @@ stages:
       s: Edberg & Costa Sec. 8.7.7
       t: reference
     name:
-      v: Generic LOX/RP-1 booster engine
+      v: Merlin 1D
       u: '-'
       d: Label
-      s: 'Representative placeholder, not a real engine datasheet: named from this stage''s propellants'
-      t: assumed
+      s: the database engine this stage names (engine.from_database)
+      t: reference
     n_engines:
       v: 9
       u: '-'
@@ -828,11 +829,11 @@ stages:
       s: 'SpaceX ''Falcon User''s Guide'' (2025-05-09), Sec. 2: Merlin 1D throttles from 190,000 to 108,300 lbf at sea level. Was 1 (no throttle) until 2026-12-23'
       t: reference
     from_database:
-      v: null
+      v: Merlin 1D
       u: '-'
       d: Name a row from config/engine_database.yaml and it fills thrust, Isp, chamber pressure, area ratio, mass, envelope and mixture ratio; leave empty for a rubber engine
-      s: Engine database
-      t: user
+      s: The engine this stage flies, named so that the engine database supplies what this case's own sources do not; the case's own figures win where both give one (owner, 2026-12-29)
+      t: reference
   propellant_combination:
     v: null
     u: '-'
@@ -1109,11 +1110,11 @@ stages:
       s: Edberg & Costa Sec. 8.7.7
       t: reference
     name:
-      v: Generic LOX/RP-1 vacuum engine
+      v: Merlin 1D Vacuum
       u: '-'
       d: Label
-      s: 'Representative placeholder, not a real engine datasheet: named from this stage''s propellants'
-      t: assumed
+      s: the database engine this stage names (engine.from_database)
+      t: reference
     n_engines:
       v: 1
       u: '-'
@@ -1223,11 +1224,11 @@ stages:
       s: 'SpaceX ''Falcon User''s Guide'' (2025-05-09), Sec. 2: MVac throttles from 220,500 to 140,679 lbf. Was 1 (no throttle) until 2026-12-23'
       t: reference
     from_database:
-      v: null
+      v: Merlin 1D Vacuum
       u: '-'
       d: Name a row from config/engine_database.yaml and it fills thrust, Isp, chamber pressure, area ratio, mass, envelope and mixture ratio; leave empty for a rubber engine
-      s: Engine database
-      t: user
+      s: The engine this stage flies, named so that the engine database supplies what this case's own sources do not; the case's own figures win where both give one (owner, 2026-12-29)
+      t: reference
   propellant_combination:
     v: null
     u: '-'

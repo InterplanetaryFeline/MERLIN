@@ -88,9 +88,14 @@ def entries(path: str | None = None) -> list:
            [dict(m, kind="solid") for m in db["motors"]]
 
 
+#: rows that were renamed, so a design saved under the old name still loads: "SSME 109%" became "RS-25" (owner, 2026-12-29)
+RENAMED = {"ssme 109%": "RS-25"}
+
+
 def find(name: str, path: str | None = None) -> dict:
+    want = RENAMED.get(str(name).strip().lower(), str(name))
     for e in entries(path):
-        if e["name"].lower() == str(name).lower():
+        if e["name"].lower() == want.lower():
             return e
     avail = ", ".join(sorted(e["name"] for e in entries(path)))
     raise EngineDBError(f"no engine or motor '{name}' in the database. Available: {avail}")

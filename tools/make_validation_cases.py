@@ -7,6 +7,7 @@ from launch_vehicle.config_io import _Loader
 
 BASE = yaml.load(open(os.path.join(ROOT, "config", "default_design.yaml"), encoding="utf-8"), Loader=_Loader)
 OUT = os.path.join(ROOT, "validation")
+OUT_EST = os.path.join(OUT, "estimates")      # the cases with MERLIN's own engine and casing mass estimates
 
 
 def get(d, path):
@@ -34,11 +35,79 @@ TW = {   # published/derived thrust-to-weight ratios used in "rubber-engine" mod
 }
 
 
+#: the real engine each stage flies, where config/engine_database.yaml has that engine (owner, 2026-12-29: "utilize real
+#: engines whenever possible"). Only the same engine and variant: not Atlas V's RL10A-4-2 (the database has the -4-1 and
+#: the C-1), Electron's vacuum Rutherford, Titan II's LR87/LR91-AJ-5/-7 (the database has the -11), Ariane 6's
+#: Vulcain 2.1 and Vinci, H3's LE-9 and LE-5B-3 or Delta II's AJ10-118K. The database holds no solid motors, and a
+#: liquid strap-on block cannot name an engine. Solid motors: those the database has (REAL_MOTORS); the strap-ons that
+#: are in it (Delta II's GEM-40, Atlas V's AJ-60A) already carry the same published figures, so they are left as typed.
+REAL_MOTORS = {"vega": ("P80FW", "Zefiro 23"), "pegasus_xl": ("Orion 50S XL",)}
+REAL_ENGINES = {
+    "ariane5_eca": ("Vulcain 2", "HM7B"), "atlas5_551": ("RD-180",), "delta2_7920": ("RS-27A",),
+    "delta4_heavy": ("RS-68A", "RL10B-2"), "electron": ("Rutherford",), "falcon9": ("Merlin 1D", "Merlin 1D Vacuum"),
+    "h2a_202": ("LE-7A", "LE-5B"), "soyuz2_1b": ("RD-108A", "RD-0124"), "saturn5": ("F-1", "J-2", "J-2"),
+    "sls_block1": ("RS-25", "RL10B-2"),
+}
+with open(os.path.join(ROOT, "config", "engine_database.yaml"), encoding="utf-8") as _f:
+    _RAW_DB = yaml.safe_load(_f)
+_DB = {e["name"]: e for e in (_RAW_DB.get("engines") or []) if isinstance(e, dict)}
+_DB_MOTORS = {m["name"]: m for m in (_RAW_DB.get("motors") or []) if isinstance(m, dict)}
+
+
+def real_engines(name, raw):
+    """Name each stage's real engine (REAL_ENGINES). The case's own sourced figures stay: the design wins over a
+    database row, and where the two disagree the sizing says so (ENGDB). The engine's published dry mass replaces the
+    Edberg & Costa MER, or an assumed mass, where the row has one; a mass the case's own source gives is kept."""
+    for i, eng in enumerate(REAL_ENGINES.get(name, ())):
+        if not eng:
+            continue
+        row, e = _DB[eng], raw["stages"][i]["engine"]
+        S(e, "from_database", eng, "The engine this stage flies, named so that the engine database supplies what this "
+          "case's own sources do not; the case's own figures win where both give one (owner, 2026-12-29)", "reference")
+        mm, mt = (e.get("mass_method") or {}).get("v"), (e.get("mass_user_per_engine_kg") or {}).get("t")
+        if row.get("mass_kg") and (mm == "mer" or mt == "assumed"):
+            S(e, "mass_method", "user", f"The published dry mass of the {eng} from the engine database, in place of "
+              + ("the Edberg & Costa mass estimate (Table 8.9)" if mm == "mer" else "an assumed mass"), "reference")
+            S(e, "mass_user_per_engine_kg", None, f"Filled from the engine database row '{eng}' ({row['mass_kg']:,.0f} kg)",
+              "reference")
+    for i, mot in enumerate(REAL_MOTORS.get(name, ())):
+        row, m = _DB_MOTORS[mot], raw["stages"][i]["motor"]
+        S(m, "from_database", mot, "The motor this stage flies, named so that the engine database supplies what this "
+          "case's own sources do not; the case's own figures win where both give one (owner, 2026-12-29)", "reference")
+        cm = (m.get("casing_mass_method") or {}).get("v")
+        if row.get("casing_k") and cm != "mass_fraction" and (m.get("casing_mass_fraction") or {}).get("v") is None:
+            S(m, "casing_mass_method", "mass_fraction", f"The published inert-to-propellant ratio of the {mot} from the "
+              f"engine database, in place of the {cm} casing estimate", "reference")
+            S(m, "casing_mass_fraction", None, f"Filled from the engine database row '{mot}' ({row['casing_k']})", "reference")
+
+
 def write(name, raw, meta):
+    raw = copy.deepcopy(raw)          # some cases are written twice from the same dict: change only this copy
     if name in TW:
         for i, (tw, src) in enumerate(TW[name]):
             S(raw["stages"][i], "engine.thrust_vac_per_engine_N", None, "rubber-engine mode: thrust follows T/W", "user")
             S(raw["stages"][i], "engine.thrust_to_weight_ignition", tw, src, "reference" if "ASSUMED" not in src else "assumed")
+    est = copy.deepcopy(raw)
+    real_engines(name, raw)
+    massy = lambda r: [(((s.get(b) or {}).get(k) or {}).get("v"), ((s.get(b) or {}).get(k) or {}).get("t"))
+                       for s in r["stages"] for b, k in (("engine", "mass_method"), ("engine", "mass_user_per_engine_kg"),
+                                                         ("motor", "casing_mass_method"))]
+    stale = os.path.join(OUT_EST, name + ".yaml")
+    if os.path.exists(stale):
+        os.remove(stale)
+    if massy(est) != massy(raw):
+        # the same case with MERLIN's own estimates of the engine and casing masses (owner, 2026-12-29: one set with the
+        # real engines, one that tests the estimates): validation/estimates/, measured beside the main set
+        _engine_names(est)
+        est["meta"] = dict(meta, name=f"{meta.get('name', name)} (MERLIN estimates)",
+                           description="The same case with MERLIN's own engine-mass and casing estimates in place of the "
+                                       "real engines' published masses, so that it tests the estimates. "
+                                       + str(meta.get("description") or ""))
+        os.makedirs(OUT_EST, exist_ok=True)
+        with open(os.path.join(OUT_EST, name + ".yaml"), "w", encoding="utf-8", newline="\n") as f:
+            f.write("# AUTO-GENERATED by tools/make_validation_cases.py - real-vehicle validation case with MERLIN's own "
+                    "engine-mass and casing estimates (validation/<name>.yaml flies the real engines).\n")
+            yaml.safe_dump(est, f, sort_keys=False, width=220)
     raw = copy.deepcopy(raw)
     _engine_names(raw)
     raw["meta"] = meta
@@ -1738,9 +1807,6 @@ S(st[1], "mixture_ratio_OF", 5.88, RL10B + ": O/F 5.88")
 st[1]["tank"]["diameter_m"] = L(3.6, "m", "Tank diameter inside the 5.0 m stage",
     "ASSUMED: the ICPS's dense LOX load fills only about 20 m3, where a 5.0 m tank's end caps already take "
     "45.7 m3. The same hydrolox LOX-tank effect documented for the Ariane 6 cases", "assumed")
-S(st[0], "engine.mass_method", "mer", "Edberg & Costa Table 8.9: no RS-25 dry mass taken from the sources here",
-  "assumed")
-S(st[1], "engine.from_database", "RL10B-2", RL10B + " - named so the database supplies its own figures")
 stage_common(st[0], "SLS core stage (4 x RS-25)", 8.4, 4, F_vac=9116000.0 / 4.0,
              isp_vac=452.3, isp_sl=369.1, mode="weighted",
              eps=(69.0, "Assumed (RS-25 nozzle area ratio 69:1)", "assumed"),

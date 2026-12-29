@@ -469,7 +469,7 @@ engines:
   source: Edberg & Costa Table 4.13, p.243
   throttle_min: null
   throttle_source: 'Wikipedia ''RS-68'' (read 2026-11-30) gives a throttle range for the RS-68 only; none is recorded for the RS-68A'
-- name: SSME 109%
+- name: RS-25
   kind: liquid
   cycle: staged_combustion
   fuel: LH2
@@ -485,7 +485,8 @@ engines:
   length_m: 4.27
   exit_diameter_m: 2.44
   confidence: published
-  source: 'Edberg & Costa Table 4.14, p.245 for thrust, Isp, Pc and area ratio; dry mass 7,774 lb = 3,526 kg from the
+  source: 'The Space Shuttle main engine at 109 % of rated power, as SLS flies it (Edberg & Costa Table 4.14 calls it
+    "SSME 109%"; renamed RS-25 at the owner''s request, 2026-12-29). Edberg & Costa Table 4.14, p.245 for thrust, Isp, Pc and area ratio; dry mass 7,774 lb = 3,526 kg from the
     L3Harris/Aerojet Rocketdyne RS-25 spec sheet (2024). NOTE A DISAGREEMENT: that sheet gives the expansion
     ratio as 69:1 and the chamber pressure as 2,994 psia (20.6 MPa), against Edberg & Costa''s 77.5 and 22.48 MPa.
     Edberg & Costa''s figures are kept here so the row stays an Edberg & Costa row, but the engine-mass MER is sensitive to

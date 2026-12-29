@@ -21,10 +21,10 @@ result and falls back to the case's own split when the optimum does not reach or
 <!-- generated: readme_summary (tools/doc_tables.py; edit the data, not this table) -->
 | Loss model | Vehicles | Size | Reach orbit when flown | Median absolute error | Within 10 % | Within 20 % |
 |---|---|---|---|---|---|---|
-| Edberg & Costa's (default) | All 24 | 24 | 18 | 10.8 % | 9 | 19 |
-|  | 17 with liquid core stages | 17 | 12 | 10.7 % | 8 | 15 |
-|  | 7 with solid core stages | 7 | 6 | 10.8 % | 1 | 4 |
-| The vehicle's own simulated flight | All 24 | 19 | 19 | 15.4 % | 5 | 15 |
+| Edberg & Costa's (default) | All 24 | 24 | 18 | 10.8 % | 10 | 20 |
+|  | 17 with liquid core stages | 17 | 12 | 9.2 % | 9 | 15 |
+|  | 7 with solid core stages | 7 | 6 | 10.8 % | 1 | 5 |
+| The vehicle's own simulated flight | All 24 | 19 | 19 | 14.5 % | 7 | 15 |
 <!-- end generated -->
 
 The split optimiser on its own, which is what §2 attributes the errors with, gives:
@@ -32,8 +32,8 @@ The split optimiser on its own, which is what §2 attributes the errors with, gi
 <!-- generated: optimiser_summary (tools/doc_tables.py; edit the data, not this table) -->
 | | N | median \|GLOM error\| | mean |
 |---|---|---|---|
-| **All-liquid vehicles (strap-ons included)** | 17 | **14.2 %** | 12.7 % |
-| **Vehicles with serial solid stages** | 7 | **18.4 %** | 14.7 % |
+| **All-liquid vehicles (strap-ons included)** | 17 | **13.3 %** | 12.7 % |
+| **Vehicles with serial solid stages** | 7 | **16.1 %** | 14.8 % |
 <!-- end generated -->
 
 Minotaur I is the strongest independent check on the solids: a four-stage solid spanning 770 kg to 20,785 kg of
@@ -53,14 +53,14 @@ Costa's steel constant lands within −2 % and +5 %. Scout G-1 therefore keeps `
 
 Two cautions: a motor below roughly one tonne of propellant is badly served by every relation here (real inert fractions
 climb to 0.16–0.19 and nothing reproduces that), and the solid error has no one sign: with the optimised split Scout G-1
-comes out <!--v:opt.scout_g1-->-10.8 %<!--/v-->, Pegasus XL <!--v:opt.pegasus_xl-->-20.3 %<!--/v--> and Epsilon <!--v:opt.epsilon-->-27.8 %<!--/v-->, while Vega comes out
-<!--v:opt.vega-->+2.3 %<!--/v-->.
+comes out <!--v:opt.scout_g1-->-10.8 %<!--/v-->, Pegasus XL <!--v:opt.pegasus_xl-->-16.1 %<!--/v--> and Epsilon <!--v:opt.epsilon-->-27.8 %<!--/v-->, while Vega comes out
+<!--v:opt.vega-->+7.0 %<!--/v-->.
 
 **A small error is not proof of a good vehicle.** The split is optimised on Edberg & Costa's loss regression, which sees
 only the ascent time, the lift-off acceleration and the mean Isp, so it cannot tell a split that closes the delta-v budget
 from one that flies. As the app sizes them with that regression, <!--v:appsum.formula.all.sized-->24<!--/v--> vehicles size and
 <!--v:appsum.formula.all.reach-->18<!--/v--> of them reach orbit when flown; the ones that do not are marked *no orbit* in the
-table below, and Ariane 5 ECA (<!--v:app.ariane5_eca.formula-->-0.0 %<!--/v-->) and Delta IV Heavy (<!--v:app.delta4_heavy.formula-->-2.6 %<!--/v-->)
+table below, and Ariane 5 ECA (<!--v:app.ariane5_eca.formula-->+0.5 %<!--/v-->) and Delta IV Heavy (<!--v:app.delta4_heavy.formula-->-4.9 %<!--/v-->)
 are among them. [`ASCENT.md`](ASCENT.md) §4 puts the misses down to throttled cores, incomplete or inconsistent published
 masses and upper stages with very little thrust.
 
@@ -68,37 +68,68 @@ masses and upper stages with very little thrust.
 
 The second table of §1, and §2, come from the split optimiser on its own, which is what attributes the errors cleanly. The app
 does more: it flies the optimum and, when that does not reach orbit and the design's own split does, sizes the design's
-own split. This is what *Size vehicle* gives on the same 24 case files (measured <!--v:measured-->2026-12-25<!--/v--> with `tools/measure_accuracy_record.py`,
+own split. This is what *Size vehicle* gives on the same 24 case files (measured <!--v:measured-->2026-12-29<!--/v--> with `tools/measure_accuracy_record.py`,
 after the cases took their figures from the manufacturers' user manuals, and with the boattail described below), with the
-case's own losses and with the simulated ones:
+case's own losses and with the simulated ones.
+
+#### With real engines
+
+Where the engine database has the engine or solid motor a stage flies, the case names it (since 2026-12-29), and its
+published dry mass or inert fraction replaces MERLIN's estimate; the case's own sourced thrust and Isp still win over the
+database row. These are the headline figures:
 
 <!-- generated: app_vehicles (tools/doc_tables.py; edit the data, not this table) -->
 | Vehicle | Published [t] | Edberg & Costa losses [t] | Simulated losses [t] |
 |---|---|---|---|
-| Ariane 5 ECA (2 x EAP + EPC + ESC-A) | 780.0 | 779.8 (-0.0 %), no orbit | does not size |
+| Ariane 5 ECA (2 x EAP + EPC + ESC-A) | 780.0 | 783.8 (+0.5 %), no orbit | does not size |
 | Ariane 62 (2 x P120C + Vulcain 2.1 + Vinci) | 530.0 | 399.2 (-24.7 %) | does not size |
 | Ariane 64 (4 x P120C + Vulcain 2.1 + Vinci) | 860.0 | 763.0 (-11.3 %) | 721.3 (-16.1 %) |
-| Atlas V 551 (5 x AJ-60A + CCB + Centaur III) | 587.0 | 608.9 (+3.7 %) | 520.6 (-11.3 %) |
+| Atlas V 551 (5 x AJ-60A + CCB + Centaur III) | 587.0 | 628.6 (+7.1 %) | 537.4 (-8.5 %) |
 | CASC/SAST Long March 12 (2 kerolox stages) | 433.0 | 346.5 (-20.0 %) | does not size |
 | Delta II 7920 (9 x GEM-40, 6 ground-lit + 3 air-lit) | 231.9 | 222.5 (-4.1 %), no orbit | does not size |
-| Delta IV Heavy (3 x Common Booster Core + DCSS) | 733.0 | 714.2 (-2.6 %), no orbit | does not size |
+| Delta IV Heavy (3 x Common Booster Core + DCSS) | 733.0 | 697.2 (-4.9 %), no orbit | does not size |
 | Epsilon (3 solid stages, M-35) | 97.6 | 70.5 (-27.8 %), no orbit | 73.5 (-24.7 %) |
 | Firefly Alpha (LOX/RP-1, composite) | 54.1 | 56.8 (+5.0 %) | 45.8 (-15.4 %) |
-| H-IIA 202 (2 x SRB-A + LE-7A core + LE-5B) | 285.0 | 286.9 (+0.7 %) | 251.0 (-11.9 %) |
+| H-IIA 202 (2 x SRB-A + LE-7A core + LE-5B) | 285.0 | 293.5 (+3.0 %) | 257.5 (-9.6 %) |
 | JAXA/MHI H3-24L (4 x SRB-3 + 2 x LE-9 + LE-5B-3) | 575.0 | 522.4 (-9.2 %) | 467.5 (-18.7 %) |
 | LandSpace Zhuque-2 (LOX/CH4) | 219.0 | 174.9 (-20.1 %), no orbit | 187.3 (-14.5 %) |
 | M-V (3 solid stages) | 139.0 | 135.8 (-2.3 %) | 135.8 (-2.3 %) |
-| NASA SLS Block 1 (2 x five-segment SRB + 4 x RS-25 + ICPS) | 2,608.0 | 2,328.7 (-10.7 %) | 2,010.2 (-22.9 %) |
+| NASA SLS Block 1 (2 x five-segment SRB + 4 x RS-25 + ICPS) | 2,608.0 | 2,411.4 (-7.5 %) | 2,037.4 (-21.9 %) |
 | Orbital/Northrop Minotaur I (4 solid stages) | 36.2 | 32.3 (-10.7 %) | 29.6 (-18.3 %) |
-| Pegasus XL (3 solid stages, air-launched) | 23.1 | 18.4 (-20.3 %) | 16.8 (-27.2 %) |
-| Rocket Lab Electron (LOX/RP-1, composite) | 13.0 | 14.9 (+14.3 %) | 13.7 (+5.5 %) |
-| Saturn V (RP-1/LOX, LH2/LOX, LH2/LOX) to TLI | 2,894.0 | 2,467.4 (-14.7 %), no orbit | 2,938.6 (+1.5 %) |
+| Pegasus XL (3 solid stages, air-launched) | 23.1 | 19.4 (-16.1 %) | 17.8 (-23.0 %) |
+| Rocket Lab Electron (LOX/RP-1, composite) | 13.0 | 15.2 (+16.8 %) | 14.1 (+8.3 %) |
+| Saturn V (RP-1/LOX, LH2/LOX, LH2/LOX) to TLI | 2,894.0 | 2,507.7 (-13.4 %), no orbit | 3,021.6 (+4.4 %) |
 | Scout G-1 (4 solid stages) | 21.7 | 19.4 (-10.8 %) | 17.3 (-20.5 %) |
-| Soyuz-2.1b (4 tapered strap-ons + Blok A + Blok I) | 312.0 | 291.1 (-6.7 %) | 262.7 (-15.8 %) |
+| Soyuz-2.1b (4 tapered strap-ons + Blok A + Blok I) | 312.0 | 298.1 (-4.5 %) | 271.0 (-13.1 %) |
 | SpaceX Falcon 9 Block 5 (expendable, LOX/RP-1) | 549.1 | 646.1 (+17.7 %) | 586.8 (+6.9 %) |
 | Titan II GLV (N2O4/Aerozine-50) | 154.0 | 177.5 (+15.3 %) | 175.4 (+13.9 %) |
-| Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM) | 137.0 | 177.3 (+29.4 %) | 124.4 (-9.2 %) |
+| Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM) | 137.0 | 188.7 (+37.7 %) | 131.9 (-3.7 %) |
 | Vega C (3 solid stages + AVUM+) | 210.0 | 187.4 (-10.8 %) | 171.4 (-18.4 %) |
+<!-- end generated -->
+
+#### With MERLIN's estimates
+
+A case that flies a published engine or motor mass no longer tests MERLIN's own estimate of it: the Edberg & Costa engine-mass
+relation (Table 8.9) and Kibbey's casing relation. So each case where the real engines change a mass is kept a second time
+with MERLIN's estimates in their place, in `validation/estimates/` (written by `tools/make_validation_cases.py`, and open
+in the app under *Check cases: MERLIN's estimates*). The cases whose engines are not in the database, or whose rows give no
+mass, are the same either way and are in the table above only. Lift-off mass error, as the app sizes them:
+
+<!-- generated: app_estimates (tools/doc_tables.py; edit the data, not this table) -->
+| Vehicle | Published [t] | Edberg & Costa losses: real engines | with MERLIN's estimates | Simulated losses: real engines | with MERLIN's estimates |
+|---|---|---|---|---|---|
+| Ariane 5 ECA (2 x EAP + EPC + ESC-A) | 780.0 | +0.5 %, no orbit | -0.0 %, no orbit | does not size | does not size |
+| Atlas V 551 (5 x AJ-60A + CCB + Centaur III) | 587.0 | +7.1 % | +3.7 % | -8.5 % | -11.3 % |
+| Delta IV Heavy (3 x Common Booster Core + DCSS) | 733.0 | -4.9 %, no orbit | -5.9 %, no orbit | does not size | does not size |
+| H-IIA 202 (2 x SRB-A + LE-7A core + LE-5B) | 285.0 | +3.0 % | +0.7 % | -9.6 % | -11.9 % |
+| NASA SLS Block 1 (2 x five-segment SRB + 4 x RS-25 + ICPS) | 2,608.0 | -7.5 % | -10.7 % | -21.9 % | -22.9 % |
+| Pegasus XL (3 solid stages, air-launched) | 23.1 | -16.1 % | -20.3 % | -23.0 % | -27.2 % |
+| Rocket Lab Electron (LOX/RP-1, composite) | 13.0 | +16.8 % | +14.3 % | +8.3 % | +5.5 % |
+| Saturn V (RP-1/LOX, LH2/LOX, LH2/LOX) to TLI | 2,894.0 | -13.4 %, no orbit | -14.7 %, no orbit | +4.4 % | +1.5 % |
+| Soyuz-2.1b (4 tapered strap-ons + Blok A + Blok I) | 312.0 | -4.5 % | -6.7 % | -13.1 % | -15.8 % |
+| Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM) | 137.0 | +37.7 % | +29.4 % | -3.7 % | -9.2 % |
+| *Median \|error\|, Edberg & Costa losses, the 10 that size both ways* | | 7.3 % | 8.7 % | | |
+| *Median \|error\|, Simulated losses, the 8 that size both ways* | |  | | 9.0 % | 11.6 % |
 <!-- end generated -->
 
 *What changed on 2026-12-23:* fifteen cases were checked against their manufacturers' user manuals and reference guides,
@@ -149,12 +180,12 @@ the real Kick Stage does.
 <!-- generated: app_summary (tools/doc_tables.py; edit the data, not this table) -->
 | | Vehicles that size | Reach orbit | Median \|error\| | Mean \|error\| | Within 10 % | Within 20 % |
 |---|---|---|---|---|---|---|
-| Edberg & Costa losses, all | 24 | 18 | 10.8 % | 12.2 % | 9 | 19 |
-| — liquid core stages | 17 | 12 | 10.7 % | 10.6 % | 8 | 15 |
-| — solid core stages | 7 | 6 | 10.8 % | 16.0 % | 1 | 4 |
-| Simulated losses, all | 19 | 19 | 15.4 % | 14.5 % | 5 | 15 |
-| — liquid core stages | 12 | 12 | 14.2 % | 12.9 % | 3 | 11 |
-| — solid core stages | 7 | 7 | 18.4 % | 17.2 % | 2 | 4 |
+| Edberg & Costa losses, all | 24 | 18 | 10.8 % | 12.5 % | 10 | 20 |
+| — liquid core stages | 17 | 12 | 9.2 % | 10.9 % | 9 | 15 |
+| — solid core stages | 7 | 6 | 10.8 % | 16.6 % | 1 | 5 |
+| Simulated losses, all | 19 | 19 | 14.5 % | 13.8 % | 7 | 15 |
+| — liquid core stages | 12 | 12 | 13.5 % | 12.6 % | 5 | 11 |
+| — solid core stages | 7 | 7 | 18.4 % | 15.8 % | 2 | 4 |
 <!-- end generated -->
 
 This table is from 2026-12-24 (`tools/measure_accuracy_record.py`; `config/accuracy_record.json` holds it for the Summary's
@@ -173,8 +204,8 @@ to 10 % ([`LENGTH_VALIDATION.md`](LENGTH_VALIDATION.md)). As the app sizes them,
 Costa's losses and 9.8 % with simulated ones (12.8 % and 9.7 % on 2026-12-22, 12.8 % and 11.7 % on 2026-12-24). §2 and §3 were re-measured
 on 2026-12-25 from the same runs; §4 onwards record the analyses of the versions they name.
 
-Vega shows the difference between the two ways of sizing: with the optimised split it comes out <!--v:opt.vega-->+2.3 %<!--/v-->, and as the
-app sizes it <!--v:app.vega.formula-->+29.4 %<!--/v-->, because the app flies the optimum, finds it short of orbit and sizes the case's own split.
+Vega shows the difference between the two ways of sizing: with the optimised split it comes out <!--v:opt.vega-->+7.0 %<!--/v-->, and as the
+app sizes it <!--v:app.vega.formula-->+37.7 %<!--/v-->, because the app flies the optimum, finds it short of orbit and sizes the case's own split.
 
 ---
 
@@ -191,37 +222,38 @@ stage's inert margin is raised 10 % and the resulting GLOM change is divided by 
 <!-- generated: docs/ERROR_ATTRIBUTION_DATA.md#Every_vehicle (tools/doc_tables.py; edit the data, not this table) -->
 | vehicle | solid | GLOM error | dv gap [m/s] | mass bias | dGLOM/dInert |
 |---|---|---|---|---|---|
-| Ariane 5 ECA | – | -0.0 % |  |  | 0.26 |
-| **Vega** | **YES** | **+2.3 %** | **+384** | **-0.1 %** | 0.85 |
+| Ariane 5 ECA | – | +0.5 % |  |  | 0.28 |
 | **M-V** | **YES** | **-2.3 %** | **-1,092** | **+32.1 %** | 1.26 |
-| Delta IV Heavy | – | -2.6 % |  |  | 0.11 |
 | Delta II 7920 | – | -4.1 % |  |  | 0.42 |
+| H-IIA 202 | – | -4.8 % |  |  | 0.25 |
+| Delta IV Heavy | – | -4.9 % |  |  | 0.15 |
 | Firefly Alpha | – | +5.0 % |  |  | 0.77 |
-| H-IIA 202 | – | -6.1 % |  |  | 0.23 |
+| **Vega** | **YES** | **+7.0 %** | **+399** | **+11.5 %** | 0.90 |
 | JAXA/MHI H3-24L | – | -9.2 % |  |  | 0.33 |
 | **Scout G-1** | **YES** | **-10.8 %** | **+613** | **-33.4 %** | 0.93 |
 | Ariane 64 | – | -11.3 % |  |  | 0.10 |
-| Soyuz-2.1b | – | -12.6 % |  |  | 0.18 |
+| Soyuz-2.1b | – | -11.4 % |  |  | 0.21 |
+| Saturn V | – | -13.3 % | -633 |  | 0.39 |
 | SpaceX Falcon 9 Block 5 | – | +14.2 % | +63 |  | 0.23 |
-| Rocket Lab Electron | – | +14.3 % | +220 |  | 0.61 |
-| Saturn V | – | -14.7 % | -633 |  | 0.40 |
 | Titan II GLV | – | +15.3 % | -217 |  | 0.51 |
+| **Pegasus XL** | **YES** | **-16.1 %** | **+389** | **-13.5 %** | 0.59 |
+| Rocket Lab Electron | – | +16.8 % | +220 |  | 0.62 |
 | **Orbital/Northrop Minotaur I** | **YES** | **-18.4 %** | **+231** | **+2.2 %** | 0.69 |
 | CASC/SAST Long March 12 | – | -20.0 % |  |  | 0.40 |
+| Atlas V 551 | – | -20.0 % |  |  | 0.30 |
 | LandSpace Zhuque-2 | – | -20.1 % |  |  | 0.65 |
-| **Pegasus XL** | **YES** | **-20.3 %** | **+389** | **-23.2 %** | 0.51 |
-| Atlas V 551 | – | -20.6 % |  |  | 0.27 |
+| NASA SLS Block 1 | – | -20.7 % |  |  | 0.30 |
 | **Vega C** | **YES** | **-21.2 %** | **-294** | **-1.9 %** | 0.72 |
-| NASA SLS Block 1 | – | -21.3 % |  |  | 0.25 |
 | Ariane 62 | – | -24.7 % |  |  | 0.09 |
 | **Epsilon** | **YES** | **-27.8 %** |  | **-48.8 %** | 0.57 |
 <!-- end generated -->
 
-**The solid error has no one sign.** Vega comes out <!--v:opt.vega-->+2.3 %<!--/v--> with a mass bias of <!--v:attr.vega.bias-->-0.1 %<!--/v-->, measured
-at the published propellant loads, and Vega C <!--v:opt.vega_c-->-21.2 %<!--/v--> with a mass bias of <!--v:attr.vega_c.bias-->-1.9 %<!--/v-->: the same
-relation gets both vehicles' motors right, and Vega C's lightness is its delta-v gap (<!--v:attr.vega_c.dv-->-294<!--/v--> m/s, the
+**The solid error has no one sign.** Vega comes out <!--v:opt.vega-->+7.0 %<!--/v--> with a mass bias of <!--v:attr.vega.bias-->+11.5 %<!--/v-->, measured
+at the published propellant loads, and Vega C <!--v:opt.vega_c-->-21.2 %<!--/v--> with a mass bias of <!--v:attr.vega_c.bias-->-1.9 %<!--/v-->. Vega C's
+motors are on Kibbey's relation, which gets them right; Vega's P80FW and Zefiro 23 carry their published inert fractions
+from the engine database (since 2026-12-29), so Vega's bias no longer measures that relation. Vega C's lightness is its delta-v gap (<!--v:attr.vega_c.dv-->-294<!--/v--> m/s, the
 tool asking less of the mission than the real vehicle delivers), not its mass model. Scout G-1, Pegasus XL and Epsilon
-come out light (<!--v:opt.scout_g1-->-10.8 %<!--/v-->, <!--v:opt.pegasus_xl-->-20.3 %<!--/v-->, <!--v:opt.epsilon-->-27.8 %<!--/v-->). A solid estimate from this tool is not
+come out light (<!--v:opt.scout_g1-->-10.8 %<!--/v-->, <!--v:opt.pegasus_xl-->-16.1 %<!--/v-->, <!--v:opt.epsilon-->-27.8 %<!--/v-->). A solid estimate from this tool is not
 reliably conservative.
 
 Blank cells mean the published data needed for that measurement does not exist for that vehicle — per-stage
@@ -229,7 +261,7 @@ inert masses for the mass bias, per-stage masses and Isp for the dv gap. Nothing
 a blank.
 
 **The sensitivity column is the one most worth staring at.** Liquid vehicles sit at <!--v:sensrange.liquid-->0.09–0.77<!--/v-->: a 10 %
-inert error moves GLOM by about a tenth of that range in per cent. Solid vehicles sit at **<!--v:sensrange.solid-->0.51–1.26<!--/v-->**. A
+inert error moves GLOM by about a tenth of that range in per cent. Solid vehicles sit at **<!--v:sensrange.solid-->0.57–1.26<!--/v-->**. A
 solid stage carries a bigger inert fraction and a worse mass ratio, so the fixed point amplifies rather than damps.
 Under Edberg & Costa's casing constant (v0.25) the solids sat at 1.16–1.87, and the solid mass model was both worse and
 more leveraged; Kibbey's relation (§6) narrowed both. M-V keeps the highest leverage (<!--v:attr.m_v.sens-->1.26<!--/v-->) and is the
@@ -253,20 +285,22 @@ mass bias. Two large errors in opposite directions. M-V is also the only solid v
 to the idea that Edberg & Costa are uniformly conservative about solids. It is not conservative; it is uncalibrated,
 and which way it errs depends on the vehicle. It is the one solid case still on the Edberg & Costa relation (§6).
 
-**Vega, <!--v:opt.vega-->+2.3 %<!--/v-->, and Vega C, <!--v:opt.vega_c-->-21.2 %<!--/v-->.** Mass biases of **<!--v:attr.vega.bias-->-0.1 %<!--/v-->** and
-**<!--v:attr.vega_c.bias-->-1.9 %<!--/v-->**, measured at the published propellant loads: Kibbey's relation gets these large
-filament-wound motors right. What separates the two is the delta-v: Vega's dv gap is <!--v:attr.vega.dv-->+384<!--/v--> m/s and Vega C's
+**Vega, <!--v:opt.vega-->+7.0 %<!--/v-->, and Vega C, <!--v:opt.vega_c-->-21.2 %<!--/v-->.** Mass biases of **<!--v:attr.vega.bias-->+11.5 %<!--/v-->** and
+**<!--v:attr.vega_c.bias-->-1.9 %<!--/v-->**, measured at the published propellant loads. Vega C's motors are on Kibbey's relation,
+which gets these large filament-wound motors right; Vega's P80FW and Zefiro 23 carry their published inert fractions from
+the engine database (since 2026-12-29), so its bias measures the rest of the stage build-up, not the casing relation. What separates the two is the delta-v: Vega's dv gap is <!--v:attr.vega.dv-->+399<!--/v--> m/s and Vega C's
 <!--v:attr.vega_c.dv-->-294<!--/v--> m/s, so the tool sizes Vega C for less than its real mission and it comes out light. As the app sizes
-them (§1) they come out <!--v:app.vega.formula-->+29.4 %<!--/v--> and <!--v:app.vega_c.formula-->-10.8 %<!--/v-->.
+them (§1) they come out <!--v:app.vega.formula-->+37.7 %<!--/v--> and <!--v:app.vega_c.formula-->-10.8 %<!--/v-->.
 
 **Epsilon, <!--v:opt.epsilon-->-27.8 %<!--/v-->.** The Epsilon User's Manual gives every stage's mass, and the mass bias is
 **<!--v:attr.epsilon.bias-->-48.8 %<!--/v-->**: the stages come out about half their published empty mass. That is §4.1 and §4.3. There is no dv
 gap because the capability check (`CAP` in `tools/run_validation.py`) has no entry for Epsilon yet.
 
-**Pegasus XL, <!--v:opt.pegasus_xl-->-20.3 %<!--/v-->.** A **<!--v:attr.pegasus_xl.dv-->+389<!--/v--> m/s** dv gap and a **<!--v:attr.pegasus_xl.bias-->-23.2 %<!--/v-->**
+**Pegasus XL, <!--v:opt.pegasus_xl-->-16.1 %<!--/v-->.** A **<!--v:attr.pegasus_xl.dv-->+389<!--/v--> m/s** dv gap and a **<!--v:attr.pegasus_xl.bias-->-13.5 %<!--/v-->**
 mass bias pull in opposite directions, and the mass bias wins. The dv gap is an air-launch loss estimate that no
 regression was fitted to — the published errata replaces the 40 m/s drag figure with the **322 m/s measured on the
-first flight**, and the case carries that. The mass bias is §4.3: its stages are small, and their equipment does not
+first flight**, and the case carries that. Its first stage, the Orion 50S XL, carries its published inert fraction
+from the engine database (since 2026-12-29). The mass bias is §4.3: its stages are small, and their equipment does not
 scale.
 
 **Scout G-1, <!--v:opt.scout_g1-->-10.8 %<!--/v-->.** The largest dv gap among the solids (**<!--v:attr.scout_g1.dv-->+613<!--/v--> m/s**, against a loss
@@ -304,13 +338,14 @@ alternative, `star_motor` (`f = 0.0602 + 0.0051 (m_p/4536)^(-2/3)`, MAPE 14 %), 
 class: tested against real launch-vehicle *stages* it runs 31 % light, because apogee-kick motors carry no
 TVC and no flight structure and are genuinely a different product.
 
-**Effect on a vehicle:** the dominant term for Vega, Vega C and Pegasus. Worth 29 % of lift-off mass on a
+**Effect on a vehicle:** the dominant term for Vega C, and for the stages of Vega and Pegasus whose motors are not in the
+engine database (their others carry published inert fractions since 2026-12-29). Worth 29 % of lift-off mass on a
 three-stage solid carrying 150 kg to 500 km polar.
 
 ### 4.2 The ascent-loss regression was not fitted to small multi-stage solids
 
 Edberg & Costa Eq. 3:37–3:38, stated RMS error ~260 m/s. Measured dv gaps (§2): Scout **<!--v:attr.scout_g1.dv-->+613<!--/v-->**,
-Pegasus **<!--v:attr.pegasus_xl.dv-->+389<!--/v-->**, Vega **<!--v:attr.vega.dv-->+384<!--/v-->**, Minotaur I **<!--v:attr.minotaur1.dv-->+231<!--/v-->**, Electron
+Pegasus **<!--v:attr.pegasus_xl.dv-->+389<!--/v-->**, Vega **<!--v:attr.vega.dv-->+399<!--/v-->**, Minotaur I **<!--v:attr.minotaur1.dv-->+231<!--/v-->**, Electron
 **<!--v:attr.electron.dv-->+220<!--/v-->** m/s. All are small vehicles; the large ones sit between <!--v:attr.falcon9.dv-->+63<!--/v--> (Falcon 9) and
 <!--v:attr.saturn5.dv-->-633<!--/v--> m/s (Saturn V), i.e. the regression is about right or generous to them. Pegasus' gap is an
 air-launch case carrying its own loss estimates, not the regression.
@@ -362,7 +397,9 @@ what that diameter can physically hold, and the run falls back to the as-publish
 ### 4.6 Smaller contributors, for completeness
 
 * **Engine mass MER** is biased low by about 22 % against 16 real engines; `mer_calibrated` applies the
-  measured 1.221 factor.
+  measured 1.221 factor. Since 2026-12-29 the validation cases whose engine is in the engine database with a published
+  dry mass fly that mass instead (Ariane 5 ECA, Atlas V, Delta IV Heavy, Electron stage 1, H-IIA, Soyuz, Saturn V and
+  SLS), so their errors no longer include this bias.
 * **The avionics MER is a step function** — 75 kg below a 1 t payload, 350 kg above it. A small launcher
   just over the threshold is charged 350 kg on an upper stage weighing a few hundred kilograms.
   `avionics_mass_override_kg` exists for this.

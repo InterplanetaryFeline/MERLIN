@@ -292,7 +292,7 @@ def test_real_engines_carry_their_documented_minimum_throttle():
     """From each engine's own page (read 2026-11-30); an engine with no published figure has none, rather than a guess."""
     from launch_vehicle import engine_db, gui_meta
     expect = {"Merlin 1D": 0.40, "Merlin 1D Vacuum": 0.39, "RD-180": 0.47, "BE-4": 0.40, "RD-170": 0.40,
-              "RS-68": 0.58, "SSME 109%": 0.615, "LE-7A": 0.72, "RD-191": 0.30, "RS-27A": 1.0, "LR87-AJ-11": 1.0}
+              "RS-68": 0.58, "RS-25": 0.615, "LE-7A": 0.72, "RD-191": 0.30, "RS-27A": 1.0, "LR87-AJ-11": 1.0}
     for name, v in expect.items():
         e = engine_db.find(name)
         assert e["throttle_min"] == pytest.approx(v), name

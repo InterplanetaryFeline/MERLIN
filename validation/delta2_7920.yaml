@@ -255,7 +255,8 @@ mission:
       v: 0.0
       u: m/s
       d: Gust speed added on top of a 'steady' profile. REQUIRED for kind = steady and refused if left at zero, because Edberg & Costa give no increment for an arbitrary site and guessing one here would be indistinguishable
-        from the answer being right. Ignored for a gust_envelope profile
+        from the answer being right. A value above zero replaces the gust a profile file declares in its header; zero keeps the file's. A steady profile is never flown with no gust - for data that already contains the gust,
+        declare it gust_envelope instead. Ignored for a gust_envelope profile
       s: No Edberg & Costa value for an arbitrary site
       t: assumed
 fairing:
@@ -715,11 +716,11 @@ stages:
       s: Edberg & Costa Sec. 8.7.7
       t: reference
     name:
-      v: Generic LOX/RP-1 booster engine
+      v: RS-27A
       u: '-'
       d: Label
-      s: 'Representative placeholder, not a real engine datasheet: named from this stage''s propellants'
-      t: assumed
+      s: the database engine this stage names (engine.from_database)
+      t: reference
     n_engines:
       v: 1
       u: '-'
@@ -829,11 +830,11 @@ stages:
       s: User
       t: user
     from_database:
-      v: null
+      v: RS-27A
       u: '-'
       d: Name a row from config/engine_database.yaml and it fills thrust, Isp, chamber pressure, area ratio, mass, envelope and mixture ratio; leave empty for a rubber engine
-      s: Engine database
-      t: user
+      s: The engine this stage flies, named so that the engine database supplies what this case's own sources do not; the case's own figures win where both give one (owner, 2026-12-29)
+      t: reference
   propellant_combination:
     v: null
     u: '-'

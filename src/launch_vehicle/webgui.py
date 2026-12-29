@@ -36,7 +36,7 @@ STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "gui_static")
 DEFAULT_ASSUMPTIONS = os.path.join(ROOT, "config", "engineering_assumptions.yaml")
 #: where a design can be loaded from. "designs" is where the GUI SAVES, and is listed first so a person's own
 #: work is at the top of the list rather than below two dozen shipped files.
-SEARCH_DIRS = ("designs", "config", "examples", "validation")
+SEARCH_DIRS = ("designs", "config", "examples", "validation", "validation/estimates")
 SAVE_DIR = os.path.join(ROOT, "designs")
 #: YAML files that live in the searched directories but are LIBRARIES, not designs. They would otherwise be
 #: offered in the Open dialog and fail to load as a vehicle. One line per new library file.
@@ -44,7 +44,10 @@ NOT_DESIGNS = ("engineering_assumptions", "engine_database", "launch_sites", "my
 #: validation/ files with this prefix are illustrative propellant comparisons, listed with the examples
 COMBO_PREFIX = "combo_"
 GROUP_LABELS = {"designs": "My designs", "config": "Starting points", "examples": "Examples",
-                "validation": "Check cases (real vehicles)"}
+                "validation": "Check cases (real vehicles)",
+                # the same cases with MERLIN's own engine-mass and casing estimates in place of the real engines'
+                # published masses, so the estimates are tested too (owner, 2026-12-29)
+                "validation/estimates": "Check cases: MERLIN's estimates"}
 #: folders under designs/ that hold something other than a group of your designs: they are never offered as groups
 NOT_GROUPS = ("comparisons", "families")
 #: a group's name, as a folder under designs/: letters, digits, spaces, dot, dash and underscore
@@ -1499,6 +1502,76 @@ def _undo_fixes(design_path, assump_path, overrides, same_as_kg=None):
 _SENS_JOBS = {}
 
 
+def error_body(ex) -> dict:
+    """A refusal as the page reads it: the sentence, the input at fault and the computed ways out. Call it inside the
+    `except` that caught `ex`, so that an unexpected error carries its trace."""
+    from .orbit import OrbitError
+    from .launch_sites import LaunchSiteError
+    from .stage_type import StageTypeError
+    from .engine_db import EngineDBError
+    from .propellant_db import PropellantDBError
+    # StageTypeError added after a bad stage index or type came back with a Python trace (review/REVIEW_11.md A4);
+    # EngineDBError, an engine name not in the database, after the same (review/REVIEW_15.md A1)
+    known = isinstance(ex, (ConfigError, InputError, SizingError, OrbitError, LaunchSiteError, StageTypeError,
+                            EngineDBError, PropellantDBError))
+    # An error that knows which input caused it, and how to fix it, should say so: the page turns `field`
+    # into a jump and each option into a button, instead of leaving the user to read a sentence and work
+    # out which of a few hundred inputs it means.
+    return {"error": f"{ex}" if known else f"{type(ex).__name__}: {ex}",
+            "field": getattr(ex, "field", None) or _infer_field(None, str(ex)),
+            "options": getattr(ex, "options", None) or None,
+            "fields": getattr(ex, "fields", None) or None,
+            "trace": traceback.format_exc() if not known else None}
+
+
+_SIZE_JOBS = {}
+
+
+def start_size_job(design_path, overrides, workdir, token, studies=(), n_mc=200) -> dict:
+    """The Size button's sizing, run in the background: the page asks `size_status` once a second and shows what is
+    running, for how long, and how many sizings and flights it has done, and can stop it (`size_cancel`). The split and
+    thrust-to-weight search on simulated losses ran past 10 minutes on a vehicle with strap-ons behind a bare spinner
+    that could not be stopped (review/REVIEW_35.md N3); the owner accepts the time (2026-12-29), so there is no limit."""
+    import uuid
+    from .run_watch import Stopped, watching
+    jid = uuid.uuid4().hex[:12]
+    job = {"state": "running", "phase": "waiting for the sizing before it to finish", "sizings": 0, "flights": 0,
+           "t0": time.time(), "cancel": threading.Event(), "result": None, "error": None}
+    for old in list(_SIZE_JOBS)[:-4]:
+        if _SIZE_JOBS[old]["state"] != "running":
+            _SIZE_JOBS.pop(old, None)
+    _SIZE_JOBS[jid] = job
+
+    def work():
+        try:
+            with watching(job):
+                job["result"] = run_sizing(design_path, DEFAULT_ASSUMPTIONS, overrides, workdir, token, studies, n_mc)
+            job["state"] = "done"
+        except Stopped:
+            job["state"] = "stopped"
+        except Exception as ex:                          # noqa: BLE001 - said on the page, as /api/size does
+            job["error"], job["state"] = error_body(ex), "failed"
+        job["t1"] = time.time()
+    threading.Thread(target=work, daemon=True).start()
+    return {"job": jid}
+
+
+def size_status(jid) -> dict:
+    """Where a background sizing is: its state, what it is doing, the time so far, the sizings and flights done, and
+    the result or the refusal once there is one."""
+    job = _SIZE_JOBS.get(jid or "")
+    if job is None:
+        raise ConfigError("no such sizing: it finished long ago or the program was restarted; press Size again")
+    out = {k: job[k] for k in ("state", "phase", "sizings", "flights")}
+    out["elapsed_s"] = round(job.get("t1", time.time()) - job["t0"], 1)
+    out["stopping"] = job["cancel"].is_set() and job["state"] == "running"
+    if job["state"] == "done":
+        out["result"] = job["result"]
+    if job["state"] == "failed":
+        out["refusal"] = job["error"]
+    return out
+
+
 def _sens_status(job) -> dict:
     """Progress of a background sensitivity run: cases done of the total, the time so far and an estimate of what is
     left at the pace so far, and the result once it is there."""
@@ -1573,7 +1646,8 @@ def _none_land(options):
         o.get("unlanded") or o.get("refused") or "not checked" in (o.get("note") or "") for o in vals)
 
 
-def _land_fixes(design_path, assump_path, overrides, options, message=None, inputs_only=False):
+def _land_fixes(design_path, assump_path, overrides, options, message=None, inputs_only=False, held=None,
+                fly_searches=False):
     """The refusal's one-click fixes, each sized to see whether it lands. A fix whose sizing is refused again with a
     fix of the same family (`_fix_family`) - the other tank of the same stage, the next stage up that is now too wide -
     takes that one on too, as one button that changes them all, until it sizes (LAND_FIXES_MAX_STEPS). Measured in the
@@ -1584,11 +1658,23 @@ def _land_fixes(design_path, assump_path, overrides, options, message=None, inpu
     `inputs_only`: each fix is checked against the input checks (validate_spec) and not sized. For a refusal of the
     inputs on a design whose split optimiser is on, where sizing each fix would run the optimiser: its fixes went out
     unchecked on 36 of the 38 shipped designs, 18 of 19 that failed with no word, and two unknown cycles gave four
-    buttons none of which passed (review/REVIEW_10.md B1). The labels and notes say "passes the input checks"."""
+    buttons none of which passed (review/REVIEW_10.md B1). The labels and notes say "passes the input checks".
+
+    `held`: overrides each fix is sized with but that the button does not carry: the split that was sized, with the
+    optimisers off, for a sizing refusal on a design whose split optimiser is on. Epsilon at 300 kg offered "Make this
+    stage no wider than 1.079 m", not sized, and it was refused next for the stage below (review/REVIEW_36.md K1); held
+    at the split, each fix sizes in seconds and the next stage's width fix is taken on with it. `_confirm_held` then
+    sizes what lands as the button will, with the optimiser on."""
     if not options:
         return options
+    H = dict(held or {})
+
+    def _with(extra, base=None):
+        # the held split under the fix: a fix that sets the split or the optimiser itself wins
+        return {**(overrides or {} if base is None else base), **H, **extra}
     from .validation import validate_spec as _validate
-    ok_words = "passes the input checks; not sized, as the split optimiser is on" if inputs_only else "sizes"
+    ok_words = ("passes the input checks; not sized, as the split optimiser is on" if inputs_only
+                else "sizes at the split that was sized" if H else "sizes")
     so_that = "" if inputs_only else ", so that it sizes"
     t0 = time.time()
     out = []
@@ -1602,7 +1688,7 @@ def _land_fixes(design_path, assump_path, overrides, options, message=None, inpu
             # note (review/REVIEW_4.md B3)
             out.append(_noted(o, "not checked: the time for checking fixes ran out before this one"))
             continue
-        if not inputs_only and _flies_every_split(design_path, assump_path, overrides, ch):
+        if not inputs_only and not fly_searches and _flies_every_split(design_path, assump_path, overrides, ch):
             # a split search on the simulated flight flies every split it tries: landing it took 148 s and 217 s and
             # used up the budget of the fixes after it (review/REVIEW_4.md B3). It is offered as it is, and says so
             out.append(_noted(o, "not checked before it is offered: it flies every split it tries, a minute or more"))
@@ -1618,11 +1704,11 @@ def _land_fixes(design_path, assump_path, overrides, options, message=None, inpu
                 # split, not the design's own ("Let MERLIN find a split that lands" was marked as not clearing the
                 # refusal and sized in 2 of 2, review/REVIEW_3.md C2)
                 if inputs_only:
-                    _validate(load_design(design_path, assump_path, dict(overrides or {}, **merged)))
+                    _validate(load_design(design_path, assump_path, _with(merged)))
                     landed = True
                     break
                 from .optimization import apply_optimum
-                sp, _note = apply_optimum(load_design(design_path, assump_path, dict(overrides or {}, **merged)))
+                sp, _note = apply_optimum(load_design(design_path, assump_path, _with(merged)))
                 r2 = size_vehicle(sp, keep_history=False)
                 if not getattr(r2, "converged", True):
                     # a sizing that returns without converging is not a landing: one came back diverged, 204,633 m long,
@@ -1680,8 +1766,8 @@ def _land_fixes(design_path, assump_path, overrides, options, message=None, inpu
                     continue
                 try:
                     from .optimization import apply_optimum
-                    sp, _note = apply_optimum(load_design(design_path, assump_path, dict(
-                        {k: v for k, v in overrides.items() if k not in keys}, **merged)))
+                    sp, _note = apply_optimum(load_design(design_path, assump_path, _with(
+                        merged, {k: v for k, v in overrides.items() if k not in keys})))
                     r2 = size_vehicle(sp, keep_history=False)
                 except Exception:                        # noqa: BLE001 - this undo does not land it either
                     continue
@@ -1704,7 +1790,7 @@ def _land_fixes(design_path, assump_path, overrides, options, message=None, inpu
                     continue
                 try:
                     from .optimization import apply_optimum
-                    sp, _note = apply_optimum(load_design(design_path, assump_path, dict(overrides or {}, **merged, **c3)))
+                    sp, _note = apply_optimum(load_design(design_path, assump_path, _with(dict(merged, **c3))))
                     r3 = size_vehicle(sp, keep_history=False)
                 except Exception:                        # noqa: BLE001 - this one does not land it
                     continue
@@ -1744,7 +1830,7 @@ def _land_fixes(design_path, assump_path, overrides, options, message=None, inpu
                                                                     if extra else f"(taken further{so_that})"),
                             note=(o.get("note") or "") + ("; " if o.get("note") else "") +
                                  "changes " + ", ".join(sorted(merged))
-                                 + (f"; checked: it {sized_words}" if inputs_only or left else "")))
+                                 + (f"; checked: it {sized_words}" if inputs_only or left or H else "")))
         elif after is not None and message and after[:60] == str(message)[:60]:
             # sized, and refused again in the same words: it does not clear this on its own, so it goes last and says so
             out.append(dict(o, unlanded=True, note=(o.get("note") or "") + ("; " if o.get("note") else "") +
@@ -1778,6 +1864,66 @@ def _land_fixes(design_path, assump_path, overrides, options, message=None, inpu
             seen.append(key)
         uniq.append(o)
     return uniq
+
+
+def _land_with_searches(design_path, assump_path, overrides, options, message, held=None):
+    """`_land_fixes` for a refusal whose split search is worth flying before it is offered: the other fixes first,
+    within their budget, then each search, flown (a minute or more each). "Let MERLIN find a split that lands" was offered
+    unchecked on a landing stage 1 and refused again for the same reason after 60 s (review/REVIEW_36.md R2); the owner
+    accepts the time (2026-12-29). The searches that land go first, the rest after the other fixes."""
+    opts = list(options or [])
+    is_search = [isinstance(o, dict) and bool(_changes(o))
+                 and _flies_every_split(design_path, assump_path, overrides, _changes(o)) for o in opts]
+    rest = _land_fixes(design_path, assump_path, overrides, [o for o, s in zip(opts, is_search) if not s], message,
+                       held=held)
+    found = _land_fixes(design_path, assump_path, overrides, [o for o, s in zip(opts, is_search) if s], message,
+                        held=held, fly_searches=True) if any(is_search) else []
+    good = [o for o in found if not (o.get("refused") or o.get("unlanded"))]
+    return good + list(rest or []) + [o for o in found if o not in good]
+
+
+def _closes_recovery(message) -> bool:
+    """A landing stage that does not close from this split (recovery.size): its split search is flown before it is
+    offered."""
+    return str(message or "").startswith("no vehicle closes with stage")
+
+
+#: the time for sizing, with the split optimiser on, the fixes that sized at the held split: ASSUMED; the owner accepts
+#: long sizings for optimised designs (2026-12-29). Epsilon's optimiser takes about 15 s (measured 2026-12-29)
+HELD_CONFIRM_BUDGET_S = 240.0
+
+
+def _confirm_held(design_path, assump_path, overrides, options):
+    """Each fix that sized at the held split (`_land_fixes` with `held`), sized again as the button will size it, with
+    the split optimiser on, while HELD_CONFIRM_BUDGET_S lasts. Its note says what that gave; one that is refused is
+    flagged `refused`, and is dropped by run_sizing where another fix remains (review/REVIEW_36.md K1)."""
+    from .optimization import apply_optimum
+    t0, out = time.time(), []
+    for o in options or []:
+        note = (o.get("note") or "") if isinstance(o, dict) else ""
+        if "sizes at the split that was sized" not in note or o.get("refused") or not _changes(o):
+            out.append(o)
+            continue
+        if {"vehicle.optimise_dv_split", "vehicle.dv_fractions"} & set(_changes(o)):
+            # it sets the split or the search itself, so it was sized as the button sizes it already
+            out.append(dict(o, note=note.replace(" at the split that was sized", "")))
+            continue
+        if time.time() - t0 > HELD_CONFIRM_BUDGET_S:
+            out.append(_noted(o, "not sized again with the split optimiser on: the time for it ran out"))
+            continue
+        try:
+            sp, _n = apply_optimum(load_design(design_path, assump_path, dict(overrides or {}, **_changes(o))))
+            r = size_vehicle(sp, keep_history=False)
+            if not getattr(r, "converged", True):
+                raise SizingError(DIVERGED + str(getattr(r, "status", "") or ""))
+        except (SizingError, ConfigError, InputError, ValueError) as ex:
+            out.append(dict(_noted(o, "sized again with the split optimiser on, as the button sizes it, it is refused: "
+                                      + str(ex)[:160].rstrip() + ("..." if len(str(ex)) > 160 else "")), refused=True))
+            continue
+        left = sorted({i.code for i in (getattr(r, "issues", None) or []) if getattr(i, "level", "") == "ERROR"})
+        out.append(_noted(o, "sized again with the split optimiser on, as the button sizes it: it sizes"
+                             + (f", but still breaks {', '.join(left)}" if left else "")))
+    return out
 
 
 def orbit_issue(oc, res) -> list:
@@ -2238,7 +2384,9 @@ def _orbitmiss_checked(design_path, assump_path, overrides, issues, root="", res
 
 def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), n_mc=200):
     """Size a design with overrides, run whichever analyses were asked for, and remember it all under `token`."""
+    from .run_watch import phase
     with _LOCK:
+        phase("reading the design")
         outdir = os.path.join(workdir, token)
         try:
             spec = load_design(design_path, assump_path, overrides or None)
@@ -2260,14 +2408,20 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
         # downstream - mass, geometry, loads, drawing, cost - describes the split that is reported.
         from .optimization import apply_optimum
         fixed_ignored = spec.dv_mode == "fixed" and getattr(spec, "optimise_dv", False)
+        if getattr(spec, "optimise_dv", False):
+            phase("searching the delta-v split" + (" and the thrust-to-weight" if getattr(spec, "optimise_tw", False) else "")
+                  + (" on the simulated flight" if spec.mission.get("loss_model") == "simulated" else ""))
         spec, opt_note = apply_optimum(spec)
         try:
+            phase("sizing")
             res = size_vehicle(spec)
         except (SizingError, InputError) as ex:
+            phase("refused; checking which of its fixes size")
             ex.options = _put_back(design_path, overrides, getattr(ex, "field", None), getattr(ex, "options", None),
                                    getattr(ex, "fields", None))
             if not getattr(spec, "optimise_dv", False):
-                ex.options = _land_fixes(design_path, assump_path, overrides, getattr(ex, "options", None), str(ex))
+                ex.options = (_land_with_searches if _closes_recovery(ex) else _land_fixes)(
+                    design_path, assump_path, overrides, getattr(ex, "options", None), str(ex))
                 if _none_land(ex.options):
                     # every fix offered came back with the same refusal (Delta IV Heavy with a 1 kg payload, review/
                     # REVIEW_27.md F6), or with another (Falcon Heavy with two typing errors, review/REVIEW_30.md D1):
@@ -2277,11 +2431,20 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
                 # a refusal of the inputs costs nothing to check against the input checks, optimiser or not
                 ex.options = _land_fixes(design_path, assump_path, overrides, getattr(ex, "options", None), str(ex),
                                          inputs_only=True)
-            elif opt_note and not opt_note.get("applied") and overrides:
-                # the optimiser tried its splits and none sized, so a split or a lever of this one split is unlikely to
-                # either: on Delta IV Heavy with a 1 kg payload both offers were refused again (review/REVIEW_27.md F6).
-                # The design as saved sizes, so undoing the user's own change is offered first, where one sizes
-                ex.options = (_undo_fixes(design_path, assump_path, overrides) or []) + list(ex.options or [])
+            else:
+                # sized at the split that was sized, the optimisers held off, so each takes seconds and the next stage's
+                # fix of the same kind is taken on; then sized as the button will be (review/REVIEW_36.md K1)
+                held = {"vehicle.optimise_dv_split": False, "vehicle.optimise_thrust_to_weight": False}
+                if spec.dv_mode != "fixed" and getattr(spec, "dv_fractions", None):
+                    held["vehicle.dv_fractions"] = [round(float(f), 6) for f in spec.dv_fractions]
+                ex.options = _confirm_held(design_path, assump_path, overrides, (
+                    _land_with_searches if _closes_recovery(ex) else _land_fixes)(
+                    design_path, assump_path, overrides, getattr(ex, "options", None), str(ex), held=held))
+                if overrides and (_none_land(ex.options) or (opt_note and not opt_note.get("applied"))):
+                    # the optimiser tried its splits and none sized: on Delta IV Heavy with a 1 kg payload both offers
+                    # were refused again (review/REVIEW_27.md F6). The design as saved sizes, so undoing the user's own
+                    # change is offered first, where one sizes
+                    ex.options = (_undo_fixes(design_path, assump_path, overrides) or []) + list(ex.options or [])
             if not getattr(ex, "options", None):
                 ex.options = _undo_fixes(design_path, assump_path, overrides) or None
             # the optimiser found no split that sizes, so the design's own split was sized and refused: say both, or the
@@ -2297,6 +2460,7 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
             spec = res.spec
         if getattr(res, "recovery", None) or getattr(res, "booster_recovery", None):
             spec = res.spec                                  # the landing propellant found, not flown again by every analysis
+        phase("drawing it and running the analyses asked for")
         figs = _figures(res, outdir)
         extras = _run_studies(design_path, assump_path, spec, res, outdir, figs, studies, n_mc,
                               applied_opt=(opt_note or {}).get("result"), overrides=overrides)
@@ -2316,6 +2480,7 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
         # "Converged" says the mass closed on the delta-v budget, not that the vehicle flies: fly it (or take the
         # trajectory analysis's flight) so the Summary can say when it does not reach orbit (reported 2026-12-11)
         from . import trajectory as _tj
+        phase("flying it to see whether it reaches orbit")
         out["orbit_check"] = _tj.orbit_check(res, extras.get("trajectory"),
                                              root=os.path.dirname(os.path.abspath(design_path)))
         out["issues"] = orbit_issue(out["orbit_check"], res) + list(out.get("issues") or [])
@@ -2327,6 +2492,7 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
                                                 "stage delta-v values were not used",
                                      "options": [{"label": "Use my fixed values (optimiser off)",
                                                   "path": "vehicle.optimise_dv_split", "value": False}]})
+        phase("checking which of the fixes it offers size")
         _widen_fixes(design_path, assump_path, overrides, out["issues"], res)
         _twlift_checked(design_path, assump_path, overrides, out["issues"], res)
         _orbitmiss_checked(design_path, assump_path, overrides, out["issues"],
@@ -2659,23 +2825,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _err(self, ex, code=400):
-        from .orbit import OrbitError
-        from .launch_sites import LaunchSiteError
-        from .stage_type import StageTypeError
-        from .engine_db import EngineDBError
-        from .propellant_db import PropellantDBError
-        # StageTypeError added after a bad stage index or type came back with a Python trace (review/REVIEW_11.md A4);
-        # EngineDBError, an engine name not in the database, after the same (review/REVIEW_15.md A1)
-        known = isinstance(ex, (ConfigError, InputError, SizingError, OrbitError, LaunchSiteError, StageTypeError,
-                                EngineDBError, PropellantDBError))
-        # An error that knows which input caused it, and how to fix it, should say so: the page turns `field`
-        # into a jump and each option into a button, instead of leaving the user to read a sentence and work
-        # out which of a few hundred inputs it means.
-        self._send(code, {"error": f"{ex}" if known else f"{type(ex).__name__}: {ex}",
-                          "field": getattr(ex, "field", None) or _infer_field(None, str(ex)),
-                          "options": getattr(ex, "options", None) or None,
-                          "fields": getattr(ex, "fields", None) or None,
-                          "trace": traceback.format_exc() if not known else None})
+        self._send(code, error_body(ex))
 
     def _body(self):
         n = int(self.headers.get("Content-Length") or 0)
@@ -2912,8 +3062,19 @@ class Handler(BaseHTTPRequestHandler):
                 if n_mc is None or not 2 <= n_mc <= 5000:
                     return self._send(400, {"error": f"the uncertainty sample count is {b.get('mc_samples')!r}: it is a "
                                                      "whole number from 2 to 5,000", "field": "mc_samples"})
+                if b.get("background"):
+                    # the page's Size button: watched, and can be stopped (start_size_job)
+                    return self._send(200, start_size_job(p, b.get("overrides") or {}, self.workdir, token,
+                                                          b.get("studies") or (), n_mc))
                 return self._send(200, run_sizing(p, DEFAULT_ASSUMPTIONS, b.get("overrides") or {},
                                                   self.workdir, token, b.get("studies") or (), n_mc))
+            if u.path == "/api/size_status":
+                return self._send(200, size_status(b.get("job")))
+            if u.path == "/api/size_cancel":
+                job = _SIZE_JOBS.get(b.get("job") or "")
+                if job is not None:
+                    job["cancel"].set()
+                return self._send(200, {"stopping": job is not None and job["state"] == "running"})
             if u.path == "/api/settings":
                 return self._send(200, save_gui_settings(b))
             if u.path == "/api/library":

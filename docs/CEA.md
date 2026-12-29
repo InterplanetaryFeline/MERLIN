@@ -215,8 +215,8 @@ model, against the published lift-off mass:
 <!-- generated: docs/CEA_VEHICLE_DATA.md#The_cases@2 (tools/doc_tables.py; edit the data, not this table) -->
 | | Median \|error\| | Mean \|error\| | Bias | RMS | Within 10 % | Within 20 % | Worst |
 |---|---|---|---|---|---|---|---|
-| Isp from the case file | 10.8 % | 11.6 % | -2.6 % | 14.1 % | 8 | 16 | 29 % |
-| Isp from CEA | 10.9 % | 12.1 % | -2.5 % | 14.8 % | 7 | 15 | 30 % |
+| Isp from the case file | 10.8 % | 12.3 % | -1.4 % | 15.2 % | 9 | 16 | 38 % |
+| Isp from CEA | 10.9 % | 12.7 % | -1.3 % | 15.9 % | 8 | 15 | 37 % |
 <!-- end generated -->
 
 So over the set, a vehicle sized without knowing any liquid engine's Isp comes out about as close as one sized with it.
@@ -239,8 +239,8 @@ With simulated (flown) losses, <!--v:re:docs/CEA_VEHICLE_DATA.md|Over the (\d+) 
 <!-- generated: docs/CEA_VEHICLE_DATA.md#Simulated@2 (tools/doc_tables.py; edit the data, not this table) -->
 | | Median \|error\| | Mean \|error\| | Bias | RMS | Within 10 % | Within 20 % | Worst |
 |---|---|---|---|---|---|---|---|
-| Isp from the case file | 14.2 % | 13.0 % | -9.0 % | 14.1 % | 4 | 13 | 23 % |
-| Isp from CEA | 12.9 % | 13.9 % | -11.0 % | 16.2 % | 5 | 10 | 30 % |
+| Isp from the case file | 13.5 % | 12.4 % | -7.6 % | 13.5 % | 6 | 13 | 22 % |
+| Isp from CEA | 11.3 % | 13.3 % | -9.6 % | 15.7 % | 7 | 11 | 30 % |
 <!-- end generated -->
 
 The same pattern: much alike on average, with Firefly Alpha (with the file's Isp, then CEA's: <!--v:cell:docs/CEA_VEHICLE_DATA.md#Simulated|Firefly Alpha (LOX/RP-1, composite)|Isp from the case file-->45.8 (-15 %)<!--/v--> and <!--v:cell:docs/CEA_VEHICLE_DATA.md#Simulated|Firefly Alpha (LOX/RP-1, composite)|Isp from CEA-->37.9 (-30 %)<!--/v-->) and Zhuque-2

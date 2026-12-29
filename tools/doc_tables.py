@@ -89,6 +89,33 @@ def app_vehicles() -> str:
     return "\n".join(out) + "\n"
 
 
+def app_estimates() -> str:
+    """docs/ACCURACY.md, 'With MERLIN's estimates': the cases whose real engines or motors give a published mass, sized
+    again with MERLIN's own engine-mass and casing estimates (validation/estimates/), beside the real-engine result."""
+    rec = _record()["vehicles"]
+    out = ["| Vehicle | Published [t] | Edberg & Costa losses: real engines | with MERLIN's estimates | "
+           "Simulated losses: real engines | with MERLIN's estimates |", "|---|---|---|---|---|---|"]
+
+    def cell(m):
+        if not m or m.get("glom") is None:
+            return "does not size"
+        return _pct(m["glom"]) + ("" if m.get("reaches") else ", no orbit")
+    rows = [v for v in rec.values() if v.get("estimates")]
+    for v in sorted(rows, key=lambda v: v["title"]):
+        e = v["estimates"]
+        out.append(f"| {v['title']} | {v['glom_t']:,.1f} | {cell(v.get('formula'))} | {cell(e.get('formula'))} | "
+                   f"{cell(v.get('simulated'))} | {cell(e.get('simulated'))} |")
+    for model, label in (("formula", "Edberg & Costa losses"), ("simulated", "Simulated losses")):
+        both = [(v[model]["glom"], v["estimates"][model]["glom"]) for v in rows
+                if (v.get(model) or {}).get("glom") is not None and (v["estimates"].get(model) or {}).get("glom") is not None]
+        if both:
+            out.append(f"| *Median \\|error\\|, {label}, the {len(both)} that size both ways* | | "
+                       + (f"{_p(statistics.median(abs(a) for a, _b in both))} | {_p(statistics.median(abs(b) for _a, b in both))} | | |"
+                          if model == "formula" else
+                          f" | | {_p(statistics.median(abs(a) for a, _b in both))} | {_p(statistics.median(abs(b) for _a, b in both))} |"))
+    return "\n".join(out) + "\n"
+
+
 def _groups():
     rec = _record()["vehicles"].values()
     return (("all", list(rec)), ("liquid", [v for v in rec if v["kind"]["kind"] != "solid"]),
@@ -269,7 +296,8 @@ def _simulated(name: str) -> str:
     raise KeyError(f"docs/SIMULATED_LOSSES_DATA.md has no figure {name!r}")
 
 
-TABLES = {"app_vehicles": app_vehicles, "app_summary": app_summary, "readme_summary": readme_summary,
+TABLES = {"app_vehicles": app_vehicles, "app_estimates": app_estimates, "app_summary": app_summary,
+          "readme_summary": readme_summary,
           "optimiser_summary": optimiser_summary}
 
 

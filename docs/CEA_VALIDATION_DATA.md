@@ -30,7 +30,7 @@ Isp in seconds. *Frozen* is CEA with the composition frozen at the throat.
 | HM-60 | LOX/LH2 | 5.3 | 11.00 | 45 | gas generator | 431 | 456.8 | 448.0 | 0.943 | 430.4 | 334 | 331.3 |
 | RL10A-4-1 | LOX/LH2 | 5.5 | 4.21 | 84 | expander | 451 | 466.2 | 451.2 | 0.967 | 439.2 | - | - |
 | RS-68 | LOX/LH2 | 6 | 9.72 | 12.5 | gas generator | 410 | 423.4 | 413.3 | 0.968 | 398.9 | 365 | 379.3 |
-| SSME 109% | LOX/LH2 | 6 | 22.48 | 77.5 | staged combustion | 453 | 464.8 | 452.9 | 0.975 | 438.0 | 380 | 370.2 |
+| RS-25 | LOX/LH2 | 6 | 22.48 | 77.5 | staged combustion | 453 | 464.8 | 452.9 | 0.975 | 438.0 | 380 | 370.2 |
 | RD161P | HTP-98/RP-1 | 5.9 | 11.77 | 265 | staged combustion | 319 | 343.0 | 338.5 | 0.930 | 323.2 | - | - |
 | LE-7A | LOX/LH2 | 5.55 | 12.70 | 52 | staged combustion | 446 | 458.9 | 448.8 | 0.972 | 432.4 | 349 | 346.8 |
 | LE-5B | LOX/LH2 | 4.55 | 3.58 | 110 | expander bleed | 447 | 469.4 | 461.5 | 0.952 | 442.3 | - | - |
@@ -85,7 +85,7 @@ Every gas generator with the same default turbine and pumps, none fitted to its 
 | HM-60 | gas generator | 2.8 % | 5.73 (5.3) | 455.6 | 0.959 | 431 | 426.6 | 0.70 | yes | 1.78 | 1.75 |
 | RL10A-4-1 | expander | - | 5.50 (5.5) | 466.2 | 0.967 | 451 | 442.6 | 0.12 | - | 1.15 | 1.17 |
 | RS-68 | gas generator | 2.3 % | 6.45 (6) | 419.7 | 0.987 | 410 | 394.4 | 3.01 | yes | - | - |
-| SSME 109% | staged combustion | - | 6.00 (6) | 464.8 | 0.975 | 453 | 441.3 | 0.77 | yes | 2.29 | 2.44 |
+| RS-25 | staged combustion | - | 6.00 (6) | 464.8 | 0.975 | 453 | 441.3 | 0.77 | yes | 2.29 | 2.44 |
 | RD161P | staged combustion | - | 5.90 (5.9) | 343.0 | 0.930 | 319 | 326.6 | 0.08 | - | - | - |
 | LE-7A | staged combustion | - | 5.55 (5.55) | 458.9 | 0.972 | 446 | 435.7 | 0.67 | yes | 1.75 | 1.82 |
 | LE-5B | expander bleed | - | 4.55 (4.55) | 469.4 | 0.952 | 447 | 445.6 | 0.06 | - | 1.71 | 1.58 |

@@ -1062,6 +1062,8 @@ def fly(f: Flight, sol: Solution, veh_name: str, dt=0.5, aim: bool = True):
     aim is moved by what it missed by and the flight flown again, as a vehicle's targeting would: the semi-major axis of
     the orbit the engine stops on, and for a flight that burns twice the top of the coast and the final orbit's too. Up to
     AIM_FLIGHTS flights, until the orbit's middle height and the top of the coast are within AIM_TOL_M of those asked for."""
+    from .run_watch import tick
+    tick("flights")               # counted for the page, which can stop a long search between flights (run_watch.py)
     out = _fly_once(f, sol, veh_name, dt)
     if not aim or not f.j2 or not out.converged or f.plan.kind not in ("direct", "transfer") or not out.final_state:
         return out

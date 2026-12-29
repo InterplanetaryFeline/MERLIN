@@ -697,6 +697,8 @@ def _stage_pass(spec, st, dv, U, dry_prev, wiring_kg, avionics_kg, next_stage, n
 
 
 def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
+    from .run_watch import tick
+    tick()                        # counted for the page, and where a stop asked for from it takes effect (run_watch.py)
     if recovery.booster_needs_flight(spec):
         # strap-ons that come back: their landing is flown around everything else (a core that lands included)
         return recovery.size_boosters(spec, keep_history)

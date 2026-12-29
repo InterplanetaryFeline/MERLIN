@@ -112,35 +112,35 @@ against Edberg & Costa's 10-14.
 ## 5. Feeding the losses back into the sizing
 
 Error in lift-off mass against the published figure, sized with the design's own loss method and with the simulated losses, with
-the design's own Δv split and with the split optimised for lift-off mass. Measured <!--v:re:docs/SIMULATED_LOSSES_DATA.md|on (\d{4}-\d\d-\d\d)-->2026-12-25<!--/v--> by
+the design's own Δv split and with the split optimised for lift-off mass. Measured <!--v:re:docs/SIMULATED_LOSSES_DATA.md|on (\d{4}-\d\d-\d\d)-->2026-12-29<!--/v--> by
 `python tools/measure_simulated_losses.py`, which writes [`SIMULATED_LOSSES_DATA.md`](SIMULATED_LOSSES_DATA.md); the table and
 every figure below are filled from it by `tools/doc_tables.py`.
 
 <!-- generated: docs/SIMULATED_LOSSES_DATA.md#Every_vehicle (tools/doc_tables.py; edit the data, not this table) -->
 | Vehicle | Design's loss method, own split | Simulated, own split | Design's method, optimised split | Simulated, optimised split | Optimised split: method / simulated [%] | Reaches orbit: own / optimised, design's method | Refused because |
 |---|---|---|---|---|---|---|---|
-| Ariane 5 ECA (2 x EAP + EPC + ESC-A) | +5.7 % | - | -0.0 % | - | 46 / 54; - | no / no | own split: ascent does not close; optimised: no split sizes and flies |
+| Ariane 5 ECA (2 x EAP + EPC + ESC-A) | +6.8 % | - | +0.5 % | - | 46 / 54; - | no / no | own split: ascent does not close; optimised: no split sizes and flies |
 | Ariane 62 (2 x P120C + Vulcain 2.1 + Vinci) | -24.6 % | - | -24.7 % | - | 48 / 52; - | yes / yes | own split: core too small for its strap-ons; optimised: no split sizes and flies |
 | Ariane 64 (4 x P120C + Vulcain 2.1 + Vinci) | -10.4 % | - | -11.3 % | -16.1 % | 59 / 41; 65 / 35 | no / yes | own split: core too small for its strap-ons |
-| Atlas V 551 (5 x AJ-60A + CCB + Centaur III) | +3.7 % | -11.5 % | -20.6 % | -11.3 % | 38 / 62; 75 / 25 | yes / no |  |
+| Atlas V 551 (5 x AJ-60A + CCB + Centaur III) | +7.1 % | -8.8 % | -20.0 % | -8.5 % | 37 / 63; 70 / 30 | yes / no |  |
 | CASC/SAST Long March 12 (2 kerolox stages) | -16.3 % | - | -20.0 % | - | 49 / 51; - | no / yes | own split: ascent does not close; optimised: ascent does not close |
 | Delta II 7920 (9 x GEM-40, 6 ground-lit + 3 air-lit) | +21.4 % | - | -4.1 % | - | 39 / 61; - | no / no | own split: ascent does not close; optimised: no split sizes and flies |
-| Delta IV Heavy (3 x Common Booster Core + DCSS) | -2.6 % | - | -2.6 % | - | 73 / 27; - | no / no | own split: ascent does not close; optimised: no split sizes and flies |
-| Rocket Lab Electron (LOX/RP-1, composite) | +17.9 % | +6.0 % | +14.3 % | +5.5 % | 34 / 66; 40 / 60 | yes / yes |  |
+| Delta IV Heavy (3 x Common Booster Core + DCSS) | -0.2 % | - | -4.9 % | - | 60 / 40; - | no / no | own split: ascent does not close; optimised: no split sizes and flies |
+| Rocket Lab Electron (LOX/RP-1, composite) | +21.5 % | +9.2 % | +16.8 % | +8.3 % | 33 / 67; 39 / 61 | yes / yes |  |
 | Epsilon (3 solid stages, M-35) | -27.7 % | - | -27.8 % | -24.7 % | 28 / 32 / 40; 31 / 40 / 28 | short / short | own split: infeasible design at iteration 1: stage 2: solid motor: the  |
 | SpaceX Falcon 9 Block 5 (expendable, LOX/RP-1) | +17.7 % | +7.1 % | +14.2 % | +6.9 % | 32 / 68; 47 / 53 | yes / short |  |
 | Firefly Alpha (LOX/RP-1, composite) | +8.1 % | -15.1 % | +5.0 % | -15.4 % | 39 / 61; 45 / 55 | yes / yes |  |
-| H-IIA 202 (2 x SRB-A + LE-7A core + LE-5B) | +0.6 % | -11.9 % | -6.1 % | -11.9 % | 43 / 57; 65 / 35 | yes / no |  |
+| H-IIA 202 (2 x SRB-A + LE-7A core + LE-5B) | +3.0 % | -10.0 % | -4.8 % | - | 44 / 56; - | yes / no | optimised: tank not buildable |
 | JAXA/MHI H3-24L (4 x SRB-3 + 2 x LE-9 + LE-5B-3) | -6.7 % | - | -9.2 % | -18.7 % | 53 / 47; 51 / 49 | yes / yes | own split: tank not buildable |
 | M-V (3 solid stages) | +0.9 % | -1.2 % | -2.3 % | -2.3 % | 25 / 30 / 45; 26 / 26 / 48 | yes / yes |  |
 | Orbital/Northrop Minotaur I (4 solid stages) | -10.7 % | -14.6 % | -18.4 % | -18.3 % | 17 / 16 / 34 / 34; 18 / 15 / 37 / 30 | yes / short |  |
-| Pegasus XL (3 solid stages, air-launched) | -15.2 % | -22.3 % | -20.3 % | -27.2 % | 31 / 31 / 38; 33 / 29 / 37 | yes / yes |  |
-| Saturn V (RP-1/LOX, LH2/LOX, LH2/LOX) to TLI | -2.6 % | +1.6 % | -14.7 % | +1.5 % | 15 / 45 / 40; 26 / 38 / 35 | short / short |  |
+| Pegasus XL (3 solid stages, air-launched) | -8.0 % | -16.5 % | -16.1 % | -23.0 % | 26 / 34 / 40; 31 / 32 / 37 | yes / yes |  |
+| Saturn V (RP-1/LOX, LH2/LOX, LH2/LOX) to TLI | +0.5 % | +4.5 % | -13.3 % | +4.4 % | 15 / 44 / 40; 23 / 39 / 38 | short / short |  |
 | Scout G-1 (4 solid stages) | -7.9 % | -20.8 % | -10.8 % | -20.5 % | 22 / 23 / 24 / 31; 23 / 21 / 26 / 30 | yes / yes |  |
-| NASA SLS Block 1 (2 x five-segment SRB + 4 x RS-25 + ICPS) | -10.7 % | - | -21.3 % | -22.9 % | 43 / 57; 64 / 36 | yes / no | own split: losses run away |
-| Soyuz-2.1b (4 tapered strap-ons + Blok A + Blok I) | -6.7 % | -15.1 % | -12.6 % | -15.8 % | 40 / 60; 45 / 55 | yes / no |  |
+| NASA SLS Block 1 (2 x five-segment SRB + 4 x RS-25 + ICPS) | -7.5 % | - | -20.7 % | -21.9 % | 41 / 59; 64 / 36 | yes / no | own split: losses run away |
+| Soyuz-2.1b (4 tapered strap-ons + Blok A + Blok I) | -4.5 % | -13.6 % | -11.4 % | -13.1 % | 39 / 61; 44 / 56 | yes / no |  |
 | Titan II GLV (N2O4/Aerozine-50) | +15.3 % | +14.7 % | +15.3 % | +13.9 % | 40 / 60; 44 / 56 | yes / yes |  |
-| Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM) | +29.4 % | -9.2 % | +2.3 % | - | 22 / 21 / 25 / 32; - | yes / no | optimised: ascent does not close |
+| Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM) | +37.7 % | -3.7 % | +7.0 % | - | 21 / 19 / 27 / 33; - | yes / no | optimised: ascent does not close |
 | Vega C (3 solid stages + AVUM+) | -10.8 % | -22.8 % | -21.2 % | - | 24 / 20 / 27 / 29; - | yes / no | optimised: ascent does not close |
 | LandSpace Zhuque-2 (LOX/CH4) | -18.9 % | -9.3 % | -20.1 % | -14.5 % | 44 / 56; 49 / 51 | no / no |  |
 <!-- end generated -->
@@ -149,12 +149,12 @@ A dash is a vehicle the simulated method refuses. Most are refused because the v
 SLS because its engines are fixed: a heavier vehicle flies worse on them, and the sizing runs away.
 
 **What it says.** At the design's own split, for the <!--v:sim.own.both-->15<!--/v--> vehicles that size both ways, the mean absolute error is
-<!--v:sim.own.mean.method-->11.1 %<!--/v--> with the design's method and <!--v:sim.own.mean.simulated-->12.2 %<!--/v--> with the simulated losses, the median <!--v:sim.own.median.method-->10.7 %<!--/v--> and
-<!--v:sim.own.median.simulated-->11.9 %<!--/v-->, and the mean signed error <!--v:sim.own.signed.method-->+1.4 %<!--/v--> and <!--v:sim.own.signed.simulated-->-8.3 %<!--/v-->: the simulated losses are lighter than the
+<!--v:sim.own.mean.method-->11.5 %<!--/v--> with the design's method and <!--v:sim.own.mean.simulated-->11.5 %<!--/v--> with the simulated losses, the median <!--v:sim.own.median.method-->8.1 %<!--/v--> and
+<!--v:sim.own.median.simulated-->10.0 %<!--/v-->, and the mean signed error <!--v:sim.own.signed.method-->+3.4 %<!--/v--> and <!--v:sim.own.signed.simulated-->-6.7 %<!--/v-->: the simulated losses are lighter than the
 regression's on most vehicles, so the vehicles come out lighter. Vega is the case where the regression charges a fast solid or
-a slow last stage far too much: <!--v:cell:docs/SIMULATED_LOSSES_DATA.md#Every_vehicle|Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM)|Design's loss method, own split-->+29.4 %<!--/v--> with it, <!--v:cell:docs/SIMULATED_LOSSES_DATA.md#Every_vehicle|Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM)|Simulated, own split-->-9.2 %<!--/v--> simulated. Scout goes
+a slow last stage far too much: <!--v:cell:docs/SIMULATED_LOSSES_DATA.md#Every_vehicle|Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM)|Design's loss method, own split-->+37.7 %<!--/v--> with it, <!--v:cell:docs/SIMULATED_LOSSES_DATA.md#Every_vehicle|Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM)|Simulated, own split-->-3.7 %<!--/v--> simulated. Scout goes
 the other way, <!--v:cell:docs/SIMULATED_LOSSES_DATA.md#Every_vehicle|Scout G-1 (4 solid stages)|Design's loss method, own split-->-7.9 %<!--/v--> to <!--v:cell:docs/SIMULATED_LOSSES_DATA.md#Every_vehicle|Scout G-1 (4 solid stages)|Simulated, own split-->-20.8 %<!--/v-->. With the split optimised for the lowest mass, over the
-<!--v:sim.opt.both-->17<!--/v--> that size both ways, it is <!--v:sim.opt.mean.method-->14.4 %<!--/v--> against <!--v:sim.opt.mean.simulated-->14.6 %<!--/v--> (median <!--v:sim.opt.median.method-->14.3 %<!--/v--> and <!--v:sim.opt.median.simulated-->15.4 %<!--/v-->),
+<!--v:sim.opt.both-->16<!--/v--> that size both ways, it is <!--v:sim.opt.mean.method-->14.5 %<!--/v--> against <!--v:sim.opt.mean.simulated-->14.4 %<!--/v--> (median <!--v:sim.opt.median.method-->14.8 %<!--/v--> and <!--v:sim.opt.median.simulated-->14.9 %<!--/v-->),
 and everything comes out lighter, because an optimiser takes every optimism there is in the mass model. The simulated method
 refuses <!--v:sim.own.refused.simulated-->9<!--/v--> of the 24 vehicles at their own split. So it is a check on a design whose split is known, and it stays
 off by default.
@@ -171,7 +171,7 @@ and not at the optimum shows the failure reported on TRISTAGE-LOX-RP1-10t-LEO: t
 lift-off acceleration and the mean Isp, so moving delta-v off a low-Isp lower stage looks free, and the stage above then
 lights low and steep at a low thrust-to-weight. The GUI's optimiser flies its optimum and refuses one that does not reach
 orbit when the design's own split does (`optimization.apply_optimum`). Counting only the vehicles that reach orbit hardly moves
-the summary statistic: median <!--v:sim.opt.median.all-->14.2 %<!--/v--> over all <!--v:sim.opt.sized-->24<!--/v--> optimised vehicles, <!--v:sim.opt.median.fly-->12.8 %<!--/v--> over the <!--v:sim.opt.fly-->10<!--/v--> that
+the summary statistic: median <!--v:sim.opt.median.all-->13.8 %<!--/v--> over all <!--v:sim.opt.sized-->24<!--/v--> optimised vehicles, <!--v:sim.opt.median.fly-->13.3 %<!--/v--> over the <!--v:sim.opt.fly-->10<!--/v--> that
 fly. The individual rows move, not the median.
 
 On the shipped default the lift-off mass goes from <!--v:sim.default.own-->409.4 t<!--/v--> to <!--v:sim.default.simulated-->349.1 t<!--/v--> with its own split

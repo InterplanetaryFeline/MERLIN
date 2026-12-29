@@ -141,14 +141,14 @@ given its mission, its published engine data, diameters and propellants, and MER
 <!-- generated: readme_summary (tools/doc_tables.py; edit the data, not this table) -->
 | Loss model | Vehicles | Size | Reach orbit when flown | Median absolute error | Within 10 % | Within 20 % |
 |---|---|---|---|---|---|---|
-| Edberg & Costa's (default) | All 24 | 24 | 18 | 10.8 % | 9 | 19 |
-|  | 17 with liquid core stages | 17 | 12 | 10.7 % | 8 | 15 |
-|  | 7 with solid core stages | 7 | 6 | 10.8 % | 1 | 4 |
-| The vehicle's own simulated flight | All 24 | 19 | 19 | 15.4 % | 5 | 15 |
+| Edberg & Costa's (default) | All 24 | 24 | 18 | 10.8 % | 10 | 20 |
+|  | 17 with liquid core stages | 17 | 12 | 9.2 % | 9 | 15 |
+|  | 7 with solid core stages | 7 | 6 | 10.8 % | 1 | 5 |
+| The vehicle's own simulated flight | All 24 | 19 | 19 | 14.5 % | 7 | 15 |
 <!-- end generated -->
 
 So expect a liquid launcher within about 20 %, and treat an all-solid one with more caution: the worst cases are Vega,
-<!--v:app.vega.formula-->+29.4 %<!--/v--> with Edberg & Costa's losses, and Epsilon, <!--v:app.epsilon.formula-->-27.8 %<!--/v-->. Among those with liquid core stages Ariane 62 is the
+<!--v:app.vega.formula-->+37.7 %<!--/v--> with Edberg & Costa's losses, and Epsilon, <!--v:app.epsilon.formula-->-27.8 %<!--/v-->. Among those with liquid core stages Ariane 62 is the
 lightest, <!--v:app.ariane62.formula-->-24.7 %<!--/v-->, and Falcon 9 the heaviest, <!--v:app.falcon9.formula-->+17.7 %<!--/v-->. The Summary shows these errors beside
 every result, for the vehicles most like yours. [`docs/ACCURACY.md`](docs/ACCURACY.md) names the vehicles that size without reaching
 orbit and the ones that do not size with simulated losses, and attributes each error to its cause; its tables and this one

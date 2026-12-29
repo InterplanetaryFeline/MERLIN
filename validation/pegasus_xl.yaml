@@ -263,7 +263,8 @@ mission:
       v: 0.0
       u: m/s
       d: Gust speed added on top of a 'steady' profile. REQUIRED for kind = steady and refused if left at zero, because Edberg & Costa give no increment for an arbitrary site and guessing one here would be indistinguishable
-        from the answer being right. Ignored for a gust_envelope profile
+        from the answer being right. A value above zero replaces the gust a profile file declares in its header; zero keeps the file's. A steady profile is never flown with no gust - for data that already contains the gust,
+        declare it gust_envelope instead. Ignored for a gust_envelope profile
       s: No Edberg & Costa value for an arbitrary site
       t: assumed
   air_launch:
@@ -713,18 +714,17 @@ stages:
       s: Assumed
       t: assumed
     casing_mass_method:
-      v: kibbey_medium
+      v: mass_fraction
       u: '-'
       d: book_steel | book_composite | kibbey_high | kibbey_medium | kibbey_low | zandbergen_* | star_motor | mass_fraction | user_mass
-      s: 'Kibbey (NASA MSFC, NTRS 20190027424) Table 3 nominal technology, size-dependent f_i = 0.075 + 0.0030 (m_p/4536)^(-2/3). Default for a composite case since v0.26: mean absolute stage-inert error 23 % and median bias
-        -8 % over the 16 published solid stages, against 51 % and +52 % for Edberg & Costa''s flat composite constant'
+      s: The published inert-to-propellant ratio of the Orion 50S XL from the engine database, in place of the kibbey_medium casing estimate
       t: reference
     casing_mass_fraction:
       v: null
       u: '-'
       d: Casing mass / propellant mass (mass_fraction method)
-      s: Not used
-      t: user
+      s: Filled from the engine database row 'Orion 50S XL' (0.091)
+      t: reference
     casing_mass_kg:
       v: null
       u: kg
@@ -760,6 +760,12 @@ stages:
       u: kg
       d: Igniter outside the casing MER
       s: 'Edberg & Costa p.489: igniter is inside the casing MER'
+      t: reference
+    from_database:
+      v: Orion 50S XL
+      u: '-'
+      d: from_database
+      s: The motor this stage flies, named so that the engine database supplies what this case's own sources do not; the case's own figures win where both give one (owner, 2026-12-29)
       t: reference
 - name:
     v: Orion 50 XL

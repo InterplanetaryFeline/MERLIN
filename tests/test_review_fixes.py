@@ -216,8 +216,15 @@ def test_an_unknown_launch_site_names_the_field_and_offers_the_nearest():
 
 def test_the_gui_treats_orbit_and_site_errors_as_refusals():
     src = open(os.path.join(ROOT, "src", "launch_vehicle", "webgui.py"), encoding="utf-8").read()
-    body = src.split("def _err(self")[1].split("\n    def ")[0]
+    # the refusal body is built by error_body, which _err and the background sizing both use (2026-12-29)
+    assert "self._send(code, error_body(ex))" in src.split("def _err(self")[1].split("\n    def ")[0]
+    body = src.split("def error_body(")[1].split("\ndef ")[0]
+    from launch_vehicle import webgui
+    from launch_vehicle.orbit import OrbitError
+    from launch_vehicle.launch_sites import LaunchSiteError
     assert "OrbitError" in body and "LaunchSiteError" in body
+    assert webgui.error_body(OrbitError("bad orbit"))["trace"] is None
+    assert webgui.error_body(LaunchSiteError("bad site"))["trace"] is None
 
 
 # ------------------------------------------------------------------------------------------- fixes that land

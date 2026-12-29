@@ -464,6 +464,13 @@ def wide(res) -> Ratio:
     return _table(res, sep, f, atm, res.stages[st.index - 1].dv_mps, q["flight"]["ratio"], up, WIDE_STEPS_MPS)
 
 
+def boosted_dv(stage_result) -> float:
+    """The delta-v a stage gets while its strap-ons burn beside it (its parallel phases), 0 without strap-ons. No
+    split of the delta-v takes it away: the core burns alongside them whatever its share."""
+    return float(sum(p.dv_mps for p in (getattr(stage_result, "phases", None) or [])
+                     if str(getattr(p, "name", "")).startswith("Parallel burn")))
+
+
 def size(spec, keep_history: bool = True):
     """Size a vehicle whose first stage comes back, with the propellant its own landing burns."""
     from .convergence import SizingError, size_vehicle
@@ -481,18 +488,26 @@ def size(spec, keep_history: bool = True):
     ship = {"label": "Land on a ship instead", "path": f"{ctx}.recovery.mode", "value": "ship"}
     simulated = spec.mission.get("loss_model") == "simulated"
 
-    def splits(total):
-        """The ways to drop the stage slower: let the search find the split, or type the share that usually works."""
+    def splits(total, floor=0.0):
+        """The ways to drop the stage slower: let the search find the split, or type the share that usually works.
+        `floor`: the delta-v the stage gets while its strap-ons burn, which no split takes away."""
         out = []
         # a frozen stage takes no share of the delta-v: the split fixes were offered on the q-limit refusal of a frozen
         # core, and each was refused after 154 s (review/REVIEW_27.md F1)
         if len(spec.stages) < 2 or st.frozen or all(s.frozen for s in spec.stages):
             return out
+        if floor >= 0.95 * SLOW_ENOUGH_MPS[r["mode"]]:
+            # the strap-ons alone bring the core near or past the speed a landing stage is dropped at: on a two-stage
+            # vehicle with four liquid strap-ons, 2,593-2,983 m/s against 2,600 m/s, and both split fixes were refused,
+            # the share as "the boosters give this stage more than its delta-v share" (review/REVIEW_36.md R2,
+            # measured 2026-12-29). The message says so instead
+            return out
         if not (spec.optimise_dv and simulated):
             out.append({"label": "Let MERLIN find a split that lands", "set": {"vehicle.optimise_dv_split": True, "mission.losses.model": "simulated"},
                         "note": "every split the search tries is flown; it takes a minute or two"})
         if spec.dv_fractions and total > 0:
-            i, share = st.index - 1, round(SLOW_ENOUGH_MPS[r["mode"]] / total, 3)
+            # never below what the strap-ons give it: 5 % above, since that delta-v moves with the vehicle - ASSUMED
+            i, share = st.index - 1, round(max(SLOW_ENOUGH_MPS[r["mode"]], 1.05 * floor) / total, 3)
             if share < 0.95 * spec.dv_fractions[i]:
                 rest = (1 - share) / (1 - spec.dv_fractions[i])
                 fr = [share if k == i else round(f * rest, 3) for k, f in enumerate(spec.dv_fractions)]
@@ -521,9 +536,14 @@ def size(spec, keep_history: bool = True):
                               options=([ship] if r["mode"] == "rtls" else [])
                               + ([to_fraction] if r.get("propellant_method") == "simulated" else []) + [expendable])
         if not res.converged:
+            floor = boosted_dv(res.stages[st.index - 1])
+            slow = SLOW_ENOUGH_MPS[r["mode"]]
+            why = (f". Its strap-ons alone bring it to about {floor:,.0f} m/s while they burn, against the about {slow:,.0f} m/s "
+                   f"a stage that {'flies back' if r['mode'] == 'rtls' else 'lands on a ship'} is dropped at, so no split of "
+                   "the delta-v lands it" if floor >= 0.95 * slow else "")
             raise SizingError(f"no vehicle closes with stage {st.index} landing from this split: it is dropped so fast that the "
-                              "propellant it must keep to land makes it grow without end", field=f"{ctx}.recovery.mode",
-                              options=splits(sum(s.dv_mps for s in res.stages)) + ([ship] if r["mode"] == "rtls" else []) + [expendable])
+                              "propellant it must keep to land makes it grow without end" + why, field=f"{ctx}.recovery.mode",
+                              options=splits(sum(s.dv_mps for s in res.stages), floor) + ([ship] if r["mode"] == "rtls" else []) + [expendable])
         dv = res.stages[st.index - 1].dv_mps
         try:
             sep, f, atm = separation(res, memory)

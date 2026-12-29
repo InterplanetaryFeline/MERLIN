@@ -467,8 +467,8 @@ What is not modelled: a wing or fins (Pegasus XL's are not), the attach hardware
 loads on the vehicle. The mass relations are those of a ground-launched vehicle; they do not depend on how it is launched.
 The first stage is sized on the Isp its *Isp to size on* setting gives, which for a weighted mode charges sea-level back
 pressure an aircraft release mostly avoids, so *Vacuum* or your own effective Isp is the closer choice for an air-launched
-first stage. Only Pegasus XL in the validation set is air-launched: it comes out <!--v:app.pegasus_xl.formula-->-20.3 %<!--/v--> as the app
-sizes it with its own losses, and <!--v:app.pegasus_xl.simulated-->-27.2 %<!--/v--> with simulated ones ([`ACCURACY.md`](ACCURACY.md)).
+first stage. Only Pegasus XL in the validation set is air-launched: it comes out <!--v:app.pegasus_xl.formula-->-16.1 %<!--/v--> as the app
+sizes it with its own losses, and <!--v:app.pegasus_xl.simulated-->-23.0 %<!--/v--> with simulated ones ([`ACCURACY.md`](ACCURACY.md)).
 
 ### 6.5 Trade studies
 
@@ -509,7 +509,7 @@ in the sizing, which then has a longer burn and a capped acceleration, and in th
 simulated ascent, through maximum dynamic pressure, from 85 % of the limit to their minimum at it. The shipped engines
 do not throttle (1.0), so nothing shipped moves. The engine database carries each real engine's documented minimum
 throttle, from its own page (read 2026-11-30): Merlin 1D 0.40, Merlin 1D Vacuum 0.39, RD-180 0.47, BE-4 0.40, RD-170
-0.40, RS-68 0.58, RS-25 (SSME 109 %) 0.615 - its 67 % of rated power over the row's 109 % - LE-7A 0.72 and RD-191 0.30;
+0.40, RS-68 0.58, RS-25 0.615 - its 67 % of rated power over the row's 109 % - LE-7A 0.72 and RD-191 0.30;
 RS-27A and LR87 are documented as not throttleable (1.0). The other engines publish no figure, and none is invented:
 picking one leaves (or puts back) the design's own value. Picking an engine in the GUI writes its minimum throttle into
 the stage, like its thrust and Isp; a design file that states its own keeps it.

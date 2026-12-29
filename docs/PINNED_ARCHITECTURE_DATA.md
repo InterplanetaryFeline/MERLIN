@@ -1,6 +1,6 @@
 # Pinned architectures: the measurements
 
-Written by `tools/measure_pinned_architecture.py` on 2026-12-25; do not edit by hand. `docs/ACCURACY.md` section 6b.5 discusses them. Each design is sized at its own split, then pinned.
+Written by `tools/measure_pinned_architecture.py` on 2026-12-29; do not edit by hand. `docs/ACCURACY.md` section 6b.5 discusses them. Each design is sized at its own split, then pinned.
 
 ## Every count
 

@@ -2913,9 +2913,9 @@ async function size() {
   if (clash) { showError({message: clash.message, field: clash.field, options: clash.options || []}); return; }
   busy(true, "sizing");
   try {
-    const body = {path: S.path, overrides: S.overrides, studies: [...S.studies]};
-    const r = await api("/api/size", {method: "POST", headers: {"Content-Type": "application/json"},
-                                      body: JSON.stringify(body)});
+    const body = {path: S.path, overrides: S.overrides, studies: [...S.studies], background: true};
+    const r = await sizeWatched(body);
+    if (!r) return;                                   // stopped from the page: the last result stays as it was
     S.res = r; S.lastError = null; renderTabs(); setWs("results");
     if (!TABS().some(t => t[0] === S.tab)) S.tab = "summary";
     /* The design asked to be optimised, so the vehicle that was sized is NOT the one in the panel. Write
@@ -2965,6 +2965,51 @@ async function size() {
     busy(false, (r.converged ? `converged in ${r.iterations} iterations` : "did not converge") + note
       + (r.orbit_check && !r.orbit_check.reached ? " — but the vehicle does not reach orbit when flown (see Summary)" : ""));
   } catch (e) { busy(false, ""); showError(e); }
+}
+
+/* The sizing runs on the server in the background and is asked after once a second, so a long one - the split and
+   thrust-to-weight search on the simulated flight ran past 10 minutes on a vehicle with strap-ons (review/REVIEW_35.md
+   N3) - says what it is doing, for how long and how many sizings and flights it has done, and can be stopped. There is
+   no time limit: the owner accepts long sizings for such cases (2026-12-29). Returns the result, or null if stopped. */
+async function sizeWatched(body) {
+  const post = (url, b) => api(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(b)});
+  const {job} = await post("/api/size", body);
+  S.sizeJob = job;
+  try {
+    for (let wait = 300; ; wait = 1000) {
+      await new Promise(r => setTimeout(r, wait));
+      const p = await post("/api/size_status", {job});
+      if (p.state === "done") return p.result;
+      if (p.state === "stopped") {
+        busy(false, `Stopped after ${fmtDur(p.elapsed_s)}. The result shown is from before, and the inputs as they are `
+                    + "now have not been sized.");
+        return null;
+      }
+      if (p.state === "failed") {
+        const j = p.refusal || {};
+        const err = Error(j.error || "the sizing failed");
+        err.field = j.field || null; err.options = j.options || null; err.fields = j.fields || null;
+        throw err;
+      }
+      sizeProgress(job, p);
+    }
+  } finally { S.sizeJob = null; }
+}
+
+function sizeProgress(job, p) {
+  const n = (k, one) => `${p[k].toLocaleString()} ${one}${p[k] === 1 ? "" : "s"}`;
+  const what = p.stopping ? "stopping after the sizing or flight that is running"
+                          : `${p.phase}: ${fmtDur(p.elapsed_s)} so far`
+                            + (p.sizings ? `, ${n("sizings", "sizing")}` + (p.flights ? ` and ${n("flights", "flight")}` : "") : "");
+  busy(true, what);
+  if (p.elapsed_s >= 3 && !p.stopping) {
+    $("#stat").append(" ", el("button", {id: "stopSize", text: "Stop", title: "Stop this sizing; the last result is kept",
+      onclick: async ev => {
+        ev.target.disabled = true;
+        await api("/api/size_cancel", {method: "POST", headers: {"Content-Type": "application/json"},
+                                       body: JSON.stringify({job})});
+      }}));
+  }
 }
 
 function showError(e) {

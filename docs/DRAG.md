@@ -140,7 +140,7 @@ What this does and does not show:
 
 | | Published | Sized design, geometry drag | Sized design, Titan II curve |
 |---|---|---|---|
-| Saturn V | **40 m/s** (Edberg & Costa Table 3.4, p.180); 46 m/s (p.174) | <!--v:cell:docs/DRAG_VALIDATION_DATA.md#3.|validation/saturn5.yaml|Drag loss, build-up [m/s]-->36<!--/v--> m/s | <!--v:cell:docs/DRAG_VALIDATION_DATA.md#3.|validation/saturn5.yaml|Drag loss, Titan II curve [m/s]-->28<!--/v--> m/s |
+| Saturn V | **40 m/s** (Edberg & Costa Table 3.4, p.180); 46 m/s (p.174) | <!--v:cell:docs/DRAG_VALIDATION_DATA.md#3.|validation/saturn5.yaml|Drag loss, build-up [m/s]-->34<!--/v--> m/s | <!--v:cell:docs/DRAG_VALIDATION_DATA.md#3.|validation/saturn5.yaml|Drag loss, Titan II curve [m/s]-->27<!--/v--> m/s |
 
 Both are low; the build-up is nearer. Edberg & Costa's Table 3.4 also gives Atlas I 110, Delta 7925 136, Space Shuttle
 107 and Titan IV/Centaur 156 m/s. The tool has no design for three of them. A Delta II 7920 flown on its published masses
@@ -155,21 +155,21 @@ were not collected. For the vehicles this tool is mainly for, the build-up is ch
 <!-- generated: docs/DRAG_VALIDATION_DATA.md#3. (tools/doc_tables.py; edit the data, not this table) -->
 | Design | Lift-off mass [t] | Diameter [m] | Nose L/D | Peak Cd | Drag loss, build-up [m/s] | Drag loss, Titan II curve [m/s] | Published [m/s] | Change in speed in hand [m/s] |
 |---|---|---|---|---|---|---|---|---|
-| `validation/saturn5.yaml` | 2,819.1 | 10.10 | 1.00 | 0.61 | 36 | 28 | 40 | -14 |
+| `validation/saturn5.yaml` | 2,908.2 | 10.10 | 1.00 | 0.61 | 34 | 27 | 40 | -13 |
 | `validation/falcon9.yaml` | 646.1 | 5.20 | 1.20 | 0.70 | 60 | 39 |  | -31 |
-| `validation/electron.yaml` | 15.3 | 1.20 | 0.80 | 1.09 | 194 | 82 |  | -167 |
-| `validation/electron.yaml with the nose lengthened` | 15.5 | 1.20 | 2.00 | 0.56 | 88 | 82 |  | -9 |
+| `validation/electron.yaml` | 15.8 | 1.20 | 0.80 | 1.09 | 189 | 80 |  | -163 |
+| `validation/electron.yaml with the nose lengthened` | 16.0 | 1.20 | 2.00 | 0.57 | 86 | 79 |  | -9 |
 | `examples/example_solid_smallsat.yaml` | 16.3 | 1.30 | 1.20 | 1.00 | 324 | 171 |  | -242 |
 | `config/default_design.yaml` | 409.4 | 4.00 | 1.00 | 0.72 | 56 | 36 |  | -31 |
 <!-- end generated -->
 
-* **Large vehicles barely notice.** The drag model changes the speed in hand by <!--v:cell:docs/DRAG_VALIDATION_DATA.md#3.|validation/saturn5.yaml|Change in speed in hand [m/s]-->-14<!--/v--> m/s on Saturn V,
+* **Large vehicles barely notice.** The drag model changes the speed in hand by <!--v:cell:docs/DRAG_VALIDATION_DATA.md#3.|validation/saturn5.yaml|Change in speed in hand [m/s]-->-13<!--/v--> m/s on Saturn V,
   <!--v:cell:docs/DRAG_VALIDATION_DATA.md#3.|validation/falcon9.yaml|Change in speed in hand [m/s]-->-31<!--/v--> on Falcon 9 and <!--v:cell:docs/DRAG_VALIDATION_DATA.md#3.|config/default_design.yaml|Change in speed in hand [m/s]-->-31<!--/v--> on the default design.
 * **Small vehicles notice a great deal, and the nose is why.** Drag loss scales with frontal area over mass, which
-  is Edberg & Costa's own point on p.174. On the Electron design the build-up's drag loss is <!--v:cell:docs/DRAG_VALIDATION_DATA.md#3.|validation/electron.yaml|Drag loss, build-up [m/s]-->194<!--/v--> m/s against
-  <!--v:cell:docs/DRAG_VALIDATION_DATA.md#3.|validation/electron.yaml|Drag loss, Titan II curve [m/s]-->82<!--/v--> on the Titan II curve, and the speed in hand changes by <!--v:cell:docs/DRAG_VALIDATION_DATA.md#3.|validation/electron.yaml|Change in speed in hand [m/s]-->-167<!--/v--> m/s.
+  is Edberg & Costa's own point on p.174. On the Electron design the build-up's drag loss is <!--v:cell:docs/DRAG_VALIDATION_DATA.md#3.|validation/electron.yaml|Drag loss, build-up [m/s]-->189<!--/v--> m/s against
+  <!--v:cell:docs/DRAG_VALIDATION_DATA.md#3.|validation/electron.yaml|Drag loss, Titan II curve [m/s]-->80<!--/v--> on the Titan II curve, and the speed in hand changes by <!--v:cell:docs/DRAG_VALIDATION_DATA.md#3.|validation/electron.yaml|Change in speed in hand [m/s]-->-163<!--/v--> m/s.
 * **Most of that is the assumed nose.** The Electron design carries a nose 0.8 diameters long, marked `assumed`.
-  At 2.0 diameters, nearer a real fairing, the drag loss falls from <!--v:cell:docs/DRAG_VALIDATION_DATA.md#3.|validation/electron.yaml|Drag loss, build-up [m/s]-->194<!--/v--> to <!--v:cell:docs/DRAG_VALIDATION_DATA.md#3.|validation/electron.yaml with the nose lengthened|Drag loss, build-up [m/s]-->88<!--/v--> m/s. `fairing.nose_length_over_D` is
+  At 2.0 diameters, nearer a real fairing, the drag loss falls from <!--v:cell:docs/DRAG_VALIDATION_DATA.md#3.|validation/electron.yaml|Drag loss, build-up [m/s]-->189<!--/v--> to <!--v:cell:docs/DRAG_VALIDATION_DATA.md#3.|validation/electron.yaml with the nose lengthened|Drag loss, build-up [m/s]-->86<!--/v--> m/s. `fairing.nose_length_over_D` is
   an `assumed` input in nearly every shipped design, and until v1.1 it only affected the drawing and the fairing
   mass. **It now decides the drag of a small vehicle. Set it from your fairing.**
 
