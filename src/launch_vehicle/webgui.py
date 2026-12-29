@@ -47,7 +47,7 @@ GROUP_LABELS = {"designs": "My designs", "config": "Starting points", "examples"
                 "validation": "Check cases (real vehicles)",
                 # the same cases with MERLIN's own engine-mass and casing estimates in place of the real engines'
                 # published masses, so the estimates are tested too (owner, 2026-12-29)
-                "validation/estimates": "Check cases: MERLIN's estimates"}
+                "validation/estimates": "Check cases: MERLIN engine and motor estimates"}
 #: folders under designs/ that hold something other than a group of your designs: they are never offered as groups
 NOT_GROUPS = ("comparisons", "families")
 #: a group's name, as a folder under designs/: letters, digits, spaces, dot, dash and underscore

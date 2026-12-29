@@ -107,16 +107,16 @@ database row. These are the headline figures:
 | Vega C (3 solid stages + AVUM+) | 210.0 | 187.4 (-10.8 %) | 171.4 (-18.4 %) |
 <!-- end generated -->
 
-#### With MERLIN's estimates
+#### With MERLIN's engine and motor estimates
 
 A case that flies a published engine or motor mass no longer tests MERLIN's own estimate of it: the Edberg & Costa engine-mass
 relation (Table 8.9) and Kibbey's casing relation. So each case where the real engines change a mass is kept a second time
 with MERLIN's estimates in their place, in `validation/estimates/` (written by `tools/make_validation_cases.py`, and open
-in the app under *Check cases: MERLIN's estimates*). The cases whose engines are not in the database, or whose rows give no
+in the app under *Check cases: MERLIN engine and motor estimates*). The cases whose engines are not in the database, or whose rows give no
 mass, are the same either way and are in the table above only. Lift-off mass error, as the app sizes them:
 
 <!-- generated: app_estimates (tools/doc_tables.py; edit the data, not this table) -->
-| Vehicle | Published [t] | Edberg & Costa losses: real engines | with MERLIN's estimates | Simulated losses: real engines | with MERLIN's estimates |
+| Vehicle | Published [t] | Edberg & Costa losses: real engines | with MERLIN's engine and motor estimates | Simulated losses: real engines | with MERLIN's engine and motor estimates |
 |---|---|---|---|---|---|
 | Ariane 5 ECA (2 x EAP + EPC + ESC-A) | 780.0 | +0.5 %, no orbit | -0.0 %, no orbit | does not size | does not size |
 | Atlas V 551 (5 x AJ-60A + CCB + Centaur III) | 587.0 | +7.1 % | +3.7 % | -8.5 % | -11.3 % |

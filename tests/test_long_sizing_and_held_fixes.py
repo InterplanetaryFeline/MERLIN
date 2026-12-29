@@ -162,3 +162,13 @@ def test_the_landing_refusal_flies_its_split_search_before_offering_it():
         src = fh.read()
     assert src.count("_land_with_searches if _closes_recovery(ex) else _land_fixes") == 2
     assert webgui._closes_recovery("no vehicle closes with stage 1 landing from this split: ...")
+
+
+def test_the_sizing_status_has_a_row_of_its_own():
+    # in the header it wrapped Library, Analyses and Size vehicle onto a second row while sizing (reported 2026-12-29)
+    with open(PAGE, encoding="utf-8") as fh:
+        page = fh.read()
+    header = page.split("<header>")[1].split("</header>")[0]
+    wsbar = page.split('<div id="wsbar">')[1].split("</div>")[0]
+    assert 'id="stat"' not in header and 'id="stat"' in wsbar
+    assert "#stat .txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis" in page

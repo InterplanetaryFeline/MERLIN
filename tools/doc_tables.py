@@ -90,11 +90,11 @@ def app_vehicles() -> str:
 
 
 def app_estimates() -> str:
-    """docs/ACCURACY.md, 'With MERLIN's estimates': the cases whose real engines or motors give a published mass, sized
+    """docs/ACCURACY.md, 'With MERLIN's engine and motor estimates': the cases whose real engines or motors give a published mass, sized
     again with MERLIN's own engine-mass and casing estimates (validation/estimates/), beside the real-engine result."""
     rec = _record()["vehicles"]
-    out = ["| Vehicle | Published [t] | Edberg & Costa losses: real engines | with MERLIN's estimates | "
-           "Simulated losses: real engines | with MERLIN's estimates |", "|---|---|---|---|---|---|"]
+    out = ["| Vehicle | Published [t] | Edberg & Costa losses: real engines | with MERLIN's engine and motor estimates | "
+           "Simulated losses: real engines | with MERLIN's engine and motor estimates |", "|---|---|---|---|---|---|"]
 
     def cell(m):
         if not m or m.get("glom") is None:

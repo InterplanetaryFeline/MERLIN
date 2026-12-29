@@ -77,7 +77,7 @@ def test_the_estimates_set_keeps_merlins_own_mass_estimates():
     for n in names:
         with open(os.path.join(ESTIMATES, n + ".yaml"), encoding="utf-8") as fh:
             est = yaml.safe_load(fh)
-        assert "MERLIN estimates" in est["meta"]["name"]
+        assert "MERLIN engine and motor estimates" in est["meta"]["name"]
         for i, eng in enumerate(ENGINES.get(n, ())):
             assert est["stages"][i]["engine"].get("from_database", {}).get("v") is None, (n, i)
         for i, mot in enumerate(MOTORS.get(n, ())):
@@ -88,6 +88,6 @@ def test_the_estimates_set_keeps_merlins_own_mass_estimates():
 
 def test_the_open_dialog_lists_the_estimates_as_their_own_group():
     groups = {d["group"]: d["group_label"] for d in webgui.list_designs()}
-    assert groups.get("validation/estimates") == "Check cases: MERLIN's estimates"
+    assert groups.get("validation/estimates") == "Check cases: MERLIN engine and motor estimates"
     assert groups.get("validation") == "Check cases (real vehicles)"
     assert not webgui.is_writable_design(os.path.join(ESTIMATES, "vega.yaml"))

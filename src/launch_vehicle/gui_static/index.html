@@ -70,7 +70,13 @@ header button.attn:hover{background:#f7c75a}
    text of its own - two labels on one row is one too many */
 .needs{outline:2px solid #f0b429;outline-offset:-2px;background:#fffaf0}
 header .sp{flex:1}
-#stat{font-size:11.5px;color:#ffffffd0;min-width:0}
+#stat{font-size:11.5px;color:var(--muted);min-width:0;max-width:70%;padding:0 0 6px 12px;align-self:center;
+      display:flex;align-items:center}
+#stat .txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#stat .spin,#stat button{flex:none}
+#stat .spin{border:2px solid #0000001f;border-top:2px solid var(--accent);vertical-align:-2px;margin-right:6px}
+#wsbar #stat button{border-radius:3px;border:1px solid var(--line);padding:1px 10px;margin-left:8px;font-weight:600;
+                    background:var(--paper);color:var(--ink)}
 
 /* ---- workspaces: Configure (inputs + live preview) and Results (the analysis tabs), each the full window ---- */
 #wsbar{display:flex;gap:2px;align-items:flex-end;background:#c9d4e0;padding:5px 10px 0;border-bottom:1px solid var(--line)}
@@ -309,6 +315,7 @@ html[data-theme="dark"] input[type=search],html[data-theme="dark"] textarea{back
 html[data-theme="dark"] header button.attn{background:#c8921a;color:#16110a;border-color:#e0ad3a}
 html[data-theme="dark"] .needs{outline-color:#c8921a;background:#2b2412}
 html[data-theme="dark"] #wsbar{background:#0e1318}
+html[data-theme="dark"] #stat .spin{border-color:#ffffff33;border-top-color:#fff}
 html[data-theme="dark"] #wsbar button{background:#1c232c;color:#a9b6c4}
 html[data-theme="dark"] #wsbar button.on{background:var(--paper);color:var(--accent-ink)}
 html[data-theme="dark"] #wsbar button.stale{color:#f0c060;background:#33280f}
@@ -372,7 +379,6 @@ html[data-theme="dark"] #view iframe{filter:invert(.9) hue-rotate(180deg)}
   <button class="ghost" id="saveAs" title="Save under a different name and work on that one">Save as&hellip;</button>
   <button class="ghost attn" id="attn" hidden></button>
   <span class="sp"></span>
-  <span id="stat"></span>
   <button class="ghost" id="themeBtn" aria-label="Switch between light and dark mode"></button>
   <button class="ghost" id="libBtn" title="Add your own fuels, oxidisers, tank materials and countries">Library&hellip;</button>
   <button class="ghost" id="studiesBtn">Analyses&hellip;</button>
@@ -383,6 +389,9 @@ html[data-theme="dark"] #view iframe{filter:invert(.9) hue-rotate(180deg)}
   <button id="wsCfg" class="on" title="Set up the vehicle">Configure</button>
   <button id="wsRes" title="What the sizing and the analyses found">Results</button>
   <span class="sp"></span><span class="small" id="wsHint"></span>
+  <!-- the sizing's status has a place of its own, on this row, so a long one never moves the header's buttons
+       (it wrapped Library, Analyses and Size vehicle onto a second row, reported 2026-12-29) -->
+  <span id="stat" role="status" aria-live="polite"></span>
 </div>
 <main>
   <section id="left">
@@ -2882,7 +2891,12 @@ async function api(path, opts) {
 function busy(on, msg) {
   S.busy = on;
   for (const id of ["run", "save", "saveAs", "open", "new"]) $("#" + id).disabled = on;
-  $("#stat").innerHTML = on ? `<span class="spin"></span>${msg || "working"}` : (msg || "");
+  // the text shortens with an ellipsis where the row is narrow; the spinner and the Stop button never do
+  const st = $("#stat");
+  st.textContent = "";
+  if (on) st.append(el("span", {class: "spin"}));
+  st.append(el("span", {class: "txt", text: on ? (msg || "working") : (msg || "")}));
+  st.title = st.textContent;                      // the whole line, where the status row cuts it short
 }
 
 async function loadDesign(path, shapeDraft = false) {

@@ -99,7 +99,7 @@ def write(name, raw, meta):
         # the same case with MERLIN's own estimates of the engine and casing masses (owner, 2026-12-29: one set with the
         # real engines, one that tests the estimates): validation/estimates/, measured beside the main set
         _engine_names(est)
-        est["meta"] = dict(meta, name=f"{meta.get('name', name)} (MERLIN estimates)",
+        est["meta"] = dict(meta, name=f"{meta.get('name', name)} (MERLIN engine and motor estimates)",
                            description="The same case with MERLIN's own engine-mass and casing estimates in place of the "
                                        "real engines' published masses, so that it tests the estimates. "
                                        + str(meta.get("description") or ""))
