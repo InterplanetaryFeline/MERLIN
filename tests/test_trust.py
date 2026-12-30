@@ -63,3 +63,40 @@ def test_no_record_no_claim():
     r = _sized("validation/falcon9.yaml")
     with mock.patch.object(trust, "record", lambda: None):
         assert trust.assess(r) is None
+
+
+def test_the_summary_names_the_designs_own_losses_and_marks_the_others():
+    """Round 40, T1: every loss model but the simulated flight was called Edberg & Costa's formula, and Saturn V, SLS and
+    Pegasus XL, measured with the losses given in their own files, were listed as if sized with it."""
+    assert trust.file_losses("saturn5") == "user" and trust.file_losses("falcon9") == "book_penalty"
+    assert trust.file_losses("no_such_case") is None
+    s, common = trust.sized_with("book_penalty", ["book_penalty", "book_penalty", "user"])
+    assert common == "book_penalty"
+    assert s == ("Sized with Edberg & Costa's loss formula, like your design. "
+                 "The vehicles marked * were sized with losses given in the design file.")
+    s, _c = trust.sized_with("user", ["book_penalty", "user", "book_penalty"])
+    assert s.startswith("Your design uses losses given in the design file. These vehicles were sized with the losses "
+                        "their own design files set: Edberg & Costa's loss formula.")
+    s, _c = trust.sized_with("book_k1k2", ["book_penalty"])
+    assert s.startswith("Your design uses Edberg & Costa's k1/k2 loss form.") and "marked" not in s
+    assert trust.sized_with("simulated", ["simulated"])[0] == "Sized with losses from the simulated flight, like your design."
+
+
+def test_saturn_v_is_marked_and_its_own_losses_named():
+    t = trust.assess(_sized("validation/electron.yaml"), "electron")
+    assert t["sized_with"].startswith("Sized with Edberg & Costa's loss formula, like your design.")
+    marked = {v["title"].split(" (")[0] for v in t["vehicles"] if v["marked"]}
+    assert any("Saturn V" in m for m in marked), marked
+    assert all(not v["marked"] for v in t["vehicles"] if "Falcon 9" in v["title"])
+    sat = trust.assess(_sized("validation/saturn5.yaml"), "saturn5")
+    assert sat["sized_with"].startswith("Your design uses losses given in the design file.")
+    sim = trust.assess(_sized("validation/electron.yaml", **{"mission.losses.model": "simulated"}), "electron")
+    assert sim["sized_with"] == "Sized with losses from the simulated flight, like your design."
+    assert not any(v["marked"] for v in sim["vehicles"])
+
+
+def test_the_page_shows_the_sentence_and_the_marks():
+    page = open(os.path.join(ROOT, "src", "launch_vehicle", "gui_static", "index.html"), encoding="utf-8").read()
+    box = page[page.index("function trustBox"):page.index("function trustBox") + 4000]
+    assert "t.sized_with" in box and 'x.marked ? " *"' in box
+    assert "Sized with Edberg & Costa's loss formula, like your design." not in box, "the sentence comes from trust.py"

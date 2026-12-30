@@ -3768,10 +3768,9 @@ function trustBox(t) {
   box.append(el("h3", {class: "sect", text: "How far to trust this"}));
   const pc = x => { const p = Math.round(100 * x) || 0; return `${p > 0 ? "+" : ""}${p} %`; };
   const n = t.vehicles.length;
-  /* The record holds every vehicle twice, once per loss model, and the two sets differ (Saturn V: 2,508 t with the
-     formula, 3,022 t simulated), so the loss model is named either way. */
-  const sizedWith = t.model === "simulated" ? "Sized with losses from the simulated flight, like your design."
-                                            : "Sized with Edberg & Costa's loss formula, like your design.";
+  /* The record holds every vehicle twice, with its own file's losses and with the simulated flight, and the two differ
+     (Saturn V: 2,508 t and 3,022 t), so the losses are named, against the design's own (trust.sized_with). */
+  const sizedWith = t.sized_with || "";
   box.append(el("p", {class: "small", text: `MERLIN has sized ${n} real vehicles ` + (t.alike ? `of this kind (${t.kind})` : `(too few have ${t.kind}, so all kinds are counted)`)
     + `, the same way as this one. ${sizedWith} `
     + `${t.within} of them came out within 10 % of their real lift-off mass. The table shows how far those results were from the real vehicles, and what that could mean for yours.`}));
@@ -3789,16 +3788,14 @@ function trustBox(t) {
                      bar(r), `${num(r.real_low, r.unit)} to ${num(r.real_high, r.unit)} ${r.unit}`]), [1, 2]));
   const more = el("details", {class: "fold"});
   more.append(el("summary", {text: "Which vehicles"}));
-  more.append(el("p", {class: "small", html: `<b>${sizedWith}</b>`}));
+  if (sizedWith) more.append(el("p", {class: "small", style: "font-weight:600", text: sizedWith}));
   more.append(el("p", {class: "small", html: "Each line compares a real vehicle with <b>MERLIN's own sizing of that same vehicle</b>. Nothing here is compared with your "
     + "design: +6 % means MERLIN made that vehicle 6 % heavier than it really is."}));
   more.append(table(["Vehicle", "Real lift-off mass", "MERLIN's result for it", "Off by", "Real length", "MERLIN's result for it", "Off by", "Reaches orbit when flown"],
-    t.vehicles.map(x => [x.title, `${num(x.glom_t, "t")} t`, `${num(x.glom_t * (1 + x.glom), "t")} t`, pc(x.glom),
+    t.vehicles.map(x => [x.title + (x.marked ? " *" : ""), `${num(x.glom_t, "t")} t`, `${num(x.glom_t * (1 + x.glom), "t")} t`, pc(x.glom),
                          x.length_m ? `${num(x.length_m, "m")} m` : "–", x.length_m ? `${num(x.length_m * (1 + x.length), "m")} m` : "–", pc(x.length),
                          x.reaches ? "yes" : "no"]), [1, 2, 3, 4, 5, 6]));
   if (t.failed.length) more.append(el("p", {class: "small", text: "Not sized at all with these settings, so not counted: " + t.failed.join("; ") + "."}));
-  more.append(el("p", {class: "small", text: `Measured ${t.measured}. Nothing in MERLIN is adjusted to make these agree; docs/ACCURACY.md explains the errors one by one. `
-    + "A few vehicles are a small sample, and the stage figures also carry the difference between their delta-v split and MERLIN's."}));
   box.append(more);
   return box;
 }
