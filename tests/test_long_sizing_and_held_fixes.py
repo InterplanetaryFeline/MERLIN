@@ -117,6 +117,8 @@ def test_epsilon_width_fix_takes_on_the_stage_below_and_is_sized_as_pressed():
     ch = webgui._changes(opts[0])
     assert "stages[2].diameter_m" in ch and "stages[1].diameter_m" in ch
     assert "sized again with the split optimiser on, as the button sizes it: it sizes" in opts[0]["note"]
+    # and flown: it comes back down, and says so (review/REVIEW_37.md K2)
+    assert "flown with it, it still misses" in opts[0]["note"] or "not flown" in opts[0]["note"]
     assert not opts[0].get("refused")
 
 
@@ -172,3 +174,113 @@ def test_the_sizing_status_has_a_row_of_its_own():
     wsbar = page.split('<div id="wsbar">')[1].split("</div>")[0]
     assert 'id="stat"' not in header and 'id="stat"' in wsbar
     assert "#stat .txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis" in page
+
+
+def test_a_one_kilogram_strap_on_is_refused_with_a_thrust_in_newtons():
+    # it rounded the offered thrust to 0 kN and divided by it (review/REVIEW_37.md C1)
+    from launch_vehicle.config_io import ConfigError
+    try:
+        load_design(_path("examples/falcon_heavy_boosters_land.yaml"), webgui.DEFAULT_ASSUMPTIONS,
+                    {"boosters.n_total": 13, "boosters.n_ground_lit": 13, "boosters.propellant_mass_each_kg": 1.0,
+                     "stages[1].engine.thrust_to_weight_ignition": 0.8})
+    except ConfigError as ex:
+        fix = next(o for o in ex.options if o.get("path") == "boosters.thrust_vac_each_N")
+        assert fix["value"] >= 1.0 and " N each" in fix["label"]
+    else:
+        raise AssertionError("the 1 kg strap-ons were accepted")
+
+
+def test_a_job_id_that_is_not_a_string_is_refused_in_words():
+    # a list gave a Python trace (review/REVIEW_37.md J1)
+    for bad in ([1], {"a": 1}, 3):
+        try:
+            webgui.size_status(bad)
+        except webgui.ConfigError:
+            pass
+        else:
+            raise AssertionError(f"{bad!r} was taken as a job")
+
+
+def test_a_stop_ends_a_sizing_still_waiting_for_the_lock():
+    # it stayed running for 208 s, until the sizing ahead of it ended (review/REVIEW_37.md J3)
+    lock = threading.Lock()
+    lock.acquire()
+    job = _job()
+    job["cancel"].set()
+    t0, stopped = time.time(), False
+    with run_watch.watching(job):
+        try:
+            with run_watch.held(lock):
+                pass
+        except run_watch.Stopped:
+            stopped = True
+    lock.release()
+    assert stopped and time.time() - t0 < 2.0
+
+
+def test_the_preview_does_not_wait_out_a_long_sizing():
+    # it timed out after 60 s and stayed "updating" for the whole run (review/REVIEW_37.md J4)
+    with open(os.path.join(webgui.ROOT, "src", "launch_vehicle", "webgui.py"), encoding="utf-8") as fh:
+        src = fh.read()
+    route = src.split('if u.path == "/api/preview":')[1].split("if u.path ==")[0]
+    assert "_LOCK.acquire(timeout=PREVIEW_WAIT_S)" in route and '"busy": True' in route
+    with open(PAGE, encoding="utf-8") as fh:
+        page = fh.read()
+    assert "if (pv.busy)" in page and "S.previewDeferred" in page
+
+
+def test_only_a_true_background_flag_starts_a_job():
+    # the string "false" started one (review/REVIEW_37.md J5)
+    with open(os.path.join(webgui.ROOT, "src", "launch_vehicle", "webgui.py"), encoding="utf-8") as fh:
+        src = fh.read()
+    assert 'if b.get("background") is True:' in src
+
+
+def test_a_token_used_again_keeps_the_earlier_figures():
+    # a stopped run overwrote the figures of an earlier result with the same token (review/REVIEW_37.md J2)
+    wd = tempfile.mkdtemp()
+    first = webgui.run_sizing(_path(DEFAULT), webgui.DEFAULT_ASSUMPTIONS, {}, wd, "same-token")
+    d1 = webgui._STATE["same-token"]["dir"]
+    webgui.run_sizing(_path(DEFAULT), webgui.DEFAULT_ASSUMPTIONS, {}, wd, "same-token")
+    assert first["token"] == "same-token" and webgui._STATE["same-token"]["dir"] != d1
+
+
+def test_the_preview_labels_do_not_overlap():
+    # Vega's third and fourth stages printed their labels over each other (owner, 2026-12-29)
+    with open(PAGE, encoding="utf-8") as fh:
+        page = fh.read()
+    assert "b.base = Math.max(b.base, p.base + p.down + gap + b.up)" in page
+    assert "b.base = Math.min(b.base, limit - b.down)" in page
+
+
+def test_a_chained_strap_on_fix_names_the_thrust_it_sets_and_is_flown():
+    # "Lower the thrust to 613 N each, then put back ..." set 8,661 kN (review/REVIEW_38.md C2), and the fixes of a
+    # refusal of the inputs were sized but not flown (K2b)
+    import re
+    ov = {"boosters.n_total": 13, "boosters.n_ground_lit": 13, "boosters.propellant_mass_each_kg": 1.0,
+          "stages[1].engine.thrust_to_weight_ignition": 0.8}
+    try:
+        webgui.run_sizing(_path("examples/falcon_heavy_boosters_land.yaml"), webgui.DEFAULT_ASSUMPTIONS, ov,
+                          tempfile.mkdtemp(), "c2-test")
+    except webgui.ConfigError as ex:
+        opts = ex.options
+    else:
+        raise AssertionError("the 1 kg strap-ons were accepted")
+    for o in opts:
+        ch = webgui._changes(o)
+        m = re.search(r"the thrust to ([\d,.]+) (kN|N) each", o.get("label", ""))
+        if m and "boosters.thrust_vac_each_N" in ch:
+            said = float(m.group(1).replace(",", "")) * (1e3 if m.group(2) == "kN" else 1.0)
+            assert abs(said - ch["boosters.thrust_vac_each_N"]) <= 0.5e3, (o["label"], ch)
+        if "checked: it sizes" in (o.get("note") or ""):
+            assert "flown with it" in o["note"] or "not flown" in o["note"], o["note"]
+
+
+def test_undo_all_is_worded_to_be_flown_and_a_chained_note_says_its_figures_are_before_the_put_back():
+    # "Undo all your changes" came back down and its note said nothing of the flight (review/REVIEW_39.md K2c); a chained
+    # fix's "a thrust of 21 N each" was no longer so once the strap-on inputs were put back (C2b)
+    with open(os.path.join(webgui.ROOT, "src", "launch_vehicle", "webgui.py"), encoding="utf-8") as fh:
+        src = fh.read()
+    undo_all = src.split('"label": "Undo all your changes (the design as saved)"')[1].split("})")[0]
+    assert "checked: " in undo_all and "it sizes, at" in undo_all
+    assert '" (with your changes, before they are put back)"' in src

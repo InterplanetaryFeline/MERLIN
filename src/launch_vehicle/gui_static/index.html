@@ -725,6 +725,12 @@ function requestPreview() {
       const pv = await api("/api/preview", {method: "POST", headers: {"Content-Type": "application/json"},
                                             body: JSON.stringify({path: S.path, overrides: S.overrides})});
       if (seq !== _pvSeq) return;                  // a newer change has been asked for since
+      if (pv.busy) {
+        /* a long sizing has the model: keep the drawing there is, say why, and draw again when it ends (sizeWatched) */
+        S.previewDeferred = true;
+        $("#pvStat").textContent = "waits for the sizing";
+        return;
+      }
       S.preview = pv;
     } catch (e) {
       // a design that cannot be sized arrives as an error; keep the input at fault and the fixes, not just the words
@@ -856,13 +862,29 @@ function previewSvg(pv) {
     }
   }
   // stage boundaries and labels
-  for (const st of pv.stages) {
-    if (st.z1 === null || st.z0 === null) continue;
+  /* each label sits beside the middle of its stage, unless that would overlap the one above it: short stages close
+     together (Vega's third and fourth) printed over each other (owner, 2026-12-29). The labels are stacked from the top
+     down, then pulled up from the bottom where they would run past it, and a moved label gets a thin line to its stage */
+  const xt = half + L * 0.03, gap = fs * 0.35;
+  const blocks = pv.stages.filter(st => st.z1 !== null && st.z0 !== null).map(st => {
+    const lines = labelLines(st), base = y((st.z0 + st.z1) / 2);
+    return {st, lines, base, want: base, up: fs * 0.85, down: fs * (lines.length ? 1.2 + 1.1 * (lines.length - 1) + 0.25 : 0.25)};
+  }).sort((a, b) => a.want - b.want);
+  for (let i = 1; i < blocks.length; i++) {
+    const p = blocks[i - 1], b = blocks[i];
+    b.base = Math.max(b.base, p.base + p.down + gap + b.up);
+  }
+  for (let i = blocks.length - 1; i >= 0; i--) {
+    const b = blocks[i], limit = i === blocks.length - 1 ? L + pad * 0.2 : blocks[i + 1].base - blocks[i + 1].up - gap;
+    b.base = Math.min(b.base, limit - b.down);
+  }
+  for (const {st, lines, base, want} of blocks) {
     parts.push(`<line x1="${(-half).toFixed(3)}" y1="${y(st.z1).toFixed(3)}" x2="${(half + L * 0.02).toFixed(3)}" y2="${y(st.z1).toFixed(3)}" stroke="#6b7c8f" stroke-dasharray="4 3" stroke-width="1" vector-effect="non-scaling-stroke"/>`);
-    const zm = (st.z0 + st.z1) / 2;
-    parts.push(`<text x="${(half + L * 0.03).toFixed(3)}" y="${y(zm).toFixed(3)}" font-size="${fs.toFixed(3)}" fill="#1d2a38">Stage ${st.index}${st.type === "solid" ? " (solid)" : ""}</text>`);
-    const lines = labelLines(st);
-    lines.forEach((t, i) => parts.push(`<text x="${(half + L * 0.03).toFixed(3)}" y="${(y(zm) + fs * (1.2 + 1.1 * i)).toFixed(3)}" `
+    if (Math.abs(base - want) > fs * 0.3)
+      parts.push(`<polyline points="${(xt - L * 0.025).toFixed(3)},${want.toFixed(3)} ${(xt - L * 0.008).toFixed(3)},${(base - fs * 0.3).toFixed(3)}" `
+        + `fill="none" stroke="#6b7c8f" stroke-width="1" vector-effect="non-scaling-stroke"/>`);
+    parts.push(`<text x="${xt.toFixed(3)}" y="${base.toFixed(3)}" font-size="${fs.toFixed(3)}" fill="#1d2a38">Stage ${st.index}${st.type === "solid" ? " (solid)" : ""}</text>`);
+    lines.forEach((t, i) => parts.push(`<text x="${xt.toFixed(3)}" y="${(base + fs * (1.2 + 1.1 * i)).toFixed(3)}" `
       + `font-size="${(fs * 0.9).toFixed(3)}" fill="#55657a">${svgEsc(t)}</text>`));
   }
   // overall length
@@ -3007,7 +3029,10 @@ async function sizeWatched(body) {
       }
       sizeProgress(job, p);
     }
-  } finally { S.sizeJob = null; }
+  } finally {
+    S.sizeJob = null;
+    if (S.previewDeferred) { S.previewDeferred = false; requestPreview(); }   // asked for while the sizing ran
+  }
 }
 
 function sizeProgress(job, p) {

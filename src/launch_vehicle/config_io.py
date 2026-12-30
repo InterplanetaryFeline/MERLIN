@@ -497,9 +497,14 @@ def _booster_burn_time(bd: dict, c: str = "boosters", core_burn_s: float | None 
         tt = min(max(t, lo), top)
         # rounded to a kilonewton inward, so the burn it gives is inside the range (rounding out gave 601 s)
         Fo = (-(-mg / tt // 1e3) if t > tt else mg / tt // 1e3) * 1e3
+        if Fo <= 0.0:
+            # under a kilonewton (1 kg of propellant a booster) it rounded to 0 kN and the label divided by it
+            # (review/REVIEW_37.md C1): rounded to a newton instead, never below one
+            Fo = max(1.0, float(-(-mg / tt // 1.0) if t > tt else mg / tt // 1.0))
+        thrust_txt = f"{Fo / 1e3:,.0f} kN" if Fo >= 1e3 else f"{Fo:,.0f} N"
         ex = ConfigError(f"{c}.thrust_vac_each_N: {float(F) / 1e3:,.0f} kN each burns the strap-ons' propellant in "
                          f"{t:,.0f} s, outside the {lo:.0f}-{hi:.0f} s a strap-on burns", field=f"{c}.thrust_vac_each_N")
-        ex.options = [{"label": f"{'Lower' if Fo < float(F) else 'Raise'} the thrust to {Fo / 1e3:,.0f} kN each "
+        ex.options = [{"label": f"{'Lower' if Fo < float(F) else 'Raise'} the thrust to {thrust_txt} each "
                                 f"(a {mg / Fo:.0f} s burn)", "path": f"{c}.thrust_vac_each_N", "value": Fo}]
         tb = bd.get("burn_time_s")
         if isinstance(tb, (int, float)) and not isinstance(tb, bool) and lo <= float(tb) <= hi:
@@ -507,7 +512,9 @@ def _booster_burn_time(bd: dict, c: str = "boosters", core_burn_s: float | None 
             # than the whole lift-off): the strap-on's own burn time, which the design was built with, goes first
             ex.options.insert(0, {"label": f"Set the strap-ons by their burn time again, {float(tb):,.0f} s",
                                   "path": f"{c}.thrust_mode", "value": "burn_time",
-                                  "note": f"the burn time in the design, a thrust of {mg / float(tb) / 1e3:,.0f} kN each"})
+                                  "note": "the burn time in the design, a thrust of "
+                                          + (f"{mg / float(tb) / 1e3:,.0f} kN" if mg / float(tb) >= 1e3 else f"{mg / float(tb):,.0f} N")
+                                          + " each"})   # "0 kN" under a kilonewton (review/REVIEW_38.md C1b)
         raise ex
     return t
 

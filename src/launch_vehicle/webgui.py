@@ -1494,8 +1494,10 @@ def _undo_fixes(design_path, assump_path, overrides, same_as_kg=None):
         if r is not None:
             out.append({"label": "Undo all your changes (the design as saved)",
                         "set": {norm(k): own(k) for k in overrides},
-                        "note": f"no one of your changes undone on its own sizes; all of them together do, at "
-                                f"{r.glom_kg / 1e3:,.1f} t{left(r)}"})
+                        # worded as the other checked fixes, so that it is flown like them (review/REVIEW_39.md: it
+                        # came back down, and its note said nothing of the flight)
+                        "note": f"no one of your changes undone on its own sizes; all of them undone together: checked: "
+                                f"it sizes, at {r.glom_kg / 1e3:,.1f} t{left(r)}"})
     return out
 
 
@@ -1525,6 +1527,9 @@ def error_body(ex) -> dict:
 
 
 _SIZE_JOBS = {}
+#: how long the preview waits for the lock before saying that a background sizing has it: ASSUMED, about the time of a
+#: quick sizing, so a preview asked for just as one starts still draws
+PREVIEW_WAIT_S = 2.0
 
 
 def start_size_job(design_path, overrides, workdir, token, studies=(), n_mc=200) -> dict:
@@ -1559,7 +1564,7 @@ def start_size_job(design_path, overrides, workdir, token, studies=(), n_mc=200)
 def size_status(jid) -> dict:
     """Where a background sizing is: its state, what it is doing, the time so far, the sizings and flights done, and
     the result or the refusal once there is one."""
-    job = _SIZE_JOBS.get(jid or "")
+    job = _SIZE_JOBS.get(jid) if isinstance(jid, str) else None      # a list as the id gave a trace (REVIEW_37 J1)
     if job is None:
         raise ConfigError("no such sizing: it finished long ago or the program was restarted; press Size again")
     out = {k: job[k] for k in ("state", "phase", "sizings", "flights")}
@@ -1696,6 +1701,7 @@ def _land_fixes(design_path, assump_path, overrides, options, message=None, inpu
         fam = {_fix_family(p) for p in ch}
         merged, landed, last, after, left = dict(ch), False, None, None, []
         crossed = None                     # the label of a fix of another family taken on once (review/REVIEW_30.md D1)
+        last_fam = None                    # the last fix of the same family taken on, whose label names what it sets
         r2 = None
         why_cross = "on its own it is refused next for something else, whose fix this takes on too"
         for _ in range(LAND_FIXES_MAX_STEPS):
@@ -1751,7 +1757,7 @@ def _land_fixes(design_path, assump_path, overrides, options, message=None, inpu
                 if not o2 or time.time() - t0 > LAND_FIXES_BUDGET_S:
                     break
                 merged.update(_changes(o2))
-                last = o2
+                last = last_fam = o2
         sized_words = ok_words + (f", but still breaks {', '.join(left)}" if left else "")
         if crossed is not None and not landed:
             # the step across did not land either: offered as it was, with what it met on its own
@@ -1763,6 +1769,10 @@ def _land_fixes(design_path, assump_path, overrides, options, message=None, inpu
             # undone (review/REVIEW_33.md F5)
             for parent, keys, sets in _undo_groups(design_path, overrides):
                 if set(keys) & set(merged) or time.time() - t0 > LAND_FIXES_CROSS_BUDGET_S:
+                    continue
+                if any(k in merged and merged[k] != v for k, v in sets.items()):
+                    # it would put back the very input this fix sets: "Lower the thrust to 613 N each, then put back
+                    # every booster input you changed" applied 8,661 kN (review/REVIEW_38.md C2)
                     continue
                 try:
                     from .optimization import apply_optimum
@@ -1812,8 +1822,15 @@ def _land_fixes(design_path, assump_path, overrides, options, message=None, inpu
         sized_words = ok_words + (f", but still breaks {', '.join(left)}" if left else "")
         if landed and crossed is not None:
             out.append(dict({k: v for k, v in o.items() if k not in ("path", "value")}, set=merged,
-                            label=f"{o.get('label', 'Fix it')}, then {crossed[:1].lower()}{crossed[1:]}",
-                            note=(o.get("note") or "") + ("; " if o.get("note") else "") + why_cross + "; changes "
+                            # the first offer's label, unless the chain took its own input further: "Lower the thrust
+                            # to 613 N each" set 8,661 kN (review/REVIEW_38.md C2), so the last such offer names it
+                            label=f"{((last_fam or o) if any(merged.get(k) != v for k, v in ch.items()) else o).get('label', 'Fix it')}"
+                                  f", then {crossed[:1].lower()}{crossed[1:]}",
+                            # the first step's own figures are with the user's changes: after "put back every booster
+                            # input you changed" its "a thrust of 21 N each" was no longer so (review/REVIEW_39.md C2b)
+                            note=(o.get("note") or "") + (" (with your changes, before they are put back)" if o.get("note")
+                                  and crossed.lower().startswith(("put back", "undo")) else "")
+                                 + ("; " if o.get("note") else "") + why_cross + "; changes "
                                  + ", ".join(sorted(merged)) + f"; checked: it {sized_words}"))
         elif landed and merged == ch:
             out.append(_noted(o, f"checked: it {sized_words}"))
@@ -2224,9 +2241,11 @@ def _twlift_checked(design_path, assump_path, overrides, issues, res):
                 except (SizingError, ConfigError, InputError, ValueError) as ex:
                     o["note"] = ((o.get("note") + "; " if o.get("note") else "") + "checked: sized with it, the design is "
                                  "refused: " + str(ex)[:140].rstrip() + ("..." if len(str(ex)) > 140 else ""))
+                    o["refused"] = True          # the words without the flag kept it offered (review/REVIEW_37.md R3)
                     continue
                 if not getattr(r, "converged", True):
                     o["note"] = (o.get("note") + "; " if o.get("note") else "") + "checked: sized with it, it does not converge"
+                    o["refused"] = True
                     continue
                 tw1 = float(r.liftoff_tw or r.stages[0].tw_ignition)
                 o["note"] = (f"checked: sized with it, the vehicle lifts off at T/W {tw1:.2f}"
@@ -2280,9 +2299,11 @@ def _twlift_checked(design_path, assump_path, overrides, issues, res):
 ORBIT_FIX_CHECK_BUDGET_S = 60.0
 
 
-def _flown_fixes(design_path, assump_path, overrides, options, root=""):
+def _flown_fixes(design_path, assump_path, overrides, options, root="", mark=True):
     """Each fix whose note says it sizes, sized and flown within ORBIT_FIX_CHECK_BUDGET_S: its note then says whether it
-    reaches orbit, and the ones that do go first. For fixes of a sized result that misses its orbit."""
+    reaches orbit, and the ones that do go first. For fixes of a sized result that misses its orbit, and for the fixes
+    of a sizing refusal: Epsilon's and Minotaur I's width fixes said "it sizes" over vehicles that came back down, 7 of 7
+    (review/REVIEW_37.md K2)."""
     from . import trajectory as _tj
     from .optimization import apply_optimum
     t0, good, rest = time.time(), [], []
@@ -2291,9 +2312,12 @@ def _flown_fixes(design_path, assump_path, overrides, options, root=""):
         nt = o.get("note") or "" if isinstance(o, dict) else ""
         # every fix that sizes, chained ones too, whose notes say "checked: it sizes, but ..." after other words: those
         # went unflown and never said they still miss (review/REVIEW_36.md R1)
-        if (not ch or "checked: it sizes" not in nt or "flown with it" in nt or o.get("refused")
-                or time.time() - t0 > ORBIT_FIX_CHECK_BUDGET_S):
+        if not ch or "checked: it sizes" not in nt or "flown with it" in nt or o.get("refused"):
             rest.append(o)
+            continue
+        if time.time() - t0 > ORBIT_FIX_CHECK_BUDGET_S:
+            # said, so that "it sizes" is not read as "it reaches orbit" (review/REVIEW_37.md K2)
+            rest.append(dict(o, note=nt + "; not flown: the time for flying the fixes ran out"))
             continue
         try:
             sp, _n = apply_optimum(load_design(design_path, assump_path, dict(overrides or {}, **ch)))
@@ -2307,7 +2331,9 @@ def _flown_fixes(design_path, assump_path, overrides, options, root=""):
             v = {"short": "in orbit but short of the one asked for", "suborbital": "not in orbit: it comes back down",
                  "no_ascent": "the ascent does not close", "not_checked": "the sizing does not converge"}.get(
                 oc.get("verdict"), "the flight could not be checked")
-            rest.append(dict(o, note=o["note"] + f"; flown with it, it still misses: {v}", unlanded=True))
+            # `mark`: on a refusal the fix still clears it, so it only says what the flight gave (Delta IV Heavy's undo,
+            # whose shipped design misses its orbit too, was otherwise taken as not clearing the refusal)
+            rest.append(dict(o, note=o["note"] + f"; flown with it, it still misses: {v}", **({"unlanded": True} if mark else {})))
     return good + rest
 
 
@@ -2384,10 +2410,15 @@ def _orbitmiss_checked(design_path, assump_path, overrides, issues, root="", res
 
 def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), n_mc=200):
     """Size a design with overrides, run whichever analyses were asked for, and remember it all under `token`."""
-    from .run_watch import phase
-    with _LOCK:
+    from .run_watch import phase, held
+    phase("waiting for the sizing before it to finish")
+    with held(_LOCK):
         phase("reading the design")
         outdir = os.path.join(workdir, token)
+        if token in _STATE:
+            # a token used again (an API caller's): this run's figures go to a folder of their own, so one that is
+            # stopped or refused leaves the earlier result's figures as they were (review/REVIEW_37.md J2)
+            outdir = os.path.join(workdir, f"{token}-{os.urandom(3).hex()}")
         try:
             spec = load_design(design_path, assump_path, overrides or None)
         except (ConfigError, InputError) as ex:
@@ -2403,6 +2434,12 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
                     ex.options = (_undo_fixes(design_path, assump_path, overrides) or []) + list(ex.options)
             if not getattr(ex, "options", None):
                 ex.options = _undo_fixes(design_path, assump_path, overrides) or None
+            if ex.options:
+                # sized is not flown, on a refusal of the inputs too: Ariane 62, Ariane 5 at lift-off T/W 0.42 and
+                # Falcon Heavy's undo said "it sizes" over vehicles that miss their orbit (review/REVIEW_38.md K2b)
+                phase("flying the fixes that size")
+                ex.options = _flown_fixes(design_path, assump_path, overrides, ex.options,
+                                          root=os.path.dirname(os.path.abspath(design_path)), mark=False)
             raise
         # If the design asks to be optimised, the allocation is replaced BEFORE sizing, so everything
         # downstream - mass, geometry, loads, drawing, cost - describes the split that is reported.
@@ -2447,6 +2484,11 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
                     ex.options = (_undo_fixes(design_path, assump_path, overrides) or []) + list(ex.options or [])
             if not getattr(ex, "options", None):
                 ex.options = _undo_fixes(design_path, assump_path, overrides) or None
+            if isinstance(ex, SizingError) and ex.options:
+                # sized is not flown: each fix that sizes is flown too, and says whether it reaches orbit (REVIEW_37 K2)
+                phase("flying the fixes that size")
+                ex.options = _flown_fixes(design_path, assump_path, overrides, ex.options,
+                                          root=os.path.dirname(os.path.abspath(design_path)), mark=False)
             # the optimiser found no split that sizes, so the design's own split was sized and refused: say both, or the
             # refusal reads as the optimiser's and fixing it looks like it changed nothing
             if opt_note and not opt_note.get("applied"):
@@ -3062,7 +3104,7 @@ class Handler(BaseHTTPRequestHandler):
                 if n_mc is None or not 2 <= n_mc <= 5000:
                     return self._send(400, {"error": f"the uncertainty sample count is {b.get('mc_samples')!r}: it is a "
                                                      "whole number from 2 to 5,000", "field": "mc_samples"})
-                if b.get("background"):
+                if b.get("background") is True:      # the string "false" started one (review/REVIEW_37.md J5)
                     # the page's Size button: watched, and can be stopped (start_size_job)
                     return self._send(200, start_size_job(p, b.get("overrides") or {}, self.workdir, token,
                                                           b.get("studies") or (), n_mc))
@@ -3071,7 +3113,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/size_status":
                 return self._send(200, size_status(b.get("job")))
             if u.path == "/api/size_cancel":
-                job = _SIZE_JOBS.get(b.get("job") or "")
+                job = _SIZE_JOBS.get(b.get("job")) if isinstance(b.get("job"), str) else None
                 if job is not None:
                     job["cancel"].set()
                 return self._send(200, {"stopping": job is not None and job["state"] == "running"})
@@ -3295,8 +3337,18 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, {"path": os.path.relpath(path, ROOT), "saved": _cmp.saved()})
             if u.path == "/api/preview":
                 p = _safe_design_path(b.get("path") or "config/default_design.yaml")
-                with _LOCK:
+                # the preview sizes too, so it waits for the lock; behind a long background sizing it timed out after
+                # 60 s and stayed "updating" for the whole run (review/REVIEW_37.md J4). Then it says so at once, and
+                # the page keeps its drawing and asks again when the sizing ends
+                if not _LOCK.acquire(timeout=PREVIEW_WAIT_S):
+                    if any(j["state"] == "running" for j in _SIZE_JOBS.values()):
+                        return self._send(200, {"ok": False, "busy": True,
+                                                "error": "the preview waits for the sizing that is running"})
+                    _LOCK.acquire()
+                try:
                     return self._send(200, _json_safe(preview_geometry(p, b.get("overrides") or {})))
+                finally:
+                    _LOCK.release()
             if u.path == "/api/choices":
                 # which options each dropdown must not offer, given what the others hold (choice_rules), and which
                 # current selections a change elsewhere has made invalid. The page asks after every change.

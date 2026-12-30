@@ -48,6 +48,29 @@ def tick(kind: str = "sizings") -> None:
         raise Stopped()
 
 
+class held:
+    """`with held(lock):` - take `lock`, waiting for it in short steps, and stop while waiting if the page asks: a sizing
+    queued behind another stayed "running" for 208 s after it was stopped, until the one ahead of it ended
+    (review/REVIEW_37.md J3). Unwatched, it simply waits."""
+
+    def __init__(self, lock, step_s: float = 0.25):
+        self.lock, self.step = lock, step_s
+
+    def __enter__(self):
+        job = getattr(_T, "job", None)
+        if job is None:
+            self.lock.acquire()
+            return self
+        while not self.lock.acquire(timeout=self.step):
+            if job["cancel"].is_set():
+                raise Stopped()
+        return self
+
+    def __exit__(self, *exc):
+        self.lock.release()
+        return False
+
+
 def phase(text: str) -> None:
     """What the watched run is doing now, in words for the page."""
     job = getattr(_T, "job", None)

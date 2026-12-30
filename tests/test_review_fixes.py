@@ -1700,7 +1700,8 @@ def test_r31_where_every_fix_of_an_input_refusal_is_refused_again_undoing_is_off
         webgui.run_sizing(fh, ASSUMP, ov, tempfile.mkdtemp(), "r31")
     first = ei.value.options[0]
     # the undo, or a fix that takes the next refusal's fix on too: either way the first button sizes
-    assert first["label"].startswith("Undo") or first["note"].endswith("checked: it sizes"), ei.value.options
+    # its note then says what the flight gave (review/REVIEW_38.md K2b)
+    assert first["label"].startswith("Undo") or "checked: it sizes" in first["note"], ei.value.options
 
 
 def test_r31_put_back_offers_every_input_changed_in_the_refused_block():
@@ -1736,7 +1737,8 @@ def test_r31_a_fix_refused_next_for_something_else_takes_that_ones_fix_on_once()
         webgui.run_sizing(f9, ASSUMP, ov, tempfile.mkdtemp(), "r31")
     first = ei.value.options[0]
     assert first["label"].startswith("Unfreeze stage 1, then "), ei.value.options
-    assert first["note"].endswith("checked: it sizes"), first
+    # it sizes, and is then flown (review/REVIEW_37.md K2)
+    assert "checked: it sizes" in first["note"] and "flown with it" in first["note"], first
     assert first["set"]["stages[0].frozen.enabled"] is False and len(first["set"]) > 1, first
 
 
