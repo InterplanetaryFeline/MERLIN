@@ -3768,8 +3768,12 @@ function trustBox(t) {
   box.append(el("h3", {class: "sect", text: "How far to trust this"}));
   const pc = x => { const p = Math.round(100 * x) || 0; return `${p > 0 ? "+" : ""}${p} %`; };
   const n = t.vehicles.length;
+  /* The record holds every vehicle twice, once per loss model, and the two sets differ (Saturn V: 2,508 t with the
+     formula, 3,022 t simulated), so the loss model is named either way. */
+  const sizedWith = t.model === "simulated" ? "Sized with losses from the simulated flight, like your design."
+                                            : "Sized with Edberg & Costa's loss formula, like your design.";
   box.append(el("p", {class: "small", text: `MERLIN has sized ${n} real vehicles ` + (t.alike ? `of this kind (${t.kind})` : `(too few have ${t.kind}, so all kinds are counted)`)
-    + `, the same way as this one${t.model === "simulated" ? ", with losses from the simulated flight" : ""}. `
+    + `, the same way as this one. ${sizedWith} `
     + `${t.within} of them came out within 10 % of their real lift-off mass. The table shows how far those results were from the real vehicles, and what that could mean for yours.`}));
   for (const o of t.outside.length ? [t.outside] : [])
     box.append(el("p", {class: "note", style: NOTE, text: "Trust this one less: " + o.join("; ") + "."}));
@@ -3785,6 +3789,7 @@ function trustBox(t) {
                      bar(r), `${num(r.real_low, r.unit)} to ${num(r.real_high, r.unit)} ${r.unit}`]), [1, 2]));
   const more = el("details", {class: "fold"});
   more.append(el("summary", {text: "Which vehicles"}));
+  more.append(el("p", {class: "small", html: `<b>${sizedWith}</b>`}));
   more.append(el("p", {class: "small", html: "Each line compares a real vehicle with <b>MERLIN's own sizing of that same vehicle</b>. Nothing here is compared with your "
     + "design: +6 % means MERLIN made that vehicle 6 % heavier than it really is."}));
   more.append(table(["Vehicle", "Real lift-off mass", "MERLIN's result for it", "Off by", "Real length", "MERLIN's result for it", "Off by", "Reaches orbit when flown"],
