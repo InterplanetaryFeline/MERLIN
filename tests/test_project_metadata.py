@@ -36,6 +36,7 @@ def test_the_licence_names_its_owner_and_keeps_its_credit_clause():
     assert "<" not in text.split("Permission is hereby")[0], "a placeholder is left in the copyright line"
     assert "Permission is hereby granted" in text and 'must credit "MERLIN by ' in text
     assert "NOT a range-safety product" in text, "the safety disclaimer must stay in the licence"
+    assert "INTENDED USE" in text and "peaceful payloads" in text, "the intended-use note must stay in the licence"
 
 
 def test_nothing_still_carries_a_placeholder_owner():

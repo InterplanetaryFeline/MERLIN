@@ -38,6 +38,16 @@ MERLIN is NOT a range-safety product. Nothing in this tool is qualified for flig
 for range safety, or for any decision affecting human safety or property.
 
 --------------------------------------------------------------------------------
+INTENDED USE
+
+MERLIN is made for designing launch vehicles that carry peaceful payloads to
+orbit: science, Earth observation, communications, navigation, exploration and
+other missions that serve humankind. It is not meant for designing weapons,
+missiles or anything built to cause harm. Rocket technology is dual-use. Please
+use this tool in that spirit, and follow the export-control and space laws that
+apply where you are.
+
+--------------------------------------------------------------------------------
 THIRD-PARTY COMPONENTS
 
 The source code depends on, but does not include, the following packages, each under
