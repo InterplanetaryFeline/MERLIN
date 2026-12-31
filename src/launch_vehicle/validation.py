@@ -260,6 +260,20 @@ def _check_launch_site(spec, out: list, W) -> None:
           f"has been used, as it always is; check which of the two is the one you meant")
 
 
+#: the lowest perigee taken as an orbit: ASSUMED, the usual working edge of space for orbits (below it drag brings a
+#: satellite down within a few revolutions); an input check, not a method of Edberg & Costa's
+MIN_PERIGEE_M = 120e3
+
+
+def _reach_lat(spec, lat) -> float:
+    """The latitude to offer for one past the pole: the pole itself only when the orbit is polar; otherwise the highest
+    latitude from which a direct ascent reaches its inclination. "Set the latitude to 90 deg" was offered for a 28.5 deg
+    orbit and refused once sized (review round 45, F4)."""
+    i = spec.mission.get("inclination_deg")
+    top = 90.0 if not isinstance(i, (int, float)) else min(90.0, float(i) if float(i) <= 90.0 else 180.0 - float(i))
+    return math.copysign(round(top, 1), float(lat))
+
+
 def _set(label, path, value, note=None):
     """One one-click fix: set `path` to `value`. Every refusal offers one wherever a value can be worked out (owner's
     standing rule, 2026-12-09); where none can, the field is named so the page offers "Go to" and "Put back"."""
@@ -605,10 +619,18 @@ def validate_spec(spec) -> list:
         # -95 deg was accepted, and its inclination fix then sized a vehicle launched from there (second 2026-12-23 review)
         E("LATRANGE", f"the launch latitude is {float(lat):g} deg; a latitude is between -90 (the South Pole) and "
                      f"90 deg (the North Pole)", field="mission.launch_site.latitude_deg",
-          options=[_set(f"Set the latitude to {math.copysign(90.0, float(lat)):g} deg",
-                        "mission.launch_site.latitude_deg", math.copysign(90.0, float(lat)),
-                        "the nearest latitude there is; a launch site from the library sets its own"),
+          options=[_set(f"Set the latitude to {_reach_lat(spec, lat):g} deg", "mission.launch_site.latitude_deg",
+                        _reach_lat(spec, lat),
+                        "the nearest latitude there is" if abs(_reach_lat(spec, lat)) == 90.0 else
+                        "the highest latitude from which a direct ascent reaches this orbit's inclination: from the "
+                        "pole only a polar orbit is reachable"),
                    _go("Choose a launch site", "mission.launch_site.site")])
+    hp = spec.mission.get("perigee_altitude_m")
+    if isinstance(hp, (int, float)) and hp < MIN_PERIGEE_M:
+        # an orbit at 50 km was sized to 336 t and flown to a 50 km apogee (review round 45, F3)
+        E("ORBITALT", f"the perigee is {hp / 1e3:g} km: below about {MIN_PERIGEE_M / 1e3:.0f} km an orbit is inside the "
+                      "atmosphere and decays at once", field="mission.orbit.perigee_altitude_km",
+          options=[_set("Set the perigee to 200 km", "mission.orbit.perigee_altitude_km", 200.0, "a low parking orbit")])
     if spec.mission["orbit_type"] not in ("LEO", "SSO", "GTO", "GEO_VIA_GTO", "GEO_DIRECT", "CUSTOM"):
         E("ORBIT", f"unsupported orbit type {spec.mission['orbit_type']}", field="mission.orbit.type",
           options=[_set("Use a low Earth orbit (LEO)", "mission.orbit.type", "LEO"),
@@ -706,16 +728,22 @@ def validate_spec(spec) -> list:
         # -0.0585 m sized Pegasus untouched (review/REVIEW_19.md B7)
         E("FAIRFIT", f"the fairing's radial clearance is {f.radial_clearance_m!r} m: it is 0 or more", field="fairing.radial_clearance_m",
           options=[_set("Put back the usual 0.1 m", "fairing.radial_clearance_m", 0.1)])
-    elif f.envelope_diameter_m + 2 * f.radial_clearance_m > f.diameter_m:
+    elif f.envelope_diameter_m + 2 * f.radial_clearance_m > f.diameter_m + 1e-9:
+        # the tolerance: 6.4 + 2 * 0.1 is 6.6000000000000005, so the check refused its own "shrink to 6.40 m" fix
+        # on a 6.60 m fairing, and 10-12 % of its fixes in all (review round 50, F1)
         need = f.envelope_diameter_m + 2 * f.radial_clearance_m
         fits = f.diameter_m - 2 * f.radial_clearance_m
-        opts = [{"label": f"Widen the fairing to {need:.2f} m",
-                 "path": "fairing.diameter_m", "value": round(need + 5e-3, 3),
+        # "Widen the fairing to 0.30 m" set 0.305 m on a 0.30 m fairing (review round 46, N7): the label is the value set
+        # to the centimetre above what it needs, so the label shows two decimals and is the value set (round 47)
+        wide = math.ceil(need * 100 - 1e-9) / 100
+        opts = [{"label": f"Widen the fairing to {wide:.2f} m",
+                 "path": "fairing.diameter_m", "value": round(wide, 2),
                  "note": f"the envelope is {f.envelope_diameter_m:.2f} m and needs "
                          f"{f.radial_clearance_m:.2f} m of clearance each side"}]
         if fits > 0:
-            opts.append({"label": f"Or shrink the payload envelope to {fits:.2f} m",
-                         "path": "mission.payload_envelope_diameter_m", "value": round(fits - 5e-3, 3),
+            narrow = math.floor(fits * 100 + 1e-9) / 100
+            opts.append({"label": f"Or shrink the payload envelope to {narrow:.2f} m",
+                         "path": "mission.payload_envelope_diameter_m", "value": round(narrow, 2),
                          "note": "the largest envelope this fairing can take at the current clearance"})
         opts.append({"label": "Or reduce the radial clearance", "path": "fairing.radial_clearance_m",
                      "note": "the gap between the payload and the fairing wall. It exists for a reason - "
@@ -1042,6 +1070,8 @@ def validate_spec(spec) -> list:
               options=[_go("Pick a real engine (fills the expansion ratio)", f"{fp}.engine.from_database"),
                        _set("Give the engine's mass myself instead", f"{fp}.engine.mass_method", "user",
                             "Edberg & Costa's engine relation needs the expansion ratio; a mass you give does not")])
+        elif e.expansion_ratio is not None and e.expansion_ratio <= 1:      # the relation is not used: say it anyway
+            W("EPSLOW", f"{p}: nozzle area ratio {e.expansion_ratio:g} is not above 1, which is a nozzle with no divergent part: it gives far less Isp than an expanding nozzle. The {e.isp_vac_s:g} s vacuum Isp given is used as it stands, and only the nozzle length follows the area ratio. Check the area ratio", field=f"{fp}.engine.expansion_ratio")
         if e.gimbal_method == "user" and not (_finite(e.gimbal_user_kg) and e.gimbal_user_kg >= 0):
             # it crashed in the mass budget with a TypeError (review/REVIEW_11.md A1)
             E("GIMB", f"{p}: the gimbal method 'user' needs the gimbal mass per engine", field=f"{fp}.engine.gimbal_user_per_engine_kg",
@@ -1335,6 +1365,8 @@ def _check_solid_stage(st, spec, E, W) -> list:
     if mo.n_motors != 1:
         E("NMOTOR", f"{p}: a serial solid stage must have exactly one casing (use strap-on boosters for clusters)",
           field=f"{fp}.motor.n_motors", options=[_set("One casing", f"{fp}.motor.n_motors", 1)])
+    if mo.expansion_ratio is not None and mo.expansion_ratio <= 1:          # review round 54: 1 sized with 282 s
+        W("EPSLOW", f"{p}: nozzle area ratio {mo.expansion_ratio:g} is not above 1, which is a nozzle with no divergent part: it gives far less Isp than an expanding nozzle. The {mo.isp_vac_s:g} s vacuum Isp given is used as it stands, and only the nozzle length follows the area ratio. Check the area ratio", field=f"{fp}.motor.expansion_ratio")
     given = {"tw_ignition": mo.tw_ignition, "fixed_thrust": mo.thrust_vac_total_N, "burn_time": mo.burn_time_s}
     words = {"tw_ignition": "From thrust/weight at ignition", "fixed_thrust": "Fixed thrust", "burn_time": "From burn time"}
     leaf = {"tw_ignition": "thrust_to_weight_ignition", "fixed_thrust": "thrust_vac_total_N", "burn_time": "burn_time_s"}
@@ -1363,6 +1395,19 @@ def _check_solid_stage(st, spec, E, W) -> list:
         E("CASING", f"{p}: unknown casing_mass_method '{mo.casing_mass_method}'; expected one of "
                     f"{', '.join(CASING_METHODS)}", field=f"{fp}.motor.casing_mass_method",
           options=[_set(f"Use '{CASING_METHODS[0]}'", f"{fp}.motor.casing_mass_method", CASING_METHODS[0])])
+    elif mo.casing_mass_method == "mass_fraction" and not (mo.casing_mass_fraction or 0) > 0:
+        # refused here, at once, rather than as a delta-v split failure 45 s later (review round 54, P2)
+        E("CASING", f"{p}: casing_mass_method 'mass_fraction' needs casing_mass_fraction above 0, and it is "
+                    f"{mo.casing_mass_fraction!r}", field=f"{fp}.motor.casing_mass_fraction",
+          options=[_set("Use Edberg & Costa's composite casing (Eq. 8:18, k = 0.1154)", f"{fp}.motor.casing_mass_method",
+                        "book_composite"),
+                   _go("Type the casing mass fraction", f"{fp}.motor.casing_mass_fraction")])
+    elif mo.casing_mass_method == "user_mass" and (mo.casing_mass_kg is None or mo.casing_mass_kg < 0):
+        E("CASING", f"{p}: casing_mass_method 'user_mass' needs casing_mass_kg of 0 or more, and it is "
+                    f"{mo.casing_mass_kg!r}", field=f"{fp}.motor.casing_mass_kg",
+          options=[_set("Use Edberg & Costa's composite casing (Eq. 8:18, k = 0.1154)", f"{fp}.motor.casing_mass_method",
+                        "book_composite"),
+                   _go("Type the casing mass", f"{fp}.motor.casing_mass_kg")])
     elif sm.is_stage_level(mo.casing_mass_method):
         rel = _solid_inert.get(mo.casing_mass_method)
         W("CASESTAGE", f"{p}: '{mo.casing_mass_method}' predicts the WHOLE STAGE inert mass, so skirts, "
@@ -1401,6 +1446,11 @@ def _check_solid_stage(st, spec, E, W) -> list:
                          f"against 55 real motors this constant runs about 26-51% high above 200 kg of "
                          f"propellant and about 36% low below 100 kg; 'star_motor' is the size-dependent "
                          f"alternative for an upper-stage-class motor"))
+    if not (0 <= mo.embed_fraction <= 1):
+        # a solid's nozzle embed fraction went unchecked: 1.5 sized the skirt for 150 % of the nozzle (round 54, SM1)
+        near = min(max(mo.embed_fraction, 0.0), 1.0)
+        E("EMBED", f"{p}: nozzle embed fraction must be in [0,1]", field=f"{fp}.motor.embed_fraction",
+          options=[_set(f"Set it to {near:g}", f"{fp}.motor.embed_fraction", near, "the nearest legal value")])
     if mo.casing_volume_factor < 1.0:
         E("CASEVOL", f"{p}: casing_volume_factor must be >= 1 (Edberg & Costa Eq. 8:24 uses 1.12)", field=f"{fp}.motor.casing_volume_factor",
           options=[_set("Use Edberg & Costa's 1.12 (Eq. 8:24)", f"{fp}.motor.casing_volume_factor", 1.12)])
@@ -1740,8 +1790,11 @@ def check_result(res) -> list:
                                                "reach about 2-4 % (Edberg & Costa errata p.296). Check the structural factors, "
                                                "Isp values and loss estimates before trusting it"))
     if spec.paf_method == "mer" and res.paf_mass_kg > 0.20 * res.payload_mass_kg:
-        iss.append(Issue("WARNING", "PAFSMALL", f"the payload adapter is {res.paf_mass_kg/res.payload_mass_kg:.0%} of the "
-                                                "payload mass: the Table 8.8 MER does not scale down well. The errata "
+        ratio = res.paf_mass_kg / res.payload_mass_kg
+        # a 1 g payload read "the payload adapter is 5000008% of the payload mass" (review round 46, N8)
+        said = (f"the payload adapter, {res.paf_mass_kg:,.0f} kg, is {ratio:,.0f} times the {res.payload_mass_kg:g} kg payload"
+                if ratio >= 10 else f"the payload adapter is {ratio:.0%} of the payload mass")
+        iss.append(Issue("WARNING", "PAFSMALL", said + ": the Table 8.8 MER does not scale down well. The errata "
                                                 "(p.443) recommends 0.15 m_PL for small payloads "
                                                 "(vehicle.payload_adapter_method: fraction or auto)"))
     if not res.converged:

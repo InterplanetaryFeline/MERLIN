@@ -197,7 +197,7 @@ def _attribution():
 
 def value(name: str) -> str:
     """The text of one inline value. Names: opt.KEY (the optimised split's GLOM error), app.KEY.formula|simulated (as the
-    Size button sizes it), attr.KEY.dv|bias|sens, sensrange.liquid|solid, optsum.liquid|solid.n|median|mean,
+    Size button sizes it), len.KEY.published|formula|simulated[.error] (its length), attr.KEY.dv|bias|sens, sensrange.liquid|solid, optsum.liquid|solid.n|median|mean,
     appsum.formula|simulated.all|liquid|solid.sized|reach|median|mean|w10|w20, measured, asc.KEY,
     asc.summary.closed|flights|median|within|of, sim.NAME (docs/SIMULATED_LOSSES_DATA.md),
     cea.change.median|under5|n, cea.stage.lh2|other.median|n, cea.engine.lh2|other.min|max|median,
@@ -221,6 +221,16 @@ def value(name: str) -> str:
     if part[0] == "app":
         m = rec[part[1]].get(part[2])
         return "does not size" if not m or m.get("glom") is None else _pct(m["glom"])
+    if part[0] == "len":
+        # len.KEY.published, len.KEY.MODEL (MERLIN's length) and len.KEY.MODEL.error: the SLS length sentence in
+        # docs/ACCURACY.md was typed by hand at 95.2 m after the record had moved to 97.9 m (review round 44, D2)
+        v = rec[part[1]]
+        if part[2] == "published":
+            return f"{v['length_m']:.1f} m"
+        m = v.get(part[2]) or {}
+        if m.get("length") is None:
+            return "does not size"
+        return _pct(m["length"]) if part[3:] == ["error"] else f"{v['length_m'] * (1 + m['length']):.1f} m"
     if part[0] == "attr":
         return _attribution()[rec[part[1]]["title"].split("(")[0].strip()][part[2]]
     if part[0] == "sensrange":

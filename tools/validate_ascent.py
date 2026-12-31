@@ -145,14 +145,6 @@ def fly(key, ref, cap):
     return veh, res, f, out
 
 
-#: What the model before this one made of the same designs, as sized (measured at v1.2.1): a continuous burn straight to
-#: the target altitude on a gravity turn. Kept so that the change is on the record.
-BEFORE = dict(falcon9="reached", ariane62="reached", saturn5="short", sls_block1="short", vega="short", vega_c="short",
-              electron="suborbital", epsilon="suborbital", firefly_alpha="suborbital", h2a_202="suborbital",
-              minotaur1="suborbital", pegasus_xl="suborbital", soyuz2_1b="suborbital", titan2="suborbital",
-              zhuque2="suborbital", ariane64="no ascent", atlas5_551="no ascent", cz12="no ascent",
-              delta2_7920="no ascent", delta4_heavy="no ascent", m_v="no ascent", scout_g1="no ascent",
-              ariane5_eca="not attempted", h3_24l="not attempted")
 WORD = dict(reached="reached", short="short", suborbital="suborbital", no_ascent="no ascent")
 
 
@@ -203,7 +195,7 @@ def main():
         res = size_vehicle(load_design(os.path.join(ROOT, "validation", key + ".yaml"), ASSUMP), keep_history=False)
         out = tj.fly_design(res, **tj.flight_options(res.spec))
         sized.append((key, REF[key]["title"], res, out))
-        print(f"as sized: {key:14s} {BEFORE.get(key, '-'):13s} -> {verdict(res, out):11s} {out.margin_mps:+8.0f}", flush=True)
+        print(f"as sized: {key:14s} {verdict(res, out):11s} {out.margin_mps:+8.0f}", flush=True)
     peg, flown = pegasus_figure(REF, CAP)
     write_doc(rows, sized, peg, flown)
     print(f"{time.time()-t0:.0f} s; wrote docs/ASCENT_VALIDATION.md")
@@ -259,27 +251,26 @@ def write_doc(rows, sized, peg, flown):
     def cnt(w, seq):
         return sum(1 for x in seq if x == w)
     after = [verdict(r, o) for _, _, r, o in sized]
-    before = [BEFORE.get(k, "-") for k, _, _, _ in sized]
     L += ["## 4. The 24 validation vehicles, as this tool sizes them", "",
           "These are not the real vehicles: their masses are this tool's, and several carry far too much propellant in an "
-          "upper stage (see `docs/ACCURACY.md`). The table says what changed with the ascent model. \"Before\" is the "
-          "v1.2.1 model: one continuous burn straight to the target altitude on a gravity turn.", "",
-          "| Vehicle | Before | Now | Orbit flown [km] | Speed in hand [m/s] | Losses of the flight / sized with [m/s] |",
-          "|---|---|---|---|---|---|"]
+          "upper stage (see `docs/ACCURACY.md`).", "",
+          "| Vehicle | Ascent | Orbit flown [km] | Speed in hand [m/s] | Losses of the flight / sized with [m/s] |",
+          "|---|---|---|---|---|"]
     for k, title, r, o in sized:
         eq = f"{o.equivalent_loss_mps:,.0f}" if o.equivalent_loss_mps is not None else "-"
-        L.append(f"| {title} | {BEFORE.get(k, '-')} | {verdict(r, o)} | {orbit(o)} | "
+        L.append(f"| {title} | {verdict(r, o)} | {orbit(o)} | "
                  f"{format(o.margin_mps, '+,.0f') if o.converged else '-'} | {eq} / {o.budget_loss_mps:,.0f} |")
-    L += ["", "| | Reached | Short | Suborbital | No ascent | Not attempted |", "|---|---|---|---|---|---|"]
-    for name, seq in (("Before", before), ("Now", after)):
-        L.append(f"| {name} | " + " | ".join(str(cnt(w, seq)) for w in
-                                             ("reached", "short", "suborbital", "no ascent", "not attempted")) + " |")
+    L += ["", "| Reached | Short | Suborbital | No ascent |", "|---|---|---|---|",
+          "| " + " | ".join(str(cnt(w, after)) for w in ("reached", "short", "suborbital", "no ascent")) + " |"]
     L.append("")
     with open(os.path.join(ROOT, "docs", "ASCENT_VALIDATION.md"), "w", encoding="utf-8", newline="\n") as fh:
         fh.write("\n".join(L))
 
 
 if __name__ == "__main__":
-    main()
+    import data_stamp                      # which code made the file (tests/test_data_stamps.py)
+    _stamp = data_stamp.begin("docs/ASCENT_VALIDATION.md")
+    rc = main()
+    data_stamp.finish(_stamp, ok=rc in (None, 0), why='the tool did not finish')
     import doc_tables                      # the documents that show this data (tests/test_doc_tables.py)
     doc_tables.refresh()

@@ -330,6 +330,18 @@ def _items_at(res, traj, idx: int) -> tuple:
     return items, note, k, burned
 
 
+def _outside_note(profile, h_m) -> str:
+    """Said when the condition lies outside the altitudes the wind file covers, where the nearest value is held
+    (review round 53, WL1)."""
+    if profile is None or type(profile).__name__ == "_BookProfile" or profile.covers(h_m):
+        return ""
+    lo, hi = profile.altitudes_m[0], profile.altitudes_m[-1]
+    edge = hi if h_m > hi else lo
+    return (f" The file covers {lo/1000:.1f}-{hi/1000:.1f} km only, so its {profile.gust_at(edge):.1f} m/s at "
+            f"{edge/1000:.1f} km is held out to this {h_m/1000:.1f} km condition: give the profile data that "
+            f"reaches it, or read this case as an assumption.")
+
+
 def flight_case(res, traj, criterion: str = "max_q", cna_overrides: dict | None = None,
                 alpha_deg: float | None = None, name: str | None = None, profile=None) -> LoadCase:
     """Flight loads at max-q or max-q alpha (Edberg & Costa Sec. 9.1.6, recipe pp.573-574, Saturn V example Sec. 9.2).
@@ -429,10 +441,13 @@ def flight_case(res, traj, criterion: str = "max_q", cna_overrides: dict | None 
     case.closure = dict(axial_residual_N=base.axial_below_N, shear_residual_N=base.shear_below_N,
                         moment_at_base_Nm=base.moment_Nm, moment_at_tip_Nm=tip.moment_Nm,
                         lateral_force_N=f_lat)
+    wind_from = ("Edberg & Costa's curve fit to the Atlantic Missile Range 95% wind envelope (Fig. 9.35, p.572)"
+                 if profile is None or type(profile).__name__ == "_BookProfile"
+                 else f"the wind profile '{profile.name}'")
     case.notes = [
-        f"Angle of attack {math.degrees(alpha):.2f} deg from a {winds_aloft_mps(h):.1f} m/s horizontal gust at "
-        f"{h/1000:.1f} km, taken from Edberg & Costa's curve fit to the Atlantic Missile Range 95% wind envelope "
-        f"(Fig. 9.35, p.572), against a flight speed of {v:.0f} m/s.",
+        f"Angle of attack {math.degrees(alpha):.2f} deg from a {winds_aloft_mps(h, profile):.1f} m/s horizontal gust "
+        f"at {h/1000:.1f} km, taken from {wind_from}, against a flight speed of {v:.0f} m/s."
+        + _outside_note(profile, h) + (f" {profile.note}" if getattr(profile, "note", "") else ""),
         f"Axial load factor n_x = (T - D)/(m g0) = {n_x:.3f} (Edberg & Costa Sec. 9.2.2); lateral load factor "
         f"n_z = {n_z:.4f} from the aerodynamic side loads plus {f_gimbal/1e3:,.0f} kN of gimbal side force.",
         mass_note,
@@ -504,6 +519,14 @@ def standard_cases(res, traj=None, pad_height_m: float = 0.0, cna_overrides: dic
         out["max_q"] = worst("max_q")
         seen = {_state_index(traj, "max_q", pr) for pr in profiles}
         for crit in ("max_q_alpha", "max_axial"):
+            if crit == "max_q_alpha" and not any(
+                    traj.q_Pa[k] * gust_alpha_rad(traj.v_mps[k], traj.h_m[k], pr) > 0
+                    for pr in profiles for k in range(len(traj.q_Pa))):
+                # no wind anywhere: q-alpha is zero throughout, and its "maximum" was the first sample, a lift-off
+                # at 0 km and 0 m/s presented as a flight case (review round 54)
+                out["max_q"].notes.append("No max-q alpha case: the wind is zero at every altitude flown, so q-alpha "
+                                          "is zero throughout and there is no gust load to rank.")
+                continue
             idx = {_state_index(traj, crit, pr) for pr in profiles}
             if idx - seen:
                 out[crit] = worst(crit)

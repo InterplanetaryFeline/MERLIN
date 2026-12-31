@@ -1,15 +1,17 @@
 # User manual — MERLIN
 
-A conceptual-design sizing tool for expendable multistage launch vehicles with **liquid stages, solid motor
-stages and strap-on boosters**. The methods come from Edberg & Costa, *Design of Rockets and Space Launch
+A conceptual-design sizing tool for multistage launch vehicles with **liquid stages, solid motor stages and
+strap-on boosters**, thrown away or with a first stage and liquid boosters that land. The methods come from Edberg & Costa, *Design of Rockets and Space Launch
 Vehicles*, 2nd ed. (AIAA, 2022); every equation used is listed with its printed page number in the method
 register (`outputs/engineering_method_register.xlsx`, also a sheet in every workbook).
 
 > **What this tool does.** It closes a mass, geometry and delta-v budget that is self-consistent with the
 > assumptions you give it, and reports every assumption and its source.
-> **What it does not do.** It does not feed its analyses back: the structure is not re-sized for the loads it is
-> shown to carry. It has no reusable vehicles, thermal behaviour or combustion modelling. A closed budget is
-> *not* proof that a vehicle can fly the mission.
+> **What it does not do.** Little is fed back: outside the thrust-to-weight search with simulated losses, the
+> structure is not re-sized for the loads it is shown to carry. Only a first stage and liquid boosters can come
+> back, and no thermal behaviour is modelled. The chemistry of the propellants (NASA CEA) gives an Isp estimate
+> you can choose to use, but the engine itself is not simulated. A closed budget is *not* proof that a vehicle
+> can fly the mission. The full list is at the end of this manual.
 
 ---
 
@@ -26,7 +28,7 @@ register (`outputs/engineering_method_register.xlsx`, also a sheet in every work
    * [7.2 The GUI](#72-the-gui)
    * [7.3 The optional studies](#73-the-optional-studies)
    * [7.4 Real engines: the database](#74-real-engines-the-database)
-   * [7.4b Estimating an engine's Isp with NASA CEA](#74b-estimating-an-engines-isp-with-nasa-cea)
+   * [7.4b Estimating an engine with NASA CEA](#74b-estimating-an-engine-with-nasa-cea)
    * [7.5 The ascent trajectory](#75-the-ascent-trajectory)
    * [7.6 Compare designs in the GUI](#76-compare-designs-in-the-gui)
    * [7.7 Sensitivity](#77-sensitivity)
@@ -352,8 +354,7 @@ the booster burn.
 Their values can also be changed for one design in the GUI, in the *Propellant library*, *Material library* and
 *Modelling assumptions* sections of the input panel. Such a change is not written into the shipped file: a
 saved design keeps it in a `library:` block of its own, as a copy of the changed field, so that design sizes the
-same vehicle wherever it is opened and every other design is unaffected. (Before v1.1 any such change made the
-sizing fail.)
+same vehicle wherever it is opened and every other design is unaffected.
 
 ### 5.6b Your own propellants and tank materials
 
@@ -482,7 +483,7 @@ Two inputs in the `vehicle:` block, both ordinary fields in the GUI:
 
 | | |
 |---|---|
-| `optimise_dv_split` | On in every shipped design since v1.1 (it was off before); it adds a few seconds to each sizing. **On, the delta-v split is replaced by the optimum before the vehicle is sized**, so the mass, geometry, loads, drawing and cost all describe the same rocket as the split that is reported. The GUI writes the applied split back into the panel as a changed value, with its revert arrow; your file on disk is untouched until you save. |
+| `optimise_dv_split` | On in every shipped design; it adds a few seconds to each sizing. **On, the delta-v split is replaced by the optimum before the vehicle is sized**, so the mass, geometry, loads, drawing and cost all describe the same rocket as the split that is reported. The GUI writes the applied split back into the panel as a changed value, with its revert arrow; your file on disk is untouched until you save. |
 | `optimise_objective` | `glom` (lightest vehicle, the default), `cost` (lowest development cost) or `payload` (most payload at the design's own lift-off mass). |
 | `optimise_thrust_to_weight` | Off unless chosen (*Optimise thrust-to-weight too* in Vehicle & fairing). With the split optimisation on, the T/W of every stage whose thrust follows from a T/W becomes a variable of the same search; a stage with a real engine or a fixed thrust keeps it. The T/W chosen is written back into each stage's T/W field, marked as chosen by the optimiser, and the Summary and Staging tabs show what it was and what it became. Method M111, SUPPLEMENTARY. |
 | `tw_liftoff_range`, `tw_upper_range` | The ranges the search may choose from: `[1.2, 2.5]` for stage 1's lift-off T/W (never below the minimum lift-off T/W) and `[0.5, 1.5]` for the upper stages, unless set. A T/W that ends on its bound is reported, because the optimum may lie beyond it. |
@@ -546,7 +547,7 @@ split that cannot fly no loss closes the flight, and the sizing refuses.
 
 **Capability curves on the simulated losses.** The capability curves (Capability tab, `--performance`) freeze the
 vehicle and ask what it delivers to other orbits, so they need the losses at each of those orbits. A simulated loss is
-known only for the orbit the vehicle was flown to; until 2026-12-11 every point came back empty. Now the Edberg & Costa
+known only for the orbit the vehicle was flown to, so the Edberg & Costa
 regression (Eq. 3:37) carries the change between orbits, anchored on the flown loss at the design orbit: the loss at
 another orbit is the regression's there plus the difference between the flown loss and the regression's at the design
 orbit. The design point comes back exact, and a note under the plot and in the report gives that difference (-294 m/s
@@ -588,7 +589,7 @@ stages: nine Merlins below one Merlin Vacuum, nine Rutherfords below one vacuum 
 engine core: the propellants, the mixture ratio and the mass flow per engine. The nozzle is not shared, because the
 upper stage's is expanded for vacuum and would not work at sea level. So with the box ticked:
 - stage 1 burns stage 2's propellants at stage 2's mixture ratio, with stage 2's tank insulation for them: its fuel
-  and oxidiser are set from stage 2's and greyed (until 2026-12-14 a mismatch was refused instead);
+  and oxidiser are set from stage 2's and greyed;
 - stage 1's Isp is stage 2's carried to stage 1's own nozzle. The same chamber behind a different expansion ratio
   changes only the thrust coefficient, so the vacuum Isp is stage 2's times Cf(eps1) / Cf(eps2), from the thrust
   equation and the exhaust velocity (Edberg & Costa Eqs. 4:8, 4:9 and 4:11, pp.216-219) with the isentropic area-Mach relation
@@ -624,9 +625,8 @@ engines were chosen and what the neighbouring counts give. A count whose engines
 passed over while another fits. When none fits, the error says the count came from this option.
 
 Each candidate count is a full sizing, so a run takes three to five times as long. Both Electron and Falcon 9 fly nine
-stage 1 engines. With the split as entered it picks 10 on Electron and 11 on Falcon 9 (measured 2026-12-18). It picked
-nine on both until v1.7.1 carried stage 2's Isp down to stage 1's nozzle, which lowered Electron's, and Falcon 9's split
-was then derived from its published masses. Nothing was tuned for either result. The method is SUPPLEMENTARY: Edberg & Costa size each stage's thrust on its own (`engine_match.py`).
+stage 1 engines. With the split as entered it picks 10 on Electron and 11 on Falcon 9 (measured 2026-12-18), not the nine they
+fly. Nothing was tuned for either result. The method is SUPPLEMENTARY: Edberg & Costa size each stage's thrust on its own (`engine_match.py`).
 
 **Tanks side by side** (*Tank arrangement: side by side, in a ring*, method M124). Small storable upper stages do not
 stack their tanks: Vega's AVUM keeps its propellant in four spheres. MERLIN splits each propellant over two or more equal
@@ -674,28 +674,28 @@ a note under its engine mass method offering the calibrated one (`mer_calibrated
 **Thrust-to-weight optimisation means most with the simulated losses.** More thrust is heavier engines (Edberg & Costa's
 engine relation rises with thrust); less is longer burns and larger losses. Edberg & Costa's loss regression sees the T/W only
 through the total ascent time; the simulated losses fly each candidate. The page warns when the T/W is optimised with
-Edberg & Costa's losses. Measured on the default design (10 t to LEO), 6 g and 44 kPa limits:
+Edberg & Costa's losses. Measured on the default design (10 t to LEO), 6 g and 44 kPa limits, by
+`tools/measure_manual_examples.py` ([`MANUAL_EXAMPLES_DATA.md`](MANUAL_EXAMPLES_DATA.md); search times are that machine's):
 
-| | Split only | Split and T/W | Lift-off / stage 2 T/W | What holds it | Search time |
-|---|---:|---:|---|---|---:|
-| Edberg & Costa losses, Edberg & Costa engines | 397,246 kg | 377,962 kg | 1.98 / 0.83 | 6 g | 18 s |
-| Edberg & Costa losses, calibrated engines | - | 392,064 kg | 1.94 / 0.77 | 6 g | 18 s |
-| Simulated losses, Edberg & Costa engines | 349,165 kg | 332,416 kg | 1.40 / 0.96 | q-alpha in wind | 83 s |
-| Simulated losses, engines throttling to 60 % | - | 331,963 kg | 1.41 / 0.97 | q-alpha (and 6 g, by throttling) | 116 s |
+<!-- generated: docs/MANUAL_EXAMPLES_DATA.md#Thrust-to-weight_optimisation_on_the_default_design (tools/doc_tables.py; edit the data, not this table) -->
+| | Split only | Split and T/W | Lift-off / stage 2 T/W | Search time |
+|---|---:|---:|---|---:|
+| Edberg & Costa losses, Edberg & Costa engines | 396,672 kg | 377,394 kg | 1.98 / 0.83 | 16 s |
+| Edberg & Costa losses, calibrated engines | - | 391,470 kg | 1.94 / 0.77 | 14 s |
+| Simulated losses, Edberg & Costa engines | 348,865 kg | 332,022 kg | 1.40 / 0.95 | 56 s |
+| Simulated losses, engines throttling to 60 % | - | 331,763 kg | 1.42 / 0.96 | 54 s |
+<!-- end generated -->
 
-With the vehicle flown, the air loads in the winds are what hold the lift-off T/W down: 1.40, inside the 1.2-1.5 real
-vehicles fly (Falcon 9 1.41, Electron 1.49), where without any limit it ran to 2.2 and with the acceleration and dynamic
-pressure alone to 1.54. The dynamic pressure then peaks at about 35 kPa, under its 44 kPa limit. Throttling barely moves
-the answer here, because the binding limit is the air load, not the acceleration. With Edberg & Costa's losses, which see
-neither drag, dynamic pressure nor wind, only the acceleration limit stops it, at about 2. Optimising
-development cost instead of mass (`optimise_objective: cost`) sends both T/W to the bottom of their ranges, 1.21 and 0.50:
+With the vehicle flown, the air loads in the winds are what hold the lift-off T/W down, to
+<!--v:cell:docs/MANUAL_EXAMPLES_DATA.md#Thrust-to-weight optimisation on the default design|Simulated losses, Edberg & Costa engines|Lift-off / stage 2 T/W-->1.40 / 0.95<!--/v--> (lift-off / stage 2), a lift-off figure inside the 1.2-1.5 real
+vehicles fly (Falcon 9 1.41, Electron 1.49). Throttling barely moves the answer here, because the binding limit is the
+air load, not the acceleration. With Edberg & Costa's losses, which see neither drag, dynamic pressure nor wind, only the
+acceleration limit stops it, at <!--v:cell:docs/MANUAL_EXAMPLES_DATA.md#Thrust-to-weight optimisation on the default design|Edberg & Costa losses, Edberg & Costa engines|Lift-off / stage 2 T/W-->1.98 / 0.83<!--/v-->.
+Optimising development cost instead of mass (`optimise_objective: cost`) sends both T/W to the bottom of their ranges:
 thrust is expensive.
 
-It was off by default until v1.1. It is on now because the published accuracy figures are for the optimised split. Turn
-it off when the split is your decision; the result then uses yours exactly as written.
-
-Before this existed the optimum was a **footnote**: the report printed an optimal split next to a vehicle
-sized from your split, and acting on it meant reading the number off the report and typing it back in.
+It is on by default because the published accuracy figures are for the optimised split. Turn it off when the split
+is your decision; the result then uses yours exactly as written.
 
 Two things worth knowing before you pick an objective. **`cost` means development cost**, because the
 cost per flight also depends on the launch rate and production run you assume, not on the vehicle alone. And **the
@@ -812,6 +812,7 @@ interface. It is the way to drive this tool: nobody should be typing a nine-hund
 | **Open…** | Every design, grouped: *My designs* (what you saved), *Starting points*, *Examples*, and *Check cases* — the real vehicles the tool is validated against, Electron and Falcon 9 and the rest. Pick one and it loads, with its own description. |
 | **Save** | Writes a complete, annotated design file into `designs/`. Your changed values are written in with `t: user` and a source saying you set them in the GUI — they do not inherit Edberg & Costa's provenance. The file is reloaded to prove it parses before you are told it saved, and it runs from the command line like any other design. Once a design is bound to a file of its own, Save overwrites that file: same path, no dialog, no second copy. The header says which file that is. |
 | **Save as…** | Saves under a different name and switches to it. If the name is taken you are asked before anything is replaced. |
+| **Docs** (the book) | This manual and every other document — the README, the accuracy record, the changelog, the validation reports, the measured data and the licence — read inside MERLIN, with no browser or network. The search box finds every word you type across all of them and marks the matches; links between documents open in the viewer, **← Back** returns to where you were, and web links open in your browser. In the desktop app the documents are the copies in the `docs` folder beside `MERLIN.exe`, also when `MERLIN_HOME` points its data elsewhere. A search result's number counts the lines that hold every word. |
 | **Library…** | Your own propellants, combinations, solid propellants and tank materials (§5.6b). |
 | **Analyses…** | Which of the eleven optional studies to run. Each adds a tab of its own; **Cost**, for instance, is there only when it is picked. Anything a study depends on comes with it: tick the shell stress and the trajectory and the load cases run too. |
 | **Size vehicle** | Runs the same Python model the CLI runs. |
@@ -954,14 +955,16 @@ asked for more delta-v than any single stage of that structural fraction can giv
 Isp, and that the delta-v needs spreading over more stages. That is the rocket equation, not a limitation of
 the model, and the message says so instead of reporting `mu*s >= 1`.
 
-**Naming a real engine clears what that engine supplies.** The database never overrides a value your design
+**Naming a real engine writes what that engine supplies.** The database never overrides a value your design
 file states — that contract is deliberate, so that a check case cannot be quietly rewritten by the library.
-The consequence was that picking an engine on a stage that already had its own Isp and thrust did *nothing*:
-same lift-off mass to the kilogram, with the explanation three warnings deep in the Checks tab. So the pick
-now blanks the figures that engine provides (Isp, thrust, expansion ratio, chamber pressure and the rest) and
-tells you which, and the library fills them as the design loads. Revert any one of them to go back to your own
-number. On the shipped default, choosing Merlin 1D takes it from 397,246 kg to 376,450 kg; RD-180 to
-332,211 kg.
+The consequence was that picking an engine on a stage that already had its own Isp and thrust did *nothing*. So the
+pick writes the figures that engine provides (Isp, expansion ratio, chamber pressure, mass, cycle and the rest) into
+the fields as changes you can see and revert one by one, and says which it could not fill. A stage that sets its thrust
+from a thrust-to-weight ratio keeps its ratio and its engine count, so the engine's own thrust is not applied: clear the
+ratio and type the thrust to fly it. On the shipped default, which sizes to
+<!--v:cell:docs/MANUAL_EXAMPLES_DATA.md#Picking a real engine on the default design|As shipped (its own engines)|Lift-off mass-->396,672 kg<!--/v-->, putting stage 1 on Merlin 1D gives
+<!--v:cell:docs/MANUAL_EXAMPLES_DATA.md#Picking a real engine on the default design|Stage 1 on Merlin 1D|Lift-off mass-->367,914 kg<!--/v-->, and on RD-180 <!--v:cell:docs/MANUAL_EXAMPLES_DATA.md#Picking a real engine on the default design|Stage 1 on RD-180|Lift-off mass-->460,914 kg<!--/v-->: its six
+RD-180s, each of the published mass, are far heavier than the engines the relation gives it.
 
 **An ascent that does not close says so first.** When no steering brings the vehicle level at its insertion altitude, the
 Trajectory tab leads with a red banner and the reason: usually an upper stage with too little thrust, which falls faster
@@ -1113,7 +1116,9 @@ Edberg & Costa solve the optimum split in closed form with a Lagrange multiplier
 step's structural ratio and exhaust speed are fixed. In this tool they are not — a stage's structural factor
 falls out of a mass build-up that depends on its own size — so this study runs both the closed form and the
 numerical search and prints them side by side over a sweep of GLOM against the stage-1 share. The gap between
-them is the price of that assumption (0.3 % of GLOM on the default design, 397.2 t against 398.6 t). Also available in the API:
+them is the price of that assumption (<!--v:cell:docs/MANUAL_EXAMPLES_DATA.md#Staging optimum on the default design|Gap|Lift-off mass-->0.3 %<!--/v--> of GLOM on the default design,
+<!--v:cell:docs/MANUAL_EXAMPLES_DATA.md#Staging optimum on the default design|Numerical optimum (the split the Size button uses)|Lift-off mass-->396.7 t<!--/v--> against
+<!--v:cell:docs/MANUAL_EXAMPLES_DATA.md#Staging optimum on the default design|Edberg & Costa's closed form, sized here|Lift-off mass-->398.0 t<!--/v-->). Also available in the API:
 `optimization.restricted_staging_speed_ratio` implements Eq. 5:40, which reproduces Edberg & Costa's Fig. 5.11 exactly
 and answers "is another step worth it" — after three, almost never.
 
@@ -1278,7 +1283,7 @@ peak acceleration, and every ignition, burnout and jettison, with altitude, down
 path angle, dynamic pressure and mass. A coast and second burn are in it too.
 
 Edberg & Costa's Titan II curve is still available as `book_titan2`: Fig. 6.13 prints it as analytic equations (exact,
-not read off a plot), and until v1.1 every design was flown on it whatever its shape. `table` flies your own
+not read off a plot). `table` flies your own
 data: the Mach numbers in `mach_table`, the drag coefficient at each with the engines on in `cd_table`, and, if it differs
 when coasting, with them off in `cd_table_power_off`. The table starts empty: no design ships a placeholder, so it is
 refused until you give one. The table is one row, **Your drag table**, with its points summed up; **Type the table…**
@@ -1391,9 +1396,8 @@ values. The tank-mass study compares the other relationships with the one the de
 the configuration comparison names the upper stage's own propellants as its baseline. The highlighted row in each study
 is the design point.
 
-It sizes the vehicle dozens of times, so it takes appreciably longer than a single run. These studies have
-always run in the CLI (on by default, `--no-sensitivity` to skip) and appeared in the Excel workbook; until
-v0.23.1 they had no way in from the browser.
+It sizes the vehicle dozens of times, so it takes appreciably longer than a single run. These studies also
+run in the CLI (on by default, `--no-sensitivity` to skip) and appear in the Excel workbook.
 
 Still command-line only: `import-vehicles`, which turns a CSV or JSON vehicle sheet into design files.
 
@@ -1550,7 +1554,7 @@ the kick simply moves to compensate. The hand-over altitude is the parameter tha
 the highest breaks the same limit, steering is not what decides it: on a solid stage, which cannot throttle, the axial
 load near burnout is the motor's thrust against the mass left. The search then runs without that limit, the tab names it
 first and says the vehicle still exceeds it, and *A programme found within the limits steering can meet* reads yes. Scout
-G-1 and Minotaur I are such cases; before 2026-12-25 their tab came back empty.
+G-1 and Minotaur I are such cases.
 
 ### 7.12 Static stability and control authority
 
@@ -1805,17 +1809,19 @@ python -m launch_vehicle.main architecture --design validation/ariane64.yaml --b
 python -m launch_vehicle.main architecture --design validation/h2a_202.yaml --size-core --boosters 2 4 6
 ```
 
-```
-VAL-Ariane-64: stages and the P120C unit PINNED at the design's values, booster count varied
-   as designed: 4 booster(s), 15,500 kg payload, 779,654 kg GLOM
+The first prints the design as designed, then one line per booster count. Its numbers today, from
+`tools/measure_manual_examples.py` ([`MANUAL_EXAMPLES_DATA.md`](MANUAL_EXAMPLES_DATA.md)):
 
-   n   payload kg       GLOM kg    T/W   vs design  note
-   1        7,690       312,309   1.17      -7,810
-   2       10,910       468,754   1.34      -4,590
-   3       13,428       624,444   1.43      -2,072
-   4       15,509       779,664   1.48          +9  as designed
-   5       17,282       934,552   1.52      +1,782
-```
+<!-- generated: docs/MANUAL_EXAMPLES_DATA.md#Ariane_64_pinned_with_1_to_5_P120C (tools/doc_tables.py; edit the data, not this table) -->
+| | Boosters | Payload | Lift-off mass | Lift-off T/W | Payload against the design |
+|---|---:|---:|---:|---:|---:|
+| As designed | 4 | 15,500 kg | 770,157 kg | - | - |
+| 1 P120C | 1 | 7,930 kg | 303,070 kg | 1.20 | -7,570 kg |
+| 2 P120C | 2 | 11,069 kg | 459,428 kg | 1.37 | -4,431 kg |
+| 3 P120C | 3 | 13,506 kg | 615,032 kg | 1.45 | -1,994 kg |
+| 4 P120C (as designed) | 4 | 15,508 kg | 770,166 kg | 1.50 | +8 kg |
+| 5 P120C | 5 | 17,205 kg | 924,974 kg | 1.53 | +1,705 kg |
+<!-- end generated -->
 
 What is held and what moves. Every stage keeps its loaded propellant and the split of it into mission,
 start-up, residual and loading margin; its dry mass; its effective Isp; its mass flow. The strap-on keeps its
@@ -1943,7 +1949,7 @@ figure can be inadequate.
 
 #### In the GUI
 
-> **Hidden since v1.1.** The tab is not in the tab bar at present, at the owner's request: its lower half lists
+> **Hidden.** The tab is not in the tab bar at present, at the owner's request: its lower half lists
 > every family file on disk whatever design is open, which is confusing. The command line (`architecture`,
 > `family`) still does all of this. What follows describes the tab as it is when shown.
 
@@ -2009,9 +2015,8 @@ STL or 3MF through CadQuery: our meridians are piecewise linear, so the only cur
 circumferential and `--cad-facets` already controls that exactly — a kernel tessellation of the same
 shape is not a better mesh, and two routes writing one file name means one of them is unreachable.
 
-**How much to trust it.** The author of this tool could not install CadQuery — the environment it was
-written in has no network at all — so **no call in that module has ever reached a real OpenCASCADE
-kernel**. Rather than hand you that uncertainty, the module checks itself on your machine: every solid's
+**How much to trust it.** CadQuery is not installed on the machine MERLIN is developed and tested on, so
+**no call in that module has been run against a real OpenCASCADE kernel**. Rather than hand you that uncertainty, the module checks itself on your machine: every solid's
 volume, as the kernel computes it, is compared against a closed-form frustum sum that involves no kernel,
 and against the bounding box the profile implies. A solid that disagrees by more than 1 part in 10⁶ is
 never written — the export raises instead. So the failure mode of a wrong API convention is a loud,
@@ -2285,17 +2290,17 @@ thrust modes specified at once, …) raise before any sizing runs, with a messag
 `docs/ACCURACY.md` measures the tool against 24 real vehicles and attributes each error to its cause. The short
 version:
 
-* **All-liquid vehicles** have a median absolute gross-mass error of 13.2 %, over 17 vehicles.
-* **Composite solid stages now default to `kibbey_medium`** (since v0.26), a size-dependent NASA relation,
-  because Edberg & Costa's casing MER is a flat fraction with no scale term at all — the same inert fraction for a
-  141-tonne P120C as for a 215 kg Altair. Measured on the 16 published solid stages at their published
-  propellant loads, that change takes mean absolute stage-inert error from **51 % to 23 %** and median bias
-  from **+52 % to −8 %**; the solid group's median GLOM error, 33.4 % before, is now **11.5 %** over 7 vehicles, with Vega at
-  +0.5 % and Vega C at +4.6 %.
+* **Vehicles with liquid core stages** have a median absolute gross-mass error of <!--v:appsum.formula.liquid.median-->9.2 %<!--/v-->, over
+  <!--v:appsum.formula.liquid.sized-->17<!--/v--> vehicles, as the Size button sizes them with Edberg & Costa's losses.
+* **Composite solid stages default to `kibbey_medium`**, a size-dependent NASA relation, because Edberg &
+  Costa's casing MER is a flat fraction with no scale term at all — the same inert fraction for a 141-tonne P120C
+  as for a 215 kg Altair. As sized today, the solid group's median is **<!--v:appsum.formula.solid.median-->10.8 %<!--/v-->** over
+  <!--v:appsum.formula.solid.sized-->7<!--/v--> vehicles, with Vega at <!--v:app.vega.formula-->+37.7 %<!--/v--> and Vega C at
+  <!--v:app.vega_c.formula-->-10.8 %<!--/v--> (`docs/ACCURACY.md` explains Vega).
 
-  Two consequences to carry into a design. **Solid estimates are no longer reliably conservative** — Scout
-  G-1, Pegasus XL and Epsilon now come out −11.5 %, −17.6 % and −25.2 %, i.e. light, where they used to be
-  heavy. And **a steel case must keep `book_steel`**: Kibbey is a composite-era technology level and runs
+  Two consequences to carry into a design. **Solid estimates are not reliably conservative** — Scout
+  G-1, Pegasus XL and Epsilon come out <!--v:app.scout_g1.formula-->-10.8 %<!--/v-->, <!--v:app.pegasus_xl.formula-->-16.1 %<!--/v-->
+  and <!--v:app.epsilon.formula-->-27.8 %<!--/v-->. And **a steel case must keep `book_steel`**: Kibbey is a composite-era technology level and runs
   45–49 % light on a segmented-steel case (Ariane 5's EAP, Scout's Algol), where Edberg & Costa's steel constant is
   within −2 % to +5 %. The tool does not infer your case material, so set the method to match it.
 * **A motor below roughly one tonne of propellant is badly served by every relation here.** Real inert
@@ -2337,9 +2342,7 @@ python tools/run_tests.py test_stage_count      # one file, by name or path
 python tools/run_tests.py -k dv_fractions       # only tests whose name matches
 ```
 
-The fallback runner used to ignore whatever you passed it and run everything regardless, which is worse than
-slow: it tells you that you re-checked one file when you re-checked the whole tree as it stood when the run
-began. It now selects, and a name that matches nothing is an error rather than a forty-minute full run.
+The fallback runner runs only what you name, and a name that matches nothing is an error rather than a full run.
 Run one suite at a time: the full suite takes 20 to 45 minutes, and several at once have run out of memory.
 
 The suite covers the rocket equation and staging algebra, orbit and delta-v budget, tank and
@@ -2377,24 +2380,32 @@ res = size_vehicle(spec)
 print(res.glom_kg, res.status, [s.structural_factor_s for s in res.stages])
 ```
 
-Modules in `src/launch_vehicle/`: `aerodynamics` · `architecture` · `ascent` · `ascent_opt` · `atmosphere` · `boosters` · `cad_export` · `cad_kernel` · `charts` · `config_io` · `control` · `convergence` · `cost` · `delta_v` · `deorbit` · `descent` · `desktop` · `drag_buildup` · `engine_db` · `engine_geometry` · `families` · `geometry` · `gmat_export` · `gui_meta` · `inertia` · `launch_sites` · `loads` · `main` · `mass_budget` · `mass_properties` · `method_register` · `models` · `optimization` · `orbit` · `paths` · `payload_env` · `performance` · `propellant_db` · `propulsion` · `recovery` · `reliability` · `report` · `reporting` · `schematic_2d` · `sensitivity` · `solid_inert` · `solid_motor` · `stage_count` · `stage_type` · `staging` · `strap_ons` · `structure` · `studies` · `tank_sizing` · `trajectory` · `trust` · `uncertainty` · `units` · `user_library` · `validation` · `vehicle_import` · `webgui` · `wind`.
+Modules in `src/launch_vehicle/`: `aerodynamics` · `architecture` · `ascent` · `ascent_opt` · `atmosphere` · `boosters` · `cad_export` · `cad_kernel` · `cea_engine` · `charts` · `choice_rules` · `compare` · `config_io` · `control` · `convergence` · `cost` · `delta_v` · `deorbit` · `descent` · `descriptions` · `desktop` · `docs_viewer` · `drag_buildup` · `drag_csv` · `engine_cycle` · `engine_db` · `engine_geometry` · `engine_match` · `families` · `geometry` · `gmat_export` · `gui_meta` · `inertia` · `ksp_export` · `launch_sites` · `loads` · `main` · `mass_budget` · `mass_properties` · `matlab_export` · `method_register` · `models` · `optimization` · `orbit` · `paths` · `payload_env` · `performance` · `poster` · `pressure_feed` · `propellant_db` · `propulsion` · `recovery` · `reliability` · `report` · `reporting` · `run_watch` · `schematic_2d` · `sensitivity` · `simulated_loss` · `solid_inert` · `solid_motor` · `stage_count` · `stage_type` · `staging` · `strap_ons` · `structure` · `studies` · `tank_sizing` · `trajectory` · `trust` · `uncertainty` · `units` · `user_library` · `validation` · `vehicle_import` · `webgui` · `wind`.
 
 **What it does not do:**
 
-* **Nothing is fed back.** The structure is not re-sized to carry the loads it is shown to need, the vehicle is
-  not re-sized around the better ascent the optimiser finds, and no motor casing is re-sized for the chamber
-  pressure its own grain reaches.
-* **Only a first stage can come back**, landing on its engines: no winged, parachute or upper-stage recovery, and no
-  recovered boosters ([`RECOVERY.md`](RECOVERY.md)).
-* **The lightest vehicle may not be one that flies well.** With Edberg & Costa's loss methods the split search does not see the
-  ascent. The Trajectory tab shows the result; the simulated loss method (§7.5) puts it in the search.
-* **Drag is an estimate** from the outside shape ([`DRAG.md`](DRAG.md)).
+* **Little is fed back.** Outside the thrust-to-weight search with simulated losses, which scales each
+  candidate's shell masses to its flight loads, the structure is not re-sized to carry the loads it is shown to
+  need. The vehicle is not re-sized around the better ascent the trajectory optimiser finds, and no motor casing is
+  re-sized for the chamber pressure its own grain reaches.
+* **Only a first stage and liquid boosters can come back**, landing on their engines: no winged, parachute or upper-stage
+  recovery, and no solid boosters.
+* **Edberg & Costa's loss methods do not see the ascent.** They charge losses from the ascent time, the lift-off
+  acceleration and the mean Isp, so a closed mass budget does not mean the vehicle flies. Every sizing in the GUI is
+  therefore flown once, and the Summary says when the vehicle does not reach its orbit; the stage-split optimiser flies
+  its optimum and refuses one that cannot reach orbit. An optional loss method sizes the vehicle with the losses of its
+  own simulated flight ([`ASCENT.md`](ASCENT.md)).
 * **Shared-core families are biased.** The sizer never carries a core oversized for the mission being flown, so
   a family's smaller variants come out too light when sized alone, and over-predict payload when the core is
-  pinned. This is measured in `docs/ACCURACY.md` section 6b, and is not corrected.
+  pinned. This is measured in [`ACCURACY.md`](ACCURACY.md) section 6b, and is not corrected.
+* **Drag is an estimate.** It is built up from the outside shape, with no protuberances, fins, core-to-booster
+  interference or plume effects, and it depends on the nose length, which most designs carry as an assumption.
+  [`DRAG.md`](DRAG.md) has the measured error.
 * **Not modelled:** propellant crossfeed, more than one booster set or boosters on a stage other than the first,
-  throttling profiles, dog-leg ascents and plane changes, boil-off and chill-down mass, products of inertia, and
-  acoustic or shock prediction. A motor below about one tonne of propellant is badly served by every mass
+  boosters that outlast the core (GSLV Mk II), solid boosters lit before the core (Titan III/IV), several motors in one solid stage, stage-and-a-half
+  and drop tanks, electric-pump feed, hybrid motors, a fairing jettisoned during a stage's burn, engine shutdowns in
+  flight, dog-leg ascents and plane changes, boil-off and chill-down mass, products of inertia, and acoustic or shock
+  prediction. A motor below about one tonne of propellant is badly served by every mass
   relation here.
 * **Out of scope:** six-degree-of-freedom simulation, finite elements, CFD and flight software.
 

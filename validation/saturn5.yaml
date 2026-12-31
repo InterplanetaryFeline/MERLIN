@@ -885,8 +885,8 @@ stages:
     v: 10.1
     u: m
     d: Stage external diameter
-    s: 'Wikipedia Saturn V: S-II: J-2, 5141 kN vac total, Isp 421-427 s'
-    t: reference
+    s: 'Stage diameter: no source for it is recorded yet (the source cited for this stage gives its engine, not its diameter)'
+    t: assumed
   structure_mode:
     v: bottom_up
     u: '-'
@@ -1280,8 +1280,8 @@ stages:
     v: 6.6
     u: m
     d: Stage external diameter
-    s: 'Wikipedia Saturn V: S-IVB: J-2, 1033 kN vac total, Isp 421-427 s'
-    t: reference
+    s: 'Stage diameter: no source for it is recorded yet (the source cited for this stage gives its engine, not its diameter)'
+    t: assumed
   structure_mode:
     v: bottom_up
     u: '-'

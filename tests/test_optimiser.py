@@ -95,7 +95,7 @@ def test_a_search_that_finds_nothing_says_so_instead_of_returning_a_penalty():
     out = opt.optimize_dv_split(spec, samples=25)
     assert out["success"] is False
     assert out["glom_kg"] is None, "a failed search must not report a lift-off mass"
-    assert "cannot fly this mission" in out["note"], out["note"]
+    assert "this mission is out of reach as specified" in out["note"], out["note"]   # reworded in review round 45, R1
 
 
 def test_every_start_is_reported_so_a_local_optimum_cannot_pose_as_a_global_one():

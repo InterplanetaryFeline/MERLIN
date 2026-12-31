@@ -9,24 +9,24 @@ Every propellant load, empty mass, thrust and Isp is the published one, and so a
 | Vehicle | Lift-off mass flown / published [t] | Way to orbit | Orbit asked [km] | Orbit flown [km] | Speed in hand [m/s] | Losses to first cutoff: gravity / drag / steering / back pressure [m/s] | Note |
 |---|---|---|---|---|---|---|---|
 | Orbital/Northrop Minotaur I (4 solid stages) | 36.2 / 36.2 | solid | 185 x 185 | 185 x 1,152 | **+263** | 891 / 215 / 7 / 94 |  |
-| Rocket Lab Electron (LOX/RP-1, composite) | 12.8 / 13.0 | transfer | 500 x 500 | apogee 185 | **-261** | 1,438 / 213 / 41 / 0 | stage masses are a community wiki's (low confidence), and one published Isp stands for sea level and vacuum |
+| Rocket Lab Electron (LOX/RP-1, composite) | 12.8 / 13.0 | transfer | 500 x 500 | apogee 185 | **-261** | 1,438 / 213 / 42 / 0 | stage masses are a community wiki's (low confidence), and one published Isp stands for sea level and vacuum |
 | SpaceX Falcon 9 Block 5 (expendable, LOX/RP-1) | 544.5 / 549.1 | direct | 200 x 200 | 95 x 200 | **-31** | 1,390 / 68 / 56 / 77 |  |
 | Titan II GLV (N2O4/Aerozine-50) | 160.6 / 154.0 | direct | 160 x 272 | 160 x 275 | **+10** | 1,411 / 192 / 12 / 121 |  |
-| Saturn V (RP-1/LOX, LH2/LOX, LH2/LOX) to TLI | 2,943.2 / 2,894.0 | parking | 190 x 400,000 | 217 x 399,973 | **+198** | 1,602 / 36 / 135 / 131 | flown to the orbit of the design file; the S-IVB does both burns |
+| Saturn V (RP-1/LOX, LH2/LOX, LH2/LOX) to TLI | 2,943.2 / 2,894.0 | parking | 190 x 400,000 | 217 x 399,974 | **+199** | 1,605 / 36 / 132 / 131 | flown to the orbit of the design file; the S-IVB does both burns |
 | Pegasus XL (3 solid stages, air-launched) | 22.3 / 23.1 | solid | 200 x 200 | 200 x 1,028 | **+227** | 528 / 214 / 306 / 16 | no wing lift in this model |
-| Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM) | 135.9 / 137.0 | transfer | 700 x 700 | 693 x 703 | **+546** | 1,208 / 125 / 100 / 131 | the published AVUM empty mass is 131 kg; the table for Vega C gives 695 kg for its successor |
+| Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM) | 135.9 / 137.0 | transfer | 700 x 700 | 693 x 703 | **+546** | 1,208 / 124 / 100 / 131 | the published AVUM empty mass is 131 kg; the table for Vega C gives 695 kg for its successor |
 | Epsilon (3 solid stages, M-35) | 97.2 / 97.6 | solid | 250 x 2,000 | apogee 250 | **-694** | 1,395 / 170 / 27 / 126 |  |
 | Scout G-1 (4 solid stages) | 21.8 / 21.7 | solid | 555 x 555 | apogee 555 | **-572** | 1,573 / 180 / 9 / 94 | the published masses and Isp give 8,879 m/s ideal, 1,293 m/s more than the orbital speed, for a 555 km polar orbit with no help from the Earth's rotation |
 | Vega C (3 solid stages + AVUM+) | 208.6 / 210.0 | transfer | 500 x 500 | 493 x 505 | **+415** | 1,440 / 108 / 84 / 138 |  |
 | M-V (3 solid stages) | 133.4 / 139.0 | solid | 250 x 250 | 250 x 4,963 | **+958** | 1,040 / 145 / 9 / 145 | the published stage masses are the motors alone: 5.6 t of the lift-off mass is in none of them |
 | Delta II 7920 (9 x GEM-40, 6 ground-lit + 3 air-lit) | 232.8 / 231.9 | direct | 185 x 185 | 185 x 187 | **+134** | 1,151 / 110 / 76 / 104 |  |
-| Atlas V 551 (5 x AJ-60A + CCB + Centaur III) | 584.6 / 587.0 | direct | 200 x 200 | 199 x 200 | **+374** | 1,168 / 158 / 321 / 92 |  |
-| Ariane 5 ECA (2 x EAP + EPC + ESC-A) | 763.0 / 780.0 | parking | 250 x 35,786 | 364 x 35,672 | **+124** | 1,666 / 93 / 102 / 100 | real GTO ascents go straight in, with one burn of an engine that cannot restart |
+| Atlas V 551 (5 x AJ-60A + CCB + Centaur III) | 584.6 / 587.0 | direct | 200 x 200 | 199 x 200 | **+374** | 1,168 / 159 / 321 / 92 |  |
+| Ariane 5 ECA (2 x EAP + EPC + ESC-A) | 763.0 / 780.0 | parking | 250 x 35,786 | 364 x 35,672 | **+124** | 1,667 / 93 / 102 / 100 | real GTO ascents go straight in, with one burn of an engine that cannot restart |
 | H-IIA 202 (2 x SRB-A + LE-7A core + LE-5B) | 298.6 / 285.0 | transfer | 300 x 300 | 299 x 302 | **+393** | 1,513 / 122 / 533 / 124 | the second stage's empty mass is assumed in the reference table; with JAXA's 10 t payload (was 11 t) it has about 430 m/s in hand |
 | Soyuz-2.1b (4 tapered strap-ons + Blok A + Blok I) | 306.1 / 312.0 | direct | 200 x 200 | 200 x 207 | **+520** | 1,436 / 172 / 98 / 173 | the core is lit on the ground and burns through, as in the design file |
 | Delta IV Heavy (3 x Common Booster Core + DCSS) | 745.3 / 733.0 | direct | 200 x 200 | - | no ascent | - | flown with the RS-68A and throttle timeline of ULA's Delta IV user's guide (2013). Those need about 212 t of propellant per core; with the published 200,400 kg it is about 250 m/s short, and with 212 t it reaches orbit with the guide's core cutoff (327 s, 5.92 km/s) but lifts off at 780 t, not 733 t |
 
-16 of 17 ascents closed. Speed in hand: median +213 m/s, mean +163, mean absolute 357; 4 of 16 within 150 m/s of zero. (Vehicles with a published mass for every stage only.)
+16 of 17 ascents closed. Speed in hand: median +213 m/s, mean +163, mean absolute 358; 4 of 16 within 150 m/s of zero. (Vehicles with a published mass for every stage only.)
 
 ## 2. Against a published flight: Pegasus (Edberg & Costa Fig. 6.41, p.397)
 
@@ -44,40 +44,39 @@ Maximum dynamic pressure 69.4 kPa flown, 66.9 kPa in Edberg & Costa (p.398, firs
 
 ## 3. Saturn V (Edberg & Costa pp.393-395)
 
-Edberg & Costa's Figs. 6.35 and 6.37 show a lofted ascent whose angle of attack rises to 10-14 deg in the S-II burn. Flown here: S-IC burnout at 162 s and 64 km, and an angle between thrust and velocity of up to 17 deg in the S-II burn. The real S-IC and S-II shut their centre engines down early, which this model does not.
+Edberg & Costa's Figs. 6.35 and 6.37 show a lofted ascent whose angle of attack rises to 10-14 deg in the S-II burn. Flown here: S-IC burnout at 162 s and 65 km, and an angle between thrust and velocity of up to 17 deg in the S-II burn. The real S-IC and S-II shut their centre engines down early, which this model does not.
 
 ## 4. The 24 validation vehicles, as this tool sizes them
 
-These are not the real vehicles: their masses are this tool's, and several carry far too much propellant in an upper stage (see `docs/ACCURACY.md`). The table says what changed with the ascent model. "Before" is the v1.2.1 model: one continuous burn straight to the target altitude on a gravity turn.
+These are not the real vehicles: their masses are this tool's, and several carry far too much propellant in an upper stage (see `docs/ACCURACY.md`).
 
-| Vehicle | Before | Now | Orbit flown [km] | Speed in hand [m/s] | Losses of the flight / sized with [m/s] |
-|---|---|---|---|---|---|
-| Ariane 5 ECA (2 x EAP + EPC + ESC-A) | not attempted | no ascent | - | - | - / 2,834 |
-| Ariane 62 (2 x P120C + Vulcain 2.1 + Vinci) | reached | reached | 493 x 505 | +744 | 1,762 / 2,505 |
-| Ariane 64 (4 x P120C + Vulcain 2.1 + Vinci) | no ascent | no ascent | - | - | - / 3,095 |
-| Atlas V 551 (5 x AJ-60A + CCB + Centaur III) | no ascent | reached | 200 x 200 | +617 | 1,437 / 2,054 |
-| CASC/SAST Long March 12 (2 kerolox stages) | no ascent | suborbital | apogee 200 | -218 | 2,200 / 1,982 |
-| Delta II 7920 (9 x GEM-40, 6 ground-lit + 3 air-lit) | no ascent | suborbital | apogee 185 | -632 | 2,510 / 1,879 |
-| Delta IV Heavy (3 x Common Booster Core + DCSS) | no ascent | no ascent | - | - | - / 2,087 |
-| Rocket Lab Electron (LOX/RP-1, composite) | suborbital | reached | 494 x 507 | +339 | 1,943 / 2,282 |
-| Epsilon (3 solid stages, M-35) | suborbital | short | 250 x 1,301 | -160 | 1,841 / 1,681 |
-| SpaceX Falcon 9 Block 5 (expendable, LOX/RP-1) | reached | reached | 200 x 202 | +293 | 1,418 / 1,711 |
-| Firefly Alpha (LOX/RP-1, composite) | suborbital | reached | 494 x 507 | +506 | 1,795 / 2,301 |
-| H-IIA 202 (2 x SRB-A + LE-7A core + LE-5B) | suborbital | reached | 299 x 302 | +632 | 1,619 / 2,251 |
-| JAXA/MHI H3-24L (4 x SRB-3 + 2 x LE-9 + LE-5B-3) | not attempted | reached | 266 x 35,770 | +890 | 1,213 / 2,103 |
-| M-V (3 solid stages) | no ascent | reached | 250 x 406 | +45 | 1,307 / 1,352 |
-| Orbital/Northrop Minotaur I (4 solid stages) | suborbital | reached | 185 x 584 | +114 | 1,161 / 1,275 |
-| Pegasus XL (3 solid stages, air-launched) | suborbital | reached | 200 x 1,245 | +281 | 1,108 / 1,322 |
-| Saturn V (RP-1/LOX, LH2/LOX, LH2/LOX) to TLI | short | short | 206 x 140,592 | -151 | 1,968 / 1,817 |
-| Scout G-1 (4 solid stages) | no ascent | reached | 555 x 2,287 | +410 | 1,685 / 2,094 |
-| NASA SLS Block 1 (2 x five-segment SRB + 4 x RS-25 + ICPS) | short | reached | 1,352 x 398,833 | +444 | 1,373 / 1,817 |
-| Soyuz-2.1b (4 tapered strap-ons + Blok A + Blok I) | suborbital | reached | 200 x 206 | +396 | 1,343 / 1,739 |
-| Titan II GLV (N2O4/Aerozine-50) | suborbital | reached | 160 x 275 | +13 | 1,538 / 1,551 |
-| Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM) | short | reached | 686 x 714 | +551 | 2,143 / 2,694 |
-| Vega C (3 solid stages + AVUM+) | short | reached | 494 x 507 | +302 | 1,969 / 2,271 |
-| LandSpace Zhuque-2 (LOX/CH4) | suborbital | suborbital | apogee 200 | -303 | 1,917 / 1,614 |
+| Vehicle | Ascent | Orbit flown [km] | Speed in hand [m/s] | Losses of the flight / sized with [m/s] |
+|---|---|---|---|---|
+| Ariane 5 ECA (2 x EAP + EPC + ESC-A) | no ascent | - | - | - / 2,841 |
+| Ariane 62 (2 x P120C + Vulcain 2.1 + Vinci) | reached | 493 x 505 | +744 | 1,762 / 2,505 |
+| Ariane 64 (4 x P120C + Vulcain 2.1 + Vinci) | no ascent | - | - | - / 3,095 |
+| Atlas V 551 (5 x AJ-60A + CCB + Centaur III) | reached | 200 x 200 | +543 | 1,525 / 2,068 |
+| CASC/SAST Long March 12 (2 kerolox stages) | suborbital | apogee 200 | -218 | 2,200 / 1,982 |
+| Delta II 7920 (9 x GEM-40, 6 ground-lit + 3 air-lit) | suborbital | apogee 185 | -632 | 2,510 / 1,879 |
+| Delta IV Heavy (3 x Common Booster Core + DCSS) | no ascent | - | - | - / 2,100 |
+| Rocket Lab Electron (LOX/RP-1, composite) | reached | 494 x 507 | +346 | 1,936 / 2,282 |
+| Epsilon (3 solid stages, M-35) | short | 250 x 1,301 | -160 | 1,841 / 1,681 |
+| SpaceX Falcon 9 Block 5 (expendable, LOX/RP-1) | reached | 200 x 202 | +293 | 1,418 / 1,711 |
+| Firefly Alpha (LOX/RP-1, composite) | reached | 494 x 507 | +506 | 1,795 / 2,301 |
+| H-IIA 202 (2 x SRB-A + LE-7A core + LE-5B) | reached | 299 x 302 | +516 | 1,747 / 2,262 |
+| JAXA/MHI H3-24L (4 x SRB-3 + 2 x LE-9 + LE-5B-3) | reached | 266 x 35,770 | +890 | 1,213 / 2,103 |
+| M-V (3 solid stages) | reached | 250 x 406 | +45 | 1,307 / 1,352 |
+| Orbital/Northrop Minotaur I (4 solid stages) | reached | 185 x 584 | +114 | 1,161 / 1,275 |
+| Pegasus XL (3 solid stages, air-launched) | reached | 200 x 1,278 | +290 | 1,099 / 1,322 |
+| Saturn V (RP-1/LOX, LH2/LOX, LH2/LOX) to TLI | short | 206 x 142,127 | -149 | 1,966 / 1,817 |
+| Scout G-1 (4 solid stages) | reached | 555 x 2,287 | +410 | 1,685 / 2,094 |
+| NASA SLS Block 1 (2 x five-segment SRB + 4 x RS-25 + ICPS) | reached | 1,330 x 398,855 | +382 | 1,435 / 1,817 |
+| Soyuz-2.1b (4 tapered strap-ons + Blok A + Blok I) | reached | 200 x 206 | +346 | 1,403 / 1,750 |
+| Titan II GLV (N2O4/Aerozine-50) | reached | 160 x 275 | +13 | 1,538 / 1,551 |
+| Vega (P80 + Zefiro 23 + Zefiro 9 + AVUM) | reached | 687 x 713 | +552 | 2,142 / 2,694 |
+| Vega C (3 solid stages + AVUM+) | reached | 494 x 507 | +302 | 1,969 / 2,271 |
+| LandSpace Zhuque-2 (LOX/CH4) | suborbital | apogee 200 | -303 | 1,917 / 1,614 |
 
-| | Reached | Short | Suborbital | No ascent | Not attempted |
-|---|---|---|---|---|---|
-| Before | 2 | 4 | 9 | 7 | 2 |
-| Now | 16 | 2 | 3 | 3 | 0 |
+| Reached | Short | Suborbital | No ascent |
+|---|---|---|---|
+| 16 | 2 | 3 | 3 |

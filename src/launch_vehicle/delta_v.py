@@ -6,7 +6,8 @@ simple sum. Structure follows Edberg & Costa Eq. 3:17 (dv_ideal = dv_orbit + ste
 p. 163, and Edberg & Costa's Example 3.9 treatment of Earth rotation (p. 185).
 
 Margin is applied exactly once, as a fraction of (ideal + rotation + maneuvers + losses + allowances).
-Loss terms are USER-DEFINED engineering estimates (this tool has no trajectory simulation).
+Loss terms come from Edberg & Costa's regressions (book_penalty, book_k1k2, book_simple), from the user's own estimates
+(user), or from the vehicle's own simulated flight (simulated, ascent.py).
 """
 from __future__ import annotations
 import math

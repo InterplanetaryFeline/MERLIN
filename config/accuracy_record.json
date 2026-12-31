@@ -1,5 +1,5 @@
 {
- "measured": "2026-12-29",
+ "measured": "2026-12-31",
  "version": "1.9.0",
  "how": "tools/measure_accuracy_record.py: every validation case sized as the Size button sizes it; (MERLIN - published) / published",
  "vehicles": {

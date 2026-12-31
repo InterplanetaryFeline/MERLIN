@@ -118,8 +118,7 @@ lower first orbit needs, so MERLIN keeps the first flight. Its last burn comes a
 bulge's pull across it. Falcon 9's 1.5 km and 5.7 m/s at cutoff are 1,557 m and 5.79 m/s across the plane, a turn of the plane by
 0.04 deg, which a real vehicle's guidance steers out. On Vega's polar orbit that part is small, and the difference is metres.
 
-**A southbound launch** is now put on the southbound half of its orbit (`ascent.start_angle`). Before 2026-12-22 the tool put
-every vehicle on the northbound half. None of the four launches south, so the earlier results are not affected.
+**A southbound launch** is put on the southbound half of its orbit (`ascent.start_angle`). None of the four launches south.
 
 **What this does not check:** the thrust, the drag, the masses and the steering are MERLIN's, so an error in them is in both
 flights. The vertical rise off the pad is left out, because MERLIN holds the vehicle upright there while GMAT has no ground.

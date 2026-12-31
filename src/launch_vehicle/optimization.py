@@ -49,6 +49,7 @@ value first, so a penalty of 1e3 means the same thing whatever is being minimise
 """
 from __future__ import annotations
 import math
+import re
 import copy
 import numpy as np
 from scipy.optimize import minimize_scalar, minimize
@@ -442,6 +443,15 @@ def optimize_dv_split(spec, lo: float = 0.05, hi: float = 0.95, objective: str =
         why = {}
         for e in seen:
             why[e["why"]] = why.get(e["why"], 0) + 1
+        top = max(why, key=why.get) if why else ""
+        # an input check stopping most splits (ENGFIT: the nozzles do not fit) is not the mission: the note said "a
+        # vehicle that cannot fly this mission" over a design that sized and reached orbit at its own split, and wrote
+        # the reasons as "67x …" (review round 45, R1)
+        check = re.match(r"validation error ([A-Z0-9_]+)", top)
+        shape = not check and "too wide for the propellant" in top
+        counts = "; ".join(f"in {v} of the {len(seen)} splits tried: {k}" for k, v in sorted(why.items(), key=lambda kv: -kv[1]))
+        counts = counts[:1].upper() + counts[1:]
+        dots = " (… stands for a number that differs from split to split)" if any("…" in k for k in why) else ""
         return dict(fractions=list(spec.dv_fractions) if spec.dv_fractions else [1.0 / N] * N,
                     glom_kg=None, baseline_glom_kg=(baseline or {}).get("glom_kg"), evaluations=n_eval,
                     success=False, objective=objective, starts=[], spread_rel=None, active_constraints=[],
@@ -450,10 +460,16 @@ def optimize_dv_split(spec, lo: float = 0.05, hi: float = 0.95, objective: str =
                           + (("Every split tried breaks a length limit: no split keeps every stage and the vehicle "
                               "within its limit. Raising the limit, or widening the stage, lets more splits size. ")
                              if why and all(any(c in k for c in LENGTH_LIMIT_ERRORS) for k in why) else
-                             "This is not a search that failed - it is a vehicle that cannot fly this mission as "
+                             (f"The commonest reason is an input check, {check.group(1)}, not the mission: fix what it "
+                              "names (its own fix is on the Checks tab), and the search has splits to try. ")
+                             if check else
+                             ("The commonest reason is the stages' geometry, not the mission: a tank too wide for the "
+                              "propellant a split gives it. ")
+                             if shape else
+                             "No split the search tried sizes, so with these stages this mission is out of reach as "
                              "specified. " + ("A length limit is among the reasons too. "
                                               if any(c in k for k in why for c in LENGTH_LIMIT_ERRORS) else ""))
-                          + "; ".join(f"{v}x {k}" for k, v in sorted(why.items(), key=lambda kv: -kv[1]))
+                          + counts + dots
                           + (". A tank too wide for its propellant is a property of the splits the search tried, "
                              "not only of your own: narrowing that stage's tanks (tank.diameter_m) or flattening its "
                              "domes (tank.dome_aspect_ratio) lets more of the splits size"
@@ -713,7 +729,9 @@ def apply_optimum(spec, verify: bool = True, **kw):
             "why": (f"the delta-v split{' and thrust-to-weight were' if out.get('tw') else ' was'} optimised for "
                     f"{objective} before sizing: "
                     + (f"{pct(was)} -> " if was else "") + pct(out["fractions"]) + tw_txt
-                    + (f", {100 * gain:+.2f} %" if gain else "")
+                    + (f", {objective} {100 * abs(gain):.2f} % "
+                       f"{('higher' if gain > 0 else 'lower') if objective == 'payload' else ('lower' if gain > 0 else 'higher')}"
+                       if gain else "")
                     + (". " + " ".join(out.get("tw_at_bound") or []) if out.get("tw_at_bound") else "")
                     + (". " + step_note if step_note else "")
                     + (". " + neither if neither else "")

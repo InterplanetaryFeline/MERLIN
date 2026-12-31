@@ -29,6 +29,7 @@ from __future__ import annotations
 import glob
 import math
 import os
+import re
 from dataclasses import dataclass, field
 
 
@@ -68,6 +69,7 @@ class WindProfile:
     gust_increment_mps: float = 0.0
     source: str = ""
     path: str = ""
+    note: str = ""            # something the reader of the file should check; shown with the flight cases
 
     def __post_init__(self):
         if self.kind not in KINDS:
@@ -77,6 +79,12 @@ class WindProfile:
                             f"{len(self.speeds_mps)} speeds")
         if len(self.altitudes_m) < 2:
             raise WindError(f"wind profile '{self.name}': needs at least two altitudes to interpolate")
+        bad = [f"{what} {v}" for what, vals in (("altitude", self.altitudes_m), ("speed", self.speeds_mps),
+                                                ("direction", self.directions_deg or []))
+               for v in vals if not math.isfinite(v)]
+        if bad or not math.isfinite(self.gust_increment_mps):
+            raise WindError(f"wind profile '{self.name}': every value must be a number, and "
+                            f"{', '.join(bad) or f'gust increment {self.gust_increment_mps}'} is not: correct it in the file")
         pairs = sorted(zip(self.altitudes_m, self.speeds_mps,
                            self.directions_deg or [None] * len(self.altitudes_m)))
         self.altitudes_m = [a for a, _s, _d in pairs]
@@ -173,6 +181,18 @@ def _pick(headers: list, table: dict, what: str):
                     f"{', '.join(sorted(table))}")
 
 
+def _number(cell, where):
+    """A wind-file number. A comma is a thousands separator only between groups of three digits ("1,250"); any
+    other comma is a decimal comma, which used to be dropped, so "12,5" was read as 125 (review round 52, WF1)."""
+    s = str(cell).strip()
+    if "," in s:
+        if not re.fullmatch(r"[+-]?\d{1,3}(,\d{3})+(\.\d+)?", s):
+            raise WindError(f"{where}: '{s}' has a decimal comma; write it with a point ({s.replace(',', '.')}) "
+                            "and save the file again")
+        s = s.replace(",", "")
+    return float(s)
+
+
 def _rows_to_profile(headers, rows, name, kind, gust_increment_mps, source, path) -> WindProfile:
     ia, fa = _pick(headers, _ALT_COLUMNS, "altitude")
     iv, fv = _pick(headers, _SPEED_COLUMNS, "wind speed")
@@ -181,19 +201,33 @@ def _rows_to_profile(headers, rows, name, kind, gust_increment_mps, source, path
     for n, r in enumerate(rows, start=2):
         if all(str(c).strip() == "" for c in r if c is not None):
             continue
+        if len(r) > len(headers) and any(str(c).strip() for c in r[len(headers):]):
+            # "0,12,5" under two headers: an unquoted decimal comma split the number (review round 53, WF4)
+            raise WindError(f"{path or name}: row {n} has {len(r)} values under {len(headers)} column names: "
+                            f"{r}. A decimal comma in a comma-separated file splits the number in two; write "
+                            "decimals with a point (12.5)")
         try:
-            alts.append(float(str(r[ia]).replace(",", "")) * fa)
-            spd.append(float(str(r[iv]).replace(",", "")) * fv)
+            alts.append(_number(r[ia], f"{path or name}: row {n}") * fa)
+            spd.append(_number(r[iv], f"{path or name}: row {n}") * fv)
+            if idir is not None and idir < len(r) and str(r[idir]).strip() != "":
+                dirs.append(_number(r[idir], f"{path or name}: row {n}"))
+        except WindError:
+            raise
         except (TypeError, ValueError, IndexError) as e:
             raise WindError(f"{path or name}: row {n} is not numeric: {r}") from e
-        if idir is not None and idir < len(r) and str(r[idir]).strip() != "":
-            dirs.append(float(str(r[idir]).replace(",", "")))
     if not alts:
         raise WindError(f"{path or name}: no data rows")
     if dirs and len(dirs) != len(alts):
         dirs = []                                  # a partly filled direction column is no direction column
+    note = ""
+    if len(dirs) >= 3 and all(re.fullmatch(r"\d", str(r[idir]).strip()) for r in rows
+                              if idir < len(r) and str(r[idir]).strip() != ""):
+        # "0,12,5" under altitude, speed, direction reads as 12 m/s from 5 deg, and no column count can catch it
+        # (review round 54); a real profile with every direction between 0 and 9 deg is unlikely, so it is said
+        note = ("Every direction in the file is a single digit (0-9 deg). If it was written with decimal commas, "
+                "a speed of 12,5 was read as 12 m/s with a direction of 5 deg: write decimals with a point (12.5).")
     return WindProfile(name=name, altitudes_m=alts, speeds_mps=spd, kind=kind, directions_deg=dirs,
-                       gust_increment_mps=gust_increment_mps, source=source, path=str(path or ""))
+                       gust_increment_mps=gust_increment_mps, source=source, path=str(path or ""), note=note)
 
 
 #: metadata a file may declare about itself, in `# key: value` comment lines above the header row
@@ -339,7 +373,8 @@ def summarise(profiles: list) -> str:
     bits = []
     for p in profiles:
         bits.append(f"{p.name} ({p.kind}, peak {p.peak_mps:.1f} m/s at "
-                    f"{p.peak_altitude_m / 1e3:.1f} km, data to {p.top_m / 1e3:.1f} km)")
+                    f"{p.peak_altitude_m / 1e3:.1f} km, data to {p.top_m / 1e3:.1f} km)"
+                    + (f" - {p.note}" if getattr(p, "note", "") else ""))
     return "; ".join(bits)
 
 

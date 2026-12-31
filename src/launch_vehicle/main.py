@@ -377,7 +377,8 @@ def run(design, assump, outdir, with_sens=True, with_opt=False, verbose=True, wi
     rep = {}
     if with_report:
         rep = report_mod.write_report(res, os.path.join(outdir, "design_report.html"), figs,
-                                      design_path=design, assump_path=assump, pdf=pdf, extras=extras)
+                                      design_path=design, assump_path=assump, pdf=pdf,
+                                      extras=dict(extras, optimised=opt_note))   # the optimiser line (round 53, N3)
     summary = dict(design=spec.name, status=res.status, converged=res.converged, iterations=res.iterations, residual=res.residual, glom_kg=res.glom_kg,
                    dv_required_mps=res.dv_required_mps, dv_achieved_mps=res.dv_achieved_mps, length_m=res.geometry.total_length,
                    stages=[dict(index=s.index, dry_kg=s.m_dry_kg, propellant_loaded_kg=s.m_prop_loaded_kg, s=s.structural_factor_s, burn_s=s.burn_time_s,
@@ -627,6 +628,12 @@ def main(argv=None):
         elif a.cmd == "architecture":
             from . import architecture as arch
             spec = load_design(a.design, a.assumptions)
+            # the split the optimiser finds, as the GUI's Architecture tab and `run` use (review round 51, A1)
+            spec, opt_note = optimization.apply_optimum(spec)
+            if opt_note and opt_note.get("applied"):
+                print("  " + opt_note["why"])
+            elif opt_note:
+                print(f"  optimisation requested but not applied: {opt_note['why']}")
             if a.size_core:
                 counts = a.boosters or [spec.boosters.n_total]
                 print(f"{spec.name}: core RE-SIZED for each booster count, payload held at "

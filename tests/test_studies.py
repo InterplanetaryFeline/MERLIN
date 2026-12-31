@@ -59,14 +59,24 @@ def test_a_study_without_a_base_design_is_refused():
 
 
 def test_an_unknown_parameter_path_fails_the_case_rather_than_the_run():
-    """deep_set refuses an unknown key; the driver must record that as a failed case and carry on, so a typo
-    in one line of a sweep does not throw away the other nine results."""
+    """deep_set refuses an unknown key; one at a time, the driver must record that as a failed case and carry on,
+    so a typo in one line of a sweep does not throw away the other results. In a grid the path is in every case,
+    so the sweep is refused before any sizing instead (review round 49, O1)."""
     st = S.run_trade_study(dict(trade_study=dict(
-        design=DESIGN, assumptions=ASSUMP,
-        sweep=[dict(path="stages.0.no_such_parameter", values=[1.0, 2.0])])))
-    assert len(st["cases"]) == 2
-    assert all(not c.ok for c in st["cases"])
-    assert all("unknown parameter path" in c.error for c in st["cases"])
+        design=DESIGN, assumptions=ASSUMP, mode="one_at_a_time",
+        sweep=[dict(path="stages.0.no_such_parameter", values=[1.0, 2.0]),
+               dict(path="mission.payload_mass_kg", values=[9000.0])])))
+    assert len(st["cases"]) == 4
+    bad = [c for c in st["cases"] if "stages.0.no_such_parameter" in c.parameters]
+    assert len(bad) == 2 and all(not c.ok and "unknown parameter path" in c.error for c in bad)
+    assert all(c.ok for c in st["cases"] if c not in bad)
+    try:
+        S.run_trade_study(dict(trade_study=dict(design=DESIGN, assumptions=ASSUMP,
+                                                sweep=[dict(path="stages.0.no_such_parameter", values=[1.0])])))
+    except ValueError as err:
+        assert "stages.0.no_such_parameter" in str(err)
+    else:
+        raise AssertionError("a grid over a misspelt path ran")
 
 
 # ====================================================================== results
@@ -155,7 +165,21 @@ def test_the_comparison_caveats_payload_fraction_across_different_missions():
 
 
 def test_warnings_are_surfaced_in_the_comparison():
-    st = S.compare_designs([DESIGN], ASSUMP)
+    # The default design sized at its own split, with the optimiser off, warns of a 6.2 g burnout (the optimised
+    # split does not, and a comparison sizes at the optimum as the Size button does: review round 48, T1)
+    import tempfile
+    with open(DESIGN, encoding="utf-8", newline="") as f:
+        text = f.read()
+    old = "  optimise_dv_split:\n    v: true"
+    text = text.replace(old.replace("\n", "\r\n"), old.replace("true", "false").replace("\n", "\r\n"))
+    text = text.replace(old, old.replace("true", "false"))
+    assert "optimise_dv_split:" in text and "v: true" not in text.split("optimise_dv_split:")[1][:40]
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "own_split.yaml")
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            f.write(text)
+        st = S.compare_designs([path], ASSUMP)
+    assert not st["cases"][0].optimised
     assert st["cases"][0].worst_issue.startswith("WARNING")
     assert "read each design's own report" in " ".join(st["notes"]).lower()
 

@@ -60,6 +60,8 @@ def size(path, ov) -> dict:
         oc = orbit_check(r)
         out = {"glom_t": r.glom_kg / 1000, "orbit": bool(oc and oc.get("reached"))}
     except Exception as ex:                                           # noqa: BLE001 - the reason is reported
+        import data_stamp                                             # a bug or a memory failure stops the stamp
+        data_stamp.refusal(ex, os.path.basename(path))
         out = {"error": f"{type(ex).__name__}: {ex}"[:300]}
     return dict(out, sec=round(time.time() - t, 1))
 
@@ -135,7 +137,11 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    import data_stamp                      # which code made the file (tests/test_data_stamps.py)
+    _stamp = data_stamp.begin("docs/CEA_VEHICLE_DATA.md")
     rc = main()
+    data_stamp.finish(_stamp, ok=rc in (None, 0) and "--flight" in sys.argv[1:],   # without it the file lacks a section
+                      why='the tool did not finish' if rc else 'run with --flight: the file needs both loss models')
     import doc_tables                      # the documents that show this data (tests/test_doc_tables.py)
     doc_tables.refresh()
     sys.exit(rc)

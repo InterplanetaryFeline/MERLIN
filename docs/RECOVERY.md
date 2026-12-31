@@ -30,9 +30,7 @@ exponential one is too dense above 15 km and would make the entry burn look a qu
 3. **Fall**, engines off: drag coefficient 1.6 above the speed of sound, read back from Goldyn et al. Fig. 9; 0.9 below it is
    assumed.
 4. **Landing burn**: the latest start that stops at the ground, with the fewest engines that can do it on the propellant the
-   stage carries, and the throttle your engine allows. Until 2026-12-22 a landing that burned more than was on board was
-   taken too, so the search for the descent propellant could go back and forth between one engine and two: RETALT1 carrying
-   0.30 t of propellant a tonne landed would land on one engine burning 0.35. On WGS-84's constants its sizing stopped settling.
+   stage carries, and the throttle your engine allows. A landing that would burn more than is on board is not taken.
 
 Lift, steering, wind, control propellant, heating limits and engine restarts are not modelled. The heat flux is printed,
 not limited. The Kerbal Space Program export carries the descent propellant as dead mass. Only stage 1 can come back, and it must be liquid and built up from its components.
@@ -55,9 +53,8 @@ against 19 % from the published 18.5 and 22.8 t.
 **RETALT1**: 730 t against 926 t, and 15 t of descent propellant against the 57 t it carries. Its stages come out 23 and 31 %
 lighter dry than the study's. Its 57 t is also more than it needs: Goldyn et al. find 30 t burned at 100 kPa. Its landing burn,
 5.2 t on two engines, is half the published 9 to 11 t: MERLIN lands it on the fewest engines that can, with the propellant on
-board, and with MERLIN's lighter stage that is two. Until 2026-12-22 it landed on one engine (11.8 t, 768 t at lift-off), which
-was also an answer on Edberg & Costa's Earth, though only
-just; on WGS-84's constants no one-engine landing has the propellant it needs. It now finds the two-engine landing on either Earth. Its engine
+board, and with MERLIN's lighter stage that is two; on WGS-84's constants no one-engine landing has the propellant it
+needs. Its engine
 performance is not in the papers read; the example uses Vulcain 2's, moved to other area ratios with NASA CEA.
 
 So recovery in MERLIN is as good as its dry masses. If you know the dry mass of your stage, put the difference in

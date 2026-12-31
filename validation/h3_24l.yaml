@@ -496,9 +496,8 @@ stages:
     v: 5.2
     u: m
     d: Stage external diameter
-    s: 'nasaspaceflight.com H3 debut-flight article: SRB-3 2,158 kN each, Isp 283.6 s, 105 s burn; LE-9 1,471 kN, Isp 426 s vacuum, dry mass 2.4 t; LE-5B-3 137 kN maximum, Isp 448 s. SEA-LEVEL Isp 350 s ASSUMED: no sea-level
-      figure was found for the LE-9, and an expander-bleed engine with this area ratio loses roughly 75 s at sea level'
-    t: reference
+    s: 'Stage diameter: no source for it is recorded yet (the source cited for this stage gives its engine, not its diameter)'
+    t: assumed
   structure_mode:
     v: bottom_up
     u: '-'
@@ -898,8 +897,8 @@ stages:
     v: 5.2
     u: m
     d: Stage external diameter
-    s: 'nasaspaceflight.com H3 debut-flight article: SRB-3 2,158 kN each, Isp 283.6 s, 105 s burn; LE-9 1,471 kN, Isp 426 s vacuum, dry mass 2.4 t; LE-5B-3 137 kN maximum, Isp 448 s'
-    t: reference
+    s: 'Stage diameter: no source for it is recorded yet (the source cited for this stage gives its engine, not its diameter)'
+    t: assumed
   structure_mode:
     v: bottom_up
     u: '-'

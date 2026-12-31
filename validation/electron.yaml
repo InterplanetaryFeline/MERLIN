@@ -491,8 +491,7 @@ stages:
     v: 1.2
     u: m
     d: Stage external diameter
-    s: 'Rocket Lab ''Electron Payload User''s Guide'' 8.0, p.12: 9 sea-level Rutherford, 5,600 lbf (24.91 kN) each at sea level, Isp 311 s (the one Isp given, used as effective). Was 23 kN from rocketlabusa.com''s ''190 kN
-      at lift-off / 224 kN peak'' until 2026-12-23'
+    s: 'rocketlabusa.com/electron: diameter 1.2 m'
     t: reference
   structure_mode:
     v: bottom_up
@@ -890,7 +889,7 @@ stages:
     v: 1.2
     u: m
     d: Stage external diameter
-    s: 'Rocket Lab ''Electron Payload User''s Guide'' 8.0, pp.12-13: single vacuum Rutherford, 5,800 lbf (25.8 kN), Isp 343 s; about 2,000 kg of propellant, a burn of about five minutes'
+    s: 'rocketlabusa.com/electron: diameter 1.2 m'
     t: reference
   structure_mode:
     v: bottom_up

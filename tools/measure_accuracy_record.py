@@ -63,6 +63,8 @@ def main(only=()):
             try:
                 row[lab], row["kind"] = one(key, ref, model)
             except Exception as ex:                                  # noqa: BLE001 - a vehicle that does not size is a result too
+                import data_stamp
+                data_stamp.refusal(ex, f"{key} {lab}")               # but not a bug or a memory failure (round 52, P2)
                 row[lab] = {"failed": str(ex)[:200]}
             x = row[lab]
             print(f"{key:14s} {lab:10s} {time.time() - t:6.1f} s  " + (f"GLOM {100 * x['glom']:+.1f} %  length {100 * x['length']:+.1f} %  orbit {x['reaches']}"
@@ -76,6 +78,8 @@ def main(only=()):
                 try:
                     row["estimates"][lab], _k = one(key, ref, model, os.path.join("validation", "estimates"))
                 except Exception as ex:                              # noqa: BLE001 - a result too
+                    import data_stamp
+                    data_stamp.refusal(ex, f"{key} estimates {lab}")
                     row["estimates"][lab] = {"failed": str(ex)[:200]}
                 x = row["estimates"][lab]
                 print(f"{key:14s} {lab:10s} {time.time() - t:6.1f} s  estimates: " + (
@@ -90,6 +94,9 @@ def main(only=()):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    import data_stamp                      # which code made the file (tests/test_data_stamps.py)
+    _stamp = data_stamp.begin("config/accuracy_record.json")
+    rc = main(sys.argv[1:])
+    data_stamp.finish(_stamp, ok=not sys.argv[1:], why='only some vehicles were measured')
     import doc_tables                      # the documents that show this data (tests/test_doc_tables.py)
     doc_tables.refresh()

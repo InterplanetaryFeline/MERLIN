@@ -19,13 +19,13 @@ vehicle:
   optimise_objective: {v: glom, u: "-", d: "glom | cost | payload", s: "User", t: user}
 ```
 
-With `optimise_dv_split` **on** — the shipped default since v1.1 — the allocation is replaced by the optimum
+With `optimise_dv_split` **on** — the shipped default — the allocation is replaced by the optimum
 *before* sizing, and you are told what it changed and from what. With it **off** nothing changes: your split is
 used exactly as written. When no split gives a vehicle that sizes, yours is used and the page says the
 optimisation was requested but not applied. A design file with no `optimise_dv_split` key is still treated as off. **Your design file is not modified** until you save it; the GUI writes the applied
 split into the input panel as a changed value with its revert arrow, like any other override.
 
-It was off by default until v1.1 and is on now because the published accuracy figures are for the optimised split.
+It is on by default because the published accuracy figures are for the optimised split.
 **The lightest vehicle is not necessarily one that flies well.** The search minimises mass with the loss method the design
 uses. Edberg & Costa's regressions hardly depend on the split, so they favour a small first stage, and the simulated ascent of the
 result has less speed in hand: 193 m/s on the shipped default at 35/65, against 445 m/s at 44/56. With the *simulated* loss

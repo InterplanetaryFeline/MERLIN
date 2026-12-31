@@ -305,7 +305,8 @@ def test_a_frozen_first_stage_is_offered_its_own_thrust_or_to_be_unfrozen():
 
 def test_a_latitude_past_the_pole_is_refused():
     """B3: -95 deg was accepted, and its inclination fix sized a vehicle launched from there."""
-    for lat, fix in ((-95.0, -90.0), (95.0, 90.0)):
+    # since review round 45 (F4) the fix is the highest latitude that reaches the default's 28.5 deg orbit, not the pole
+    for lat, fix in ((-95.0, -28.5), (95.0, 28.5)):
         with pytest.raises(V.InputError) as got:
             _size(DEFAULT, {"mission.launch_site.site": None, "mission.launch_site.latitude_deg": lat})
         assert "LATRANGE" in str(got.value)
@@ -361,7 +362,7 @@ def test_a_shape_change_is_counted_and_reset_goes_back_to_the_file_it_was_made_f
     for field in ("`stages[${index}].stage_type`", '"stage_count"', '"boosters"'):
         assert f"await loadShapeDraft(out.path, {field}," in page, field
     assert "await loadDesign(out.path);\n    if (lockWas.on)" not in page
-    assert "if (!shapeDraft) S.shapeOrigin = null;" in page
+    assert "if (!shapeDraft) { S.shapeOrigin = null; S.shapeBack = []; }" in page   # round 44 added the put-back list
     assert "if (S.shapeOrigin) {" in page and "await loadDesign(back);" in page
     assert "S.dirty = n > 0 || shape.length > 0;" in page
 
@@ -1837,7 +1838,10 @@ def test_r34_a_negative_perigee_is_offered_a_perigee_that_sizes():
     with pytest.raises(Exception) as ei:
         webgui.run_sizing(soyuz, ASSUMP, ov, tempfile.mkdtemp(), "r34")
     opts = getattr(ei.value, "options", None) or []
-    assert any(o.get("path") == "mission.orbit.perigee_altitude_km" and o.get("value") == 200.0 for o in opts), opts
+    # since review round 41 (F1) an orbit refusal's fixes are sized: where 200 km alone does not size, it is offered chained
+    # with what makes it size
+    assert any((o.get("path") == "mission.orbit.perigee_altitude_km" and o.get("value") == 200.0)
+               or (o.get("set") or {}).get("mission.orbit.perigee_altitude_km") == 200.0 for o in opts), opts
 
 
 def test_r34_the_orbit_miss_undo_says_whether_it_reaches_orbit():

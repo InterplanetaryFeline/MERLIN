@@ -886,7 +886,7 @@ stages:
     v: 3.05
     u: m
     d: Stage external diameter
-    s: 'Wikipedia ''Atlas V'': RL10A 99.2 kN, Isp 450.5 s; Centaur propellant 20,830 kg, dry 2,243 kg'
+    s: 'Wikipedia ''Atlas V'': Centaur III diameter 3.05 m'
     t: reference
   structure_mode:
     v: bottom_up

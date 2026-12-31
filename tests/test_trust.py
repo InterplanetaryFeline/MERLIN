@@ -73,9 +73,9 @@ def test_the_summary_names_the_designs_own_losses_and_marks_the_others():
     s, common = trust.sized_with("book_penalty", ["book_penalty", "book_penalty", "user"])
     assert common == "book_penalty"
     assert s == ("Sized with Edberg & Costa's loss formula, like your design. "
-                 "The vehicles marked * were sized with losses given in the design file.")
+                 "The vehicles marked * were sized with the losses given in their own files.")
     s, _c = trust.sized_with("user", ["book_penalty", "user", "book_penalty"])
-    assert s.startswith("Your design uses losses given in the design file. These vehicles were sized with the losses "
+    assert s.startswith("Your design uses losses you gave. These vehicles were sized with the losses "
                         "their own design files set: Edberg & Costa's loss formula.")
     s, _c = trust.sized_with("book_k1k2", ["book_penalty"])
     assert s.startswith("Your design uses Edberg & Costa's k1/k2 loss form.") and "marked" not in s
@@ -84,12 +84,13 @@ def test_the_summary_names_the_designs_own_losses_and_marks_the_others():
 
 def test_saturn_v_is_marked_and_its_own_losses_named():
     t = trust.assess(_sized("validation/electron.yaml"), "electron")
-    assert t["sized_with"].startswith("Sized with Edberg & Costa's loss formula, like your design.")
+    assert t["sized_with"].startswith("Sized with Edberg & Costa's loss formula, like your design.") and t["same_losses"]
+    assert t["sized_with"].endswith("The vehicles marked * were sized with the losses given in their own files.")
     marked = {v["title"].split(" (")[0] for v in t["vehicles"] if v["marked"]}
     assert any("Saturn V" in m for m in marked), marked
     assert all(not v["marked"] for v in t["vehicles"] if "Falcon 9" in v["title"])
     sat = trust.assess(_sized("validation/saturn5.yaml"), "saturn5")
-    assert sat["sized_with"].startswith("Your design uses losses given in the design file.")
+    assert sat["sized_with"].startswith("Your design uses losses you gave.") and sat["same_losses"] is False
     sim = trust.assess(_sized("validation/electron.yaml", **{"mission.losses.model": "simulated"}), "electron")
     assert sim["sized_with"] == "Sized with losses from the simulated flight, like your design."
     assert not any(v["marked"] for v in sim["vehicles"])

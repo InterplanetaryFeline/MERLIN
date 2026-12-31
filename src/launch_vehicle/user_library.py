@@ -288,8 +288,10 @@ def add(kind: str, name: str, values: dict, source: str, provenance: str = "user
     """Add (or, with replace, change) one entry in the personal library. Returns the entry written."""
     name = str(name or "").strip()
     if not NAME_RE.match(name):
-        raise LibraryError("the name must start with a letter or digit and use only letters, digits, spaces and "
-                           "- _ + ( ) / , (no dots or brackets, which would break the input paths), at most "
+        # "letters" read as any alphabet's, and 'Топливо-1' was refused under it (review round 44, U1): a library name
+        # becomes an input path and goes into the exports, which take A-Z, so it says so
+        raise LibraryError("the name must start with a letter A-Z or a digit and use only letters A-Z, digits, spaces "
+                           "and - _ + ( ) / , (no dots or brackets, which would break the input paths), at most "
                            "48 characters", field="entry_name")
     sec = SECTIONS.get(kind)
     if sec is None:
@@ -390,7 +392,9 @@ def extra_entries(design_block: dict | None, path: str | None = None) -> dict:
     """The entries to merge into the shipped library for one design: the personal library, overlaid by the
     copies the design itself carries (its `library:` block), which win."""
     out = {}
-    for sec, entries in load(path).items():
+    # the measuring tools size the shipped library only (review round 52, D4); the editor still reads the file
+    mine = {} if (path is None and os.environ.get("MERLIN_NO_USER_LIBRARY")) else load(path)
+    for sec, entries in mine.items():
         if sec in NOT_ASSUMPTIONS:
             continue
         out.setdefault(sec, {}).update(copy.deepcopy(entries))

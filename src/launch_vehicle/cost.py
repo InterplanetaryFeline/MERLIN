@@ -43,6 +43,7 @@ government programmes run conventionally; Koelle puts commercial developments at
 from __future__ import annotations
 
 import math
+import os
 import re
 from dataclasses import dataclass, field
 
@@ -124,7 +125,8 @@ def regions() -> dict:
     out = dict(REGIONS)
     try:
         from . import user_library
-        for name, e in (user_library.load().get("cost_regions") or {}).items():
+        mine = {} if os.environ.get("MERLIN_NO_USER_LIBRARY") else user_library.load()   # D4, as extra_entries
+        for name, e in (mine.get("cost_regions") or {}).items():
             leaf = e.get("f8")
             v = leaf.get("v") if isinstance(leaf, dict) else leaf
             if isinstance(v, (int, float)) and name not in out:

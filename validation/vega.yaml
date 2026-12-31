@@ -1355,7 +1355,7 @@ stages:
     v: 1.9
     u: m
     d: Stage external diameter
-    s: 'Wikipedia ''Vega (rocket)'' stage table / infobox: AVUM 2.45 kN, Isp 315.5 s, propellant 550 kg, dry 131 kg (table)'
+    s: 'Wikipedia ''Vega (rocket)'' stage table / infobox: AVUM diameter 1.9 m (stage table)'
     t: reference
   structure_mode:
     v: bottom_up

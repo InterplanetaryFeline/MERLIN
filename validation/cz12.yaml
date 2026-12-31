@@ -491,10 +491,8 @@ stages:
     v: 3.8
     u: m
     d: Stage external diameter
-    s: 'Wikipedia ''YF-100'': vacuum thrust 1,340 kN, sea-level 1,200 kN, Isp 335 s vacuum / 300 s sea level, chamber pressure 18 MPa, nozzle ratio 35, engine diameter 1.338 m. The CZ-12 flies the UPRATED YF-100K at 1,250
-      kN sea level each (Wikipedia ''Long March 12'': 4 engines, 5,000 kN total); the K variant''s Isp is NOT published, so the base engine''s is used here. THRUST DERIVED: 1,250 kN SL each (5,000 kN total, published for the
-      K) scaled by the base engine''s own vacuum/sea-level ratio 1340/1200 = 1,395.8 kN vacuum'
-    t: reference
+    s: 'Stage diameter: no source for it is recorded yet (the source cited for this stage gives its engine, not its diameter)'
+    t: assumed
   structure_mode:
     v: bottom_up
     u: '-'
@@ -901,9 +899,8 @@ stages:
     v: 3.8
     u: m
     d: Stage external diameter
-    s: 'Wikipedia ''YF-115'': vacuum thrust 176.5 kN, sea-level 147.1 kN, Isp 341.5 s vacuum, chamber pressure 12 MPa, mixture ratio 2.5, oxidizer-rich staged combustion, 2.325 m long, 0.946 m diameter. The CZ-12 page gives
-      360 kN total for two engines, i.e. 180 kN each'
-    t: reference
+    s: 'Stage diameter: no source for it is recorded yet (the source cited for this stage gives its engine, not its diameter)'
+    t: assumed
   structure_mode:
     v: bottom_up
     u: '-'

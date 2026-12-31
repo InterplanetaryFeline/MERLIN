@@ -263,6 +263,9 @@ def try_size(path, ov, label):
         return None, f"{type(ex).__name__}: {ex}"
 
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import data_stamp                            # noqa: E402 - the code these results come from (tests/test_data_stamps.py)
+CODE = data_stamp.upstream()                 # taken before sizing, so an edit made while it runs is not credited
 results = {}
 for key, ref in REF.items():
     print("---", key, flush=True)
@@ -378,4 +381,4 @@ for name in ("kerolox", "methalox", "hydrolox", "kerolox_hydrolox", "hypergolic"
     run(p2, ASSUMP, d, with_sens=False, with_opt=False, verbose=False)
     print("combo", name, f"GLOM {r.glom_kg:,.0f} dry {m['dry_total']:,.0f} L {m['length']:.1f} ok={m['ok']}")
 
-json.dump(dict(vehicles=results, combos=combos), open(os.path.join(OUT, "validation_results.json"), "w", encoding="utf-8"), indent=1, default=str)
+json.dump(dict(code=CODE, vehicles=results, combos=combos), open(os.path.join(OUT, "validation_results.json"), "w", encoding="utf-8"), indent=1, default=str)

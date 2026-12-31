@@ -82,7 +82,7 @@ python -m launch_vehicle.main family --help
   in the same search, holding the limits you tick: burnout acceleration, maximum dynamic pressure, q-alpha in the
   design's winds, and structure sized to the flight loads ([docs/OPTIMISATION.md](docs/OPTIMISATION.md)).
   Engines that can throttle ease off to hold the acceleration limit. Also payload curves for other orbits;
-  *Compare designs*, which sets any designs side by side on any of 143 parameters, as tables, overlaid time
+  *Compare designs*, which sets any designs side by side on any of its parameters (every stage's own among them), as tables, overlaid time
   histories and mass build-ups; and parameter sweeps. From the command line: launcher families, pinning a
   vehicle's stages to change its strap-on count, or re-sizing the core for a fixed booster set.
 * **Analysis:** 3-DoF ascent to orbit (linear tangent steering, engine cutoff, coast and restart, a core throttled while its boosters burn, solids, air launch, on a
@@ -155,6 +155,8 @@ orbit and the ones that do not size with simulated losses, and attributes each e
 are written from `config/accuracy_record.json` by `tools/doc_tables.py`. No input was tuned to match a vehicle.
 
 ## Documentation
+
+Every document below can also be read inside MERLIN: the **Docs** button (the book) in the header opens them, with a search across all of them.
 
 | | |
 |---|---|

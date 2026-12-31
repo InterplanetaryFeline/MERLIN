@@ -1,0 +1,86 @@
+{
+ "config/accuracy_record.json": {
+  "stamp": "e5dea79398a2fbb2c462d3c2a86db602c0a9eafe74492f4b1e5010adb693836d",
+  "file": "063a8e91c6defc3cf32ad76c94fa665044d0a0d89ed4720fca515ff87796751d",
+  "tool": "tools/measure_accuracy_record.py",
+  "made": "2026-12-31 20:03"
+ },
+ "docs/ASCENT_VALIDATION.md": {
+  "stamp": "ac33a2a64211dea44f1a9425952f74d250622f627dc7e23ff316923b67e436a9",
+  "file": "c2b73da144e16dc24370572fc14be9908357d034dbfe693854c54756879be563",
+  "tool": "tools/validate_ascent.py",
+  "made": "2026-12-31 23:27"
+ },
+ "docs/CEA_VALIDATION_DATA.md": {
+  "stamp": "5d68f7f4e6400357c5fbe83f494c204f18dfa227bb9950695bc3e8f57f2577ab",
+  "file": "1e6a1f66852c3386b45e85b1c2c972209a50613806fc758154d9ef5c9d92df18",
+  "tool": "tools/validate_cea.py",
+  "made": "2026-12-31 20:17"
+ },
+ "docs/CEA_VEHICLE_DATA.md": {
+  "stamp": "008f27d219e5c0a87cbbc67411a19dfb63d21551cd5a0f44d9f41e731f8ef499",
+  "file": "6853159a020b9f57e24c9030910d53607681014268e48513f203ea390cd90450",
+  "tool": "tools/validate_cea_vehicles.py",
+  "made": "2026-12-31 21:35"
+ },
+ "docs/COST_VALIDATION.md": {
+  "stamp": "d16fb7ac0463d90ba883889300da7b77e96d8983012a745da273966d47aee9c4",
+  "file": "f341af79b60f11341b2707f655b1709d76cc476e984dff779242f459b890cffc",
+  "tool": "tools/validate_cost.py",
+  "made": "2026-12-31 20:29"
+ },
+ "docs/DRAG_VALIDATION_DATA.md": {
+  "stamp": "83712589fcb3fa8663f62ba2fd99772b3262ea8148c90879ee9eade3dd0bf04a",
+  "file": "633040387a009476cd39059b61f6c8b8078fcbacfabb83fbadb2580a138cb8c5",
+  "tool": "tools/validate_drag.py",
+  "made": "2026-12-31 20:17"
+ },
+ "docs/ERROR_ATTRIBUTION_DATA.md": {
+  "stamp": "62171ceb20315bcdea00c1ef60203200eb87100df414b70abd75fd545a558641",
+  "file": "e098c0c6f6342b39bc4edacf98ef7b7f934c4736fa68debd02018347711f73d4",
+  "tool": "tools/attribute_error.py",
+  "made": "2026-12-31 18:39"
+ },
+ "docs/LENGTH_VALIDATION.md": {
+  "stamp": "5b7a82dc959f2a116427ed00f571fd6027c8eed14f1b4b5d52f84d0adab27d25",
+  "file": "c68f97d67e67cfbe37e04b9ac0b5abde6085d6c6d8960e03d2804bfb85def330",
+  "tool": "tools/validate_lengths.py",
+  "made": "2026-12-31 20:29"
+ },
+ "docs/LOSS_MODEL_DATA.md": {
+  "stamp": "80c92aa0b64d97cc9257474d6688c8d15802b6bcea7b91e01fde65508a3bc6db",
+  "file": "d84ba43a91fd5ad2b599969508ba842840541b541cb82e93d286dd5d7c858d6a",
+  "tool": "tools/measure_loss_model.py",
+  "made": "2026-12-31 23:20"
+ },
+ "docs/MANUAL_EXAMPLES_DATA.md": {
+  "stamp": "3183f83dd74153176f9601fd5b312d95b0ef44db63fb704d250214a58c45d902",
+  "file": "1b85bfc53dbb7de60e55faf427d524e4ed4b26a1b879244e3021ee21f6c5f15c",
+  "tool": "tools/measure_manual_examples.py",
+  "made": "2026-12-31 21:38"
+ },
+ "docs/PINNED_ARCHITECTURE_DATA.md": {
+  "stamp": "3940580190e4b400a517018f064e5ee5e6bd10b88a32c0e7f96129d41171bf97",
+  "file": "bfdf6c829e15ae4d2ca54e2499a353fa5cfbac977684c218808f7844d3f230bd",
+  "tool": "tools/measure_pinned_architecture.py",
+  "made": "2026-12-31 20:03"
+ },
+ "docs/RECOVERY_VALIDATION_DATA.md": {
+  "stamp": "bfec6c603ee3b61f24073056b29e7c51fb74a9bde7ce9239829a4614193b268d",
+  "file": "5a950ef79ad2c68265e8d7f111e5b48e24697e778be48a27db4c69997536ab5a",
+  "tool": "tools/validate_recovery.py",
+  "made": "2026-12-31 20:26"
+ },
+ "docs/SIMULATED_LOSSES_DATA.md": {
+  "stamp": "f062bfebc44d289d036b4e85cbb5a3044e001b421948ab51d0fba972122598fe",
+  "file": "0cea0ca14fee74bd5e73e4ac3a8dea3f99604ae7d2e0f381ab056eca3beba5fd",
+  "tool": "tools/measure_simulated_losses.py",
+  "made": "2026-12-31 20:14"
+ },
+ "docs/VALIDATION_REPORT_DATA.md": {
+  "stamp": "ae811bd3761d4c30c3eff8e495a1e97b1770e9db8763c25cd273eafb6ad8d494",
+  "file": "d3518a9ef14ab797d2368be48c744685990b165a50140578ceb9278c6c0f713f",
+  "tool": "tools/build_validation_report.py",
+  "made": "2026-12-31 18:39"
+ }
+}

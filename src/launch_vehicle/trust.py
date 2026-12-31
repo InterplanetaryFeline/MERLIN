@@ -38,6 +38,10 @@ def record(path: str | None = None) -> dict | None:
 LOSS_NAMES = {"book_penalty": "Edberg & Costa's loss formula", "book_k1k2": "Edberg & Costa's k1/k2 loss form",
               "book_simple": "Edberg & Costa's simple loss form", "simulated": "losses from the simulated flight",
               "user": "losses given in the design file"}
+#: the same for the design itself, whose losses may have been typed on the page rather than in its file (round 41, T2)
+MY_LOSS_NAMES = dict(LOSS_NAMES, user="losses you gave")
+#: and for a vehicle of the record, whose own file gives them
+THEIR_LOSS_NAMES = dict(LOSS_NAMES, user="the losses given in their own files")
 
 
 @functools.lru_cache(maxsize=64)
@@ -57,17 +61,17 @@ def file_losses(key: str) -> str | None:
 def sized_with(mine: str, theirs: list) -> tuple[str, str | None]:
     """The sentence that says which losses the listed vehicles were sized with, against the design's own, and the
     model of the vehicles that are marked (those sized with other losses than most of them), if any."""
-    name = LOSS_NAMES.get(mine, LOSS_NAMES["book_penalty"])
+    name = MY_LOSS_NAMES.get(mine, LOSS_NAMES["book_penalty"])
     if mine == "simulated":
         return "Sized with losses from the simulated flight, like your design.", None
     known = [m for m in theirs if m]
     common = max(set(known), key=known.count) if known else mine
     others = sorted(set(known) - {common})
-    marked = (" The vehicles marked * were sized with " + " or ".join(LOSS_NAMES[m] for m in others) + ".") if others else ""
+    marked = (" The vehicles marked * were sized with " + " or ".join(THEIR_LOSS_NAMES[m] for m in others) + ".") if others else ""
     if common == mine:
         return f"Sized with {name}, like your design.{marked}", common
     return (f"Your design uses {name}. These vehicles were sized with the losses their own design files set: "
-            f"{LOSS_NAMES[common]}.{marked}"), common
+            f"{THEIR_LOSS_NAMES[common]}.{marked}"), common
 
 
 def _spread(errors, value=None):
@@ -116,7 +120,7 @@ def assess(res, design_key: str = "") -> dict | None:
                      for k, v in use.items()), key=lambda r: abs(r["glom"]))
     failed = [v["title"] for k, v in rec["vehicles"].items() if k != design_key and "glom" not in v[model]
               and (not alike or v["kind"]["kind"] == me["kind"])]
-    return {"rows": rows, "vehicles": listed, "failed": failed, "alike": alike, "kind": KINDS[me["kind"]], "model": model, "sized_with": sentence,
+    return {"rows": rows, "vehicles": listed, "failed": failed, "alike": alike, "kind": KINDS[me["kind"]], "model": model, "sized_with": sentence, "same_losses": common in (None, mine),
             "measured": rec["measured"], "outside": _outside(res, me, rec), "within": sum(1 for r in listed if abs(r["glom"]) <= 0.10)}
 
 

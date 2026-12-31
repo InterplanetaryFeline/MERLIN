@@ -297,6 +297,11 @@ NEW_DESIGN_FIELDS: tuple[tuple[str, bool, str], ...] = (
     ("stages[*].propellant_combination", False, "what it burns; picking one fills fuel, oxidiser and O/F"),
     ("stages[*].engine.n_engines", True, "how many engines"),
     ("stages[*].engine.isp_vac_s", True, "vacuum specific impulse, or name an engine from the database"),
+    # kept, and pointed at: a small launcher kept the 400 t default's 1.2 m and 2.1 m nozzle exits, and every fix
+    # offered widened its stages to fit them (review round 45, F1)
+    ("stages[*].engine.exit_diameter_m", False, "the nozzle exit diameter is still the default design's, for a 400 t "
+                                                "vehicle: set your engine's, or it may not fit the stage"),
+    ("stages[*].engine.length_m", False, "the engine length is still the default design's: set your engine's"),
 )
 
 

@@ -489,7 +489,7 @@ stages:
     v: 5.4
     u: m
     d: Stage external diameter
-    s: 'Wikipedia ''Ariane 5'' (ECA): Vulcain 2 1,390 kN vac / 960 kN SL, Isp 432 / 310 s; EPC propellant 170 t, dry 14.7 t'
+    s: 'Wikipedia ''Ariane 5'' (ECA): EPC diameter 5.4 m'
     t: reference
   structure_mode:
     v: bottom_up
@@ -884,8 +884,8 @@ stages:
     v: 5.4
     u: m
     d: Stage external diameter
-    s: 'Wikipedia ''Ariane 5'' (ECA): HM7B 67 kN, Isp 446 s; ESC-A propellant 14,900 kg, dry 4,540 kg'
-    t: reference
+    s: ESC-A stage diameter taken equal to the core
+    t: assumed
   structure_mode:
     v: bottom_up
     u: '-'

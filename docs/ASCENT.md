@@ -3,13 +3,12 @@
 Methods M108 (the flight) and M109 (its losses in the sizing). [`ASCENT_VALIDATION.md`](ASCENT_VALIDATION.md) is the generated
 comparison with real vehicles; `USER_MANUAL.md` section 7.5 is how to use it.
 
-## 1. What it replaced, and why
+## 1. What it is
 
-Until v1.3 an ascent was one continuous burn from lift-off to the target altitude: Edberg & Costa's gravity turn, one pitch kick found
-by shooting for the altitude, and a flight path angle commanded linearly to zero above the air. The Earth did not turn, the
-engine never stopped, and nothing coasted. Flown on the 24 validation vehicles it put 2 in their orbit. Most of what it called a
-vehicle's shortfall was the way the vehicle was flown: the shipped default at its optimised split fell 318 m/s short of 400 km
-climbing straight there, and has 193 m/s to spare inserted at 185 km and raised.
+The ascent is flown in phases (§2): a vertical rise, a pitch kick and a gravity turn through the air, then linear tangent
+steering through every remaining burn, over a turning Earth, with a coast to the apogee where the mission inserts low and
+raises the orbit. How a vehicle is flown changes what it can carry, so a vehicle that falls short climbing straight to
+its orbit may reach it inserted low and raised.
 
 ## 2. The flight
 
@@ -59,9 +58,9 @@ altitude and a level arrival. A damped Newton iteration finds them, starting in 
 from. The pitch kick is what is left, and it is chosen for the most speed in hand at the end: kicks are spread over the flight
 path angle they reach the hand-over with, because a slow lift-off makes the turn depend on the kick exponentially. A
 failed turn counts by the way it failed: one that tips over backwards stands for 90 deg and one that noses into the ground
-for 0 deg, so the grid is refined between the two. Until 2026-12-17 it was refined only next to a kick that worked, and on
-Delta IV Heavy's slow lift-off (T/W 1.2, core throttled at 26 s) every kick that works lies between 0.030 and 0.032 deg,
-between two grid points that both failed, so the search reported no ascent. A flight takes about a second; a vehicle
+for 0 deg, so the grid is refined between the two. On
+a slow lift-off the kicks that work can lie between two grid points that both failed: on Delta IV Heavy's (T/W 1.2, core
+throttled at 26 s) every one lies between 0.030 and 0.032 deg. A flight takes about a second; a vehicle
 that fails takes 5 to 30.
 
 **When nothing closes** there is no orbit to report, so the closest attempt is flown and shown: over pitch kicks and steering
@@ -95,9 +94,9 @@ have a likely reason that can be named:
 * **M-V <!--v:asc.m_v-->+958<!--/v-->**: the published masses are the motors; 5.6 t of the lift-off mass is in none of them.
 * **Vega <!--v:asc.vega-->+546<!--/v-->**: the published AVUM empty mass is 131 kg, and its successor's is 695.
 * **Soyuz <!--v:asc.soyuz2_1b-->+520<!--/v-->, H-IIA <!--v:asc.h2a_202-->+393<!--/v-->, Atlas V <!--v:asc.atlas5_551-->+374<!--/v-->, Minotaur I <!--v:asc.minotaur1-->+263<!--/v-->, Saturn V
-  <!--v:asc.saturn5-->+198<!--/v-->**: incomplete hardware in the published masses (Saturn
+  <!--v:asc.saturn5-->+199<!--/v-->**: incomplete hardware in the published masses (Saturn
   V's instrument unit, escape tower and interstages; H-IIA's assumed second-stage empty mass), cores that really throttle, and
-  this tool's own fairing and adapter masses. H-IIA carried 11 t until 2026-12-16; JAXA's own figure is 10 t.
+  this tool's own fairing and adapter masses.
 * **Scout <!--v:asc.scout_g1-->-572<!--/v-->, Electron <!--v:asc.electron-->-261<!--/v-->**: Scout's published masses and Isp give 8,879 m/s in total for a polar 555 km orbit; Electron's
   masses are a community wiki's.
 * **Delta IV Heavy** does not fly. It is flown with the RS-68A, the core throttle-down and the strap-on cutoff of ULA's Delta IV
@@ -112,7 +111,7 @@ against Edberg & Costa's 10-14.
 ## 5. Feeding the losses back into the sizing
 
 Error in lift-off mass against the published figure, sized with the design's own loss method and with the simulated losses, with
-the design's own Δv split and with the split optimised for lift-off mass. Measured <!--v:re:docs/SIMULATED_LOSSES_DATA.md|on (\d{4}-\d\d-\d\d)-->2026-12-29<!--/v--> by
+the design's own Δv split and with the split optimised for lift-off mass. Measured <!--v:re:docs/SIMULATED_LOSSES_DATA.md|on (\d{4}-\d\d-\d\d)-->2026-12-31<!--/v--> by
 `python tools/measure_simulated_losses.py`, which writes [`SIMULATED_LOSSES_DATA.md`](SIMULATED_LOSSES_DATA.md); the table and
 every figure below are filled from it by `tools/doc_tables.py`.
 

@@ -124,4 +124,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import data_stamp                      # which code made the file (tests/test_data_stamps.py)
+    _stamp = data_stamp.begin("docs/RECOVERY_VALIDATION_DATA.md")
+    rc = main()
+    data_stamp.finish(_stamp, ok=rc in (None, 0), why='the tool did not finish')

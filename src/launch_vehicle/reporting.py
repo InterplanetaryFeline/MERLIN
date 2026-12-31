@@ -98,11 +98,15 @@ def write_register(path_xlsx=None, wb=None, path_csv=None):
     r = 6 + len(REGISTER)
     ws.cell(row=r, column=1, value="Global modelling limitations").font = Font(name=FONT, bold=True)
     for k, t in enumerate([
-        "Preliminary conceptual-design fidelity: delta-v losses are user estimates; no trajectory simulation, aerodynamic loads, stability/control, thermal, or structural qualification.",
-        "Expendable vehicles only: serial liquid and/or solid stages plus at most one set of strap-on boosters (ground-lit, optionally with a second air-lit group). "
-        "Propellant crossfeed, recovery hardware, air-breathing stages and multiple booster sets are NOT implemented.",
+        # brought up to date with what MERLIN models (review round 43, W1): the losses, the flight, loads, stability,
+        # recovery and core throttling were all listed as missing
+        "Preliminary conceptual-design fidelity: delta-v losses from Edberg & Costa's regressions, the user's own estimates or the simulated flight; "
+        "the ascent, aerodynamic loads, shells and stability are modelled at conceptual level; no thermal analysis and no structural qualification.",
+        "Serial liquid and/or solid stages plus at most one set of strap-on boosters (ground-lit, optionally with a second air-lit group); a first stage "
+        "or liquid boosters may land (M121-M123). Propellant crossfeed, air-breathing stages and multiple booster sets are NOT implemented.",
         "MERs are statistical fits (~3 significant digits at best) and inherit the conservatism/age of their source data.",
-        "Constant-thrust, constant-Isp burn per stage; throttling and thrust tail-off are not modelled."]):
+        "Constant-Isp burn per stage; a core may throttle down while strap-ons burn and an engine may throttle to hold an acceleration limit in the "
+        "simulated flight; thrust tail-off is not modelled."]):
         ws.cell(row=r + 1 + k, column=1, value=f"- {t}").font = Font(name=FONT, size=9)
     if path_csv:
         with open(path_csv, "w", newline="", encoding="utf-8") as f:
@@ -146,8 +150,12 @@ def write_workbook(res, path, figures: dict | None = None, sens_rows=None, comp_
              f"SOURCE OF TRUTH: configuration file {design_path or '(see config/)'} - edit it and rerun: python -m launch_vehicle.main run --design <file>",
              "SHEETS: Mission_Inputs, Vehicle_Inputs, Stage_Inputs, DeltaV_Budget, Stage_Sizing, Parallel_Burn (only with strap-ons), Mass_Breakdown, Tank_Sizing, Geometry, Mass_Properties, Results_Dashboard, Sensitivity, Engineering_References.",
              "COLOUR CODE: blue = user input, green = reference-based, amber = assumed, grey = live Excel formula (audit cross-check of the Python value).",
-             "MODEL LIMITATIONS: preliminary fidelity; no trajectory simulation, loads, stability, thermal or structural qualification. Expendable vehicles with serial liquid and/or "
-             "solid stages and one set of strap-on boosters; no crossfeed, no recovery hardware, no throttling profile.",
+             # the old line said no trajectory, loads, stability, recovery or throttling, all of which MERLIN now has as
+             # optional studies or inputs (review round 43, W1)
+             "MODEL LIMITATIONS: preliminary fidelity, not a design authority. Serial liquid and/or solid stages and one set of strap-on boosters; "
+             "no crossfeed, no thermal analysis and no structural qualification. The ascent flight, loads and shells, stability, a first stage "
+             "or boosters that land and core throttling are modelled at conceptual level (docs/ASCENT.md, docs/RECOVERY.md); this workbook "
+             "reports the sizing, and those studies are in the report.",
              "THE TOOL DOES NOT PROVE THAT A GIVEN ORBIT IS ACHIEVABLE; a closed mass budget means only that the stated assumptions are self-consistent.",
              "CONVENTIONS: SI units; z measured upward from the stage-1 nozzle exit plane; O/F = m_ox/m_fuel; structural factor s = m_inert/(m_inert + m_prop) (Edberg & Costa Eq. 5:5a).",
              "Edberg & Costa = D. Edberg and W. Costa, Design of Rockets and Space Launch Vehicles, 2nd ed.; page numbers are printed page numbers verified in the supplied PDF."]
@@ -475,6 +483,17 @@ def write_workbook(res, path, figures: dict | None = None, sens_rows=None, comp_
         b = res.boosters
         kp += [(f"Strap-on boosters ({b.kind})", f"{b.n_total} x {b.name} ({b.n_ground_lit} ground-lit)"),
                ("Strap-on total mass [kg]", b.m_total_kg), ("Strap-on burn time [s]", b.burn_time_s)]
+    rq = getattr(res, "recovery", None)
+    if rq:
+        # the landing propellant and hardware are part of the sizing and were in no cell (review round 46, W5)
+        kp += [(f"Stage {rq['stage']} recovery", {"ship": "lands on a ship", "rtls": "flies back to the launch site"}.get(rq["mode"], rq["mode"])),
+               ("Descent propellant kept for landing [kg]", rq["descent_propellant_kg"]),
+               ("Recovery hardware [kg]", rq["hardware_kg"])]
+    bq = getattr(res, "booster_recovery", None)
+    if bq:
+        kp += [("Strap-on recovery", f"{bq['n']} x {bq['name']}, {bq['mode']}"),
+               ("Descent propellant kept per booster [kg]", bq["descent_propellant_each_kg"]),
+               ("Recovery hardware per booster [kg]", bq["hardware_each_kg"])]
     if any(s.is_solid for s in res.stages):
         kp += [("Solid stages", ", ".join(str(s.index) for s in res.stages if s.is_solid)),
                ("Implied burn rates [mm/s]", ", ".join(f"{s.motor_info['implied_burn_rate_mm_s']:.1f}" for s in res.stages if s.is_solid))]
@@ -516,7 +535,7 @@ def write_workbook(res, path, figures: dict | None = None, sens_rows=None, comp_
         c.font = Font(name=FONT, size=9, color={"ERROR": "C00000", "WARNING": "9C5700", "INFO": "595959"}[it.level])
         c.alignment = Alignment(wrap_text=True, vertical="top")
     r = r + len(res.issues) + 2
-    for i, t in enumerate(["Loss terms (gravity/drag/steering) are user estimates, not simulated.", "Effective Isp per stage is an explicit assumption (see Stage_Inputs).",
+    for i, t in enumerate([f"Loss terms come from the loss model chosen (mission.losses.model: {spec.mission.get('loss_model') or 'user'}).", "Effective Isp per stage is an explicit assumption (see Stage_Inputs).",
                            "Mass margins: one per stage (inert_mass_margin_fraction) + one delta-v margin; no double counting.", "Residual & loading-margin propellant stay on board at burnout."]):
         ws.cell(row=r + i, column=1, value="- " + t).font = Font(name=FONT, size=9)
     if "vehicle_png" in figures and os.path.exists(figures["vehicle_png"]):

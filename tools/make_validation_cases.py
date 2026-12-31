@@ -138,6 +138,11 @@ def _engine_names(raw):
               "Representative placeholder, not a real engine datasheet: named from this stage's propellants", "assumed")
 
 
+#: a stage diameter whose source is not recorded: stage_common gave it the engine's source, which does not state it
+#: (review round 43, P1). The value stays; its source is wanted
+NO_D = "Stage diameter: no source for it is recorded yet (the source cited for this stage gives its engine, not its diameter)"
+
+
 def stage_common(st, name, D, n, F_vac=None, tw=None, isp_vac=None, isp_sl=None, mode="weighted", eps=None, pc=None, L=None, de=None, emb=0.5, src="", t="reference"):
     S(st, "name", name, "label", "user")
     S(st, "diameter_m", D, src)
@@ -206,10 +211,12 @@ stage_common(st[0], "Electron stage 1", 1.2, 9, F_vac=24910.0, isp_vac=311.0, is
              src=M_EL + ", p.12: 9 sea-level Rutherford, 5,600 lbf (24.91 kN) each at sea level, Isp 311 s (the one "
                  "Isp given, used as effective). Was 23 kN from rocketlabusa.com's '190 kN at lift-off / 224 kN peak' "
                  "until 2026-12-23")
+S(st[0], "diameter_m", 1.2, "rocketlabusa.com/electron: diameter 1.2 m", "reference")   # stage_common cites the engine source for it (review round 43, P1)
 S(st[0]["engine"], "isp_effective_user_s", 311.0, "rocketlabusa.com/electron stage-1 Isp 311 s", "reference")
 stage_common(st[1], "Electron stage 2", 1.2, 1, F_vac=25800.0, isp_vac=343.0, mode="vacuum", eps=(100.0, "Assumed", "assumed"), pc=(7.0e6, "Assumed", "assumed"), L=1.3, de=0.75, emb=0.5,
              src=M_EL + ", pp.12-13: single vacuum Rutherford, 5,800 lbf (25.8 kN), Isp 343 s; about 2,000 kg of "
                  "propellant, a burn of about five minutes")
+S(st[1], "diameter_m", 1.2, "rocketlabusa.com/electron: diameter 1.2 m", "reference")   # stage_common cites the engine source for it (review round 43, P1)
 S(st[1]["engine"], "thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 S(st[0]["engine"], "thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 S(r, "vehicle.dv_fractions", [0.429, 0.571], "DERIVED from the published stage masses (2026-12-16, re-derived 2026-12-17 for the 200 kg payload; was 0.428 / 0.572 with 300 kg): ideal delta-v per stage over their sum, 9,098 m/s in total (about 3,900 / 5,200), stage 1 Isp weighted 1/3 sea level (Edberg & Costa Eq. 4:18), from the stage masses and payload of CAP in tools/run_validation.py. Was an assumed starting split, 0.42 / 0.58, which the app sizes whenever it refuses the optimum", "reference")
@@ -280,6 +287,7 @@ stage_common(st[0], "Titan II stage 1", 3.05, 2, F_vac=1086100.0, isp_vac=296.0,
                  + M_GT + ": 'its two first-stage engines produce 430,000 pounds of thrust' (1,913 kN), 'second-stage engine ... 100,000 pounds', 109 ft overall with Gemini, 10 ft diameter")
 stage_common(st[1], "Titan II stage 2", 3.05, 1, F_vac=445000.0, isp_vac=316.0, mode="vacuum", eps=(49.2, "Wikipedia LR91: nozzle ratio 49.2", "reference"), pc=(5.93e6, "Wikipedia LR91: 5.93 MPa", "reference"),
              L=3.0, de=2.0, emb=0.5, src="Wikipedia Titan II: stage-2 thrust 445 kN; LR91 Isp 316 s vacuum")
+S(st[1], "diameter_m", 3.05, M_GT + ": 10 ft diameter, the vehicle's, taken for both stages", "reference")   # stage_common cites the engine source for it (review round 43, P1)
 S(st[0]["engine"], "thrust_to_weight_ignition", None, "fixed thrust mode", "user"); S(st[1]["engine"], "thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 cases["titan2"] = (r, dict(name="VAL-Titan2-GLV", description="Titan II GLV (N2O4/Aerozine-50 hypergolic), Gemini IV to 160x272 km"))
 
@@ -319,6 +327,7 @@ for i, nm, D, n, F, L_, de_ in ((1, "S-II", 10.1, 5, 5141000.0 / 5, 3.4, 2.0), (
     S(st[i], "tank.dome_aspect_ratio", 3.0, "Assumed shallow domes (S-II/S-IVB common bulkhead is much flatter than a 2:1 ellipsoid)", "assumed")
     stage_common(st[i], nm, D, n, F_vac=F, isp_vac=427.0, mode="vacuum", eps=(27.5, "Assumed J-2", "assumed"), pc=(5.4e6, "Assumed J-2", "assumed"), L=L_, de=de_, emb=0.5,
                  src=f"Wikipedia Saturn V: {nm}: J-2, {F*n/1e3:.0f} kN vac total, Isp 421-427 s")
+    S(st[i], "diameter_m", D, NO_D, "assumed")   # stage_common cites the engine source for it (review round 43, P1)
     S(st[i]["engine"], "thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 S(st[0]["structure_mass_factor"] if False else st[0], "other_equipment_mass_kg", 3000.0, "Assumed (hydraulics, instrumentation)", "assumed")
 cases["saturn5"] = (r, dict(name="VAL-SaturnV-TLI", description="Saturn V (LOX/RP-1, LOX/LH2, LOX/LH2), 48.6 t to translunar injection"))
@@ -342,11 +351,13 @@ for i in (0, 1):
     S(st[i], "tank.insulated_fuel", True, "Edberg & Costa Fig. 8.19 methane insulation", "reference")
 stage_common(st[0], "Zhuque-2 stage 1", 3.35, 4, F_vac=745000.0, isp_vac=322.1, isp_sl=284.5, eps=(20.0, "Assumed (the TQ-12 infobox's nozzle ratio of 45 does not say which nozzle it is for)", "assumed"), pc=(10.1e6, TQ + ": chamber pressure 10.1 MPa", "reference"), L=3.0, de=0.95, emb=0.5,
              src="Wikipedia 'Zhuque-2': 4 x TQ-12. " + TQ + ": 658 kN sea level, 745 kN vacuum for the sea-level nozzle, Isp 284.5 s sea level", t="reference")
+S(st[0], "diameter_m", 3.35, "Wikipedia 'Zhuque-2': diameter 3.35 m", "reference")   # stage_common cites the engine source for it (review round 43, P1)
 S(st[0]["engine"], "isp_sl_s", 284.5, TQ + ": specific impulse, sea level, 284.5 s. Was an assumed 300 s", "reference")
 S(st[0]["engine"], "isp_vac_s", 322.1, "DERIVED from " + TQ + ": the sea-level engine's vacuum Isp at the same flow is 284.5 s x 745 kN / 658 kN = 322.1 s (the infobox's 337 s vacuum Isp belongs with the vacuum nozzle). Was an assumed 330 s", "reference")
 stage_common(st[1], "Zhuque-2 stage 2", 3.35, 1, F_vac=785000.0, isp_vac=337.0, mode="vacuum", eps=(80.0, "Assumed", "assumed"), pc=(10.1e6, TQ + ": chamber pressure 10.1 MPa", "reference"), L=3.2, de=1.5, emb=0.5,
              src=TQ + ": 785 kN for the vacuum nozzle, Isp 337 s vacuum; everydayastronaut: outlet diameter 1.5 m. "
                  "The 80 kN TQ-11 vernier (Wikipedia 'TQ-11', also 337 s) is NOT modelled: it would add about 10 % to the stage's thrust")
+S(st[1], "diameter_m", 3.35, "Wikipedia 'Zhuque-2': diameter 3.35 m", "reference")   # stage_common cites the engine source for it (review round 43, P1)
 S(st[1]["engine"], "isp_vac_s", 337.0, TQ + ": specific impulse, vacuum, 337 s (the TQ-11 vernier's is the same). Was an assumed 355 s", "reference")
 S(st[1]["engine"], "thrust_to_weight_ignition", None, "fixed thrust mode", "user"); S(st[0]["engine"], "thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 cases["zhuque2"] = (r, dict(name="VAL-Zhuque2", description="LandSpace Zhuque-2 (LOX/LCH4), 4 t to 200 km LEO"))
@@ -637,7 +648,7 @@ S(s4, "name", "AVUM", "label", "user")
 S(s4, "fuel", "UDMH", VG + ": AVUM uses UDMH/N2O4")
 S(s4, "oxidizer", "N2O4", VG + ": AVUM uses UDMH/N2O4")
 S(s4, "mixture_ratio_OF", 2.0, "ASSUMED storable O/F (not published in the source)", "assumed")
-S(s4, "diameter_m", 1.9, VG + ": 1.9 m")
+S(s4, "diameter_m", 1.9, VG + ": AVUM diameter 1.9 m (stage table)")
 S(s4, "residual_fraction", 0.02, "Edberg & Costa Table 8.3", "reference")
 S(s4, "loading_margin_fraction", 0.0, "Assumed", "assumed")
 S(s4, "startup_time_s", 1.0, "Edberg & Costa Table 8.3", "reference")
@@ -653,6 +664,7 @@ S(s4, "tank.dome_aspect_ratio", 1.0, AVUM_TANKS, "reference")
 stage_common(s4, "AVUM", 1.9, 1, F_vac=2450.0, isp_vac=315.5, mode="vacuum", eps=(100.0, "Assumed", "assumed"),
              pc=(1.0e6, "Assumed pressure-fed", "assumed"), L=1.0, de=0.5, emb=0.5,
              src=VG + ": AVUM 2.45 kN, Isp 315.5 s, propellant 550 kg, dry 131 kg (table)")
+S(s4, "diameter_m", 1.9, VG + ": AVUM diameter 1.9 m (stage table)", "reference")   # stage_common cites the engine source for it (review round 43, P1)
 S(s4, "engine.thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 S(s4, "engine.mass_method", "user", "Small pressure-fed engine; MER not applicable at this thrust", "assumed")
 S(s4, "engine.mass_user_per_engine_kg", 15.0, "ASSUMED small storable engine mass", "assumed")
@@ -868,6 +880,7 @@ stage_common(s4, "AVUM+", 2.18, 1, F_vac=2450.0, isp_vac=315.8, mode="vacuum",
              eps=(100.0, "Assumed", "assumed"), pc=(1.0e6, "Assumed pressure-fed", "assumed"),
              L=1.0, de=0.5, emb=0.5,
              src=VC + ": AVUM+ 2.42 kN, Isp 315.8 s, propellant 740 kg, empty 695 kg")
+S(s4, "diameter_m", 2.18, VC + ": AVUM+ diameter 2.18 m", "reference")   # stage_common cites the engine source for it (review round 43, P1)
 S(s4, "engine.thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 S(s4, "engine.mass_method", "user", "Small pressure-fed engine; MER not applicable at this thrust", "assumed")
 S(s4, "engine.mass_user_per_engine_kg", 15.0, "ASSUMED small storable engine mass", "assumed")
@@ -971,6 +984,7 @@ S(st[0], "engine.isp_sl_s", 270.0, "ASSUMED sea-level Isp (only one Isp is publi
 stage_common(st[1], "Alpha stage 2", 1.82, 1, F_vac=73000.0, isp_vac=322.0, mode="vacuum",
              eps=(60.0, "Assumed", "assumed"), pc=(7.0e6, "Assumed", "assumed"), L=1.8, de=0.9, emb=0.5,
              src=M_FF + ", Fig. 2: 1 x Lightning, 73.0 kN (vacuum), Isp 322 s. Was 70.1 kN (Wikipedia) until 2026-12-24")
+S(st[1], "diameter_m", 1.82, "Taken equal to stage 1 (1.82 m, Wikipedia)", "assumed")   # stage_common cites the engine source for it (review round 43, P1)
 S(st[0], "engine.thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 S(st[1], "engine.thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 S(r, "vehicle.payload_adapter_method", "auto", "Edberg & Costa 1st-ed. errata p.443: 0.15 m_PL for smaller payloads", "reference")
@@ -1015,6 +1029,7 @@ S(st[1], "tank.arrangement", "common_bulkhead", M_D2 + ", Sec. 1.2.2: 'fuel and 
 stage_common(st[0], "Delta II first stage (RS-27A)", 2.44, 1, F_vac=1054000.0, isp_vac=302.0, isp_sl=255.0,
              eps=(12.0, M_D2 + ", Sec. 1.2.1: RS-27A 12:1 expansion ratio", "reference"), pc=(4.8e6, "Assumed", "assumed"), L=3.6, de=1.5, emb=0.5,
              src=D2 + ": RS-27A 1,054 kN, first-stage Isp 302 s; sea-level Isp 255 s ASSUMED")
+S(st[0], "diameter_m", 2.44, D2 + ": first-stage diameter 2.44 m", "reference")   # stage_common cites the engine source for it (review round 43, P1)
 S(st[0], "engine.isp_sl_s", 255.0, "ASSUMED sea-level Isp (only one Isp is published)", "assumed")
 S(st[0], "engine.thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 S(st[0], "other_equipment_mass_kg", 200.0, "Assumed (booster attach structure on the core)", "assumed")
@@ -1030,6 +1045,7 @@ st[1]["tank"]["diameter_m"] = L(1.4, "m", "Tank diameter inside the 2.44 m stage
 stage_common(st[1], "Delta-K second stage (AJ10-118K)", 2.44, 1, F_vac=43600.0, isp_vac=319.0, mode="vacuum",
              eps=(65.0, "Assumed", "assumed"), pc=(0.9e6, "Assumed pressure-fed", "assumed"), L=2.0, de=1.6, emb=0.5,
              src=D2 + ": AJ10-118K 43.6 kN, Isp 319 s")
+S(st[1], "diameter_m", 2.44, "Assumed equal to the first stage", "assumed")   # stage_common cites the engine source for it (review round 43, P1)
 S(st[1], "engine.thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 r["boosters"] = boosters_block("GEM-40", 9, 6, "solid", propellant="HTPB_AP_AL20", isp_vac=274.0, isp_sl=245.0,
                                m_prop=11765.0, tb=64.0, inert_method="user_mass", inert_kg=1315.0, D=1.016,
@@ -1078,6 +1094,7 @@ S(st[1], "tank.arrangement", "common_bulkhead", M_AV + ", Fig. 1.4.1-3: Centaur 
 stage_common(st[1], "Centaur III (RL10A)", 3.05, 1, F_vac=99200.0, isp_vac=450.5, mode="vacuum",
              eps=(84.0, "Assumed (RL10A-4-2)", "assumed"), pc=(4.2e6, "Assumed", "assumed"), L=2.3, de=1.6, emb=0.5,
              src=AV + ": RL10A 99.2 kN, Isp 450.5 s; Centaur propellant 20,830 kg, dry 2,243 kg")
+S(st[1], "diameter_m", 3.05, AV + ": Centaur III diameter 3.05 m", "reference")   # stage_common cites the engine source for it (review round 43, P1)
 S(st[1], "engine.thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 r["boosters"] = boosters_block("AJ-60A", 5, 5, "solid", propellant="HTPB_AP_AL20", isp_vac=279.3, isp_sl=245.0,
                                m_prop=42630.0, tb=94.0, inert_method="user_mass", inert_kg=46697.0 - 42630.0,
@@ -1123,6 +1140,7 @@ for i in (0, 1):
 stage_common(st[0], "EPC (Vulcain 2)", 5.4, 1, F_vac=1390000.0, isp_vac=432.0, isp_sl=310.0,
              eps=(58.5, "Assumed (Vulcain 2)", "assumed"), pc=(11.7e6, "Assumed (Vulcain 2)", "assumed"),
              L=3.5, de=2.1, emb=0.4, src=A5 + ": Vulcain 2 1,390 kN vac / 960 kN SL, Isp 432 / 310 s; EPC propellant 170 t, dry 14.7 t")
+S(st[0], "diameter_m", 5.4, A5 + ": EPC diameter 5.4 m", "reference")   # stage_common cites the engine source for it (review round 43, P1)
 S(st[0], "engine.thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 S(st[0], "other_equipment_mass_kg", 1500.0, "Assumed (EAP attach structure on the core)", "assumed")
 S(st[1], "diameter_m", 5.4, "ESC-A stage diameter taken equal to the core", "assumed")
@@ -1131,6 +1149,7 @@ st[1]["tank"]["diameter_m"] = L(3.2, "m", "Tank diameter inside the 5.4 m stage"
 stage_common(st[1], "ESC-A (HM7B)", 5.4, 1, F_vac=67000.0, isp_vac=446.0, mode="vacuum",
              eps=(83.0, "Assumed (HM7B)", "assumed"), pc=(3.5e6, "Assumed", "assumed"), L=2.0, de=1.0, emb=0.5,
              src=A5 + ": HM7B 67 kN, Isp 446 s; ESC-A propellant 14,900 kg, dry 4,540 kg")
+S(st[1], "diameter_m", 5.4, "ESC-A stage diameter taken equal to the core", "assumed")   # stage_common cites the engine source for it (review round 43, P1)
 S(st[1], "engine.thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 r["boosters"] = boosters_block("EAP P241", 2, 2, "solid", propellant="PBAN_AP_AL", isp_vac=274.5, isp_sl=250.0,
                                m_prop=240000.0, tb=130.0, inert_method="user_mass", inert_kg=33000.0, D=3.05,
@@ -1207,6 +1226,7 @@ stage_common(st[0], "Common Booster Core (core, throttled)", 5.1, 1, F_vac=round
              L=5.2, de=2.4, emb=0.615,
              src=RS68A + ". " + D4 + ": CBC propellant 200,400 kg, empty 26,760 kg. Was the RS-68 of an owner-supplied slide "
                  "(3,341 kN, 409 s) for a few hours on 2026-12-17, and the burn-average 2,424 kN at 412 / 360 s before that")
+S(st[0], "diameter_m", 5.1, NO_D, "assumed")   # stage_common cites the engine source for it (review round 43, P1)
 S(st[0], "engine.thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 S(st[0], "engine.embed_fraction", 0.615, CUT + ": measured, the RS-68A nozzle protrudes 2.0 m below the engine section "
                                          "(1 - 2.0 / 5.2 of the assumed 5.2 m engine). Was an assumed 0.35 until 2026-12-23")
@@ -1226,6 +1246,7 @@ stage_common(st[1], "DCSS 5 m (RL10B-2)", 5.1, 1, F_vac=110000.0, isp_vac=465.5,
              L=4.2, de=2.15, emb=0.3,
              src=UG + ", para 1.2.2: RL10B-2 110 kN (24,750 lb), 465 s; 5 m stage propellant 27,200 kg, burn over 1,125 s. "
                  "ULA Delta IV page: 465.5 s. " + D4 + ": DCSS propellant 27,220 kg, empty 3,490 kg")
+S(st[1], "diameter_m", 5.1, NO_D, "assumed")   # stage_common cites the engine source for it (review round 43, P1)
 S(st[1], "engine.thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 r["boosters"] = boosters_block("Common Booster Core (strap-on)", 2, 2, "liquid",
                                fuel="LH2", ox="LOX", of=6.0, isp_vac=RS68A_ISP_VAC, isp_sl=RS68A_ISP_SL,
@@ -1295,6 +1316,7 @@ stage_common(st[0], "H-IIA first stage (LE-7A)", 4.0, 1, F_vac=1098000.0, isp_va
              eps=(52.0, H2, "reference"), pc=(12.7e6, H2, "reference"), L=3.7, de=1.82, emb=0.4,
              src=H2 + ": LE-7A 1,098 kN vac, Isp 349/446 s, Pc 12.7 MPa, area ratio 52; stage propellant "
                  "102,800 kg, inert ~11,200 kg, 390 s burn, 37.2 m long")
+S(st[0], "diameter_m", 4.0, NO_D, "assumed")   # stage_common cites the engine source for it (review round 43, P1)
 S(st[0], "engine.thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 S(st[0], "other_equipment_mass_kg", 900.0, "Assumed (SRB attach structure on the core)", "assumed")
 st[1]["tank"]["diameter_m"] = L(2.8, "m", "Tank diameter inside the 4 m stage",
@@ -1306,6 +1328,7 @@ stage_common(st[1], "H-IIA second stage (LE-5B)", 4.0, 1, F_vac=137000.0, isp_va
              L=2.79, de=1.58, emb=0.3,
              src=H2 + ": LE-5B 137 kN, Isp 447 s, Pc 3.58 MPa; stage propellant 16,600 kg, 9.2 m long. The "
                  "page does NOT give the second stage's empty mass, so it is sized by the tool's own MERs")
+S(st[1], "diameter_m", 4.0, NO_D, "assumed")   # stage_common cites the engine source for it (review round 43, P1)
 S(st[1], "engine.thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 r["boosters"] = boosters_block("SRB-A", 2, 2, "solid", propellant="HTPB_AP_AL20", isp_vac=283.0, isp_sl=250.0,
                                m_prop=65040.0, tb=100.0, inert_method="user_mass", inert_kg=11360.0,
@@ -1547,10 +1570,12 @@ stage_common(st[0], "Long March 12 stage 1", 3.8, 4, F_vac=1250000.0 * 1340.0 / 
              src=YF100 + ". THRUST DERIVED: 1,250 kN SL each (5,000 kN total, published for the K) scaled "
                          "by the base engine's own vacuum/sea-level ratio 1340/1200 = 1,395.8 kN vacuum",
              t="assumed")
+S(st[0], "diameter_m", 3.8, NO_D, "assumed")   # stage_common cites the engine source for it (review round 43, P1)
 stage_common(st[1], "Long March 12 stage 2", 3.8, 2, F_vac=180000.0, isp_vac=341.5, mode="vacuum",
              eps=(80.0, "Assumed (vacuum upper stage); the published figure was not found", "assumed"),
              pc=(12.0e6, YF115 + ": chamber pressure 12 MPa", "reference"),
              L=2.325, de=0.946, emb=0.5, src=YF115)
+S(st[1], "diameter_m", 3.8, NO_D, "assumed")   # stage_common cites the engine source for it (review round 43, P1)
 S(st[0]["engine"], "thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 S(st[1]["engine"], "thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 S(r, "constraints.max_vehicle_length_m", 120.0, "User (lenient; compared against the published 62 m)", "user")
@@ -1690,7 +1715,7 @@ r["boosters"] = boosters_block("P120C", 2, 2, "solid", propellant="HTPB_AP_AL20"
 # Making it size would need a narrower LLPM tank than the vehicle has, a narrower ULPM tank than the
 # vehicle has, AND a delta-v split chosen until the loop survives. That last one is tuning inputs until a
 # vehicle works, which is exactly what this project does not do, so the case is left disabled.
-# See docs/ACCURACY.md, section 6b.4 (R34).
+# See docs/ACCURACY.md, section 6b.3.
 newer["ariane62"] = (r, dict(name="VAL-Ariane-62",
                              description="Ariane 62 (2 x P120C + Vulcain 2.1 LLPM + Vinci ULPM), 7.2 t to a "
                                          "500 km SSO - the LARGE payload to a HIGH orbit the set "
@@ -1818,6 +1843,7 @@ stage_common(st[1], "ICPS (RL10B-2)", 5.0, 1, F_vac=110100.0, isp_vac=465.5, mod
              eps=(280.0, RL10B + ": area ratio 280:1", "reference"),
              pc=(4.4e6, "Assumed; the source does not give the RL10B-2 chamber pressure", "assumed"),
              L=4.15, de=2.15, emb=0.3, src=RL10B)
+S(st[1], "diameter_m", 5.0, NO_D, "assumed")   # stage_common cites the engine source for it (review round 43, P1)
 S(st[0]["engine"], "thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 S(st[1]["engine"], "thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 r["boosters"] = boosters_block("Five-segment SRB", 2, 2, "solid", propellant="PBAN_AP_AL",
@@ -1901,9 +1927,11 @@ stage_common(st[0], "H3 first stage (2 x LE-9)", 5.2, 2, F_vac=1471000.0, isp_va
              L=3.8, de=2.4, emb=0.4,
              src=H3E + ". SEA-LEVEL Isp 350 s ASSUMED: no sea-level figure was found for the LE-9, and an "
                        "expander-bleed engine with this area ratio loses roughly 75 s at sea level")
+S(st[0], "diameter_m", 5.2, NO_D, "assumed")   # stage_common cites the engine source for it (review round 43, P1)
 stage_common(st[1], "H3 second stage (LE-5B-3)", 5.2, 1, F_vac=137000.0, isp_vac=448.0, mode="vacuum",
              eps=(110.0, "Assumed (LE-5B-3)", "assumed"),
              pc=(3.6e6, "Assumed", "assumed"), L=2.8, de=1.6, emb=0.3, src=H3E)
+S(st[1], "diameter_m", 5.2, NO_D, "assumed")   # stage_common cites the engine source for it (review round 43, P1)
 S(st[0]["engine"], "thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 S(st[1]["engine"], "thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 r["boosters"] = boosters_block("SRB-3", 4, 4, "solid", propellant="HTPB_AP_AL20",

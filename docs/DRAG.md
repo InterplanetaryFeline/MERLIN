@@ -1,6 +1,6 @@
 # Drag estimated from the vehicle's geometry
 
-Since v1.1 the ascent trajectory takes its drag coefficient from the shape of the vehicle being flown. This page
+The ascent trajectory takes its drag coefficient from the shape of the vehicle being flown. This page
 says how, where each relation comes from, and how far the result is from published data. The numbers are generated
 by `tools/validate_drag.py` into [`DRAG_VALIDATION_DATA.md`](DRAG_VALIDATION_DATA.md); **nothing was tuned to
 them**.
@@ -11,9 +11,9 @@ If you read one section, read §4.
 
 ## 1. Why
 
-Until v1.1 every design was flown on one curve: the Titan II drag coefficient Edberg & Costa print in Fig. 6.13
-(p.361). It is exact as printed, and it is one vehicle's. A 1.2 m smallsat launcher, a hammerhead heavy-lifter and
-a core with four strap-ons all got it.
+Edberg & Costa print one drag curve: the Titan II drag coefficient in Fig. 6.13 (p.361). It is exact as printed, and
+it is one vehicle's. Flown on it, a 1.2 m smallsat launcher, a hammerhead heavy-lifter and a core with four strap-ons
+would all get it. It is still available as `book_titan2`.
 
 Edberg & Costa have no method for doing better. Sec. 6.4.1 (p.358) lists wind-tunnel testing, a literature search, "or
 ... a drag prediction program such as Missile DATCOM". So what follows is **not an Edberg & Costa method**, and the method
@@ -170,8 +170,8 @@ were not collected. For the vehicles this tool is mainly for, the build-up is ch
   <!--v:cell:docs/DRAG_VALIDATION_DATA.md#3.|validation/electron.yaml|Drag loss, Titan II curve [m/s]-->80<!--/v--> on the Titan II curve, and the speed in hand changes by <!--v:cell:docs/DRAG_VALIDATION_DATA.md#3.|validation/electron.yaml|Change in speed in hand [m/s]-->-163<!--/v--> m/s.
 * **Most of that is the assumed nose.** The Electron design carries a nose 0.8 diameters long, marked `assumed`.
   At 2.0 diameters, nearer a real fairing, the drag loss falls from <!--v:cell:docs/DRAG_VALIDATION_DATA.md#3.|validation/electron.yaml|Drag loss, build-up [m/s]-->189<!--/v--> to <!--v:cell:docs/DRAG_VALIDATION_DATA.md#3.|validation/electron.yaml with the nose lengthened|Drag loss, build-up [m/s]-->86<!--/v--> m/s. `fairing.nose_length_over_D` is
-  an `assumed` input in nearly every shipped design, and until v1.1 it only affected the drawing and the fairing
-  mass. **It now decides the drag of a small vehicle. Set it from your fairing.**
+  an `assumed` input in nearly every shipped design, and besides the drawing and the fairing mass **it decides the drag
+  of a small vehicle. Set it from your fairing.**
 
 The sizing loop is unaffected, unless the simulated loss method is chosen: it takes its ascent losses from Edberg & Costa's regression.
 The trajectory, the loads at max-q, the stability and control assessment, the payload environment and the

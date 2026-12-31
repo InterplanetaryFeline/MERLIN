@@ -491,7 +491,7 @@ stages:
     v: 2.44
     u: m
     d: Stage external diameter
-    s: 'Wikipedia ''Delta II'': RS-27A 1,054 kN, first-stage Isp 302 s; sea-level Isp 255 s ASSUMED'
+    s: 'Wikipedia ''Delta II'': first-stage diameter 2.44 m'
     t: reference
   structure_mode:
     v: bottom_up
@@ -887,8 +887,8 @@ stages:
     v: 2.44
     u: m
     d: Stage external diameter
-    s: 'Wikipedia ''Delta II'': AJ10-118K 43.6 kN, Isp 319 s'
-    t: reference
+    s: Assumed equal to the first stage
+    t: assumed
   structure_mode:
     v: bottom_up
     u: '-'

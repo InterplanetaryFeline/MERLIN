@@ -62,6 +62,25 @@ def options(given: dict | None) -> dict:
     return out
 
 
+def unknown(given: dict | None) -> str | None:
+    """What in the poster options sent is not a poster option, in words, or None. options() fills such gaps with the
+    defaults, which the API answered with a default poster and no word: theme 'neon' and page 'A9' (review round 42,
+    N3). The page offers only the listed values, so this speaks to an API caller."""
+    g = dict(given or {})
+    allowed = {"theme": THEMES, "capability": plots.CAPABILITY_KINDS, "trajectory": plots.TRAJECTORY_KINDS, "page": PAGE_SIZES}
+    for k, v in g.items():
+        if k in allowed:
+            if v not in allowed[k]:
+                return f"poster option {k} is {v!r}: it is one of {', '.join(map(str, allowed[k]))}"
+        elif k == "blocks":
+            bad = [b for b in (v or {}) if b not in BLOCKS] if isinstance(v, dict) else ["(not a table of blocks)"]
+            if bad:
+                return f"poster block {bad[0]} is not one: the blocks are {', '.join(BLOCKS)}"
+        elif k not in DEFAULTS:
+            return f"{k!r} is not a poster option: they are {', '.join(DEFAULTS)}"
+    return None
+
+
 class Page:
     """Millimetre coordinates on the figure, measured from the top-left corner of the page."""
 

@@ -67,12 +67,35 @@ def _parsed(path):
     """The parsed YAML of a file, kept while the file is unchanged. Parsing the assumptions file is most of what
     loading a design costs (about a second, against 20 ms to size it), and the GUI's live preview loads the design
     on every change. Keyed on the modification time and size, so an edited file is read again; callers get a copy."""
-    st = os.stat(path)
+    try:
+        st = os.stat(path)
+    except FileNotFoundError:
+        # the command line printed a Python trace for a design that does not exist (review round 43, K1)
+        raise ConfigError(f"there is no file {path}: give the path of a .yaml design, for example "
+                          "config/default_design.yaml") from None
     key = (os.path.abspath(path), st.st_mtime_ns, st.st_size)
     hit = _PARSED.get(key[0])
     if hit is None or hit[0] != key:
-        with open(path, "r", encoding="utf-8") as f:
-            hit = (key, yaml.load(f, Loader=_Loader))
+        # a folder, a file that is not YAML, or YAML with a syntax error printed a Python trace on the command line
+        # (review round 44, K1b): each is refused in words, with the line where YAML gave up
+        if os.path.isdir(path):
+            raise ConfigError(f"{path} is a folder: give the path of a .yaml design file in it")
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                doc = yaml.load(f, Loader=_Loader)
+        except yaml.YAMLError as ex:
+            mark = getattr(ex, "problem_mark", None)
+            where = f" line {mark.line + 1}" if mark is not None else ""
+            what = getattr(ex, "problem", None) or str(ex).splitlines()[0]
+            raise ConfigError(f"{os.path.basename(path)}{where} is not valid YAML: {what}") from None
+        except UnicodeDecodeError:
+            raise ConfigError(f"{os.path.basename(path)} is not a text file: give the path of a .yaml design") from None
+        except PermissionError:
+            raise ConfigError(f"{path} cannot be read (permission denied)") from None
+        if not isinstance(doc, dict):
+            raise ConfigError(f"{os.path.basename(path)} is not a MERLIN design: a design file is a YAML mapping of "
+                              "annotated inputs, as config/default_design.yaml is")
+        hit = (key, doc)
         _PARSED[key[0]] = hit
     return hit[1]
 
@@ -673,7 +696,15 @@ def build_spec(design: dict, assump: dict, reg: list | None = None, name: str = 
             stages.append(_build_solid_stage(i, sd, ctx))
             continue
         tk = _need(sd, "tank", ctx)
-        mat = mats[_need(tk, "material", ctx + ".tank")]
+        mname = _need(tk, "material", ctx + ".tank")
+        if mname not in mats:
+            # a bare KeyError with a traceback, on sizing, saving and opening the design (review round 50, K1)
+            ex = ConfigError(f"{ctx}.tank.material is '{mname}', which is not in the tank-material library: pick one "
+                             f"of {', '.join(mats)}, or add it to your library first (Library, in the top bar)",
+                             field=f"{ctx}.tank.material")
+            ex.options = [{"label": f"Use {m}", "path": f"{ctx}.tank.material", "value": m} for m in list(mats)[:6]]
+            raise ex
+        mat = mats[mname]
         tank = TankSpec(
             arrangement=_need(tk, "arrangement", ctx + ".tank"), order_bottom_to_top=_need(tk, "order_bottom_to_top", ctx + ".tank"),
             dome_AR=_need(tk, "dome_aspect_ratio", ctx + ".tank"),
@@ -776,11 +807,64 @@ def build_spec(design: dict, assump: dict, reg: list | None = None, name: str = 
     return spec
 
 
+def _is_number(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def _numbers(design: dict, own: list, overrides: dict, design_path) -> None:
+    """Text where a number belongs is refused here, naming the input, instead of reaching the sizing as a string and
+    failing there with a TypeError (review round 41, C2: "abc" for a tank diameter, sent to the API or written in the
+    file). A number written as text ("5.4") is read as the number; one with a decimal comma ("5,4") is refused with the
+    number offered, as the length limits already were. An input with units is a number; so is one the design file itself
+    gives as a number. The length limits keep their own check (LENLIMIT), which also takes "empty for no limit"."""
+    rows = {r["path"]: r for r in own if not re.search(r"(^|\.)max_[a-z_]*length_m$", r["path"])}
+
+    def unit(units):
+        return f", in {units}" if units not in ("-", "") else ""
+
+    def comma(v, path):
+        try:
+            n = float(v.replace(",", ".")) if "," in v and "." not in v else None
+        except ValueError:
+            return []
+        return [] if n is None else [{"label": f"Set it to {n:g}", "path": path, "value": n, "note": "the decimal comma read as a point"}]
+
+    seen = set()
+    for k, v in overrides.items():
+        path = re.sub(r"\.(\d+)(?=\.|$)", r"[\1]", str(k))
+        seen.add(path)
+        r = rows.get(path)
+        if not isinstance(v, str) or r is None:
+            continue
+        units = str(r["units"]).strip()
+        if units in ("-", "") and not _is_number(r["value"]):
+            continue
+        try:
+            x = float(v)
+            deep_set(design, path, int(x) if isinstance(r["value"], int) and not isinstance(r["value"], bool) and x.is_integer() else x)
+        except ValueError:
+            ex = ConfigError(f"{path} is '{v}': it is a number{unit(units)}", field=path)
+            ex.options = comma(v, path) + ([{"label": f"Put back the design's own value, {r['value']:g}", "path": path,
+                                             "value": r["value"], "note": "the value in the design file"}]
+                                           if _is_number(r["value"]) else [])
+            raise ex from None
+    for r in own:
+        v, units = r["value"], str(r["units"]).strip()
+        if r["path"] in seen or r["path"] not in rows or not isinstance(v, str) or units in ("-", ""):
+            continue
+        try:
+            deep_set(design, r["path"], float(v))
+        except ValueError:
+            raise ConfigError(f"{r['path']} is '{v}' in {Path(design_path).name}: it is a number{unit(units)}. Correct it "
+                              "in the file, in any text editor", field=r["path"]) from None
+
+
 def load_design(design_path, assumptions_path, overrides: dict | None = None) -> VehicleSpec:
     """Load, optionally override (dotted paths on the *unwrapped* design dict), and build a VehicleSpec."""
     from . import user_library as _ul
     reg = []
     design, meta, reg = load_yaml_annotated(design_path, reg)
+    own = list(reg)                     # the design file's own leaves, before the assumptions are added
     assump, _, reg = load_yaml_annotated(assumptions_path, reg,
                                          extra=_ul.extra_entries((meta or {}).get("_library")))
     if overrides:
@@ -794,6 +878,7 @@ def load_design(design_path, assumptions_path, overrides: dict | None = None) ->
                 deep_set(assump, k, v)
             else:
                 deep_set(design, k, v)
+    _numbers(design, own, overrides or {}, design_path)
     # real engines and motors, if the design names any: fills only what the design left out, and records every
     # filled value in the input register with the database row's own source (see engine_db)
     # the engine database and the propellant-combination library are resolved inside build_spec

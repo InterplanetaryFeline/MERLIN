@@ -98,6 +98,25 @@ def window_error_text(ex: BaseException, webview2: bool | None, log_path: str) -
     return f"MERLIN could not open its window.\n\n{why}\n\nDetails: {ex}\nLog: {log_path}"
 
 
+# Closing the window with edits not saved asks first (review round 51, W1). The page reports what is unsaved through
+# js_api each time it changes; the closing handler runs on the window's own thread, where asking the page would wait
+# for itself, so it reads the last report instead.
+_UNSAVED = {"what": ""}
+
+
+class _Api:
+    def set_unsaved(self, what):
+        _UNSAVED["what"] = str(what or "")
+
+
+def _on_closing(win):
+    what = _UNSAVED["what"]
+    if not what:
+        return True
+    return bool(win.create_confirmation_dialog(
+        "Close MERLIN?", f"This design has changes that are not saved: {what}. Close anyway and lose them?"))
+
+
 def main() -> int:
     workdir = os.path.join(ROOT, "outputs", "gui")
     redirect_missing_streams(os.path.join(workdir, "merlin.log"))
@@ -121,7 +140,9 @@ def main() -> int:
         return 1
 
     webview.settings["ALLOW_DOWNLOADS"] = True                      # reports, workbooks and CAD files
-    webview.create_window(f"MERLIN {__version__}", url, width=1400, height=900, min_size=(900, 600))
+    win = webview.create_window(f"MERLIN {__version__}", url, width=1400, height=900, min_size=(900, 600),
+                                js_api=_Api())
+    win.events.closing += lambda: _on_closing(win)
     try:
         webview.start(gui="edgechromium" if os.name == "nt" else None)
     except Exception as ex:                                         # noqa: BLE001 - shown, not hidden

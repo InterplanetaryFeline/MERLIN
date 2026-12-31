@@ -15,6 +15,7 @@ needs it is asked for.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
@@ -326,18 +327,40 @@ def _store():
 
 
 def _safe(name):
-    s = re.sub(r"[^A-Za-z0-9_. -]+", "", str(name or "")).strip().replace(" ", "_")
-    if not s:
+    """The file name of a saved comparison. Letters of any alphabet are kept, and a name with none left ('🚀') gets a
+    short hash: '火箭' was refused as "give the comparison a name", and 'Ракета 2' saved as 2.json, where '火箭 2' would
+    have landed on it too (review round 44, U2)."""
+    text = str(name or "").strip()
+    if not text:
         raise ValueError("give the comparison a name")
-    return s[:80]
+    s = re.sub(r"[^\w. -]+", "", text).strip().replace(" ", "_").strip("._")
+    return s[:80] if s else "comparison-" + hashlib.sha1(text.encode("utf-8")).hexdigest()[:8]
 
 
-def save(name, config: dict) -> str:
-    """Keep a comparison (its designs, groups and parameters) as JSON in designs/comparisons/."""
+class ComparisonExists(ValueError):
+    """A comparison of that name is already kept: the page asks before replacing it, as Save does for a design."""
+
+
+def save(name, config: dict, replace: bool = False) -> str:
+    """Keep a comparison (its designs, groups and parameters) as JSON in designs/comparisons/. One of the same name is
+    replaced only when asked: a second save with no designs emptied the first without a word (review round 42, N2)."""
     path = os.path.join(_store(), _safe(name) + ".json")
+    if os.path.exists(path) and _stored_name(path) not in (None, str(name)):
+        # another name that comes to the same file name: it gets a file of its own, not the other one's (round 44, U2)
+        path = os.path.join(_store(), _safe(name) + "-" + hashlib.sha1(str(name).encode("utf-8")).hexdigest()[:8] + ".json")
+    if os.path.exists(path) and replace is not True:
+        raise ComparisonExists(f"a comparison called '{name}' is already saved")
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
         json.dump({"name": str(name), "config": config}, fh, indent=1)
     return path
+
+
+def _stored_name(path):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh).get("name")
+    except (OSError, ValueError, AttributeError):
+        return None
 
 
 def saved() -> list:

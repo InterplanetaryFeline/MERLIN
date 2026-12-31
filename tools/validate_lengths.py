@@ -64,6 +64,8 @@ def measure():
         try:
             total, own, _ = layout(key, r)
         except Exception as ex:                                              # noqa: BLE001 - reported, not hidden
+            import data_stamp                                                # a bug or a memory failure stops the stamp
+            data_stamp.refusal(ex, key)
             rows.append({"key": key, "title": r["title"], "error": f"{type(ex).__name__}: {ex}"[:120]})
             continue
         rows.append({"key": key, "title": r["title"], "ref": r["length"][0], "total": total, "own": own,
@@ -108,4 +110,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    import data_stamp                      # which code made the file (tests/test_data_stamps.py)
+    _stamp = data_stamp.begin("docs/LENGTH_VALIDATION.md")
+    rc = main()
+    data_stamp.finish(_stamp, ok=rc in (None, 0), why='the tool did not finish')
+    sys.exit(rc)

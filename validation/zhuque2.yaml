@@ -489,7 +489,7 @@ stages:
     v: 3.35
     u: m
     d: Stage external diameter
-    s: 'Wikipedia ''Zhuque-2'': 4 x TQ-12. Wikipedia ''TQ-12'' infobox (read 2026-12-17): 658 kN sea level, 745 kN vacuum for the sea-level nozzle, Isp 284.5 s sea level'
+    s: 'Wikipedia ''Zhuque-2'': diameter 3.35 m'
     t: reference
   structure_mode:
     v: bottom_up
@@ -885,8 +885,7 @@ stages:
     v: 3.35
     u: m
     d: Stage external diameter
-    s: 'Wikipedia ''TQ-12'' infobox (read 2026-12-17): 785 kN for the vacuum nozzle, Isp 337 s vacuum; everydayastronaut: outlet diameter 1.5 m. The 80 kN TQ-11 vernier (Wikipedia ''TQ-11'', also 337 s) is NOT modelled: it
-      would add about 10 % to the stage''s thrust'
+    s: 'Wikipedia ''Zhuque-2'': diameter 3.35 m'
     t: reference
   structure_mode:
     v: bottom_up

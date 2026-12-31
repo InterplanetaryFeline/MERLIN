@@ -84,11 +84,21 @@ def sensitivity(path, frac=0.10):
     return (bumped - base) / base / frac
 
 
+_WHY = [""]                                  # why no stamp is written, for the __main__ block
+
+
 def main():
+    """True when the file was written from sizing results made by the code as it is now."""
     if not os.path.exists(RESULTS):
         print("run tools/run_validation.py first")
-        return
-    V = json.load(open(RESULTS, encoding="utf-8"))["vehicles"]
+        _WHY[0] = "there are no sizing results"
+        return False
+    D = json.load(open(RESULTS, encoding="utf-8"))
+    import data_stamp
+    ok, _WHY[0] = data_stamp.results_current(D)
+    if not ok:
+        print("WARNING: " + _WHY[0])
+    V = D["vehicles"]
     rows = []
     for key, d in sorted(V.items()):
         path = os.path.join(VAL, key + ".yaml")
@@ -136,6 +146,7 @@ def main():
         json.dump(rows, f, indent=1)
     print("\nwrote outputs/validation/error_attribution.json")
     write_doc(rows)
+    return ok
 
 
 def write_doc(rows):
@@ -165,6 +176,9 @@ def write_doc(rows):
 
 
 if __name__ == "__main__":
-    main()
+    import data_stamp                      # which code made the file (tests/test_data_stamps.py)
+    _stamp = data_stamp.begin("docs/ERROR_ATTRIBUTION_DATA.md")
+    rc = main()
+    data_stamp.finish(_stamp, ok=rc is True, why=_WHY[0])
     import doc_tables                      # the documents that show this data (tests/test_doc_tables.py)
     doc_tables.refresh()

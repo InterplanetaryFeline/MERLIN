@@ -293,6 +293,43 @@ dialog input,dialog textarea{width:100%;border:1px solid var(--line);border-radi
    designs/gui_settings.json, because the desktop window keeps no browser storage between launches. The application is
    dark; the drawings and charts - the vehicle preview, the figures, the report, the poster - stay on white, like sheets
    on a dark desk: their colours are the documents' own, and they print and export as they are drawn. ---- */
+/* the documentation viewer (the Docs button, 2026-12-31) */
+#docsBtn{display:inline-flex;align-items:center;gap:5px}
+#docsBtn svg{width:15px;height:15px}
+dialog#dlgDocs{max-width:none;width:94vw;height:90vh}
+#dlgDocs[open]{display:flex;flex-direction:column}
+#dlgDocs .dhead{display:flex;align-items:center;gap:8px;padding:9px 14px;border-bottom:1px solid var(--line)}
+#dlgDocs .dhead h3{margin:0;flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dlgDocs .dmain{display:flex;flex:1;min-height:0}
+#docSide{width:270px;flex:none;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#docSide input{margin:9px;width:auto;border:1px solid var(--line);border-radius:3px;padding:5px 7px}
+#docList{overflow:auto;flex:1;padding:0 6px 10px}
+#docList .dgrp{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:10px 6px 3px}
+#docList button{display:block;width:100%;text-align:left;border:0;background:none;padding:4px 8px;border-radius:3px;
+  color:var(--ink);font-size:12.5px;cursor:pointer}
+#docList button:hover{background:var(--hair)}
+#docList button.on{background:var(--accent2);color:#fff}
+html[data-theme="dark"] #docList button.on{background:#2b5fa8}   /* 4.5:1 and more (review round 49, C1) */
+#docList .snip{font-size:11.5px;color:var(--muted);padding-left:16px}
+#docBody{flex:1;overflow:auto;padding:4px 26px 30px;line-height:1.5;font-size:13.5px;min-width:0}
+#docBody h1{font-size:21px;margin:16px 0 10px}
+#docBody h2{font-size:17px;margin:22px 0 8px;padding-bottom:3px;border-bottom:1px solid var(--hair)}
+#docBody h3{font-size:14.5px;margin:18px 0 6px}
+#docBody h4,#docBody h5,#docBody h6{font-size:13.5px;margin:14px 0 5px}
+#docBody code{background:var(--hair);padding:1px 4px;border-radius:3px;font-size:12px}
+#docBody pre{background:var(--hair);padding:9px 11px;border-radius:4px;overflow:auto;font-size:12px}
+#docBody pre code{background:none;padding:0}
+#docBody pre.plain{white-space:pre-wrap;font-size:12.5px}
+#docBody .tw{overflow:auto;margin:8px 0}
+#docBody table{border-collapse:collapse;font-size:12.5px}
+#docBody th,#docBody td{border:1px solid var(--line);padding:3px 7px;vertical-align:top}
+#docBody th{background:var(--hair);color:var(--ink);position:static;font-size:12px}   /* the app's th is white on its blue (review round 49, V1) */
+#docBody tbody tr:nth-child(even) td{background:none}
+#docBody blockquote{margin:8px 0;padding:2px 12px;border-left:3px solid var(--line);color:var(--muted)}
+#docBody img{max-width:100%}
+#docBody a{color:var(--accent2)}
+#docBody .nolink{border-bottom:1px dotted var(--muted);cursor:help}
+#docBody .hit{background:#fde68a;color:#16202b}
 html[data-theme="dark"]{color-scheme:dark;
   --ink:#d9e0e8; --muted:#97a5b4; --line:#3a4654; --hair:#2b343f;
   --accent:#172a47; --accent-ink:#9cc0ef; --accent2:#4f86d0; --desk:#12171d; --paper:#1a2028;
@@ -379,6 +416,7 @@ html[data-theme="dark"] #view iframe{filter:invert(.9) hue-rotate(180deg)}
   <button class="ghost" id="saveAs" title="Save under a different name and work on that one">Save as&hellip;</button>
   <button class="ghost attn" id="attn" hidden></button>
   <span class="sp"></span>
+  <button class="ghost" id="docsBtn" title="Read MERLIN's documentation: the user manual, the accuracy record and every other document"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>Docs</button>
   <button class="ghost" id="themeBtn" aria-label="Switch between light and dark mode"></button>
   <button class="ghost" id="libBtn" title="Add your own fuels, oxidisers, tank materials and countries">Library&hellip;</button>
   <button class="ghost" id="studiesBtn">Analyses&hellip;</button>
@@ -453,11 +491,27 @@ html[data-theme="dark"] #view iframe{filter:invert(.9) hue-rotate(180deg)}
   <button id="unsavedDiscard">Don't save</button><button class="primary" id="unsavedSave">Save</button></div></dialog>
 
 <dialog id="dlgLibrary"><div class="bd">
-  <h3>My library: your own propellants and tank materials</h3>
+  <h3>My library: your own propellants, tank materials and countries</h3>
   <p class="small">An entry added here appears in the fuel, oxidiser and material dropdowns of every design, marked
      "(my library)". A design saved with it carries a copy, so it still opens on another computer.</p>
   <div id="libBody"></div>
 </div><div class="ft"><button id="libCancel">Close</button><button class="primary" id="libGo">Add to my library</button></div></dialog>
+
+<dialog id="dlgDocs" aria-labelledby="docTitle">
+  <div class="dhead">
+    <button id="docBack" title="Back to the document you were reading" disabled>&larr; Back</button>
+    <h3 id="docTitle">Documentation</h3>
+    <span class="small" id="docPath"></span>
+    <button id="docsClose">Close</button>
+  </div>
+  <div class="dmain">
+    <div id="docSide">
+      <input id="docFind" type="search" placeholder="Search every document" aria-label="Search every document">
+      <div id="docList"></div>
+    </div>
+    <div id="docBody" tabindex="0"></div>
+  </div>
+</dialog>
 
 <dialog id="dlgCea"><div class="bd">
   <h3 id="ceaTitle">Estimate the engine with NASA CEA</h3>
@@ -524,7 +578,7 @@ function cadButtons(r) {
       title: f.available ? f.label
            : `${f.fmt.toUpperCase()} needs a geometry kernel. ${(S.cad.kernel || {}).reason || ""} `
              + `Install it with: ${(S.cad.kernel || {}).install || "pip install cadquery"}`,
-      onclick: () => { if (f.available) location.href = `/api/cad?token=${r.token}&fmt=${f.fmt}`; }});
+      onclick: () => { if (f.available) download(`/api/cad?token=${r.token}&fmt=${f.fmt}`); }});
     if (!f.available) { b.disabled = true; b.style.opacity = 0.45; }
     return b;
   });
@@ -614,7 +668,7 @@ function kspPanel(r) {
         } catch (e) { msg.textContent = "Not installed: " + e.message; }
       }}),
     el("button", {text: "Download zip", title: "The same files, to unzip into the game folder yourself",
-                  onclick: () => location.href = `/api/ksp?token=${r.token}`})]));
+                  onclick: () => download(`/api/ksp?token=${r.token}`)})]));
   box.append(msg);
   return box;
 }
@@ -655,7 +709,10 @@ function gmatPanel(r) {
   if (!i.longitude_known && K.longitude === "")
     box.append(el("p", {class: "lvl-WARNING small", text: "This design gives no longitude, so 0° is used. The orbit's shape stays right, but not where it passes over the Earth."}));
   const rows = [
-    ["Orbit", `${fmt(i.perigee_m / 1e3, 1)} × ${fmt(i.apogee_m / 1e3, 1)} km at ${fmt(i.inc_deg, 2)}°`],
+    /* the Summary said 494 x 507 km and this 483.5 x 502.5 km for one flight (review round 48, G1): this is the two-body
+       orbit GMAT is given, the Summary's counts the Earth's bulge in the local pull */
+    ["Orbit, as GMAT is given it (two-body)", `${fmt(i.perigee_m / 1e3, 1)} × ${fmt(i.apogee_m / 1e3, 1)} km at ${fmt(i.inc_deg, 2)}°`
+      + " — the Summary's orbit counts the Earth's bulge in the local pull, so it reads a few km different"],
     ["Orbit reached", `${i.insertion} UTC, ${fmt(i.t_s)} s after lift-off`],
     ["Payload", `${fmt(i.payload_kg)} kg, ${fmt(i.payload_area_m2, 1)} m² of drag area`],
     [`Stage ${i.stage}, empty, with the adapter and residuals`, `${fmt(i.stage_dry_kg)} kg, ${fmt(i.stage_area_m2, 1)} m² of drag area`]];
@@ -665,7 +722,7 @@ function gmatPanel(r) {
   box.append(el("p", {class: "small", text: "Assumed: a drag coefficient of 2.2, and the average shadow of a tumbling cylinder the size of each body."
     + (i.deorbit_kg > 0 ? "" : " To see the last stage come down, tick Bring the last stage down under Mission and size again.")
     + ` Checked with GMAT ${i.tested_with}.`}));
-  box.append(el("button", {text: "Download GMAT script", onclick: () => location.href = `/api/gmat?${gmatQuery(K)}`}));
+  box.append(el("button", {text: "Download GMAT script", onclick: () => download(`/api/gmat?${gmatQuery(K)}`)}));
   return box;
 }
 
@@ -1271,7 +1328,8 @@ function renderBinding() {
   $("#save").textContent = where ? "Save" : "Save…";
   $("#save").title = where
     ? `Overwrite ${where}` + (S.dirty ? " with your changes" : "")
-    : `${S.path} is a shipped file, so Save will ask for a name and keep your version in designs/`;
+    : (S.path.includes("/.drafts/") ? `${S.path} is a working draft`   // not "a shipped file" (review round 43, N5)
+                                     : `${S.path} is a shipped file`) + ", so Save will ask for a name and keep your version in designs/";
   $("#based").textContent = (where ? "editing " : "based on ") + S.path + (S.dirty ? " *" : "");
   $("#based").title = S.meta.description || S.path;
 }
@@ -1558,6 +1616,33 @@ function dragInputFor(path) {
    the draft, and the change counter, which counts values, said nothing had changed (reported 2026-12-23: stage 1 of
    the default switched to solid, Reset did nothing, nothing flagged). The file opened and each shape change are kept
    here until another design is opened or this one is saved; Reset goes back to that file. */
+/* Taking a shape change back borrowed a part from a donor rather than giving the design back: Vega from 4 stages to 3 and
+   back got a solid fourth stage in place of its liquid AVUM (review round 43, W2), Ariane 64's P120C strap-ons came back
+   as 17-tonne generic ones, Electron's stage 2 at 58 t in place of 15 t, Vega's P80 as a generic motor (round 44, W3).
+   The design as it was before each shape change is kept; when a control comes back to a value it had, its row offers
+   that design back, with its own parts and the changes made then. */
+function shapeBefore(control, value, label) {
+  return {control, value, label, path: S.path, overrides: {...S.overrides}, name: $("#name").value || S.meta.name || S.path};
+}
+function shapeRemember(before, now) {
+  S.shapeBack = (S.shapeBack || []).filter(b => !(b.control === before.control && b.value === before.value))
+    .concat(before.value === undefined ? [] : [before]);
+  S.shapeOffer = S.shapeBack.find(b => b.control === before.control && b.value === now) || null;
+}
+function putBackButton(control) {
+  const b = S.shapeOffer;
+  if (!b || b.control !== control) return null;
+  return el("div", {class: "rownote"}, [el("button", {class: "primary", text: `Put back the ${b.label} you had`,
+    title: `${b.name}, with its own parts and the changes you had made then, in place of the part just grafted`,
+    onclick: async () => {
+      const keep = S.shapeOffer;
+      await loadDesign(keep.path, keep.path.includes("/.drafts/"));
+      S.overrides = {...keep.overrides};
+      renderInputs(); countOverrides();
+      busy(false, `Put back the ${keep.label} you had`);
+    }})]);
+}
+
 async function loadShapeDraft(path, field, what) {
   const origin = S.shapeOrigin || {path: S.path, changes: []};
   await loadDesign(path, true);
@@ -1569,6 +1654,8 @@ const shapeChanged = path => !!(S.shapeOrigin && S.shapeOrigin.changes.some(c =>
 
 async function switchStageType(index, to) {
   busy(true, `converting stage ${index + 1} to ${to}`);
+  const typeNow = (S.items.find(i => i.path === `stages[${index}].stage_type`) || {}).value || "liquid";
+  const before = shapeBefore(`stages[${index}].stage_type`, typeNow, `${typeNow} stage ${index + 1}`);
   try {
     const out = await api("/api/stage_type", {method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({path: S.path, overrides: S.overrides, index, to})});
@@ -1576,6 +1663,7 @@ async function switchStageType(index, to) {
     const prevName = $("#name").value || S.meta.name || "";
     const lockWas = {...S.diaLock};
     await loadShapeDraft(out.path, `stages[${index}].stage_type`, `stage ${index + 1} ${to}`);
+    shapeRemember(before, to);
     if (lockWas.on) { S.diaLock.on = true; applyLock(lockWas.value); }   // a shape change keeps the lock
     $("#name").value = prevName;                 // the draft has no name of its own; keep theirs for Save as
     /* the blanks of a half-filled brief do not go into the draft, because a document with a blank required
@@ -1606,6 +1694,7 @@ async function setStageCount(n) {
   const now = S.stageCount ? S.stageCount.n : null;
   if (n === now) return;
   busy(true, `rebuilding as a ${n}-stage vehicle`);
+  const before = shapeBefore("stage_count", now, `${now}-stage design`);
   try {
     const out = await api("/api/stage_count", {method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({path: S.path, overrides: S.overrides, count: n})});
@@ -1613,6 +1702,7 @@ async function setStageCount(n) {
     const prevName = $("#name").value || S.meta.name || "";
     const lockWas = {...S.diaLock};
     await loadShapeDraft(out.path, "stage_count", `${n} stages`);
+    shapeRemember(before, n);
     if (lockWas.on) { S.diaLock.on = true; applyLock(lockWas.value); }   // a shape change keeps the lock
     $("#name").value = prevName;                 // the draft has no name of its own; keep theirs for Save as
     const byPath = {};
@@ -1647,7 +1737,9 @@ function stageCountRow() {
                                           + " and removed from the top; the delta-v split follows."}));
   lbl.append(el("div", {class: "path", text: "stages[] - the shape of the design, not a value in it"}));
   if (S.stageNote) lbl.append(el("div", {class: "rownote", text: S.stageNote}));
-  const sel = el("select", {onchange: e => setStageCount(Number(e.target.value))});
+  const back = putBackButton("stage_count");
+  if (back) lbl.append(back);
+  const sel = el("select", {onchange: e => setStageCount(Number(e.target.value)), "aria-label": "Number of stages"});
   for (let i = sc.min; i <= sc.max; i++) {
     sel.append(el("option", {value: String(i), text: i === 1 ? "1 stage" : `${i} stages`}));
   }
@@ -1666,6 +1758,7 @@ async function setBoosters(kind) {
   const now = S.boosters ? S.boosters.kind : null;
   if (kind === now) return;
   busy(true, kind ? `fitting ${kind} strap-on boosters` : "removing the strap-on boosters");
+  const before = shapeBefore("boosters", now, now ? `${now} strap-on boosters` : "design without strap-ons");
   try {
     const out = await api("/api/boosters", {method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({path: S.path, overrides: S.overrides, kind})});
@@ -1673,6 +1766,7 @@ async function setBoosters(kind) {
     const prevName = $("#name").value || S.meta.name || "";
     const lockWas = {...S.diaLock};
     await loadShapeDraft(out.path, "boosters", kind ? `${kind} strap-ons` : "no strap-ons");
+    shapeRemember(before, kind);
     if (lockWas.on) { S.diaLock.on = true; applyLock(lockWas.value); }   // a shape change keeps the lock
     $("#name").value = prevName;                 // the draft has no name of its own; keep theirs for Save as
     const byPath = {};
@@ -1707,7 +1801,9 @@ function boosterRow() {
                                           + " fitted."}));
   lbl.append(el("div", {class: "path", text: "boosters - a block the design either has or does not"}));
   if (S.boostNote) lbl.append(el("div", {class: "rownote", text: S.boostNote}));
-  const sel = el("select", {onchange: e => setBoosters(e.target.value || null)});
+  const backB = putBackButton("boosters");
+  if (backB) lbl.append(backB);
+  const sel = el("select", {onchange: e => setBoosters(e.target.value || null), "aria-label": "Strap-on boosters"});
   sel.append(el("option", {value: "", text: "None - core stages only"}));
   for (const k of (b.kinds || ["solid", "liquid"])) {
     sel.append(el("option", {value: k, text: k === "solid" ? "Solid (cast grain, like Ariane 5's EAPs)"
@@ -2220,7 +2316,8 @@ function inputRow(it) {
   if (other) lbl.append(el("div", {class: "small derived", text: other}));
   lbl.addEventListener("click", () => row.classList.toggle("open"));
   if (isLocked(it.path)) row.classList.add("locked");
-  row.append(lbl, el("div", {class: "unit", text: it.display_units || (it.units === "-" ? "" : it.units)}),
+  /* the split is typed in per cent and the row said nothing (review round 46, A3) */
+  row.append(lbl, el("div", {class: "unit", text: it.path === "vehicle.dv_fractions" ? "%" : it.display_units || (it.units === "-" ? "" : it.units)}),
              el("div", {class: "ctl"}, fieldControl(it)));
   return row;
 }
@@ -2237,6 +2334,8 @@ function fieldNotes(it) {
   const gone = (S.rowNotes[it.path] || "").startsWith("Estimated with NASA CEA")
     && !(it.path in S.overrides && ((S.overrideSources[it.path] || {}).s || "").startsWith("Estimated with NASA CEA"));
   if (S.rowNotes[it.path] && !gone) out.push(el("div", {class: "rownote", text: S.rowNotes[it.path]}));
+  const backT = /^stages\[\d+\]\.stage_type$/.test(it.path) ? putBackButton(it.path) : null;
+  if (backT) out.push(backT);
   for (const c of (S.choiceState.conflicts || []).filter(c => c.field === it.path)) {
     const note = el("div", {class: "rownote" + (c.severity === "warning" ? "" : " bad"),
                             text: c.message + (c.severity === "warning" ? "" : " Change it before sizing.")});
@@ -2249,7 +2348,25 @@ function fieldNotes(it) {
   return out;
 }
 /* The field's control, greyed while a lock holds it, with the revert button once it has been changed. */
+/* A screen reader announced "10000, edit" for the payload: 24 of 26 input fields had no accessible name (review round
+   44, A1). Every control a field builds is named after the field, with its units. */
+function nameControls(node, label) {
+  for (const n of (Array.isArray(node) ? node : [node])) {
+    if (!(n instanceof Element)) continue;
+    const ctrls = n.matches("input,select,textarea") ? [n] : [...n.querySelectorAll("input,select,textarea")];
+    /* the split's boxes all read "Delta-v share per stage" (review round 45, A2): each says which one it is */
+    ctrls.forEach((x, k) => {
+      if (!x.getAttribute("aria-label") && !x.getAttribute("aria-labelledby"))
+        x.setAttribute("aria-label", ctrls.length > 1 ? `${label}, ${k + 1} of ${ctrls.length}` : label);
+    });
+  }
+  return node;
+}
 function fieldControl(it) {
+  const units = it.display_units || (it.units === "-" ? "" : it.units);
+  return nameControls(fieldControlBare(it), it.label + (units ? ` (${units})` : ""));
+}
+function fieldControlBare(it) {
   /* the CSV file row is its load button and the file's name, not a box to type a name in */
   if (it.path === "mission.aerodynamics.csv_file")
     return isLocked(it.path) ? [el("span", {class: "small", text: String(valueOf(it.path) || "no file loaded")})]
@@ -2648,6 +2765,13 @@ function applyOption(o) {
     if (it && JSON.stringify(v) === JSON.stringify(it.value)) delete S.overrides[p]; else S.overrides[p] = v;
     delete S.overrideSources[p];
   }
+  /* a fix that names a combination or a database engine brings what picking it from the dropdown brings: the fuel,
+     oxidiser and mixture ratio, or the engine's figures. Set alone, "Use HTP-90/RP-1" was refused next for the
+     stage's LOX (review round 50, F2) */
+  for (const [p, v] of pairs) {
+    const it = (S.items || []).find(x => x.path === p);
+    if (it && /(propellant_combination|from_database)$/.test(p)) applyCascade(it, v);
+  }
   renderInputs(); countOverrides(); gotoField(pairs[0][0]);
   return true;
 }
@@ -2906,6 +3030,7 @@ async function api(path, opts) {
     err.options = j.options || null;
     err.fields = j.fields || null;           // every input the refusal names, not only the first
     err.suggest = j.suggest || null;         // a value that would be taken (a group name)
+    err.exists = !!j.exists;                 // a name already taken: the page can ask before replacing
     throw err;
   }
   return j;
@@ -2925,7 +3050,8 @@ async function loadDesign(path, shapeDraft = false) {
   busy(true, "loading");
   try {
     const d = await api("/api/design?path=" + encodeURIComponent(path));
-    if (!shapeDraft) S.shapeOrigin = null;     // another design, or this one saved: its shape is now the file's
+    if (!shapeDraft) { S.shapeOrigin = null; S.shapeBack = []; }   // another design, or this one saved: its shape is now the file's
+    S.shapeOffer = null;
     S.path = path; S.items = d.items; S.meta = d.meta || {}; S.overrides = {}; S.tankPrev = {}; S.pvBaseWarn = null;
     S.overrideSources = {};
     S.sens = null; S.study = null;
@@ -3130,7 +3256,11 @@ function errorBox(e, lead) {
     if (!(f in S.overrides)) continue;
     const it = S.items.find(i => i.path === f);
     if (!it) continue;
-    const shown = it.value === null || it.value === undefined ? "empty" : (typeof it.value === "number" ? fmt(it.value, it.value < 100 ? 3 : 0) : String(it.value));
+    /* "Put back stage diameter (4.000)" had three decimals and no unit beside "Widen stage 1 to 4.75 m" (round 45, F1) */
+    const u = it.display_units || (it.units === "-" ? "" : it.units);
+    const shown = it.value === null || it.value === undefined ? "empty"
+      : (typeof it.value === "number" ? String(+it.value.toPrecision(6)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f") + (u ? " " + u : "")
+         : String(it.value));
     act.append(el("button", {text: `Put back ${labelOf(f).replace(/^./, c => c.toLowerCase())} (${shown})`,
                              title: "the value in the design file",
                              onclick: () => { revertField(f); renderInputs(); countOverrides(); gotoField(f);
@@ -3236,9 +3366,8 @@ async function posterRefresh() {
   const seq = ++S.poster.seq;
   if (busyEl) busyEl.style.display = "";
   try {
-    const rr = await fetch("/api/poster", {method: "POST", headers: {"Content-Type": "application/json"},
+    const rr = await fetchResult("/api/poster", {method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({token: r.token, options: posterOpts(), format: "svg"})});
-    if (!rr.ok) { const j = await rr.json().catch(() => ({})); throw Error(j.error || ("HTTP " + rr.status)); }
     const blob = await rr.blob();
     if (seq !== S.poster.seq) return;                         // a newer request is on its way
     if (S.poster.url) URL.revokeObjectURL(S.poster.url);
@@ -3320,13 +3449,9 @@ async function renderPoster(v) {
     onclick: async () => {
       busy(true, "writing the PDF …");
       try {
-        const rr = await fetch("/api/poster", {method: "POST", headers: {"Content-Type": "application/json"},
+        const rr = await fetchResult("/api/poster", {method: "POST", headers: {"Content-Type": "application/json"},
           body: JSON.stringify({token: r.token, options: P, format: "pdf"})});
-        if (!rr.ok) { const j = await rr.json().catch(() => ({})); throw Error(j.error || ("HTTP " + rr.status)); }
-        const cd = rr.headers.get("Content-Disposition") || "";
-        const name = (cd.match(/filename="([^"]+)"/) || [])[1] || "vehicle_poster.pdf";
-        const a = el("a", {href: URL.createObjectURL(await rr.blob()), download: name});
-        document.body.append(a); a.click(); a.remove();
+        const name = await saveResponse(rr, "vehicle_poster.pdf");
         busy(false, "poster saved as " + name);
       } catch (e) { busy(false, ""); showError(e); }
     }}));
@@ -3772,7 +3897,7 @@ function trustBox(t) {
      (Saturn V: 2,508 t and 3,022 t), so the losses are named, against the design's own (trust.sized_with). */
   const sizedWith = t.sized_with || "";
   box.append(el("p", {class: "small", text: `MERLIN has sized ${n} real vehicles ` + (t.alike ? `of this kind (${t.kind})` : `(too few have ${t.kind}, so all kinds are counted)`)
-    + `, the same way as this one. ${sizedWith} `
+    + (t.same_losses === false ? ", with the same method. " : ", the same way as this one. ") + `${sizedWith} `
     + `${t.within} of them came out within 10 % of their real lift-off mass. The table shows how far those results were from the real vehicles, and what that could mean for yours.`}));
   for (const o of t.outside.length ? [t.outside] : [])
     box.append(el("p", {class: "note", style: NOTE, text: "Trust this one less: " + o.join("; ") + "."}));
@@ -4423,9 +4548,18 @@ function renderStudies(v) {
     el("span", {class: "grow"}), nm,
     el("button", {text: "Save comparison", title: "Keeps the designs, groups and parameters in designs/comparisons/",
       onclick: async () => {
-        try { const j = await api("/api/comparisons", {method: "POST", headers: {"Content-Type": "application/json"},
-              body: JSON.stringify({name: nm.value, config: {designs: c.designs.filter(d => d.key !== "current"), groups: c.groups}})});
-              c.saved = j.saved; busy(false, "Saved to " + j.path); render(); }
+        /* a name already saved is replaced only when the user says so (review round 42, N2) */
+        const send = replace => api("/api/comparisons", {method: "POST", headers: {"Content-Type": "application/json"},
+              body: JSON.stringify({name: nm.value, replace, config: {designs: c.designs.filter(d => d.key !== "current"), groups: c.groups}})});
+        try {
+          let j;
+          try { j = await send(false); }
+          catch (e) {
+            if (!e.exists) throw e;
+            if (!confirm(`A comparison called "${nm.value}" is already saved. Replace it?`)) return;
+            j = await send(true);
+          }
+          c.saved = j.saved; busy(false, "Saved to " + j.path); render(); }
         catch (e) { c.error = e.message; render(); } }}),
     loadSel]));
   cols.append(brw, grp);
@@ -4438,6 +4572,10 @@ function renderStudies(v) {
 
   /* --- parameter sweeps from a trade-study file: kept, folded */
   const adv = el("details", {class: "fold", style: "margin-top:14px"});
+  /* the page redraws when a sweep finishes, and the fold came back closed over its result (review round 42, G2): it
+     stays as the user left it, and opens for a result */
+  adv.open = !!S.sweepOpen || !!S.study;
+  adv.addEventListener("toggle", () => { S.sweepOpen = adv.open; });
   adv.append(el("summary", {text: "Parameter sweep from a trade-study file (advanced)"}));
   const hold = el("div");
   adv.append(hold);
@@ -4984,9 +5122,11 @@ function render() {
         rows.push(["Orbit reached", "No", "the ascent did not close (see the box above and the Trajectory tab)"]);
       if (ss.trajectory && ss.trajectory.max_q_kPa && ss.trajectory.converged !== false)
         rows.push(["Maximum dynamic pressure", `${fmt(ss.trajectory.max_q_kPa, 1)} kPa`, "from the flown ascent"]);
-      if (ss.control) rows.push(["Worst control authority", fmt(ss.control.controllability, 2),
+      if (ss.control) rows.push(["Worst control authority", fmt(ss.control.controllability, 2)
+          + (ss.control.failed && ss.control.failed.length ? ` (Edberg & Costa's rule of thumb: ≥ ${fmt(ss.control.min_controllability || 2, 1)})` : ""),
         `t = ${fmt(ss.control.t_s, 0)} s, trim ${fmt(ss.control.trim_deg, 2)}°`
-        + (ss.control.trim_note ? ` — ${ss.control.trim_note}` : "")]);
+        + (ss.control.trim_note ? ` — ${ss.control.trim_note}` : "")
+        + (ss.control.failed && ss.control.failed.length ? ` — short of ${ss.control.failed.length} of Edberg & Costa's control rules of thumb, as most real vehicles are in this model (see the Checks sub-tab)` : "")]);
       if (ss.payload_env) rows.push(["Payload load factors", `${fmt(ss.payload_env.axial_g, 1)} g axial, ${fmt(ss.payload_env.lateral_g, 1)} g lateral`, ss.payload_env.event]);
       if (ss.cost) {
         rows.push(["Development", `${fmt(ss.cost.development_wyr)} work-years`, `$${fmt(ss.cost.development_usd / 1e6)} M in ${ss.cost.year} dollars`]);
@@ -5008,11 +5148,11 @@ function render() {
                     title: "Freeze this result: the Summary of every later run shows how far it is from this one",
                     onclick: () => { S.baseline = r; S.baselineAt = new Date().toTimeString().slice(0, 5); render(); }}),
       ...(base ? [el("button", {text: "Clear baseline", onclick: () => { S.baseline = null; S.baselineAt = null; render(); }})] : []),
-      el("button", {text: "Download report", onclick: () => location.href = `/api/report?token=${r.token}&download=1`}),
-      el("button", {text: "Download workbook", onclick: () => location.href = `/api/workbook?token=${r.token}`}),
+      el("button", {text: "Download report", onclick: () => download(`/api/report?token=${r.token}&download=1`)}),
+      el("button", {text: "Download workbook", onclick: () => download(`/api/workbook?token=${r.token}`)}),
       el("button", {text: "Export to MATLAB", title: "The whole vehicle - inputs, results and every analysis run - as one "
         + "MATLAB struct in a .mat file. docs/MATLAB_EXPORT.md describes every field.",
-        onclick: () => location.href = `/api/matlab?token=${r.token}`}),
+        onclick: () => download(`/api/matlab?token=${r.token}`)}),
       ...cadButtons(r),
       el("button", {text: "Export to Kerbal Space Program", id: "kspBtn",
                     title: "Generate this vehicle as KSP parts and a craft file, with MERLIN's masses, thrust and Isp",
@@ -5274,12 +5414,9 @@ function render() {
       onclick: async () => {
         busy(true, "converting the report …");
         try {
-          const rr = await fetch("/api/report_pdf", {method: "POST", headers: {"Content-Type": "application/json"},
-                                                     body: JSON.stringify({token: r.token})});
-          if (!rr.ok) { const j = await rr.json().catch(() => ({})); throw Error(j.error || ("HTTP " + rr.status)); }
-          const blob = await rr.blob();
-          const a = el("a", {href: URL.createObjectURL(blob), download: "design_report.pdf"});
-          document.body.append(a); a.click(); a.remove();
+          const rr = await fetchResult("/api/report_pdf", {method: "POST", headers: {"Content-Type": "application/json"},
+                                                           body: JSON.stringify({token: r.token})});
+          await saveResponse(rr, "design_report.pdf");
         } catch (e) { showError(e); }
         finally { busy(false); }
       }}));
@@ -5366,6 +5503,9 @@ function render() {
 function renderPick() {
   const host = $("#pick"); host.textContent = "";
   const f = $("#pickFilter").value.trim().toLowerCase();
+  /* Open pressed before /api/designs answered said "Nothing matches." and stayed so (review round 41, G1): it says
+     so while the list loads, and init() redraws it when the list arrives */
+  if (!S.designsLoaded) { host.append(el("p", {class: "small", text: "Loading the designs…"})); return; }
   const groups = new Map();
   /* your groups, in order, with the empty ones too, so a group just made is there to be seen (asked 2026-12-28) */
   if (!f) {
@@ -5377,7 +5517,7 @@ function renderPick() {
     if (!groups.has(d.group_label)) groups.set(d.group_label, []);
     groups.get(d.group_label).push(d);
   }
-  if (!groups.size) { host.append(el("p", {class: "small", text: "Nothing matches."})); return; }
+  if (!groups.size) { host.append(el("p", {class: "small", text: f ? "Nothing matches." : "No designs yet: Save as puts one here."})); return; }
   for (const [label, list] of groups) {
     host.append(el("div", {class: "g", text: label}));
     if (!list.length) host.append(el("p", {class: "small", style: "margin:2px 0 4px",
@@ -5401,6 +5541,8 @@ async function init() {
   const d = await api("/api/designs");
   S.designs = d.designs; S.studyDefs = d.studies || []; S.userGroups = d.user_groups || [];
   S.meta_trades = d.trade_studies || [];
+  S.designsLoaded = true;
+  if ($("#dlgOpen").open) renderPick();
   try { S.cad = await api("/api/cad_formats"); } catch (e) { S.cad = null; }
   S.combinations = d.combinations || null;
   S.launchSites = d.launch_sites || null;
@@ -5461,6 +5603,125 @@ if (window.matchMedia) matchMedia("(prefers-color-scheme: dark)").addEventListen
 $("#filter").oninput = renderInputs;
 $("#onlychanged").onchange = renderInputs;
 $("#libBtn").onclick = () => openLibrary(null, null).catch(showError);
+/* the documentation viewer (asked for 2026-12-31): the README, the licence and every document in docs/, which travel
+   beside MERLIN.exe; the server turns the Markdown into HTML (docs_viewer.py), escaped there */
+const DOCS = {list: null, cur: null, back: [], query: ""};
+async function openDocs(name, anchor) {
+  /* the dialog first, so a failure is said inside it rather than behind it (review round 49, X1) */
+  $("#dlgDocs").showModal();
+  try {
+    if (!DOCS.list) DOCS.list = (await api("/api/docs")).docs;
+    if (!DOCS.list.length) throw Error("No documents were found. In the desktop app they are in the docs folder "
+                                       + "beside MERLIN.exe; reinstalling MERLIN puts them back.");
+    if (!DOCS.query) docList();
+    const first = name || DOCS.cur || (DOCS.list.some(d => d.name === "docs/USER_MANUAL.md")
+                                       ? "docs/USER_MANUAL.md" : DOCS.list[0].name);
+    await showDoc(first, anchor, false);
+  } catch (err) {
+    DOCS.list = null;
+    $("#docTitle").textContent = "Documentation";
+    $("#docBody").textContent = "";
+    $("#docBody").append(el("div", {class: "msg bad", text: "The documentation could not be opened: " + err.message}));
+  }
+}
+function docList(found) {
+  const host = $("#docList"); host.textContent = "";
+  if (found) {
+    if (!found.hits.length) {
+      host.append(el("div", {class: "snip", text: `No document holds "${found.query}".`}));
+      return;
+    }
+    for (const h of found.hits) {
+      host.append(el("button", {class: h.name === DOCS.cur ? "on" : "", title: `${h.name}: ${h.count} line(s) hold every word`,
+                                text: h.count ? `${h.title} (${h.count})` : h.title, onclick: () => showDoc(h.name, "").catch(showError)}));
+      for (const s of h.snippets)
+        host.append(el("button", {class: "snip", text: s.text, title: `Line ${s.line} of ${h.name}`,
+                                  onclick: () => showDoc(h.name, s.anchor, true, s.text).catch(showError)}));
+    }
+    if (found.more) host.append(el("div", {class: "snip", text: `and ${found.more} more documents`}));
+    return;
+  }
+  let group = "";
+  for (const d of DOCS.list) {
+    if (d.group !== group) { group = d.group; host.append(el("div", {class: "dgrp", text: group})); }
+    host.append(el("button", {class: d.name === DOCS.cur ? "on" : "", title: d.name, text: d.title,
+                              onclick: () => showDoc(d.name, "").catch(showError)}));
+  }
+}
+function docScroll(anchor, text) {
+  const body = $("#docBody");
+  const at = anchor ? body.querySelector(`[id="doc-${CSS.escape(anchor)}"]`) : null;
+  if (at) at.scrollIntoView({block: "start"}); else body.scrollTop = 0;
+  docMark();
+  /* from a search, the first match in that section, not its heading: a long section (the changelog's) put the match
+     thousands of pixels below where the result landed */
+  if (DOCS.query) {
+    const after = [...body.querySelectorAll(".hit")].filter(h => !at || (at.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING));
+    /* the match on the result's own line: two results in one section both landed on its first match (round 50, S1b) */
+    const squash = s => (s || "").replace(/[\s·|]+/g, "").toLowerCase();
+    const want = squash(text).slice(0, 25);
+    const block = h => h.closest("p,li,td,th,pre,h1,h2,h3,h4,h5,h6") || h;
+    const hit = (want && after.find(h => squash(block(h).textContent).includes(want))) || after[0];
+    if (hit) hit.scrollIntoView({block: "center"});
+  }
+}
+/* the words searched for, marked in the open document so a search result shows where it matched */
+function docMark() {
+  const words = DOCS.query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return;
+  const walk = document.createTreeWalker($("#docBody"), NodeFilter.SHOW_TEXT), nodes = [];
+  while (walk.nextNode()) nodes.push(walk.currentNode);
+  const re = new RegExp("(" + words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "gi");
+  for (const n of nodes) {
+    if (!re.test(n.nodeValue)) continue;
+    re.lastIndex = 0;
+    const frag = document.createDocumentFragment();
+    n.nodeValue.split(re).forEach((part, k) => frag.append(k % 2 ? el("span", {class: "hit", text: part}) : part));
+    n.replaceWith(frag);
+  }
+}
+async function showDoc(name, anchor, push = true, text = "") {
+  const d = await api("/api/doc?name=" + encodeURIComponent(name));
+  if (push && DOCS.cur && (DOCS.cur !== name || anchor))
+    DOCS.back.push({name: DOCS.cur, top: $("#docBody").scrollTop});
+  DOCS.cur = name;
+  $("#docBody").innerHTML = d.html;
+  $("#docTitle").textContent = d.title;
+  $("#docPath").textContent = name;
+  $("#docBack").disabled = !DOCS.back.length;
+  for (const b of $("#docList").querySelectorAll("button:not(.snip)")) b.classList.toggle("on", b.title === name);
+  docScroll(anchor, text);
+}
+$("#docsBtn").onclick = () => openDocs();
+$("#docsClose").onclick = () => $("#dlgDocs").close();
+$("#docBack").onclick = async () => {
+  const prev = DOCS.back.pop();
+  if (!prev) return;
+  await showDoc(prev.name, "", false).catch(showError);
+  $("#docBody").scrollTop = prev.top;
+};
+$("#docBody").addEventListener("click", ev => {
+  const a = ev.target.closest("a");
+  if (!a || a.target === "_blank") return;               // a web link opens in the system browser
+  ev.preventDefault();
+  if (a.dataset.doc) showDoc(a.dataset.doc, a.dataset.anchor || "").catch(showError);
+  else if (a.dataset.anchor !== undefined) {
+    DOCS.back.push({name: DOCS.cur, top: $("#docBody").scrollTop});
+    $("#docBack").disabled = false;
+    docScroll(a.dataset.anchor);
+  }
+});
+let docFindTimer = null;
+$("#docFind").addEventListener("input", ev => {
+  clearTimeout(docFindTimer);
+  docFindTimer = setTimeout(async () => {
+    DOCS.query = ev.target.value.trim();
+    try {
+      if (!DOCS.query) { docList(); await showDoc(DOCS.cur, "", false); return; }
+      docList(await api("/api/docs_search?q=" + encodeURIComponent(DOCS.query)));
+    } catch (err) { showError(err); }
+  }, 250);
+});
 $("#libCancel").onclick = () => $("#dlgLibrary").close();
 $("#libGo").onclick = () => saveLibrary();
 $("#reset").onclick = async () => {
@@ -5538,11 +5799,60 @@ function fillGroups(pick) {
    changes of yours, so a fresh New design opened twice does not ask. Resolves true to go ahead. */
 function unsavedChanges() {
   const blank = new Set(((S.newDesign || {}).blank || []).map(d => d.path));
-  const n = Object.entries(S.overrides || {}).filter(([k, v]) => !(v === null && blank.has(k))).length;
+  /* what the optimiser wrote back after Size is not counted: sizing again makes it again, so closing loses nothing.
+     A value the user edits afterwards loses that source and counts (review round 52, W1b) */
+  const chosen = k => /^Chosen by the .* optimiser/.test(((S.overrideSources || {})[k] || {}).s || "");
+  const n = Object.entries(S.overrides || {}).filter(([k, v]) => !(v === null && blank.has(k)) && !chosen(k)).length;
   const shape = S.shapeOrigin ? S.shapeOrigin.changes.map(c => c.what) : [];
   return [n ? `${n} changed value${n === 1 ? "" : "s"}` : "", shape.length ? `a changed shape (${shape.join(", ")})` : ""]
     .filter(Boolean).join(" and ");
 }
+/* closing the tab or the window with changes not saved asks first (review round 51, W1): the browser asks through
+   beforeunload, the desktop window through js_api, which the page tells whenever what is unsaved changes */
+/* a download is fetched first and saved from memory, so the page never navigates: an error (a result the server
+   no longer keeps, say) is shown here instead of replacing the app, and the close guard is not asked
+   (review rounds 52 W1b and 53 DL1) */
+/* every fetch of a stored result goes through here, so an expired one says what to do in the same words
+   wherever it is asked for: downloads, the poster and the PDFs (review round 54) */
+async function fetchResult(url, init) {
+  const rr = await fetch(url, init);
+  if (!rr.ok) {
+    const j = await rr.json().catch(() => ({}));
+    const msg = j.error || ("HTTP " + rr.status);
+    throw Error(/no such run/.test(msg) ? "This result is no longer kept (the last six sizings are): "
+                                              + "press Size vehicle and try again" : msg);
+  }
+  return rr;
+}
+/* saves a fetched file under the name the server gave it; the object URL is let go once the save has started */
+async function saveResponse(rr, fallback) {
+  const cd = rr.headers.get("Content-Disposition") || "";
+  const name = (cd.match(/filename="([^"]+)"/) || [])[1] || fallback;
+  const href = URL.createObjectURL(await rr.blob());
+  const a = el("a", {href, download: name});
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(href), 60000);
+  return name;
+}
+async function download(url) {
+  busy(true, "preparing the download …");
+  try {
+    const name = await saveResponse(await fetchResult(url), "merlin_download");
+    busy(false, "saved " + name);
+  } catch (e) { busy(false, ""); showError(e); }
+}
+window.addEventListener("beforeunload", e => {
+  if (window.pywebview) return;                      // the desktop window asks in its own closing handler
+  if (unsavedChanges()) { e.preventDefault(); e.returnValue = ""; }
+});
+let _unsavedTold = null;                             // null: a reloaded page tells the window again (W1c)
+setInterval(() => {
+  const api = window.pywebview && window.pywebview.api;
+  if (!api || !api.set_unsaved) return;
+  let u = "";
+  try { u = unsavedChanges(); } catch (_) { return; }
+  if (u !== _unsavedTold) { _unsavedTold = u; api.set_unsaved(u); }
+}, 1000);
 let _afterSave = null;
 function afterSave(ok) { const f = _afterSave; _afterSave = null; if (f) f(ok); }
 function guardUnsaved(what) {

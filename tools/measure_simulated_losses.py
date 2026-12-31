@@ -53,6 +53,8 @@ def measure(key):
             row[col], row[col + "_loss"] = r.glom_kg / glom - 1.0, r.budget.subtotal("loss")
             row[col + "_flies"] = flies(r)
         except Exception as ex:                              # noqa: BLE001 - a refusal is a result here
+            import data_stamp                                # but a bug or a memory failure stops the stamp
+            data_stamp.refusal(ex, f"{key} own split")
             row["why"].append("own split: " + reason(ex))
         try:
             s = load_design(path, V.ASSUMP, ov)
@@ -63,7 +65,12 @@ def measure(key):
             row[col + "_opt_flies"] = flies(r)
             row[col + "_split"] = " / ".join(f"{100 * x:.0f}" for x in q["fractions"])
         except Exception as ex:                              # noqa: BLE001
+            import data_stamp
+            data_stamp.refusal(ex, f"{key} optimised")
             row["why"].append("optimised: " + reason(ex))
+    import data_stamp                                        # a worker's notes go back with its row: the stamp is
+    row["unexpected"] = list(data_stamp._UNEXPECTED)          # decided in the parent process
+    data_stamp._UNEXPECTED.clear()
     print(key, {c: row[c] for c in COLUMNS}, row["why"], file=sys.stderr, flush=True)
     return row
 
@@ -88,6 +95,9 @@ def main():
     keys = sorted(V.reference_tables()[0])
     with ProcessPoolExecutor(int(sys.argv[1]) if len(sys.argv) > 1 else 4) as pool:
         rows = list(pool.map(measure, keys))
+    import data_stamp
+    for r in rows:
+        data_stamp._UNEXPECTED.extend(r.pop("unexpected", []))
     dflt = default_design()
 
     def pct(v):
@@ -134,6 +144,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import data_stamp                      # which code made the file (tests/test_data_stamps.py)
+    _stamp = data_stamp.begin("docs/SIMULATED_LOSSES_DATA.md")
+    rc = main()
+    data_stamp.finish(_stamp, ok=rc in (None, 0), why='the tool did not finish')
     import doc_tables                      # the documents that show this data (tests/test_doc_tables.py)
     doc_tables.refresh()

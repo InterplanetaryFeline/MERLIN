@@ -10,6 +10,12 @@ from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
 OUT = os.path.join(ROOT, "outputs", "validation")
 D = json.load(open(os.path.join(OUT, "validation_results.json"), encoding="utf-8"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import data_stamp                          # noqa: E402 - which code made the file (tests/test_data_stamps.py)
+_stamp = data_stamp.begin("docs/VALIDATION_REPORT_DATA.md")
+_ok, _why = data_stamp.results_current(D)
+if not _ok:
+    print("WARNING: " + _why)
 V, C = D["vehicles"], D["combos"]
 HDR = PatternFill("solid", fgColor="1F3864"); thin = Side(style="thin", color="BFBFBF"); B = Border(left=thin, right=thin, top=thin, bottom=thin)
 CALC = PatternFill("solid", fgColor="F2F2F2")
@@ -196,6 +202,7 @@ L += ["", "## 4. Propellant types on one mission (10 t to 400 km LEO, 28.5 deg, 
 for k, m in C.items():
     L.append(f"| {names[k]} | {m['glom']/1e3:,.1f} | {m['dry_total']/1e3:,.1f} | {m['payload_fraction']*100:.2f} % | {m['length']:.1f} | {m['dv']:,.0f} |")
 open(os.path.join(ROOT, "docs", "VALIDATION_REPORT_DATA.md"), "w", encoding="utf-8", newline="\n").write("\n".join(L))
+data_stamp.finish(_stamp, ok=_ok, why=_why)
 print("\n".join(L))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import doc_tables                          # noqa: E402 - the documents that show this data (tests/test_doc_tables.py)

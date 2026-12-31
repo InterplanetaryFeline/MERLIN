@@ -907,8 +907,8 @@ stages:
     v: 5.0
     u: m
     d: Stage external diameter
-    s: 'config/engine_database.yaml ''RL10B-2'', sourced to Wikipedia ''RL10'': 110.1 kN vac, Isp 465.5 s, area ratio 280:1, dry mass 301 kg, deployed length 4.15 m, exit diameter 2.15 m, O/F 5.88'
-    t: reference
+    s: 'Stage diameter: no source for it is recorded yet (the source cited for this stage gives its engine, not its diameter)'
+    t: assumed
   structure_mode:
     v: bottom_up
     u: '-'

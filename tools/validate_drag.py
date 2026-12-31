@@ -427,7 +427,10 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    import data_stamp                      # which code made the file (tests/test_data_stamps.py)
+    _stamp = data_stamp.begin("docs/DRAG_VALIDATION_DATA.md")
     rc = main()
+    data_stamp.finish(_stamp, ok=rc in (None, 0), why='the tool did not finish')
     import doc_tables                      # the documents that show this data (tests/test_doc_tables.py)
     doc_tables.refresh()
     sys.exit(rc)

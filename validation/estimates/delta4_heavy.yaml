@@ -492,10 +492,8 @@ stages:
     v: 5.1
     u: m
     d: Stage external diameter
-    s: 'ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), para 1.2.1: RS-68A 3,137 kN (705,250 lbf) sea-level thrust, vacuum Isp 411.9 s, expansion ratio 21.5, throttles down to
-      55 %; ULA Delta IV page: sea-level Isp 362 s. Vacuum thrust DERIVED at the same flow: 3,137 kN x 411.9 / 362 = 3,569 kN. Wikipedia ''Delta IV Heavy'': CBC propellant 200,400 kg, empty 26,760 kg. Was the RS-68 of an owner-supplied
-      slide (3,341 kN, 409 s) for a few hours on 2026-12-17, and the burn-average 2,424 kN at 412 / 360 s before that'
-    t: reference
+    s: 'Stage diameter: no source for it is recorded yet (the source cited for this stage gives its engine, not its diameter)'
+    t: assumed
   structure_mode:
     v: bottom_up
     u: '-'
@@ -900,9 +898,8 @@ stages:
     v: 5.1
     u: m
     d: Stage external diameter
-    s: 'ULA ''Delta IV Launch Services User''s Guide'' (June 2013, supplied by the owner 2026-12-17), para 1.2.2: RL10B-2 110 kN (24,750 lb), 465 s; 5 m stage propellant 27,200 kg, burn over 1,125 s. ULA Delta IV page: 465.5
-      s. Wikipedia ''Delta IV Heavy'': DCSS propellant 27,220 kg, empty 3,490 kg'
-    t: reference
+    s: 'Stage diameter: no source for it is recorded yet (the source cited for this stage gives its engine, not its diameter)'
+    t: assumed
   structure_mode:
     v: bottom_up
     u: '-'

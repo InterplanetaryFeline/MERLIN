@@ -1,6 +1,6 @@
 # Simulated losses: the measurements
 
-Written by `tools/measure_simulated_losses.py` on 2026-12-29; do not edit by hand. `docs/ASCENT.md` section 5 discusses them, through `tools/doc_tables.py`.
+Written by `tools/measure_simulated_losses.py` on 2026-12-31; do not edit by hand. `docs/ASCENT.md` section 5 discusses them, through `tools/doc_tables.py`.
 
 ## Every vehicle
 

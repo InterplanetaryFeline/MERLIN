@@ -490,8 +490,8 @@ stages:
     v: 4.0
     u: m
     d: Stage external diameter
-    s: 'spaceflight101.com ''H-IIA 202 Launch Vehicle'' (read 2026-10-17): LE-7A 1,098 kN vac, Isp 349/446 s, Pc 12.7 MPa, area ratio 52; stage propellant 102,800 kg, inert ~11,200 kg, 390 s burn, 37.2 m long'
-    t: reference
+    s: 'Stage diameter: no source for it is recorded yet (the source cited for this stage gives its engine, not its diameter)'
+    t: assumed
   structure_mode:
     v: bottom_up
     u: '-'
@@ -885,9 +885,8 @@ stages:
     v: 4.0
     u: m
     d: Stage external diameter
-    s: 'spaceflight101.com ''H-IIA 202 Launch Vehicle'' (read 2026-10-17): LE-5B 137 kN, Isp 447 s, Pc 3.58 MPa; stage propellant 16,600 kg, 9.2 m long. The page does NOT give the second stage''s empty mass, so it is sized
-      by the tool''s own MERs'
-    t: reference
+    s: 'Stage diameter: no source for it is recorded yet (the source cited for this stage gives its engine, not its diameter)'
+    t: assumed
   structure_mode:
     v: bottom_up
     u: '-'

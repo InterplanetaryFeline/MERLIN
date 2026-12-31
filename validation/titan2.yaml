@@ -889,7 +889,7 @@ stages:
     v: 3.05
     u: m
     d: Stage external diameter
-    s: 'Wikipedia Titan II: stage-2 thrust 445 kN; LR91 Isp 316 s vacuum'
+    s: 'NASA ''Project Gemini'' (NTRS 19670001419): 10 ft diameter, the vehicle''s, taken for both stages'
     t: reference
   structure_mode:
     v: bottom_up

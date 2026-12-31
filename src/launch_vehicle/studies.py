@@ -47,6 +47,7 @@ class CaseResult:
     outputs: dict = field(default_factory=dict)
     issues: list = field(default_factory=list)
     result: object = None             # the VehicleResult, when it converged
+    optimised: bool = False           # sized at the split the optimiser found, as the Size button sizes it
 
     @property
     def worst_issue(self) -> str:
@@ -88,6 +89,11 @@ def _run_one(design: str, assumptions: str, overrides: dict | None, label: str,
     case = CaseResult(label=label, parameters=dict(parameters or {}))
     try:
         spec = load_design(design, assumptions, overrides=overrides or None)
+        # sized as the Size button sizes it: a sweep of the default sized every case at the design's own split while the
+        # design asks for the optimiser, 408,203 kg against the button's 395,803 kg (review round 48, T1)
+        from .optimization import apply_optimum
+        spec, note = apply_optimum(spec)
+        case.optimised = bool((note or {}).get("applied"))
         res = size_vehicle(spec)
         case.result = res
         case.issues = list(res.issues)
@@ -132,6 +138,15 @@ def run_trade_study(declaration: dict, root: str = "") -> dict:
         if not s["values"]:
             raise ValueError(f"sweep over '{s['path']}' has no values")
     cases = _cases_from_sweep(sweep, mode)
+    # in a grid a misspelt path is in every case, so every case would fail alike: say so once, before any sizing
+    # (review round 49, O1). One at a time, it fails only its own cases and the others' results are kept.
+    for s in (sweep if mode == "grid" else []):
+        try:
+            load_design(design, assumptions, {s["path"]: s["values"][0]})
+        except Exception as err:                            # noqa: BLE001
+            if "unknown parameter path" in str(err):
+                raise ValueError(f"the sweep's path '{s['path']}' is not an input of {os.path.basename(design)} "
+                                 f"({err}): check its spelling against the design file") from err
     rows = []
     for i, (ov, params) in enumerate(cases, 1):
         label = ", ".join(f"{k.split('.')[-1]} = {v}" for k, v in params.items()) or "baseline"
@@ -149,8 +164,21 @@ def _resolve(path: str, root: str) -> str:
 
 def _study_notes(rows: list, mode: str, sweep: list) -> list:
     ok = [r for r in rows if r.ok]
+    # how each case was sized; a case refused before sizing was sized at no split at all (review round 50)
+    n_opt = sum(1 for r in rows if r.optimised)
+    n_none = sum(1 for r in rows if not r.optimised and not r.ok and r.result is None)
+    n_own = len(rows) - n_opt - n_none
+    if rows and n_opt == len(rows):
+        how = ", each at the split the optimiser found for it"
+    elif not n_opt and not n_none:
+        how = ", at the design's own split"
+    else:
+        parts = ([f"{n_opt} at the split the optimiser found for it"] if n_opt else []) \
+            + ([f"{n_own} at the design's own"] if n_own else []) + ([f"{n_none} not sized"] if n_none else [])
+        how = ": " + ", ".join(parts)
     n = [f"{len(rows)} case(s) run in '{mode}' mode over "
-         f"{len(sweep)} parameter(s); {len(ok)} converged cleanly."]
+         f"{len(sweep)} parameter(s); {len(ok)} converged cleanly. Each is sized as the Size button sizes it"
+         + how + "."]
     failed = [r for r in rows if not r.ok]
     if failed:
         n.append(f"{len(failed)} case(s) did not: " +

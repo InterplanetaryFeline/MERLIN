@@ -45,6 +45,8 @@ jobs:
           fi
 
       - name: Test
+        env:
+          MERLIN_RELEASE_CHECK: "1"     # the measured data must be made from this code (tests/test_data_stamps.py)
         run: python -m pytest tests/ -q --no-header -p no:cacheprovider
 
       - name: Build the app and its zip

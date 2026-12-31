@@ -438,7 +438,19 @@ def _requirement(res):
     return "".join(out)
 
 
-def _config(res):
+def _optimised_note(note) -> str:
+    """The line the GUI and the CLI print after Size, so a reader of the report alone knows the split in the table
+    is the optimiser's and not the design file's, and what it bought (review round 53, N3)."""
+    if not note or not note.get("why"):
+        return ""
+    why = str(note["why"]).strip().rstrip(".")
+    if note.get("applied"):
+        return f"<p><b>Optimised before sizing.</b> {_e(why[:1].upper() + why[1:])}. The table shows the vehicle as sized with it.</p>"
+    return (f"<p><b>Optimisation was requested but not applied:</b> {_e(why)}. The vehicle was sized on the design's "
+            f"own delta-v split.</p>")
+
+
+def _config(res, extras=None):
     rows = []
     for s in res.stages:
         p = s.index
@@ -454,6 +466,7 @@ def _config(res):
            _tbl(["Stage", "Name", "Type", "Propellant", "Propulsion", "D [m]", "L [m]", "Isp_eff [s]",
                  "Δv [m/s]", "Propellant [kg]", "Dry [kg]", "s = ms/(ms+mp)"], rows,
                 numeric=(5, 6, 7, 8, 9, 10, 11))]
+    out.append(_optimised_note((extras or {}).get("optimised")))
     f = res.spec.fairing
     frows = [["Payload", f"{_f(res.payload_mass_kg)} kg in a {f.envelope_diameter_m:.2f} m x "
                          f"{f.envelope_length_m:.2f} m envelope"],
@@ -1546,6 +1559,24 @@ def _masses(res):
     return "".join(out)
 
 
+def _booster_recovery(res):
+    """Strap-ons that land: what each keeps and carries for it. Falcon Heavy's 49,599 kg of descent propellant and
+    2,825 kg of hardware per booster were on the Recovery tab and in no section of the report (review round 46, R3)."""
+    q = res.booster_recovery
+    way = {"ship": "land on ships downrange", "rtls": "fly back and land at the launch site"}.get(q["mode"], q["mode"])
+    rows = [["Boosters", f"{q['n']} x {q['name']}"],
+            ["Descent propellant kept, each", f"{_f(q['descent_propellant_each_kg'])} kg"
+             + (f" ({100 * q['share_of_ascent']:.1f} % of its ascent propellant)" if q.get("share_of_ascent") else "")],
+            ["Recovery hardware, each", f"{_f(q['hardware_each_kg'])} kg"]]
+    if q.get("landed_each_kg"):
+        rows.append(["Mass at landing, each", f"{_f(q['landed_each_kg'])} kg"])
+    if q.get("reserve_fraction") is not None:
+        rows.append(["Reserve kept in the descent propellant", f"{100 * q['reserve_fraction']:.0f} %"])
+    return ("<h2 id=brec># Recovery of the strap-on boosters</h2>"
+            f"<p>The strap-ons {way}. Methods M128 and M121 (one booster per group flown down); <code>docs/RECOVERY.md</code> describes them.</p>"
+            + _tbl(["", ""], rows))
+
+
 def _recovery(res):
     """The first stage that lands: what it carries for it, its burns and what it costs in payload."""
     q = res.recovery
@@ -1761,6 +1792,8 @@ def build_html(res, figures: dict | None = None, design_path: str = "", assump_p
         sections.append(("traj", "Ascent trajectory"))
     if getattr(res, "recovery", None):
         sections.append(("rec", "Recovery of the first stage"))
+    if getattr(res, "booster_recovery", None):
+        sections.append(("brec", "Recovery of the strap-on boosters"))
     if extras.get("ascent_optimum"):
         sections.append(("aopt", "Ascent pitch-programme optimisation"))
     if extras.get("stability"):
@@ -1785,9 +1818,10 @@ def build_html(res, figures: dict | None = None, design_path: str = "", assump_p
                  ("meth", "Engineering method register")]
     body = "".join([_cover(res, design_path, assump_path, figures),
                     _summary(res, extras, figures), _limits(res, extras), _toc(sections),
-                    _requirement(res), _config(res), _drawings(res, figures), _performance(res),
+                    _requirement(res), _config(res, extras), _drawings(res, figures), _performance(res),
                     _capability(res, extras, figures), _trajectory(res, extras, figures),
                     _recovery(res) if getattr(res, "recovery", None) else "",
+                    _booster_recovery(res) if getattr(res, "booster_recovery", None) else "",
                     _ascent_optimum(res, extras, figures), _aerodynamics(res, extras, figures),
                     _loads(res, extras, figures), _structure(res, extras, figures),
                     _ballistics(res, extras, figures), _payload_env(res, extras, figures),

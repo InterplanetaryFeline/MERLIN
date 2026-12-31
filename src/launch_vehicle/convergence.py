@@ -493,9 +493,21 @@ def _strap_on_relief(spec, too_strong):
 
 #: a stage whose burn makes the ascent too long for the loss regression is offered the thrust for a burn this long
 LONG_ASCENT_TARGET_BURN_S = 400.0
+#: a vacuum Isp below this is below every real rocket stage's (ASSUMED: storable and solid stages give 280-320 s, and
+#: even a hydrazine monopropellant stage about 230 s), so it, rather than the split, is named as the cause
+LOW_ISP_S = 200.0
+#: the loss models whose losses grow with the ascent time, so that the two can feed each other
+ASCENT_TIME_MODELS = ("book_penalty", "book_simple", "book_k1k2")
 
 
-def _long_ascent(spec, passes, t_asc, boost_T_sl):
+def _ran_away(ascents) -> bool:
+    """Whether the ascent time was running away when the stage algebra gave up: still rising over the last five
+    iterations and half as long again as at the start. A stage refused on its own merits has a settled ascent time."""
+    last = ascents[-5:]
+    return len(last) == 5 and all(b > a for a, b in zip(last, last[1:])) and last[-1] > 1.5 * ascents[0]
+
+
+def _long_ascent(spec, passes, t_asc, boost_T_sl, grew_from=None):
     """The refusal for an ascent too long for Edberg & Costa's loss regression, naming the stage whose burn makes it
     long and offering the thrust-to-weight that gives that stage a LONG_ASCENT_TARGET_BURN_S burn. A first stage with
     strap-ons has its thrust set by the vehicle's total lift-off T/W, so stronger strap-ons leave a weaker core that
@@ -524,7 +536,7 @@ def _long_ascent(spec, passes, t_asc, boost_T_sl):
         e = st.engine
         k = math.ceil(e.n_engines * burn / LONG_ASCENT_TARGET_BURN_S)
         F = round(e.thrust_vac_per_engine_N * burn / LONG_ASCENT_TARGET_BURN_S, -3)
-        note = f"about a {LONG_ASCENT_TARGET_BURN_S:.0f} s burn for this stage; not sized before it is offered"
+        note = f"about a {LONG_ASCENT_TARGET_BURN_S:.0f} s burn for this stage"
         if k <= 4 * max(e.n_engines, 1) and k > e.n_engines:
             opts.append({"label": f"Give stage {j + 1} {k} engines", "path": f"stages[{j}].engine.n_engines",
                          "value": k, "note": f"{k} of the same engine: " + note})
@@ -535,10 +547,23 @@ def _long_ascent(spec, passes, t_asc, boost_T_sl):
     opts.append({"label": "Use the losses of the simulated flight", "path": "mission.losses.model", "value": "simulated",
                  "note": "the losses come from flying the vehicle, so no regression range applies; slower"})
     opts.append({"label": "Choose another loss model", "field": "mission.losses.model"})
+    model = spec.mission.get("loss_model")
+    if model in ("book_simple", "book_k1k2"):
+        # the simple and k1/k2 forms ran away on CZ-12 with nothing to click but "another loss model" (review round 41, C1)
+        opts.insert(len(opts) - 2, {"label": "Use Edberg & Costa's loss formula", "path": "mission.losses.model",
+                                    "value": "book_penalty", "note": "the regression that also counts the lift-off thrust-to-weight"})
+    if grew_from is not None:
+        # the losses grow with the ascent time and the ascent time with the losses: on CZ-12 with the simple form it went
+        # from 966 s to 2,750 s, then 35,000 s in one step, past the 3,000 s check, and the stage algebra failed instead
+        text = (f"the ascent losses and the burn times feed each other and run away with this loss model: the ascent time "
+                f"grew from {grew_from:,.0f} s to {t_asc:,.0f} s and was still growing, and {who}. Give it more thrust, use another loss model, set "
+                "mission.losses.ascent_time_override_s (powered ascent time to the parking orbit), or use loss_model 'user'")
+    else:
+        text = (f"ascent time {t_asc:,.0f} s is far outside the range Edberg & Costa's loss regression was fitted to, and the "
+                f"loss-vs-burn-time coupling is diverging: {who}. Give it more thrust, set "
+                "mission.losses.ascent_time_override_s (powered ascent time to the parking orbit), or use loss_model 'user'")
     return SizingError(
-        f"ascent time {t_asc:,.0f} s is far outside the range Edberg & Costa's loss regression was fitted to, and the "
-        f"loss-vs-burn-time coupling is diverging: {who}. Give it more thrust, set "
-        "mission.losses.ascent_time_override_s (powered ascent time to the parking orbit), or use loss_model 'user'",
+        text,
         field=opts[0].get("path") or opts[0].get("field"),
         options=opts)
 
@@ -854,10 +879,11 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
             isp = isp_of(st)
             ceiling = G0 * isp * math.log(1.0 / SEED_S)
             share = dvs[j] / sum(dvs) if sum(dvs) else 0.0
-            opts = [{"label": "Give the vehicle another stage",
-                     "field": "stage_count",
+            # "THIS VEHICLE NEEDS THE DELTA-V SPREAD OVER MORE STAGES" offered only Undo (review round 45, F2): another
+            # stage is a button now, built as the stage-count control builds it
+            opts = [{"label": f"Give the vehicle {N + 1} stages", "path": "stage_count", "value": N + 1,
                      "note": "splitting the delta-v over more stages is the only way past this ceiling, "
-                             "because it is the rocket equation and not a limit of the model"}]
+                             "because it is the rocket equation and not a limit of the model"}] if N < 6 else []
             if N > 1:
                 o = {"label": f"Give stage {st.index} a smaller share of the delta-v",
                      "path": "vehicle.dv_fractions",
@@ -879,9 +905,12 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
                 f"stage {st.index} has been asked for {dvs[j]:,.0f} m/s on its own, which needs a mass ratio "
                 f"of {mu:.1f}. At {isp:.0f} s of specific impulse, a stage that is 10 % structure cannot "
                 f"exceed about {ceiling:,.0f} m/s however it is built, so no amount of resizing will close "
-                f"this. THIS VEHICLE NEEDS THE DELTA-V SPREAD OVER MORE STAGES, or this stage needs a smaller "
-                f"share of it. ({ex})",
-                field=("vehicle.dv_fractions" if N > 1 else "stage_count"), options=opts)
+                f"this. This vehicle needs the delta-v spread over more stages, or this stage needs a smaller "
+                f"share of it" + (f", or an Isp nearer what its propellants give: {isp:.0f} s is below every real "
+                                  "stage's" if isp < LOW_ISP_S else "") + f". ({ex})",
+                # an Isp of 50 s named the split as the field at fault (review round 45, F2)
+                field=(f"stages[{j}].{'motor' if st.is_solid else 'engine'}.isp_vac_s" if isp < LOW_ISP_S
+                       else "vehicle.dv_fractions" if N > 1 else "stage_count"), options=opts)
         dry[j] = staging.inert_from_propellant_s(mp, SEED_S) * SEED_DRY_FACTOR
         loaded[j] = mp * SEED_LOADED_FACTOR
 
@@ -903,6 +932,7 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
     # message and the same one-click fixes. Entered as a plain guard rather than a `with` block so that the
     # loop body below keeps its indentation and stays reviewable against earlier versions.
     isp_sl_first = None                 # stage 1's sea-level Isp, derived when the design gives none
+    ascents, last_ok = [], None         # the ascent time of each iteration, for a loss model that depends on it
     _tank_tol = ts.tolerate_oversized_tanks()
     _tank_tol.__enter__()
     try:
@@ -946,8 +976,13 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
                 # vehicles whose last stage circularises after a long coast (e.g. a low-thrust storable upper
                 # stage) must not charge that burn to the ascent-loss regression
                 t_asc = mission["ascent_time_override_s"]
-            elif t_asc > 3000.0 and mission.get("loss_model") == "book_penalty":
-                raise _long_ascent(spec, passes, t_asc, boost_T_sl)
+            elif t_asc > 3000.0 and mission.get("loss_model") in ASCENT_TIME_MODELS:
+                # the 3,000 s range is the regression's; the simple and k1/k2 forms are said to run away instead
+                raise _long_ascent(spec, passes, t_asc, boost_T_sl, grew_from=ascents[0] if ascents and
+                                   mission.get("loss_model") != "book_penalty" else None)
+            if mission.get("loss_model") in ASCENT_TIME_MODELS and not mission.get("ascent_time_override_s"):
+                ascents.append(t_asc)
+                last_ok = (passes, t_asc)
             mp_tot = sum(passes[j][0]["mp"] for j in range(N))
             T_lift = passes[0][0]["T_ref"] + boost_T_sl
             ascent_new = dict(t_ascent_s=t_asc, accel0_mps2=T_lift / passes[0][0]["M0"],
@@ -1020,6 +1055,8 @@ def size_vehicle(spec, keep_history: bool = True) -> VehicleResult:
             status = f"diverged (the last iteration is {glom:,.0f} kg for {spec.payload_mass_kg:,.0f} kg of payload)"
     except (staging.StagingError, SizingError, bst.BoosterError, ts.InfeasibleGeometry, prop.PropulsionError, ValueError) as ex:
         _tank_tol.__exit__(None, None, None)
+        if isinstance(ex, staging.StagingError) and _ran_away(ascents):
+            ex = _long_ascent(spec, *last_ok, boost_T_sl, grew_from=ascents[0])
         field, options = getattr(ex, "field", None), getattr(ex, "options", None)
         if getattr(ex, "too_strong", None):
             relief = _strap_on_relief(spec, ex.too_strong)

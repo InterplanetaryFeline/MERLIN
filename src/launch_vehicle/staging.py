@@ -16,11 +16,25 @@ class StagingError(ValueError):
     pass
 
 
+#: exp() of more than this is a mass ratio of 5e21: no stage is near it, and exp() overflows not far above 700
+MU_EXPONENT_MAX = 50.0
+
+
+def _mu(mu: float) -> str:
+    """A mass ratio for a message: 8.7e142 printed in full ran to 143 digits (review round 41, C1)."""
+    return f"{mu:.3f}" if mu < 1e6 else f"{mu:.1e}"
+
+
 def mass_ratio_from_dv(dv_mps: float, isp_s: float) -> float:
     """Eq. 5:84: mu = exp(dv/(g0 Isp))."""
     if isp_s <= 0:
         raise StagingError("Isp must be positive")
-    return math.exp(dv_mps / (G0 * isp_s))
+    x = dv_mps / (G0 * isp_s)
+    if x > MU_EXPONENT_MAX:
+        # 7.8 million m/s asked of one stage overflowed exp() into a raw OverflowError (review round 41, C1)
+        raise StagingError(f"infeasible: {dv_mps:,.0f} m/s from one stage at {isp_s:,.0f} s of specific impulse needs a "
+                           f"mass ratio above {math.exp(MU_EXPONENT_MAX):.0e}, which no stage has")
+    return math.exp(x)
 
 
 def delta_v(isp_s: float, m0: float, mf: float) -> float:
@@ -48,7 +62,7 @@ def propellant_aggregate(m_carried: float, s: float, mu: float) -> float:
     den = 1.0 - mu * s
     if den <= 0:
         raise StagingError(f"infeasible: mu*s = {mu*s:.3f} >= 1 (structure too heavy for this mass ratio; "
-                           f"mu={mu:.3f}, s={s:.3f})")
+                           f"mu={_mu(mu)}, s={s:.3f})")
     return m_carried * (mu - 1.0) * (1.0 - s) / den
 
 
@@ -60,7 +74,7 @@ def propellant_bottom_up(m_carried: float, m_dry: float, mu: float, f_unburned: 
     """
     den = 1.0 - f_unburned * (mu - 1.0)
     if den <= 0:
-        raise StagingError(f"infeasible: unburned-propellant fraction {f_unburned:.3f} with mu={mu:.3f} "
+        raise StagingError(f"infeasible: unburned-propellant fraction {f_unburned:.3f} with mu={_mu(mu)} "
                            "leaves no usable propellant")
     return (mu - 1.0) * (m_carried + m_dry) / den
 

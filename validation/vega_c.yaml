@@ -1346,7 +1346,7 @@ stages:
     v: 2.18
     u: m
     d: Stage external diameter
-    s: 'Wikipedia ''Vega C'' specifications and stage table: AVUM+ 2.42 kN, Isp 315.8 s, propellant 740 kg, empty 695 kg'
+    s: 'Wikipedia ''Vega C'' specifications and stage table: AVUM+ diameter 2.18 m'
     t: reference
   structure_mode:
     v: bottom_up

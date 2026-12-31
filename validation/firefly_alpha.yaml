@@ -884,8 +884,8 @@ stages:
     v: 1.82
     u: m
     d: Stage external diameter
-    s: 'Firefly ''Alpha Payload User''s Guide'' 5.3, Fig. 2: 1 x Lightning, 73.0 kN (vacuum), Isp 322 s. Was 70.1 kN (Wikipedia) until 2026-12-24'
-    t: reference
+    s: Taken equal to stage 1 (1.82 m, Wikipedia)
+    t: assumed
   structure_mode:
     v: bottom_up
     u: '-'

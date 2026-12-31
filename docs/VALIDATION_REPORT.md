@@ -3,9 +3,7 @@
 > Every table in this file is copied from [`VALIDATION_REPORT_DATA.md`](VALIDATION_REPORT_DATA.md), which
 > `tools/build_validation_report.py` writes from the validation runs, by `tools/doc_tables.py`, and
 > `tests/test_doc_tables.py` fails if the two ever differ. [`ACCURACY.md`](ACCURACY.md) explains each result and
-> attributes its error. The analysis this file carried from v0.3 (Scout G-1, motor against stage inert mass, the
-> errata changes) described a mass model that has since changed, so it was taken out on 2026-12-25; it reads with
-> `git show v1.9.0:docs/VALIDATION_REPORT.md`.
+> attributes its error.
 
 *Produced by `tools/run_validation.py` + `tools/build_validation_report.py` (raw data in `outputs/validation/`).
 **Nothing was tuned to match a vehicle.** Values that were not found in the sources are tagged `assumed` inside the

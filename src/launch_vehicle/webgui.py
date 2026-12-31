@@ -29,6 +29,8 @@ from .geometry import bay_view
 from .config_io import load_design, load_yaml_annotated, ConfigError
 from .convergence import size_vehicle, SizingError
 from .validation import InputError
+from .orbit import OrbitError
+from .launch_sites import LaunchSiteError
 from . import __version__
 
 from .paths import ROOT                                   # noqa: E402
@@ -51,7 +53,9 @@ GROUP_LABELS = {"designs": "My designs", "config": "Starting points", "examples"
 #: folders under designs/ that hold something other than a group of your designs: they are never offered as groups
 NOT_GROUPS = ("comparisons", "families")
 #: a group's name, as a folder under designs/: letters, digits, spaces, dot, dash and underscore
-_GROUP_OK = re.compile(r"[A-Za-z0-9 _.\-]+")
+#: a group is a folder: letters of any alphabet are as good as A-Z there ('Gruppe Ü 火箭' was refused while the message said
+#: "use letters"; review round 44, U1)
+_GROUP_OK = re.compile(r"[\w .\-]+")
 #: names a group may not take: the folders the open list already shows under their own headings, which would then
 #: appear twice ("Examples" and "My designs: examples", review/REVIEW_34.md G4)
 RESERVED_GROUPS = NOT_GROUPS + ("examples", "validation", "config", "designs", "drafts")
@@ -73,7 +77,7 @@ def user_groups() -> list:
 
 def group_suggestion(name) -> str:
     """A name close to `name` that group_dir takes: the one-click way out of a refusal. "" when there is none."""
-    g = re.sub(r"[^A-Za-z0-9 _.\-]+", "_", str(name if name is not None else "")).strip().strip(".").strip()[:50]
+    g = re.sub(r"[^\w .\-]+", "_", str(name if name is not None else "")).strip().strip(".").strip()[:50]
     # "nul.tar.gz designs" is still "nul" to Windows, and ".." leaves nothing: neither had a way out (REVIEW_35.md G7)
     flat = re.sub(r"\s*\.\s*", "_", g)
     # numbered forms of the close name before an unrelated one: "drafts" gave "new group 2" once "drafts designs" was
@@ -405,7 +409,22 @@ def design_inputs(design_path, assump_path, describe: bool = False):
     With describe=True each row also carries the things a person needs to answer it rather than decode it: a
     human label, the list of valid choices where the field has one, and the section and topic it belongs in.
     """
-    spec = load_design(design_path, assump_path)
+    # A design whose tank material is not in the library still opens, so it can be fixed where it is shown: the
+    # spec is built with a library material standing in, the field shows the file's own name, and the preview and
+    # the Size button refuse it with their one-click fixes (review round 50, K1: the file could not be opened)
+    stand_in, unknown = {}, {}
+    for _ in range(12):
+        try:
+            spec = load_design(design_path, assump_path, dict(stand_in))
+            break
+        except ConfigError as ex:
+            fld, opts = getattr(ex, "field", None), getattr(ex, "options", None)
+            if not (fld and opts and fld.endswith(".tank.material") and fld not in stand_in):
+                raise
+            unknown[fld] = str(ex).split("'")[1]
+            stand_in[fld] = opts[0]["value"]
+    else:
+        raise ConfigError("the design names too many tank materials that are not in the library")
     items = []
     for r in spec.inputs_register:
         v = r["value"]
@@ -425,6 +444,8 @@ def design_inputs(design_path, assump_path, describe: bool = False):
                       # field is a user field the file fills in, and that is the set a new design asks for
                       # and the set the page can then chase. Nothing new to annotate, and it cannot go stale.
                       "required": r["provenance"] == "user" and v is not None})
+        if path in unknown:
+            items[-1]["value"] = unknown[path]
     # Every stage gets a type row even when its file does not spell one out, because `stage_type` defaults to
     # liquid in config_io and that default IS an effective input - and because without the row there is no
     # control to switch the stage with. It is inserted next to the stage's other top-level values so it reads
@@ -1053,8 +1074,12 @@ def _study_summary(extras):
     ctl = extras.get("control")
     if ctl is not None and getattr(ctl, "points", None):
         w = ctl.worst("controllability")
+        from . import control as _cc
         out["control"] = {"controllability": w.controllability, "t_s": w.t_s, "trim_deg": w.trim_deg,
-                          "trim_note": _trim_note(w.trim_deg)}
+                          "trim_note": _trim_note(w.trim_deg),
+                          # the Summary row said 0.63 with no word of the limit it fails (review round 45, R2)
+                          "failed": [c["rule"] for c in (getattr(ctl, "checks", None) or []) if not c.get("passed")],
+                          "min_controllability": _cc.MIN_CONTROLLABILITY_RATIO}
     cp = extras.get("stability")
     if cp and cp.get("rows"):
         out["stability"] = _stability_summary(cp, ctl, extras.get("trajectory"))
@@ -1693,6 +1718,11 @@ def _land_fixes(design_path, assump_path, overrides, options, message=None, inpu
             # note (review/REVIEW_4.md B3)
             out.append(_noted(o, "not checked: the time for checking fixes ran out before this one"))
             continue
+        if "stage_count" in ch:
+            # it rebuilds the design with a stage grafted from a shipped design, which the page does through its control
+            out.append(_noted(o, "not sized before it is offered: it rebuilds the design with another stage, grafted "
+                                 "from a shipped design; size it after"))
+            continue
         if not inputs_only and not fly_searches and _flies_every_split(design_path, assump_path, overrides, ch):
             # a split search on the simulated flight flies every split it tries: landing it took 148 s and 217 s and
             # used up the budget of the fixes after it (review/REVIEW_4.md B3). It is offered as it is, and says so
@@ -1940,6 +1970,25 @@ def _confirm_held(design_path, assump_path, overrides, options):
         left = sorted({i.code for i in (getattr(r, "issues", None) or []) if getattr(i, "level", "") == "ERROR"})
         out.append(_noted(o, "sized again with the split optimiser on, as the button sizes it: it sizes"
                              + (f", but still breaks {', '.join(left)}" if left else "")))
+    return out
+
+
+def control_issues(ctl) -> list:
+    """Edberg & Costa's control rules of thumb that the design falls short of, as notes on the Checks tab and in the
+    report. Ariane 64 fell short of three on the Stability tab while the Summary said nothing (review round 45, R2); as
+    warnings they then flagged 16 of the 20 check vehicles that reach orbit, all of which fly (round 46, C1): this model
+    steers with the core's gimbal alone in the worst-case gust, so they are pointers to the Stability tab, not verdicts."""
+    out = []
+    for c in (getattr(ctl, "checks", None) or []):
+        if c.get("passed"):
+            continue
+        out.append({"level": "INFO", "code": "CONTROL", "field": None, "options": None,
+                    "message": f"{c['rule']} is {c['value']}"
+                               + (f" at {c['at']}" if str(c.get("at", "")).startswith("t =") else f" ({c['at']})")
+                               + f", short of Edberg & Costa's rule of thumb, {c['limit']} ({c['source']}), in the "
+                                 "worst-case gust. This model steers with the core's gimbal alone, with no booster "
+                                 "steering or fins, and most of the real vehicles in the validation set fall short of it "
+                                 "here too: a pointer to the Flight, Stability tab, not a verdict"})
     return out
 
 
@@ -2299,6 +2348,29 @@ def _twlift_checked(design_path, assump_path, overrides, issues, res):
 ORBIT_FIX_CHECK_BUDGET_S = 60.0
 
 
+def _say_still_misses(issues) -> None:
+    """On a vehicle that misses its orbit, the fixes of its other issues said nothing about the flight: "Raise the limit
+    to 141.3 m" and "Widen stage 1 to 10.00 m" on a Saturn V short of orbit, both still short (review round 41, F2). A
+    fix that only moves a limit leaves the vehicle as it is, so it still misses; any other that was not flown says so."""
+    if not any(i.get("code") == "ORBITMISS" for i in issues):
+        return
+    for it in issues:
+        if it.get("code") == "ORBITMISS":
+            continue
+        for k, o in enumerate(it.get("options") or []):
+            if not isinstance(o, dict) or "flown with it" in (o.get("note") or "") or "misses its orbit" in (o.get("note") or ""):
+                continue
+            ch = _changes(o)
+            if not ch:
+                continue
+            nt = (o.get("note") or "").rstrip("; ")
+            if all(re.search(r"(^|\.)max_[a-z_]*length_m$", p) for p in ch):
+                add = "it moves the limit only, so the vehicle is as it is and still misses its orbit (ORBITMISS)"
+            else:
+                add = "the vehicle as it is misses its orbit (ORBITMISS), and this fix was not flown"
+            it["options"][k] = dict(o, note=f"{nt}; {add}" if nt else add)
+
+
 def _flown_fixes(design_path, assump_path, overrides, options, root="", mark=True):
     """Each fix whose note says it sizes, sized and flown within ORBIT_FIX_CHECK_BUDGET_S: its note then says whether it
     reaches orbit, and the ones that do go first. For fixes of a sized result that misses its orbit, and for the fixes
@@ -2448,11 +2520,18 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
         if getattr(spec, "optimise_dv", False):
             phase("searching the delta-v split" + (" and the thrust-to-weight" if getattr(spec, "optimise_tw", False) else "")
                   + (" on the simulated flight" if spec.mission.get("loss_model") == "simulated" else ""))
-        spec, opt_note = apply_optimum(spec)
+        try:
+            spec, opt_note = apply_optimum(spec)
+        except (OrbitError, LaunchSiteError):
+            # the optimiser's first sizing meets the orbit refusal; the sizing below meets it again, where its fixes are
+            # checked and flown (review round 41, F1)
+            opt_note = None
         try:
             phase("sizing")
             res = size_vehicle(spec)
-        except (SizingError, InputError) as ex:
+        except (SizingError, InputError, OrbitError, LaunchSiteError) as ex:
+            # an orbit or launch-site refusal (GTO with no apogee, an inclination below the site's latitude) is raised
+            # inside the sizing, and its fixes went out neither sized nor flown (review round 41, F1)
             phase("refused; checking which of its fixes size")
             ex.options = _put_back(design_path, overrides, getattr(ex, "field", None), getattr(ex, "options", None),
                                    getattr(ex, "fields", None))
@@ -2484,7 +2563,7 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
                     ex.options = (_undo_fixes(design_path, assump_path, overrides) or []) + list(ex.options or [])
             if not getattr(ex, "options", None):
                 ex.options = _undo_fixes(design_path, assump_path, overrides) or None
-            if isinstance(ex, SizingError) and ex.options:
+            if not isinstance(ex, InputError) and ex.options:
                 # sized is not flown: each fix that sizes is flown too, and says whether it reaches orbit (REVIEW_37 K2)
                 phase("flying the fixes that size")
                 ex.options = _flown_fixes(design_path, assump_path, overrides, ex.options,
@@ -2525,7 +2604,7 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
         phase("flying it to see whether it reaches orbit")
         out["orbit_check"] = _tj.orbit_check(res, extras.get("trajectory"),
                                              root=os.path.dirname(os.path.abspath(design_path)))
-        out["issues"] = orbit_issue(out["orbit_check"], res) + list(out.get("issues") or [])
+        out["issues"] = orbit_issue(out["orbit_check"], res) + list(out.get("issues") or []) + control_issues(extras.get("control"))
         if fixed_ignored and (opt_note or {}).get("applied"):
             # the optimiser replaced the fixed values without a word: one value for two stages, and 200 km/s on Electron,
             # were accepted and not used (review/REVIEW_12.md B1)
@@ -2557,6 +2636,7 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
             keep = [o for o in opts if not (isinstance(o, dict) and o.get("refused"))]
             if len(keep) < len(opts) and any(isinstance(o, dict) and _changes(o) for o in keep):
                 it["options"] = keep
+        _say_still_misses(out["issues"])
         if overrides and not getattr(res, "converged", True):
             # a sizing that diverged: its other errors defer to CONV, and CONV had nothing to click (Atlas V sent
             # straight to GEO with 16 t, review/REVIEW_31.md N4). The design as saved sizes, so undoing is offered
@@ -2811,16 +2891,40 @@ def save_design(base_path, overrides, name, description="", filename=None, targe
     except Exception:
         _unlink(tmp)
         raise
-    os.replace(tmp, path)
+    _replace_when_free(tmp, path)
     rel = _rel(path)
     return {"path": rel, "name": name or stem, "n_overrides": len(overrides or {}),
             # the page binds to this and shows it, so plain Save knows where to write next time
             "bound": True, "writable": is_writable_design(path)}
 
 
+#: how long Save waits for a file another reader holds open before saying so: ASSUMED, many times a preview's read of a
+#: design file (about 0.1 s), and short enough not to feel like a hang
+SAVE_REPLACE_WAIT_S = 3.0
+
+
+def _replace_when_free(tmp, path) -> None:
+    """Move the checked file into place. On Windows a file another thread or program has open cannot be replaced: the
+    preview, redrawn by the change just made, was reading it, and Save failed 2 times in 3 with a raw PermissionError
+    and left the .part file behind (review round 42, S1). It is tried again for a moment, then refused in words."""
+    t0 = time.time()
+    while True:
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:
+            if time.time() - t0 > SAVE_REPLACE_WAIT_S:
+                _unlink(tmp)
+                raise ConfigError(f"Not saved: {os.path.basename(path)} is open in another program, or is still being read, "
+                                  "and Windows does not let it be replaced. The file is as it was; press Save again") from None
+            time.sleep(0.1)
+
+
 import re as _re
 
-_SAFE = _re.compile(r"[^A-Za-z0-9_.-]+")
+#: what a saved design's file name keeps of its title: letters of any alphabet too, so "Ракета 火箭" is not saved as "n_c_d"
+#: (review round 44, U2). Downloads keep A-Z names, since an HTTP header carries them
+_SAFE = _re.compile(r"[^\w.-]+")
 
 
 def _rel(path) -> str:
@@ -2906,6 +3010,21 @@ class Handler(BaseHTTPRequestHandler):
                                         "engines": _engine_map(),
                                         "trade_studies": trade_study_files(),
                                         "launch_sites": _launch_site_map()})
+            if u.path in ("/api/docs", "/api/doc", "/api/docs_search", "/api/doc_file"):
+                # the documentation viewer (the Docs button): the README, the licence and docs/, beside MERLIN.exe
+                from . import docs_viewer as _dv
+                try:
+                    if u.path == "/api/docs":
+                        return self._send(200, {"docs": _dv.doc_list()})
+                    if u.path == "/api/docs_search":
+                        return self._send(200, _dv.search((q.get("q") or [""])[0]))
+                    name = (q.get("name") or [""])[0]
+                    if u.path == "/api/doc_file":
+                        data, ctype = _dv.image_file(name)
+                        return self._send(200, data, ctype)
+                    return self._send(200, _dv.render(name))
+                except _dv.DocError as err:
+                    return self._send(404, {"error": str(err)})
             if u.path == "/api/library":
                 from . import user_library as _ul
                 return self._send(200, {"schema": _ul.schema_for_gui(), "library": _ul.listing(),
@@ -3038,7 +3157,7 @@ class Handler(BaseHTTPRequestHandler):
                 from . import report as report_mod
                 htm = report_mod.build_html(st["res"], st["figs"],
                                             os.path.relpath(st["design"], ROOT), os.path.relpath(st["assump"], ROOT),
-                                            extras=st.get("extras") or {})
+                                            extras=dict(st.get("extras") or {}, optimised=st.get("opt_note")))
                 dl = (q.get("download") or ["0"])[0] == "1"
                 extra = {"Content-Disposition": 'attachment; filename="design_report.html"'} if dl else None
                 return self._send(200, htm, "text/html; charset=utf-8", extra)
@@ -3331,10 +3450,13 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/comparisons":
                 from . import compare as _cmp
                 try:
-                    path = _cmp.save(b.get("name"), b.get("config") or {})
+                    path = _cmp.save(b.get("name"), b.get("config") or {}, replace=b.get("replace") is True)
+                except _cmp.ComparisonExists as ex:
+                    return self._send(409, {"error": str(ex), "exists": True})
                 except ValueError as ex:
                     return self._send(400, {"error": str(ex)})
-                return self._send(200, {"path": os.path.relpath(path, ROOT), "saved": _cmp.saved()})
+                # forward slashes, as the design saves say it (review round 43, N6)
+                return self._send(200, {"path": _rel(path), "saved": _cmp.saved()})
             if u.path == "/api/preview":
                 p = _safe_design_path(b.get("path") or "config/default_design.yaml")
                 # the preview sizes too, so it waits for the lock; behind a long background sizing it timed out after
@@ -3534,8 +3656,13 @@ class Handler(BaseHTTPRequestHandler):
                 if not (decl or {}).get("trade_study"):
                     return self._send(400, {"error": f"{os.path.relpath(p, ROOT)} has no 'trade_study:' block, "
                                                      f"so there is no sweep to run"})
-                with _LOCK:
-                    study = _st.run_trade_study(decl, root=ROOT)
+                try:
+                    with _LOCK:
+                        study = _st.run_trade_study(decl, root=ROOT)
+                except ValueError as ex:
+                    # the study's own refusals (a misspelt path, a sweep with no values) are messages, not crashes
+                    # (review round 50, O1b)
+                    return self._send(400, {"error": str(ex), "field": getattr(ex, "field", None)})
                 return self._send(200, _study_payload(study, self.workdir))
             if u.path == "/api/compare":
                 from . import studies as _st
@@ -3550,6 +3677,10 @@ class Handler(BaseHTTPRequestHandler):
                 # Poster options change the page only; the design and the stored result are never written.
                 st = self._state({"token": [b.get("token", "")]})
                 fmt = "pdf" if b.get("format") == "pdf" else "svg"
+                from .poster import layout as _pl
+                bad = _pl.unknown(b.get("options") if isinstance(b.get("options"), dict) else {})
+                if bad:
+                    return self._send(400, {"error": bad})
                 body = poster_bytes(st, b.get("options") or {}, fmt)
                 if fmt == "svg":
                     return self._send(200, body, "image/svg+xml")
@@ -3571,7 +3702,7 @@ class Handler(BaseHTTPRequestHandler):
                 with open(html, "w", encoding="utf-8") as fh:
                     fh.write(_rep.build_html(st["res"], st["figs"], os.path.relpath(st["design"], ROOT),
                                              os.path.relpath(st["assump"], ROOT),
-                                             extras=st.get("extras") or {}))
+                                             extras=dict(st.get("extras") or {}, optimised=st.get("opt_note"))))
                 pdf, note = _rep.to_pdf(html, os.path.join(st["dir"], "design_report.pdf"))
                 if not pdf:
                     return self._send(400, {"error": note or (
