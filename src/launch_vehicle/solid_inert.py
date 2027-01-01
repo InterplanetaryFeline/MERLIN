@@ -348,7 +348,7 @@ RELATIONS = {
         "composite", "motor", STAR,
         STAR_VALID_KG, 0.20,
         f"f = {STAR_F_MIN} + {STAR_C} (m_p/4536)^(-2/3), fitted to {len(MOTOR_DATASET)} STAR motors "
-        f"(25-4,590 kg propellant): MAPE 14%, bias +2%. Kibbey's functional form, refitted to MOTOR data. "
+        f"({min(m.m_prop_kg for m in MOTOR_DATASET):,.0f}-{max(m.m_prop_kg for m in MOTOR_DATASET):,.0f} kg propellant): MAPE 14%, bias +2%. Kibbey's functional form, refitted to MOTOR data. "
         f"UPPER-STAGE CLASS ONLY - these motors carry no TVC and no flight structure beyond the attachment "
         f"ring, so a first-stage booster will be heavier than this says",
         _fn=_kibbey(STAR_F_MIN, STAR_C)),
@@ -356,6 +356,43 @@ RELATIONS = {
 
 #: the relation keys that may be used as a stage structure mode
 STAGE_RELATIONS = tuple(k for k, r in RELATIONS.items() if r.predicts == "stage")
+
+
+#: An option (2027-01-01), not the default: each relation inside the range it was fitted to - star_motor (a MOTOR
+#: relation, so the build-up is added on top) within its fitted propellant range, kibbey_medium (a STAGE relation)
+#: above it. It was tried as the default and measured worse once the avionics the sizing gives a small top stage were
+#: counted (docs/SOLID_RELATIONS_DATA.md): a motor-only relation lets Edberg & Costa's avionics allocation back in.
+IN_RANGE = "in_range"
+IN_RANGE_LABEL = ("Each relation in its fitted range: the STAR-motor fit (motor only) within its range, "
+                  "Kibbey nominal (whole stage) above")
+
+
+#: The hand-over from star_motor to kibbey_medium is spread over a band below the top of star_motor's range, from the top
+#: divided by this factor up to the top, moving linearly in log propellant mass. ASSUMED: without it the two relations
+#: meet with a jump (at the top of star_motor's range, STAR_VALID_KG, about 450 kg of stage from star_motor and its build-up against about 360 kg from
+#: kibbey_medium), and a stage whose propellant crosses the jump while it is sized never settles - Epsilon's third stage,
+#: at about 4,400 kg, did not converge. The band is as narrow as keeps the sizing continuous; its effect on the measured
+#: stages is in docs/SOLID_RELATIONS_DATA.md.
+IN_RANGE_BAND = 1.5
+
+
+def in_range_weight(m_prop_kg: float) -> float:
+    """star_motor's share of the in_range stage inert: 1 below the hand-over band, 0 above star_motor's range."""
+    hi = RELATIONS["star_motor"].valid_kg[1]
+    lo = hi / IN_RANGE_BAND
+    if m_prop_kg >= hi:
+        return 0.0
+    if m_prop_kg <= lo:
+        return 1.0
+    return math.log(hi / m_prop_kg) / math.log(IN_RANGE_BAND)
+
+
+def resolve(method: str, m_prop_kg: float) -> str:
+    """The relation `method` stands for at this propellant mass: itself, or for IN_RANGE the one with the larger share
+    (a stage inside the hand-over band mixes both; size_solid_stage does that)."""
+    if method != IN_RANGE:
+        return method
+    return "star_motor" if in_range_weight(m_prop_kg) >= 0.5 else "kibbey_medium"
 
 
 def get(key: str) -> Relation:

@@ -54,6 +54,8 @@ DATA = {
     "docs/COST_VALIDATION.md": dict(tool="validate_cost.py"),
     "docs/LENGTH_VALIDATION.md": dict(tool="validate_lengths.py", extra=["tools/validate_ascent.py"]),
     "docs/LOSS_MODEL_DATA.md": dict(tool="measure_loss_model.py"),   # ACCURACY.md 6b, re-measured 2026-12-31
+    "docs/SOLID_RELATIONS_DATA.md": dict(tool="measure_solid_relations.py",   # ACCURACY.md 4.1 and 6 (2027-01-01)
+                                         extra=["tools/attribute_error.py"]),
 }
 
 
@@ -114,7 +116,18 @@ def refusal(ex, where="") -> bool:
     result. Anything else is the program or the machine failing, not the vehicle: running out of memory (numpy on
     this 12 GB laptop), or a NameError, KeyError or TypeError from a bug. It is noted, and `finish` then writes no
     stamp, so a table that says "does not size" for that reason stays marked out of date (review round 52, P2)."""
-    if isinstance(ex, (ValueError, RuntimeError)) and not isinstance(ex, (NotImplementedError, RecursionError)):
+    import json
+    # ValueError also covers errors that are never a vehicle's: numpy's LinAlgError, a file that does not decode or
+    # parse, and Python's own "math domain error" from a bad number reaching math.log or math.sqrt (review round 56, DS1)
+    try:
+        from numpy.linalg import LinAlgError
+    except ImportError:                                   # pragma: no cover - numpy is always there
+        LinAlgError = ()
+    program = (NotImplementedError, RecursionError, UnicodeError, json.JSONDecodeError) + (
+        (LinAlgError,) if LinAlgError else ())
+    if str(ex) in ("math domain error", "math range error"):
+        program = program + (ValueError,)
+    if isinstance(ex, (ValueError, RuntimeError)) and not isinstance(ex, program):
         return True
     _UNEXPECTED.append(f"{where + ': ' if where else ''}{type(ex).__name__}: {ex}"[:200])
     return False

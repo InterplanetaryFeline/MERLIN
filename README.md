@@ -117,7 +117,7 @@ python -m launch_vehicle.main family --help
 * **Edberg & Costa's loss methods do not see the ascent.** They charge losses from the ascent time, the lift-off
   acceleration and the mean Isp, so a closed mass budget does not mean the vehicle flies. Every sizing in the GUI is
   therefore flown once, and the Summary says when the vehicle does not reach its orbit; the stage-split optimiser flies
-  its optimum and refuses one that cannot reach orbit. An optional loss method sizes the vehicle with the losses of its
+  its optimum and steps back from one that cannot reach orbit towards your own split. An optional loss method sizes the vehicle with the losses of its
   own simulated flight (`docs/ASCENT.md`).
 * **Shared-core families are biased.** The sizer never carries a core oversized for the mission being flown, so
   a family's smaller variants come out too light when sized alone, and over-predict payload when the core is

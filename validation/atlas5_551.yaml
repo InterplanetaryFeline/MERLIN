@@ -390,13 +390,13 @@ vehicle:
     t: user
   dv_fractions:
     v:
-    - 0.703
-    - 0.297
+    - 0.689
+    - 0.311
     u: '-'
     d: What share of the total delta-v each stage provides. This is the staging decision - it sets how big each stage is. Entered as a percentage per stage in the GUI, and normalised to 100 % if it does not add up
-    s: 'DERIVED from the published stage and strap-on masses (2026-12-16): ideal delta-v of each burn of the vehicle tools/validate_ascent.py builds from them (core and strap-ons together while both burn, Edberg & Costa Eq.
-      5:66 mass-averaged Isp, stage 1 weighted 1/3 sea level), summed per stage, 9,099 m/s in total. Was an assumed starting split, 0.58 / 0.42, which gave the Centaur 82 t of propellant against 20.8 t, too heavy to fly at
-      T/W 0.17'
+    s: 'DERIVED by tools/derive_splits.py (re-derived 2027-01-01; was 0.703 / 0.297) from the published stage and strap-on masses (2026-12-16): ideal delta-v of each burn of the vehicle tools/validate_ascent.py builds from
+      them (core and strap-ons together while both burn, Edberg & Costa Eq. 5:66 mass-averaged Isp, stage 1 weighted 1/3 sea level), summed per stage, 9,287 m/s in total. Was an assumed starting split, 0.58 / 0.42, which gave
+      the Centaur 82 t of propellant against 20.8 t, too heavy to fly at T/W 0.17'
     t: reference
   dv_fixed_mps:
     v: null

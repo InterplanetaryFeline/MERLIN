@@ -1449,6 +1449,67 @@ def _undo_groups(design_path, overrides):
     return [(p, ks, {norm(k): own(k) for k in ks}) for p, ks in groups.items()]
 
 
+#: the unit a key's name ends in, moved after the value in an undo label: "payload mass kg 10,000" read as a raw key name
+#: (review round 57, N11)
+_KEY_UNITS = (("_kg", "kg"), ("_deg", "deg"), ("_mps", "m/s"), ("_m_s", "m/s"), ("_km", "km"), ("_m", "m"), ("_s", "s"),
+              ("_N", "N"), ("_pa", "Pa"), ("_K", "K"))
+
+
+def _same_value(a, b) -> bool:
+    """Whether an undo would set what is already in force (1000 and 1000.0 alike, lists element by element)."""
+    if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
+        return len(a) == len(b) and all(_same_value(x, y) for x, y in zip(a, b))
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool) and not isinstance(b, bool):
+        return abs(float(a) - float(b)) <= 1e-9 * max(1.0, abs(float(a)))
+    return a == b
+
+
+def _asked(typed, saved) -> str:
+    """ "(now 300)": an undo named the value it put back and not the one it threw away (round 60, H1). "now", not "you
+    asked for": the value in force may have come from an earlier fix (round 61, F2)."""
+    if isinstance(typed, float):
+        t = f"{typed:,.0f}" if abs(typed) >= 1000 else f"{typed:g}"
+    elif isinstance(typed, (list, tuple)):
+        t = " / ".join(f"{x:g}" if isinstance(x, float) else str(x) for x in typed)
+    else:
+        t = "not set" if typed is None else str(typed)
+    return f" (now {t})"
+
+
+#: an undo of these throws away what the user asked the vehicle to do, so it is never the first button while any other fix
+#: is offered that is not known to be refused: V10 and V11 "sized" at the saved 10 t instead of 300 kg and 20 t (round 60, H1)
+_MISSION_KEYS = ("mission.payload_mass_kg", "mission.orbit")
+
+
+def _mission_undo_last(options):
+    if not options:
+        return options
+    # the group put-back of the mission block too: an SSO at 3,000 km offered "Put back every mission input you changed"
+    # first, which also turned SSO back into LEO (review round 62, G2)
+    def mission_undo(o):
+        return isinstance(o, dict) and str(o.get("label", "")).startswith(("Undo", "Put back every")) and \
+            any(str(k).startswith(_MISSION_KEYS) for k in (o.get("set") or {}))
+    rest = [o for o in options if not mission_undo(o)]
+    if not any(isinstance(o, dict) and not o.get("refused") for o in rest):
+        return options
+    return rest + [o for o in options if mission_undo(o)]
+
+
+def uncertainty_min() -> int:
+    from .uncertainty import MIN_CONVERGED
+    return MIN_CONVERGED
+
+
+def _undo_words(path: str, value: str) -> str:
+    name = path.rsplit(".", 1)[-1]
+    name = _re.sub(r"\[(\d+)\]$", lambda m: f" {int(m.group(1)) + 1}", name)
+    for suf, unit in _KEY_UNITS:
+        if name.endswith(suf) and len(name) > len(suf):
+            return f"{name[:-len(suf)].replace('_', ' ')} {value} {unit}" if value != "not set" else \
+                f"{name[:-len(suf)].replace('_', ' ')} not set"
+    return f"{name.replace('_', ' ')} {value}"
+
+
 def _undo_fixes(design_path, assump_path, overrides, same_as_kg=None):
     """For a refusal that has no fix of its own: undo the user's changes a group at a time (the inputs of one block
     together: the launch site's name and latitude, the orbit's type and inclination), size each, and offer those that
@@ -1469,15 +1530,27 @@ def _undo_fixes(design_path, assump_path, overrides, same_as_kg=None):
         return []
 
     def own(path):
+        # an assumption or library value is looked up in the assumptions, where it lives: its undo read "not set"
+        # beside a shipped 350 kg (review round 58, A2)
+        from . import user_library as _ul
+        p = str(path)
         cur = raw
+        if p.startswith("assumptions.") or re.split(r"[.\[]", p, maxsplit=1)[0] in _ul.ASSUMPTION_BLOCKS:
+            p = p[len("assumptions."):] if p.startswith("assumptions.") else p
+            try:
+                cur = load_yaml_annotated(assump_path)[0]
+            except Exception:                            # noqa: BLE001
+                return None
         try:
-            for k in re.sub(r"\[(\d+)\]", r".\1", str(path)).split("."):
+            for k in re.sub(r"\[(\d+)\]", r".\1", p).split("."):
                 cur = cur[int(k)] if isinstance(cur, list) else cur[k]
             return cur
         except (KeyError, IndexError, ValueError, TypeError):
             return None
 
     def shown(v):
+        if isinstance(v, (list, tuple)):
+            return " / ".join(shown(float(e)) if isinstance(e, (int, float)) and not isinstance(e, bool) else str(e) for e in v)
         if isinstance(v, float):
             return f"{v:,.0f}" if abs(v) >= 1000 else f"{v:g}"
         return "not set" if v is None else str(v)   # "site none" read as a site called none
@@ -1510,12 +1583,14 @@ def _undo_fixes(design_path, assump_path, overrides, same_as_kg=None):
             # stated, gave the same 840.7 t (review/REVIEW_33.md, case 3). A button that changes nothing is not offered
             continue
         sets = {norm(k): own(k) for k in keys}
-        what = ", ".join(f"{p.rsplit('.', 1)[-1].replace('_', ' ')} {shown(v)}" for p, v in sets.items())
+        if all(_same_value(own(k), overrides[k]) for k in keys):
+            continue                 # it sets what is already in force: V09's "undo" changed nothing (review round 60, H2)
+        what = ", ".join(_undo_words(norm(k), shown(own(k))) + _asked(overrides[k], own(k)) for k in keys)
         out.append({"label": f"Undo your change to {parent}: {what}", "set": sets,
                     "note": f"back to the design file's values; checked: it sizes, at {r.glom_kg / 1e3:,.1f} t{left(r)}"})
     if not out and len(groups) > 1 and time.time() - t0 <= UNDO_BUDGET_S:
         # no one change is the cause: Delta IV Heavy from 89.9 deg N to GEO needs both the launch site and the orbit back
-        r = sizes({})
+        r = sizes({}) if not all(_same_value(own(k), v) for k, v in overrides.items()) else None
         if r is not None:
             out.append({"label": "Undo all your changes (the design as saved)",
                         "set": {norm(k): own(k) for k in overrides},
@@ -1546,7 +1621,7 @@ def error_body(ex) -> dict:
     # out which of a few hundred inputs it means.
     return {"error": f"{ex}" if known else f"{type(ex).__name__}: {ex}",
             "field": getattr(ex, "field", None) or _infer_field(None, str(ex)),
-            "options": getattr(ex, "options", None) or None,
+            "options": _mission_undo_last(getattr(ex, "options", None)) or None,
             "fields": getattr(ex, "fields", None) or None,
             "trace": traceback.format_exc() if not known else None}
 
@@ -2636,6 +2711,8 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
             keep = [o for o in opts if not (isinstance(o, dict) and o.get("refused"))]
             if len(keep) < len(opts) and any(isinstance(o, dict) and _changes(o) for o in keep):
                 it["options"] = keep
+            if it.get("options"):
+                it["options"] = _mission_undo_last(it["options"])
         _say_still_misses(out["issues"])
         if overrides and not getattr(res, "converged", True):
             # a sizing that diverged: its other errors defer to CONV, and CONV had nothing to click (Atlas V sent
@@ -2784,6 +2861,26 @@ def is_writable_design(path) -> bool:
     if is_draft(p):
         return False
     return p.startswith(os.path.abspath(SAVE_DIR) + os.sep) and p.endswith((".yaml", ".yml"))
+
+
+def _size_draft_doc(doc: dict):
+    """Size an annotated document as it stands, optimisers off; raises the sizing's refusal (stage_count.fit_added_tanks)."""
+    import yaml as _yaml
+    import tempfile as _tf
+    from .convergence import size_vehicle as _size
+    os.makedirs(DRAFT_DIR, exist_ok=True)
+    fd, path = _tf.mkstemp(suffix=".yaml", dir=DRAFT_DIR, prefix="_fit-")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            _yaml.safe_dump(doc, fh, sort_keys=False, width=220, allow_unicode=True)
+        return _size(load_design(path, DEFAULT_ASSUMPTIONS, {"vehicle.optimise_dv_split": False,
+                                                           "vehicle.optimise_thrust_to_weight": False}),
+                     keep_history=False)
+    finally:
+        try:
+            os.unlink(path)
+        except OSError:
+            pass
 
 
 def write_draft(doc: dict, stem: str, header: str = "") -> str:
@@ -3220,9 +3317,11 @@ class Handler(BaseHTTPRequestHandler):
                     n_mc = 200 if n_mc in (None, "") else int(float(n_mc))
                 except (TypeError, ValueError):
                     n_mc = None
-                if n_mc is None or not 2 <= n_mc <= 5000:
+                # 3, not 2: a distribution needs at least three converged samples, so 2 ran and showed nothing (round 59, U1)
+                if n_mc is None or not uncertainty_min() <= n_mc <= 5000:
                     return self._send(400, {"error": f"the uncertainty sample count is {b.get('mc_samples')!r}: it is a "
-                                                     "whole number from 2 to 5,000", "field": "mc_samples"})
+                                                     f"whole number from {uncertainty_min()} to 5,000", "field": "mc_samples",
+                                            "options": [{"label": "Use 200 samples", "path": "mc_samples", "value": 200}]})
                 if b.get("background") is True:      # the string "false" started one (review/REVIEW_37.md J5)
                     # the page's Size button: watched, and can be stopped (start_size_job)
                     return self._send(200, start_size_job(p, b.get("overrides") or {}, self.workdir, token,
@@ -3245,6 +3344,10 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     if act == "remove":
                         done = _ul.remove(b.get("kind"), b.get("name"))
+                        if not done:
+                            # a name that is not there answered 200 with removed: false and no word (review round 59, N20)
+                            return self._send(404, {"error": f"your library has no {b.get('kind')} called "
+                                                             f"'{b.get('name')}', so nothing was removed", "removed": False})
                         return self._send(200, {"removed": done, "library": _ul.listing(),
                                                 "combinations": _combination_map(), "schema": _ul.schema_for_gui()})
                     _ul.add(b.get("kind"), b.get("name"), b.get("values") or {}, b.get("source"),
@@ -3276,6 +3379,14 @@ class Handler(BaseHTTPRequestHandler):
                 wind = {k: v for k, v in (b.get("wind") or {}).items() if k in ("profile", "kind", "gust_increment_mps")}
                 spec = _copy.copy(st["res"].spec)
                 spec.mission = dict(spec.mission, wind=dict(spec.mission.get("wind") or {}, **wind))
+                # the checks Size makes, made before anything is stored: a kind of 'hurricane' and a gust of -3 m/s were
+                # taken here and kept in the overrides for the next Size or Save, which then refused them; a NaN gust was
+                # blamed on the file (review round 58, W1 and W2)
+                from . import validation as _val
+                bad = []
+                _val._check_wind_and_cost(spec, lambda c, m, field=None, options=None: bad.append((m, field, options)))
+                if bad:
+                    return self._send(400, {"error": bad[0][0], "field": bad[0][1], "options": bad[0][2]})
                 pad = b.get("pad_height_m")
                 if pad is not None:                  # read by the ground-wind case only, so it lives here too
                     try:
@@ -3395,6 +3506,12 @@ class Handler(BaseHTTPRequestHandler):
                 if not note["changed"]:
                     return self._send(200, {"path": b.get("path"), "note": note, "draft": False,
                                             "keep_overrides": blanks})
+                if note["added"] and not blanks:
+                    fitted = _sc.fit_added_tanks(doc, note["was"], _size_draft_doc)
+                    if fitted:
+                        note["side_effects"] = [s for s in note["side_effects"] if "cross-section" not in s] + fitted
+                        note["note"] = note["note"].split(". A stage added on top starts")[0].rstrip(".") + ". " + \
+                            " ".join(s[0].upper() + s[1:] + "." for s in fitted)
                 stem = (doc.get("meta", {}) or {}).get("name") or "design"
                 rel = write_draft(doc, f"{stem}-{note['now']}stage", note["note"])
                 return self._send(200, {"path": rel, "note": note, "draft": True,

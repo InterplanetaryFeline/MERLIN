@@ -390,12 +390,13 @@ vehicle:
     t: user
   dv_fractions:
     v:
-    - 0.57
-    - 0.43
+    - 0.553
+    - 0.447
     u: '-'
     d: What share of the total delta-v each stage provides. This is the staging decision - it sets how big each stage is. Entered as a percentage per stage in the GUI, and normalised to 100 % if it does not add up
-    s: 'DERIVED from the published stage and strap-on masses (2026-12-16): ideal delta-v of each burn of the vehicle tools/validate_ascent.py builds from them (core and strap-ons together while both burn, Edberg & Costa Eq.
-      5:66 mass-averaged Isp, stage 1 weighted 1/3 sea level), summed per stage, 9,266 m/s in total. Was an assumed starting split, 0.72 / 0.28, which put too little on Blok I and made the as-published run +16 %'
+    s: 'DERIVED by tools/derive_splits.py (re-derived 2027-01-01; was 0.570 / 0.430) from the published stage and strap-on masses (2026-12-16): ideal delta-v of each burn of the vehicle tools/validate_ascent.py builds from
+      them (core and strap-ons together while both burn, Edberg & Costa Eq. 5:66 mass-averaged Isp, stage 1 weighted 1/3 sea level), summed per stage, 9,530 m/s in total. Was an assumed starting split, 0.72 / 0.28, which put
+      too little on Blok I and made the as-published run +16 %'
     t: reference
   dv_fixed_mps:
     v: null

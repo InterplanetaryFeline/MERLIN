@@ -33,7 +33,7 @@ TANK_METHODS = ("akin_propellant_mass", "akin_volume", "pressure_vessel", "mass_
 from . import solid_inert as _solid_inert                    # noqa: E402
 from . import solid_motor as sm                              # noqa: E402
 from .units import G0                                        # noqa: E402
-CASING_METHODS = ("book_steel", "book_composite", "mass_fraction", "user_mass") + tuple(_solid_inert.RELATIONS)
+CASING_METHODS = ("book_steel", "book_composite", "mass_fraction", "user_mass", _solid_inert.IN_RANGE) + tuple(_solid_inert.RELATIONS)
 
 #: Engine mass methods. `mer_calibrated` applies the R20 correction factor measured in engine_db.mer_check().
 ENGINE_MASS_METHODS = ("mer", "mer_calibrated", "user")
@@ -260,6 +260,8 @@ def _check_launch_site(spec, out: list, W) -> None:
           f"has been used, as it always is; check which of the two is the one you meant")
 
 
+#: the highest perigee taken as a low Earth orbit: ASSUMED, the usual upper edge of LEO (2,000 km)
+LEO_MAX_PERIGEE_M = 2_000e3
 #: the lowest perigee taken as an orbit: ASSUMED, the usual working edge of space for orbits (below it drag brings a
 #: satellite down within a few revolutions); an input check, not a method of Edberg & Costa's
 MIN_PERIGEE_M = 120e3
@@ -614,6 +616,22 @@ def validate_spec(spec) -> list:
         _raise_input(errs)
     if spec.payload_mass_kg <= 0:
         E("PAYLOAD", "payload mass must be positive", field="mission.payload_mass_kg")
+    # an unknown Earth model was a raw KeyError and an iteration limit of 0 an UnboundLocalError (review round 59, L2)
+    from .units import EARTH_MODELS, DEFAULT_EARTH_MODEL
+    if spec.earth_model not in EARTH_MODELS:
+        E("EARTH", f"the Earth model is {spec.earth_model!r}: it is one of {', '.join(EARTH_MODELS)}",
+          field="assumptions.earth_model",
+          options=[_set(f"Use {DEFAULT_EARTH_MODEL}", "assumptions.earth_model", DEFAULT_EARTH_MODEL, "the shipped model")])
+    cv = spec.convergence
+    if not (isinstance(cv.max_iter, int) and cv.max_iter >= 1):
+        E("CONVSET", f"the iteration limit is {cv.max_iter!r}: it is a whole number, 1 or more",
+          field="assumptions.convergence.max_iter", options=[_set("Use 200", "assumptions.convergence.max_iter", 200, "the shipped limit")])
+    if not (_finite(cv.tol) and 0 < cv.tol < 1):
+        E("CONVSET", f"the convergence tolerance is {cv.tol!r}: it is above 0 and below 1",
+          field="assumptions.convergence.tol", options=[_set("Use 1e-9", "assumptions.convergence.tol", 1.0e-9, "the shipped tolerance")])
+    if not (_finite(cv.relax) and 0 < cv.relax <= 1):
+        E("CONVSET", f"the relaxation factor is {cv.relax!r}: it is above 0 and at most 1",
+          field="assumptions.convergence.relax", options=[_set("Use 1 (none)", "assumptions.convergence.relax", 1.0, "the shipped factor")])
     lat = spec.mission.get("site_latitude_deg")
     if isinstance(lat, (int, float)) and not -90.0 <= float(lat) <= 90.0:
         # -95 deg was accepted, and its inclination fix then sized a vehicle launched from there (second 2026-12-23 review)
@@ -631,6 +649,27 @@ def validate_spec(spec) -> list:
         E("ORBITALT", f"the perigee is {hp / 1e3:g} km: below about {MIN_PERIGEE_M / 1e3:.0f} km an orbit is inside the "
                       "atmosphere and decays at once", field="mission.orbit.perigee_altitude_km",
           options=[_set("Set the perigee to 200 km", "mission.orbit.perigee_altitude_km", 200.0, "a low parking orbit")])
+    inc = spec.mission.get("inclination_deg")
+    if isinstance(inc, (int, float)) and not isinstance(inc, bool) and not 0.0 <= inc <= 180.0:
+        # 200 deg was taken and its fix read "Launch from -20.0 deg N" while it set +20 (review round 61)
+        edge = 180.0 - inc % 180.0 if inc > 180.0 else abs(inc)
+        slat = spec.mission.get("site_latitude_deg")
+        slat = abs(float(slat)) if isinstance(slat, (int, float)) and abs(float(slat)) <= 90.0 else 0.0
+        reach = (math.ceil(slat * 10) / 10, math.floor((180.0 - slat) * 10) / 10)
+        edge = min(max(edge, reach[0]), reach[1])     # offered within what a direct ascent from the site reaches
+        E("ORBITINC", f"the inclination is {inc:g} deg: it is from 0 to 180 deg (above 90 is retrograde)",
+          field="mission.orbit.inclination_deg",
+          options=[_set(f"Set it to {edge:g} deg", "mission.orbit.inclination_deg", edge,
+                        f"the nearest plane a direct ascent from {slat:g} deg reaches")])
+    if spec.mission["orbit_type"] in ("LEO", "SSO") and isinstance(hp, (int, float)) and hp > LEO_MAX_PERIGEE_M:
+        # a LEO at 36,000 km put Edberg & Costa's ascent-loss regression, fitted to low orbits and quadratic in altitude,
+        # at about 1.6 million m/s and failed as a staging error with nothing to click (review round 61)
+        E("ORBITALT", f"the perigee is {hp / 1e3:,.0f} km: {'an' if spec.mission['orbit_type'] == 'SSO' else 'a'} {spec.mission['orbit_type']} orbit is at most about "
+                      f"{LEO_MAX_PERIGEE_M / 1e3:,.0f} km up, and the ascent-loss regressions are fitted to low orbits",
+          field="mission.orbit.perigee_altitude_km",
+          options=[_set("Set the perigee to 1,000 km", "mission.orbit.perigee_altitude_km", 1000.0,
+                        "the highest the payload-against-altitude sweep goes"),
+                   _set("Use a transfer orbit to GEO (GTO)", "mission.orbit.type", "GTO")])
     if spec.mission["orbit_type"] not in ("LEO", "SSO", "GTO", "GEO_VIA_GTO", "GEO_DIRECT", "CUSTOM"):
         E("ORBIT", f"unsupported orbit type {spec.mission['orbit_type']}", field="mission.orbit.type",
           options=[_set("Use a low Earth orbit (LEO)", "mission.orbit.type", "LEO"),
@@ -935,9 +974,21 @@ def validate_spec(spec) -> list:
             E("LMARG", f"{p}: loading margin out of range (0 to 0.5)", field=f"{fp}.loading_margin_fraction",
               options=[_set("Set it to 0", f"{fp}.loading_margin_fraction", 0.0, "the lowest legal value")]
               if st.loading_margin_fraction < 0 else None)
+        # a negative margin took mass OFF the stage: at -1.5 a stage sized "converged" with -5,292 kg of dry mass (round 57, M1)
+        if not (0 <= st.inert_margin_fraction < 1):
+            E("IMARG", f"{p}: inert mass growth margin out of range (0 to 1; it is {st.inert_margin_fraction:g})",
+              field=f"{fp}.inert_mass_margin_fraction",
+              options=[_set("Set it to 0 (no margin)", f"{fp}.inert_mass_margin_fraction", 0.0, "the lowest legal value")])
         if st.is_solid:
             warns.extend(_check_solid_stage(st, spec, E, W))
             continue
+        order = list(getattr(getattr(st, "tank", None), "order_bottom_to_top", None) or [])
+        if order and sorted(map(str, order)) != ["fuel", "oxidizer"]:
+            # "fuel, fuel" passed here and failed inside the sizing with no fix (review round 59, N19)
+            E("TANKORDER", f"{p}: the tank order is {', '.join(map(str, order))}: it names the fuel and the oxidizer once each",
+              field=f"{fp}.tank.order_bottom_to_top",
+              options=[_set("Fuel at the bottom, oxidizer above", f"{fp}.tank.order_bottom_to_top", ["fuel", "oxidizer"]),
+                       _set("Oxidizer at the bottom, fuel above", f"{fp}.tank.order_bottom_to_top", ["oxidizer", "fuel"])])
         e = st.engine
         if st.of_ratio <= 0:
             cmb = next((c for c in (getattr(spec, "propellant_combinations", None) or {}).values()
@@ -1338,6 +1389,11 @@ def validate_spec(spec) -> list:
                            f"{', '.join(note['missing'])}; those keep whatever the design file says")
     if spec.boosters:
         _check_boosters(spec, E, W)
+        if getattr(spec.boosters, "kind", "solid") == "solid" and spec.boosters.inert_mass_method == _solid_inert.IN_RANGE:
+            warns.append(Issue("INFO", "CASERANGE", "strap-on boosters: the in-range rule gives a booster Kibbey's nominal "
+                                                    "relation (the whole stage) at every size - the STAR-motor fit is for "
+                                                    "upper-stage motors, which carry no thrust vector control or flight "
+                                                    "structure", "boosters.inert_mass_method"))
     # choices that exclude each other (choice_rules): the page never offers them, and a design that has them anyway
     # - written by hand, or from before the rule - is refused here, with the input to change and the ways out
     from .choice_rules import spec_conflicts
@@ -1408,6 +1464,20 @@ def _check_solid_stage(st, spec, E, W) -> list:
           options=[_set("Use Edberg & Costa's composite casing (Eq. 8:18, k = 0.1154)", f"{fp}.motor.casing_mass_method",
                         "book_composite"),
                    _go("Type the casing mass", f"{fp}.motor.casing_mass_kg")])
+    elif mo.casing_mass_method == _solid_inert.IN_RANGE:
+        lo, hi = _solid_inert.RELATIONS["star_motor"].valid_kg
+        out.append(Issue("INFO", "CASERANGE",
+                         f"{p}: each relation in its fitted range - the STAR-motor fit (motor only, with skirts, "
+                         f"interstage, avionics and wiring added) for {lo:,.0f}-{hi:,.0f} kg of propellant, Kibbey's "
+                         f"nominal relation (the whole stage) above, handed over from {hi / _solid_inert.IN_RANGE_BAND:,.0f} kg. "
+                         f"Inside the hand-over the stage's inert mass can FALL as propellant grows, because the "
+                         f"avionics and skirts the STAR fit adds are inside Kibbey's figure, so an optimiser tends to "
+                         f"put the stage at {hi:,.0f} kg (docs/SOLID_RELATIONS_DATA.md)"))
+        if getattr(st, "inert_margin_fraction", 0.0) > 1e-9:
+            W("CASEMARGIN", f"{p}: if the stage sizes above {hi / _solid_inert.IN_RANGE_BAND:,.0f} kg of propellant, its "
+                            f"{100 * st.inert_margin_fraction:.0f}% mass growth margin sits on Kibbey's relation (all of it "
+                            f"above {hi:,.0f} kg), which is fitted to stages that have already flown; there, consider setting "
+                            f"inert_mass_margin_fraction to 0. Below, it sits on the STAR fit's build-up as usual")
     elif sm.is_stage_level(mo.casing_mass_method):
         rel = _solid_inert.get(mo.casing_mass_method)
         W("CASESTAGE", f"{p}: '{mo.casing_mass_method}' predicts the WHOLE STAGE inert mass, so skirts, "
@@ -1493,6 +1563,10 @@ def _check_solid_stage(st, spec, E, W) -> list:
 
 def _check_boosters(spec, E, W) -> None:
     b = spec.boosters
+    if not (0 <= (b.inert_margin_fraction or 0.0) < 1):
+        E("IMARG", f"strap-on boosters: inert mass growth margin out of range (0 to 1; it is {b.inert_margin_fraction:g})",
+          field="boosters.inert_mass_margin_fraction",
+          options=[_set("Set it to 0 (no margin)", "boosters.inert_mass_margin_fraction", 0.0, "the lowest legal value")])
     if b.attach_stage != 1:
         E("BOOSTSTAGE", "strap-on boosters must be attached to stage 1 in this version", field="boosters.attach_stage", options=[{"label": "Attach them to stage 1", "path": "boosters.attach_stage", "value": 1, "note": "the only stage this version models strap-ons on"}])
     if b.kind not in ("solid", "liquid"):
@@ -1639,6 +1713,16 @@ def _twlift_fixes(res, st, tw_min):
     return out or None
 
 
+def _raise_limit(spec, L, path):
+    """The fix that raises a stage or vehicle length limit. The split optimiser treats those limits as constraints
+    (optimization.LENGTH_LIMIT_ERRORS), so with it on, raising one lets it pick another split and the mass moves: 20 m
+    on the default design gave 409,422 kg and "Raise the limit to 54.9 m" then 399,714 kg (review round 61, L4)."""
+    opt = bool(getattr(spec, "optimise_dv", False)) and len(getattr(spec, "stages", [])) > 1
+    return _set(f"Raise the limit to {_up(L):g} m" + (" (the split is optimised again)" if opt else ""), path, _up(L),
+                "the split optimiser keeps every stage inside the length limits, so with a higher limit it can choose "
+                "a different split and the mass can change" if opt else None)
+
+
 def check_result(res) -> list:
     """Post-sizing consistency checks and engineering warnings/infeasibility flags."""
     spec = res.spec
@@ -1724,7 +1808,7 @@ def check_result(res) -> list:
             above = " with the interstage above it" if any("nterstage" in getattr(g, "name", "") for g in s.layout) else ""
             iss.append(Issue("ERROR", "STAGELEN", f"stage {s.index} is {s.length_m:.2f} m long{above}, over its "
                                                   f"{st.max_length_m:g} m limit", field=f"{fp}.max_length_m",
-                             options=[_set(f"Raise the limit to {_up(s.length_m):g} m", f"{fp}.max_length_m", _up(s.length_m))]))
+                             options=[_raise_limit(spec, s.length_m, f"{fp}.max_length_m")]))
         if s.structural_factor_s > 0.25:
             iss.append(Issue("WARNING", "SFACT", f"stage {s.index}: structural factor {s.structural_factor_s:.3f} is high versus Edberg & Costa Tables 5.1/5.2 range"))
         if s.structural_factor_s < 0.04:
@@ -1732,15 +1816,19 @@ def check_result(res) -> list:
         if s.burn_time_s > 1200:
             iss.append(Issue("WARNING", "BURN", f"stage {s.index}: burn time {s.burn_time_s:.0f} s unusually long"))
         for t in s.tanks:
-            if abs(t.volume_check()) > 1e-6 * t.V_int:
-                iss.append(Issue("ERROR", "TANKVOL", f"stage {s.index} {t.role} tank volume check failed"))
+            # a sizing that diverged leaves tanks from its last iterate, so their check fails as a consequence that CONV
+            # already reports; four bare "check failed" lines beside it said nothing more (review round 57, M3)
+            if not getattr(res, "converged", True):
+                break
+            if not abs(t.volume_check()) <= 1e-6 * t.V_int:
+                iss.append(Issue("ERROR", "TANKVOL", f"stage {s.index} {t.role} tank volume check failed: its dimensions hold "
+                                                     f"{t.V_int + t.volume_check():.3f} m3 where it must hold {t.V_int:.3f} m3"))
         iss.extend(Issue("WARNING", "STAGE", w) for w in s.warnings)
     g = res.geometry
     if g is not None and c.get("max_vehicle_length_m") and g.total_length > c["max_vehicle_length_m"]:
         iss.append(Issue("ERROR", "VEHLEN", f"vehicle length {g.total_length:.1f} m exceeds limit {c['max_vehicle_length_m']} m",
                          field="constraints.max_vehicle_length_m",
-                         options=[_set(f"Raise the limit to {_up(g.total_length):g} m", "constraints.max_vehicle_length_m",
-                                       _up(g.total_length))]))
+                         options=[_raise_limit(spec, g.total_length, "constraints.max_vehicle_length_m")]))
     if res.boosters is not None and getattr(spec.boosters, "max_length_m", None) \
             and res.boosters.length_m > spec.boosters.max_length_m:
         L, lim = res.boosters.length_m, spec.boosters.max_length_m
@@ -1868,7 +1956,7 @@ _CODE_FIELD = {
     "OPTOBJ": "vehicle.optimise_objective", "OPTONE": "vehicle.optimise_dv_split",
     "OPTMODE": "vehicle.optimise_dv_split", "ACCEL": "constraints.max_accel_g",
     "STAGETYPE": "{s}.stage_type", "DIAM": "{s}.diameter_m", "RESID": "{s}.residual_fraction",
-    "LMARG": "{s}.loading_margin_fraction", "OF": "{s}.mixture_ratio_OF", "PROP": "{s}.fuel",
+    "LMARG": "{s}.loading_margin_fraction", "IMARG": "{s}.inert_mass_margin_fraction", "OF": "{s}.mixture_ratio_OF", "PROP": "{s}.fuel",
     "THRUST": "{s}.engine.thrust_to_weight_ignition", "ENGGEO": "{s}.engine.geometry_method",
     "ISP": ("{s}.engine.isp_vac_s", "{s}.motor.isp_vac_s"), "ISPVAC": "{s}.engine.isp_effective_mode",
     "ENGMASS": "{s}.engine.mass_method", "ENGCAL": "{s}.engine.mass_method",

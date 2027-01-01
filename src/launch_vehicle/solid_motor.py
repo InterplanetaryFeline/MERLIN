@@ -46,7 +46,7 @@ def propellant_mass_from_total_impulse(I_total_Ns: float, isp_s: float) -> float
     return I_total_Ns / (G0 * isp_s)
 
 
-def is_stage_level(method: str) -> bool:
+def is_stage_level(method: str, m_prop_kg: float | None = None) -> bool:
     """True when `method` predicts a whole STAGE's inert mass rather than just the motor casing.
 
     Edberg & Costa's methods give a MOTOR mass - casing, insulation, nozzle, thrust structure and TVC - and the
@@ -55,6 +55,10 @@ def is_stage_level(method: str) -> bool:
     caller of casing_mass() must ask this before building components on top of the answer.
     """
     from . import solid_inert
+    if method == solid_inert.IN_RANGE:
+        if m_prop_kg is None:
+            raise ValueError("the in_range casing method needs the propellant mass to say which relation it is")
+        method = solid_inert.resolve(method, m_prop_kg)
     return method in solid_inert.RELATIONS and solid_inert.RELATIONS[method].predicts == "stage"
 
 
@@ -65,6 +69,10 @@ def casing_mass(m_prop_kg: float, method: str, k_user: float | None = None, user
     relations in solid_inert (see is_stage_level above - those return the WHOLE stage inert mass).
     """
     from . import solid_inert
+    rule = ""
+    if method == solid_inert.IN_RANGE:
+        method = solid_inert.resolve(method, m_prop_kg)
+        rule = f"In-range rule, {m_prop_kg:,.0f} kg of propellant: "
     if method in solid_inert.RELATIONS:
         rel = solid_inert.get(method)
         m = rel.inert_kg(m_prop_kg)
@@ -73,7 +81,7 @@ def casing_mass(m_prop_kg: float, method: str, k_user: float | None = None, user
             f"; EXTRAPOLATED - {m_prop_kg:,.0f} kg is outside the fitted range "
             f"{rel.valid_kg[0]:,.0f}-{rel.valid_kg[1]:,.0f} kg")
         return m, m / m_prop_kg if m_prop_kg > 0 else 0.0, (
-            f"{rel.label} ({scope}): {rel.source}. {rel.stats}{range_note}")
+            f"{rule}{rel.label} ({scope}): {rel.source}. {rel.stats}{range_note}")
     if method == "book_steel":
         return K_SRM["steel"] * m_prop_kg, K_SRM["steel"], "Eq. 8:18 with k_SRM = 0.135 (steel casing, Table 8.6 p.494)"
     if method == "book_composite":
@@ -247,11 +255,26 @@ def size_solid_stage(stage, m_prop_loaded_kg: float, solid_props: dict) -> list:
         ex.field = next((o["path"] for o in getattr(ex, "options", ()) if o.get("path")), None)
         ex.args = (f"stage {stage.index}: " + str(ex),)
         raise
+    from . import solid_inert
+    w = solid_inert.in_range_weight(m_prop_loaded_kg) if mo.casing_mass_method == solid_inert.IN_RANGE else None
+    if w is not None and 0.0 < w < 1.0:
+        # inside the hand-over band: the STAR-motor fit (the motor; the build-up is added on top) and Kibbey's whole
+        # stage, mixed by share, so the stage inert is continuous in the propellant mass (solid_inert.IN_RANGE_BAND)
+        star = solid_inert.RELATIONS["star_motor"]
+        m_case = star.inert_kg(m_prop_loaded_kg)
+        g.blend = (w, solid_inert.RELATIONS["kibbey_medium"].inert_kg(m_prop_loaded_kg))
+        g.mass_tank_kg = m_case
+        g.mass_method = mo.casing_mass_method
+        g.stage_level_inert = False
+        g.notes.append(f"In-range rule, {m_prop_loaded_kg:,.0f} kg of propellant, inside the hand-over band: "
+                       f"{100 * w:.0f} % the STAR-motor fit with its build-up, {100 * (1 - w):.0f} % Kibbey's nominal "
+                       "whole-stage relation")
+        return [g]
     m_case, k_eff, src = casing_mass(m_prop_loaded_kg, mo.casing_mass_method, mo.casing_mass_fraction,
                                      mo.casing_mass_kg)
     g.mass_tank_kg = m_case
     g.mass_method = mo.casing_mass_method
-    g.stage_level_inert = is_stage_level(mo.casing_mass_method)
+    g.stage_level_inert = is_stage_level(mo.casing_mass_method, m_prop_loaded_kg)
     g.notes.append(src)
     if g.stage_level_inert:
         g.notes.append("this figure is the WHOLE STAGE inert mass, so the skirts, interstage, avionics and "

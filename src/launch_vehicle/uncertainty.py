@@ -126,6 +126,10 @@ def failed_note(mc: dict) -> str | None:
             "the ones that did not are left out of them.")
 
 
+#: the fewest converged samples a distribution is reported from; a request for fewer is refused before it runs
+MIN_CONVERGED = 3
+
+
 def monte_carlo(design_path: str, assumptions_path: str, n: int = 200, seed: int = 0,
                 overrides: dict | None = None, progress=None, base_spec=None) -> dict:
     """Re-size the vehicle `n` times with the MER coefficients drawn from their scatter.
@@ -134,6 +138,8 @@ def monte_carlo(design_path: str, assumptions_path: str, n: int = 200, seed: int
     converge are counted and reported rather than silently dropped: a design that falls apart under plausible MER
     scatter is a finding, not a nuisance.
     """
+    if n < MIN_CONVERGED:
+        raise UncertaintyError(f"the Monte Carlo study needs at least {MIN_CONVERGED} samples, and {n} were asked for")
     # `base_spec` is the vehicle the other tabs show: every sample keeps its delta-v split, including one the
     # optimiser chose, so the nominal here is that vehicle and not the design file's own split
     split = None if base_spec is None else (base_spec.dv_mode, base_spec.dv_fractions, base_spec.dv_fixed)
@@ -169,7 +175,7 @@ def monte_carlo(design_path: str, assumptions_path: str, n: int = 200, seed: int
             progress(i + 1, n)
     # the guard is on the FAILURE fraction, not on an absolute count: a small deliberate run (n = 8, all of which
     # converge) is a legitimate request, while 30 of 200 converging means the distribution is meaningless
-    need = max(3, math.ceil(0.5 * n))
+    need = max(MIN_CONVERGED, math.ceil(0.5 * n))
     if len(glom) < need:
         raise UncertaintyError(f"only {len(glom)} of {n} samples converged; the design is too close to infeasible "
                                f"for a meaningful distribution. First failure: {failures[0] if failures else '-'}")

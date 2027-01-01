@@ -3025,7 +3025,10 @@ async function api(path, opts) {
   if (!r.ok || j.error) {
     // Carry the actionable parts of the error, not just its sentence: `field` is the input at fault and
     // `options` are the computed ways out. Throwing a bare Error here used to discard both.
-    const err = Error(j.error || ("HTTP " + r.status));
+    // an expired stored result (cost, wind, KSP install) reads as in fetchResult, not as a design never sized (round 56, N1)
+    const m = j.error || ("HTTP " + r.status);
+    const err = Error(/no such run/.test(m) ? "This result is no longer kept (the last six sizings are): "
+                                              + "press Size vehicle and try again" : m);
     err.field = j.field || null;
     err.options = j.options || null;
     err.fields = j.fields || null;           // every input the refusal names, not only the first

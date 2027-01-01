@@ -90,14 +90,15 @@ def test_dv_fractions_gets_one_entry_per_stage_and_still_sums_to_one():
         assert all(f > 0 for f in fr)
 
 
-def test_the_existing_stages_keep_their_split_in_proportion():
-    """The staging decision survives. 44/56 stays 44/56 between those two stages, scaled to make room."""
+def test_an_added_stage_shares_the_top_stages_job_and_the_stages_below_keep_theirs():
+    """A stage added on top halves the share of the stage it sits on; the first stage keeps the work it was designed
+    for (review round 60, M1: 29.3 / 37.3 / 33.3 from 44 / 56 did not reach orbit, 44 / 28 / 28 does)."""
     doc = base_doc()
     before = val(doc["vehicle"]["dv_fractions"])
-    ratio_before = before[0] / before[1]
     sc.set_count(doc, 4)
     after = val(doc["vehicle"]["dv_fractions"])
-    assert abs(after[0] / after[1] - ratio_before) < 1e-6, "the original split was not preserved"
+    assert abs(after[0] - before[0]) < 1e-6, "the first stage's share moved"
+    assert abs(after[1] - before[1] / 2) < 1e-6 and abs(after[2] - before[1] / 4) < 1e-6 and abs(after[3] - before[1] / 4) < 1e-6
 
 
 def test_the_rebalanced_split_is_tagged_assumed_and_says_why():

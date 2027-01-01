@@ -446,8 +446,9 @@ def _optimised_note(note) -> str:
     why = str(note["why"]).strip().rstrip(".")
     if note.get("applied"):
         return f"<p><b>Optimised before sizing.</b> {_e(why[:1].upper() + why[1:])}. The table shows the vehicle as sized with it.</p>"
-    return (f"<p><b>Optimisation was requested but not applied:</b> {_e(why)}. The vehicle was sized on the design's "
-            f"own delta-v split.</p>")
+    # a reason that already says the own split was sized is not followed by the same sentence again (round 56, N4)
+    tail = "" if "split" in why.lower() and "sized" in why.lower() else " The vehicle was sized on the design's own delta-v split."
+    return f"<p><b>Optimisation was requested but not applied:</b> {_e(why)}.{tail}</p>"
 
 
 def _config(res, extras=None):
@@ -751,13 +752,24 @@ def _orbit_rows(tr):
             ["End of flight, inertial", f"{_f(ins['inertial_speed_mps'])} m/s at a flight path angle of "
                                   f"{ins['inertial_gamma_deg']:+.2f} deg"]]
     if ins.get("eccentricity") is not None:
+        # the offsets are said, not only the tolerance: a solid top stage 2,836 km over at apogee read "counted as
+        # reached within 10 km at apogee" two lines under "Yes" (review round 60, M2)
+        dp = ins["perigee_alt_m"] - ins["target_perigee_alt_m"]
+        da = ins["apogee_alt_m"] - ins["target_apogee_alt_m"]
+        outside = [w for w, d, t in (("perigee", dp, ins["tolerance_perigee_m"]), ("apogee", da, ins["tolerance_apogee_m"]))
+                   if abs(d) > t]
+        why = ""
+        if outside and ins.get("verdict") == "reached":
+            why = (f"; the {' and the '.join(outside)} {'is' if len(outside) == 1 else 'are'} outside it, counted as "
+                   f"reached for the reason given below")
         rows.append(["Orbit at the end", f"{ins['perigee_alt_m']/1e3:,.0f} x {ins['apogee_alt_m']/1e3:,.0f} km, "
                                          f"eccentricity {ins['eccentricity']:.4f}; asked for "
                                          f"{ins['target_perigee_alt_m']/1e3:,.0f} x "
-                                         f"{ins['target_apogee_alt_m']/1e3:,.0f} km. Counted as reached within "
+                                         f"{ins['target_apogee_alt_m']/1e3:,.0f} km, so the perigee is {dp/1e3:+,.0f} km "
+                                         f"and the apogee {da/1e3:+,.0f} km from it. The tolerance is "
                                          f"{ins['tolerance_perigee_m']/1e3:,.0f} km at perigee and "
                                          f"{ins['tolerance_apogee_m']/1e3:,.0f} km at apogee (an assumed "
-                                         f"reporting tolerance, not an injection accuracy)"])
+                                         f"reporting tolerance, not an injection accuracy){why}"])
     for n in ins.get("notes") or []:
         rows.append(["", _e(n)])
     return rows

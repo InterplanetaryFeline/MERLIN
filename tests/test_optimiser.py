@@ -170,8 +170,7 @@ def test_the_optimum_is_not_applied_unless_the_design_asks():
     out, note = opt.apply_optimum(spec)
     assert out is spec and note is None
     from launch_vehicle import config_io
-    import inspect
-    assert 'vh.get("optimise_dv_split", False)' in inspect.getsource(config_io)
+    assert config_io._flag({}, "optimise_dv_split", False, "vehicle.optimise_dv_split") is False   # absent is off
 
 
 def test_when_asked_the_vehicle_that_is_sized_is_the_vehicle_that_was_optimised():

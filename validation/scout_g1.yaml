@@ -390,14 +390,15 @@ vehicle:
     t: user
   dv_fractions:
     v:
-    - 0.238
-    - 0.224
-    - 0.317
-    - 0.221
+    - 0.244
+    - 0.225
+    - 0.321
+    - 0.21
     u: '-'
     d: What share of the total delta-v each stage provides. This is the staging decision - it sets how big each stage is. Entered as a percentage per stage in the GUI, and normalised to 100 % if it does not add up
-    s: 'DERIVED from the published stage masses (2026-12-16): ideal delta-v per stage over their sum, 9,087 m/s in total (2,166 / 2,035 / 2,878 / 2,008), stage 1 Isp weighted 1/3 sea level (Edberg & Costa Eq. 4:18), from the
-      stage masses and payload of CAP in tools/run_validation.py. Was an assumed starting split, 0.33 / 0.28 / 0.25 / 0.14, which made the as-published run +41 %, which the app sizes whenever it refuses the optimum'
+    s: 'DERIVED by tools/derive_splits.py (re-derived 2027-01-01; was 0.238 / 0.224 / 0.317 / 0.221) from the published stage masses (2026-12-16): ideal delta-v per stage over their sum, 8,787 m/s in total (2,166 / 2,035 /
+      2,878 / 2,008), stage 1 Isp weighted 1/3 sea level (Edberg & Costa Eq. 4:18), from the stage masses and payload of CAP in tools/run_validation.py. Was an assumed starting split, 0.33 / 0.28 / 0.25 / 0.14, which made
+      the as-published run +41 %, which the app sizes whenever it refuses the optimum'
     t: reference
   dv_fixed_mps:
     v: null
@@ -689,7 +690,7 @@ stages:
     casing_mass_method:
       v: book_steel
       u: '-'
-      d: book_steel | book_composite | kibbey_high | kibbey_medium | kibbey_low | zandbergen_* | star_motor | mass_fraction | user_mass
+      d: in_range | book_steel | book_composite | kibbey_high | kibbey_medium | kibbey_low | zandbergen_* | star_motor | mass_fraction | user_mass
       s: 'Edberg & Costa Eq. 8:18 / Table 8.6 p.494: k_SRM = 0.135 for a steel case. Kept for steel cases deliberately - measured on Ariane 5''s segmented-steel EAP and Scout''s Algol, this flat constant lands within -2 %
         to +5 % where kibbey_medium is 45-49 % light'
       t: reference
@@ -977,7 +978,7 @@ stages:
     casing_mass_method:
       v: book_steel
       u: '-'
-      d: book_steel | book_composite | kibbey_high | kibbey_medium | kibbey_low | zandbergen_* | star_motor | mass_fraction | user_mass
+      d: in_range | book_steel | book_composite | kibbey_high | kibbey_medium | kibbey_low | zandbergen_* | star_motor | mass_fraction | user_mass
       s: 'Edberg & Costa Eq. 8:18 / Table 8.6 p.494: k_SRM = 0.135 for a steel case. Kept for steel cases deliberately - measured on Ariane 5''s segmented-steel EAP and Scout''s Algol, this flat constant lands within -2 %
         to +5 % where kibbey_medium is 45-49 % light'
       t: reference
@@ -1265,9 +1266,8 @@ stages:
     casing_mass_method:
       v: kibbey_medium
       u: '-'
-      d: book_steel | book_composite | kibbey_high | kibbey_medium | kibbey_low | zandbergen_* | star_motor | mass_fraction | user_mass
-      s: 'Kibbey (NASA MSFC, NTRS 20190027424) Table 3 nominal technology, size-dependent f_i = 0.075 + 0.0030 (m_p/4536)^(-2/3). Default for a composite case since v0.26: mean absolute stage-inert error 23 % and median bias
-        -8 % over the 16 published solid stages, against 51 % and +52 % for Edberg & Costa''s flat composite constant'
+      d: in_range | book_steel | book_composite | kibbey_high | kibbey_medium | kibbey_low | zandbergen_* | star_motor | mass_fraction | user_mass
+      s: Kibbey (NASA MSFC, NTRS 20190027424) Table 3 nominal technology, size-dependent f_i = 0.075 + 0.0030 (m_p/4536)^(-2/3). The default for a composite case; measured beside the alternatives in docs/SOLID_RELATIONS_DATA.md
       t: reference
     casing_mass_fraction:
       v: null
@@ -1553,9 +1553,8 @@ stages:
     casing_mass_method:
       v: kibbey_medium
       u: '-'
-      d: book_steel | book_composite | kibbey_high | kibbey_medium | kibbey_low | zandbergen_* | star_motor | mass_fraction | user_mass
-      s: 'Kibbey (NASA MSFC, NTRS 20190027424) Table 3 nominal technology, size-dependent f_i = 0.075 + 0.0030 (m_p/4536)^(-2/3). Default for a composite case since v0.26: mean absolute stage-inert error 23 % and median bias
-        -8 % over the 16 published solid stages, against 51 % and +52 % for Edberg & Costa''s flat composite constant'
+      d: in_range | book_steel | book_composite | kibbey_high | kibbey_medium | kibbey_low | zandbergen_* | star_motor | mass_fraction | user_mass
+      s: Kibbey (NASA MSFC, NTRS 20190027424) Table 3 nominal technology, size-dependent f_i = 0.075 + 0.0030 (m_p/4536)^(-2/3). The default for a composite case; measured beside the alternatives in docs/SOLID_RELATIONS_DATA.md
       t: reference
     casing_mass_fraction:
       v: null

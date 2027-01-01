@@ -42,9 +42,10 @@ Minuteman stages and `kibbey_medium` on its two composite Orion motors, which is
 fitted choice.
 
 The solid casing relation is §4.1 and §6. Composite-cased solid stages use Kibbey's size-dependent NASA
-relation rather than Edberg & Costa's flat casing constant (Eq. 8:18, k = 0.1154, which carries no scale term at all);
-on the 16 published solid stages at their published propellant loads, it has a mean absolute stage-inert error of 23 %
-against 51 %, and a median bias of −8 % against +52 % (§6).
+relation rather than Edberg & Costa's flat casing constant (Eq. 8:18, k = 0.1154, which carries no scale term at all).
+Built as the sizing builds it, on the check vehicles' <!--v:cell:docs/SOLID_RELATIONS_DATA.md#Figures|merlin.n|value-->19<!--/v--> composite solid stages at their published
+propellant loads, it is off by <!--v:cell:docs/SOLID_RELATIONS_DATA.md#Figures|kibbey_medium.merlin.mae|value-->24.7 %<!--/v--> on average with a bias of <!--v:cell:docs/SOLID_RELATIONS_DATA.md#Figures|kibbey_medium.merlin.bias|value-->-23.9 %<!--/v-->;
+no alternative does better (§6).
 
 **The material matters more than the fitting form, so steel cases were deliberately left alone.** Kibbey on
 a segmented-steel case is catastrophic — Ariane 5's EAP −45 %, Scout's Algol −49 % (measured when the relation came in) — where Edberg &
@@ -425,29 +426,78 @@ Three practical consequences:
 
 ## 6. What to do about it
 
-**Composite solid stages default to `kibbey_medium`.** Edberg & Costa's Eq. 8:18 constant
-(k = 0.1154 for graphite-epoxy) has no scale term, so it predicts the same inert fraction for a 141-tonne
-P120C and a 215 kg Altair. Real motors do not behave that way. Measured against the 16 published solid stages
-at their published propellant loads:
+**Composite solid stages default to `kibbey_medium`.** Edberg & Costa's Eq. 8:18 constant (k = 0.1154 for
+graphite-epoxy) has no scale term, so it predicts the same inert fraction for a 141-tonne P120C and a 215 kg Altair.
+Real motors do not behave that way. `tools/measure_solid_relations.py` measures every relation two ways, into
+[`SOLID_RELATIONS_DATA.md`](SOLID_RELATIONS_DATA.md). Against the flown stages of Zandbergen's table (in-sample for his
+own relations) and Scout's two upper stages, kept out of it:
 
-| relation | predicts | mean \|err\| | mean bias | median bias |
-|---|---|---|---|---|
-| `book_steel` | motor | 66 % | +60 % | +76 % |
-| `book_composite` | motor | 51 % | +40 % | +52 % |
-| `star_motor` | motor | 24 % | −11 % | −10 % |
-| `kibbey_high` | stage | 36 % | +15 % | +36 % |
-| **`kibbey_medium`** | stage | **23 %** | −22 % | **−8 %** |
-| `zandbergen_composite_C2` | stage | 38 % | +17 % | +39 % |
+<!-- generated: docs/SOLID_RELATIONS_DATA.md#Against_published_stages (tools/doc_tables.py; edit the data, not this table) -->
+| Relation | Composite: mean abs. error | median abs. error | bias | Steel: mean abs. error | median abs. error | bias | Scout S3 | Scout S4 |
+|---|---|---|---|---|---|---|---|---|
+| `zandbergen_steel_S1` | 50.3 % | 46.0 % | +49.9 % | 19.9 % | 12.8 % | -15.0 % | -34 % | -10 % |
+| `zandbergen_steel_S2` | 80.2 % | 70.2 % | +80.2 % | 19.1 % | 10.6 % | +1.4 % | +117 % | +1230 % |
+| `zandbergen_steel_S3` | 84.4 % | 80.0 % | +84.4 % | 18.2 % | 11.2 % | +0.6 % | +8 % | +74 % |
+| `zandbergen_composite_C1` | 17.2 % | 16.8 % | -2.6 % | 44.7 % | 40.4 % | -44.7 % | -57 % | -42 % |
+| `zandbergen_composite_C2` | 16.9 % | 13.5 % | +1.0 % | 43.5 % | 40.1 % | -43.5 % | -51 % | -30 % |
+| `kibbey_high` | 17.0 % | 16.0 % | -0.6 % | 43.7 % | 37.3 % | -43.7 % | -52 % | -21 % |
+| `kibbey_medium` | 33.0 % | 35.2 % | -33.0 % | 62.1 % | 57.9 % | -62.1 % | -68 % | -49 % |
+| `kibbey_low` | 46.7 % | 48.3 % | -46.7 % | 69.8 % | 66.7 % | -69.8 % | -75 % | -61 % |
+<!-- end generated -->
 
-`star_motor` measures as well but is fitted to 25–4,300 kg motors; using it on Vega C's 141-tonne first stage
-would extrapolate 33× past its range, which its own docstring forbids, so it is not the default. **One
-relation was applied to every composite stage rather than picking a technology band per vehicle** — a
-per-era band is physically defensible but, chosen after seeing the errors, is indistinguishable from fitting.
+And MERLIN's whole stage as the sizing builds it (the relation, the structure factor, the skirts and interstage, the
+avionics and wiring Edberg & Costa's Table 8.8 gives the stage, and the inert margin), for the check vehicles'
+composite solid stages at their published propellant:
+
+<!-- generated: docs/SOLID_RELATIONS_DATA.md#MERLIN's_stage (tools/doc_tables.py; edit the data, not this table) -->
+| Stage | Propellant [kg] | Published inert [kg] | `kibbey_medium` | `kibbey_high` | `zandbergen_composite_C2` | `star_motor` | `in_range` |
+|---|---|---|---|---|---|---|---|
+| Epsilon stage 1 (SRB-A3) | 66,300 | 8,700 | 5,506 (-36.7 %) | 8,159 (-6.2 %) | 8,124 (-6.6 %) | 4,844 (-44.3 %) | 5,506 (-36.7 %) |
+| Epsilon stage 2 (M-35) | 15,000 | 2,000 | 1,260 (-37.0 %) | 1,870 (-6.5 %) | 1,928 (-3.6 %) | 1,508 (-24.6 %) | 1,260 (-37.0 %) |
+| Epsilon stage 3 (KM-V2c) | 2,500 | 800 | 219 (-72.7 %) | 327 (-59.2 %) | 340 (-57.4 %) | 565 (-29.4 %) | 565 (-29.4 %) |
+| M-V stage 1 (M-14) | 72,000 | 11,000 | 5,978 (-45.7 %) | 8,856 (-19.5 %) | 8,799 (-20.0 %) | 5,387 (-51.0 %) | 5,978 (-45.7 %) |
+| M-V stage 2 (M-25) | 33,000 | 3,000 | 2,752 (-8.3 %) | 4,080 (+36.0 %) | 4,135 (+37.8 %) | 2,633 (-12.2 %) | 2,752 (-8.3 %) |
+| M-V stage 3 (M-34) | 11,000 | 1,000 | 928 (-7.2 %) | 1,378 (+37.8 %) | 1,428 (+42.8 %) | 1,254 (+25.4 %) | 928 (-7.2 %) |
+| Orbital/Northrop Minotaur I stage 3 (Orion 50XL) | 3,925 | 416 | 338 (-18.7 %) | 504 (+21.1 %) | 527 (+26.6 %) | 392 (-5.9 %) | 350 (-15.8 %) |
+| Orbital/Northrop Minotaur I stage 4 (Orion 38) | 770 | 126 | 72 (-43.0 %) | 108 (-14.0 %) | 109 (-13.6 %) | 166 (+31.7 %) | 166 (+31.7 %) |
+| Pegasus XL stage 1 (Orion 50S XL) | 15,014 | 1,369 | 1,261 (-7.9 %) | 1,872 (+36.7 %) | 1,930 (+41.0 %) | 1,210 (-11.6 %) | 1,261 (-7.9 %) |
+| Pegasus XL stage 2 (Orion 50 XL) | 3,925 | 416 | 338 (-18.7 %) | 504 (+21.1 %) | 527 (+26.6 %) | 402 (-3.4 %) | 352 (-15.3 %) |
+| Pegasus XL stage 3 (Orion 38) | 770 | 126 | 72 (-43.0 %) | 108 (-14.0 %) | 109 (-13.6 %) | 171 (+36.0 %) | 171 (+36.0 %) |
+| Scout G-1 stage 3 (Antares IIIA) | 1,299 | 335 | 117 (-65.1 %) | 176 (-47.5 %) | 181 (-46.1 %) | 184 (-45.0 %) | 184 (-45.0 %) |
+| Scout G-1 stage 4 (Altair IIIA) | 215 | 41 | 23 (-43.5 %) | 36 (-13.1 %) | 32 (-22.7 %) | 108 (+163.9 %) | 108 (+163.9 %) |
+| Vega stage 1 (P80FW) | 88,365 | 7,330 | 7,330 (+0.0 %) | 10,859 (+48.1 %) | 10,728 (+46.4 %) | 6,566 (-10.4 %) | 7,330 (+0.0 %) |
+| Vega stage 2 (Zefiro 23) | 24,000 | 1,950 | 2,006 (+2.9 %) | 2,976 (+52.6 %) | 3,039 (+55.8 %) | 1,863 (-4.5 %) | 2,006 (+2.9 %) |
+| Vega stage 3 (Zefiro 9) | 10,500 | 915 | 886 (-3.2 %) | 1,316 (+43.9 %) | 1,365 (+49.2 %) | 970 (+6.0 %) | 886 (-3.2 %) |
+| Vega C stage 1 (P120C) | 141,634 | 11,200 | 11,732 (+4.7 %) | 17,375 (+55.1 %) | 16,936 (+51.2 %) | 10,185 (-9.1 %) | 11,732 (+4.7 %) |
+| Vega C stage 2 (Zefiro 40) | 36,239 | 3,230 | 3,020 (-6.5 %) | 4,477 (+38.6 %) | 4,528 (+40.2 %) | 2,799 (-13.3 %) | 3,020 (-6.5 %) |
+| Vega C stage 3 (Zefiro 9) | 10,567 | 929 | 892 (-4.0 %) | 1,325 (+42.6 %) | 1,374 (+47.9 %) | 981 (+5.6 %) | 892 (-4.0 %) |
+| **All** | | | mean abs. 24.7 %, bias -23.9 % | mean abs. 32.3 %, bias +13.4 % | mean abs. 34.2 %, bias +14.8 % | mean abs. 28.1 %, bias +0.2 % | mean abs. 26.4 %, bias -1.2 % |
+| **Within star_motor's range (7)** | | | mean abs. 43.5 %, bias -43.5 % | mean abs. 27.2 %, bias -15.1 % | mean abs. 29.5 %, bias -14.3 % | mean abs. 45.0 %, bias +21.2 % | mean abs. 48.2 %, bias +18.0 % |
+<!-- end generated -->
+
+Against the flown stages alone `kibbey_medium` is the most biased of the candidates (<!--v:cell:docs/SOLID_RELATIONS_DATA.md#Figures|kibbey_medium.composite.bias|value-->-33.0 %<!--/v-->),
+but as MERLIN builds a stage it is the least wrong on average, because the stage around the relation (margin, skirts)
+makes up part of the difference and because the check vehicles' published masses are booked differently from
+Zandbergen's. Two alternatives were tried and not adopted:
+
+* **`kibbey_high` or Zandbergen's relation everywhere** removes the bias but swaps one family's error for the other's:
+  Vega's stages go from within a few per cent to far too heavy, while Epsilon's and M-V's first stages come right.
+* **`in_range`, each relation inside its fitted range** (the STAR-motor fit within its fitted propellant range, Kibbey's
+  above, handed over across a band so the sizing stays continuous) removes the bias too, but scatters the small stages
+  both ways: a motor-only relation lets MERLIN's avionics allocation back in, and Edberg & Costa's Table 8.8 puts about
+  60 kg of avionics on a small launcher's top stage, more than Scout's whole published fourth stage. For the same reason
+  the stage's inert mass can fall as its propellant grows inside the hand-over band, where the avionics and skirts the
+  STAR fit adds give way to Kibbey's figure, which already contains them, so a split optimiser tends to put the stage at
+  the top of the STAR range. Strap-on boosters get Kibbey's relation at every size. It is offered as a casing method, not
+  the default; the avionics step is its own item in §7.
+
+**One relation is applied to every composite stage rather than a technology band picked per vehicle** — a per-era band
+is physically defensible but, chosen after seeing the errors, is indistinguishable from fitting.
 
 M-V is the single solid case left on `book_composite`, and the reason is recorded in its design file: under
 `kibbey_medium` its third stage needs so little propellant that two hemispherical domes alone exceed the
-casing volume and the geometry is refused. That is downstream of the Δv budget under-asking M-V by
-1,058 m/s (§6b), not of the casing relation.
+casing volume and the geometry is refused. That is downstream of the Δv budget under-asking M-V (its delta-v gap is
+<!--v:cell:docs/LOSS_MODEL_DATA.md#Figures|m_v.gap|value-->-1,061 m/s<!--/v-->, §6b), not of the casing relation.
 
 Then, in order of how much they buy you:
 

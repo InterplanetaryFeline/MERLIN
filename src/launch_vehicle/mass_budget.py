@@ -51,7 +51,9 @@ def paf_mass(spec) -> float:
     if method == "fraction":
         return frac_val
     if method == "auto":
-        return frac_val if pl < m["paf_fraction_payload_threshold_kg"] else mer_val
+        # <= so a payload exactly at the threshold is on the same side as for the avionics, whose large value needs
+        # MORE than it (review round 56, N2)
+        return frac_val if pl <= m["paf_fraction_payload_threshold_kg"] else mer_val
     raise ValueError(f"unknown payload-adapter method '{method}' (use mer, fraction, auto or user)")
 
 
@@ -101,6 +103,12 @@ def solid_stage_components(spec, stage, case, layout, avionics_kg, wiring_kg) ->
         c["Separation hardware"] = stage.separation_hw_kg
     if stage.other_mass_kg:
         c["Other equipment"] = stage.other_mass_kg
+    blend = getattr(case, "blend", None)
+    if blend:
+        # the in_range hand-over band: this build-up at its share, Kibbey's whole stage at the rest
+        w, whole = blend
+        c = {name: w * v for name, v in c.items()}
+        c["Whole-stage relation share (Kibbey nominal, in-range hand-over)"] = (1.0 - w) * sf * whole
     return c
 
 
@@ -281,7 +289,7 @@ def build_booster(spec):
     from the propellant volumes (an equivalent bulk density) and need a user inert mass or mass fraction, because
     Edberg & Costa give no MER for a complete liquid booster.
     """
-    from . import solid_motor as sm, propulsion as prop
+    from . import solid_motor as sm, propulsion as prop, solid_inert as si
     from .boosters import BoosterGroup
     from .geometry import cone_area
     from .tank_sizing import InfeasibleGeometry
@@ -360,8 +368,12 @@ def build_booster(spec):
             case.R_bore = 0.0
             case.bore_full_length = False
             _liquid_booster_stack(spec, case, m_loaded, vf)
+        # in_range on a strap-on is Kibbey nominal at every size: star_motor is fitted to upper-stage motors with no TVC
+        # and no flight structure, which a booster has, so handing a small booster to it would make it light for the
+        # wrong reason (the validation says so with an INFO). Without this a booster crossing the band's edge jumped.
+        b_method = "kibbey_medium" if b.inert_mass_method == si.IN_RANGE else b.inert_mass_method
         if b.kind == "solid":
-            m_case, k_eff, src = sm.casing_mass(m_loaded, b.inert_mass_method, b.inert_mass_fraction, b.inert_mass_each_kg)
+            m_case, k_eff, src = sm.casing_mass(m_loaded, b_method, b.inert_mass_fraction, b.inert_mass_each_kg)
         else:
             if b.inert_mass_method not in ("mass_fraction", "user_mass"):
                 raise ValueError("a liquid strap-on booster needs inert_mass_method 'mass_fraction' or 'user_mass'"
@@ -369,7 +381,7 @@ def build_booster(spec):
                                  "nothing about a liquid booster")
             m_case, k_eff, src = sm.casing_mass(m_loaded, b.inert_mass_method, b.inert_mass_fraction, b.inert_mass_each_kg)
         case.mass_tank_kg = m_case
-        case.stage_level_inert = sm.is_stage_level(b.inert_mass_method)
+        case.stage_level_inert = sm.is_stage_level(b_method, m_loaded)
         # the nose cone exists geometrically whichever way its MASS is accounted for, and the booster's overall
         # length below needs it, so it is computed before the branch rather than inside one arm of it
         L_nose = b.nose_length_over_D * case.D_ext

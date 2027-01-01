@@ -140,7 +140,7 @@ REF = {
                  glom=(285000, "spaceflight101 'H-IIA 202': 285,000 kg at lift-off"),
                  length=(53.0, "spaceflight101: 53 m"),
                  prop={1: (102800, "spaceflight101 first stage (the H-IIA User's Manual Ver. 4.0 gives 100 t usable)"), 2: (16600, "spaceflight101; the H-IIA User's Manual gives 16.6 t usable")},
-                 dry={1: (11200, "Derived: 114,000 - 102,800"), 2: (3000, "ASSUMED: the source does not give it")},
+                 dry={1: (11200, "Derived: 114,000 - 102,800"), 2: (3100, "Edberg & Costa Table 5.2, p.277: H-IIA second step, m_s 3,100 kg as tabulated, beside 16,900 kg of propellant where this table keeps spaceflight101's 16,600 kg; replaced an assumed 3,000 kg (owner, 2027-01-01)")},
                  boosters=(2, 65040, 11360, "spaceflight101: SRB-A propellant 65,040 kg, launch 76,400 kg")),
  "soyuz2_1b": dict(title="Soyuz-2.1b (4 tapered strap-ons + Blok A + Blok I)",
                    glom=(312000, "Derived: 4 x 44,413 + 99,765 + 27,755 + payload and fairing"),
@@ -215,8 +215,8 @@ CAP = {
                 source="Edberg & Costa Tables 5.1/5.2; Isp Wikipedia LR-87/LR91"),
  "saturn5": dict(stages=[(2145700, 133270, (263 + 2 * 304) / 3), (456100, 32500, 427), (106300, 11660, 427)],
                  payload=48600, source="Edberg & Costa Tables 5.1/5.2; payload Wikipedia TLI"),
- "electron": dict(stages=[(9250, 950, 311), (2050, 250, 343)], payload=200,
-                  source="r/rocketlab wiki masses (LOW confidence); Isp rocketlabusa.com; payload 200 kg to 500 km SSO from the Electron payload user's guide (was 300 kg 'to LEO' until 2026-12-17)"),
+ "electron": dict(stages=[(9250, 950, 311), (2000, 250, 343)], payload=200,
+                  source="r/rocketlab wiki masses (LOW confidence) but stage 2 propellant, 2,000 kg from the Electron Payload User's Guide 8.0, p.13, as in REF; Isp rocketlabusa.com; payload 200 kg to 500 km SSO from the Electron payload user's guide"),
  # Scout's is the sharpest version of this check in the set, because every mass is the manufacturer's. The
  # 65 kg heatshield is left out of `extra`: it is jettisoned during stage 3, so carrying it to orbit would
  # overstate what stage 4 has to push by 15 % while changing stage 1 by 0.3 %.

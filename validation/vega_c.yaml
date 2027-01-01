@@ -389,13 +389,14 @@ vehicle:
     t: user
   dv_fractions:
     v:
-    - 0.292
-    - 0.305
-    - 0.335
-    - 0.067
+    - 0.296
+    - 0.302
+    - 0.336
+    - 0.066
     u: '-'
     d: What share of the total delta-v each stage provides. This is the staging decision - it sets how big each stage is. Entered as a percentage per stage in the GUI, and normalised to 100 % if it does not add up
-    s: 'DERIVED from the published stage masses: ideal delta-v per stage over their sum, which comes to 10,237 m/s in total. The runner also re-optimises'
+    s: 'DERIVED by tools/derive_splits.py (re-derived 2027-01-01; was 0.292 / 0.305 / 0.335 / 0.067) from the published stage masses: ideal delta-v per stage over their sum, which comes to 9,998 m/s in total. The runner also
+      re-optimises'
     t: reference
   dv_fixed_mps:
     v: null
@@ -684,9 +685,8 @@ stages:
     casing_mass_method:
       v: kibbey_medium
       u: '-'
-      d: book_steel | book_composite | kibbey_high | kibbey_medium | kibbey_low | zandbergen_* | star_motor | mass_fraction | user_mass
-      s: 'Kibbey (NASA MSFC, NTRS 20190027424) Table 3 nominal technology, size-dependent f_i = 0.075 + 0.0030 (m_p/4536)^(-2/3). Default for a composite case since v0.26: mean absolute stage-inert error 23 % and median bias
-        -8 % over the 16 published solid stages, against 51 % and +52 % for Edberg & Costa''s flat composite constant'
+      d: in_range | book_steel | book_composite | kibbey_high | kibbey_medium | kibbey_low | zandbergen_* | star_motor | mass_fraction | user_mass
+      s: Kibbey (NASA MSFC, NTRS 20190027424) Table 3 nominal technology, size-dependent f_i = 0.075 + 0.0030 (m_p/4536)^(-2/3). The default for a composite case; measured beside the alternatives in docs/SOLID_RELATIONS_DATA.md
       t: reference
     casing_mass_fraction:
       v: null
@@ -969,9 +969,8 @@ stages:
     casing_mass_method:
       v: kibbey_medium
       u: '-'
-      d: book_steel | book_composite | kibbey_high | kibbey_medium | kibbey_low | zandbergen_* | star_motor | mass_fraction | user_mass
-      s: 'Kibbey (NASA MSFC, NTRS 20190027424) Table 3 nominal technology, size-dependent f_i = 0.075 + 0.0030 (m_p/4536)^(-2/3). Default for a composite case since v0.26: mean absolute stage-inert error 23 % and median bias
-        -8 % over the 16 published solid stages, against 51 % and +52 % for Edberg & Costa''s flat composite constant'
+      d: in_range | book_steel | book_composite | kibbey_high | kibbey_medium | kibbey_low | zandbergen_* | star_motor | mass_fraction | user_mass
+      s: Kibbey (NASA MSFC, NTRS 20190027424) Table 3 nominal technology, size-dependent f_i = 0.075 + 0.0030 (m_p/4536)^(-2/3). The default for a composite case; measured beside the alternatives in docs/SOLID_RELATIONS_DATA.md
       t: reference
     casing_mass_fraction:
       v: null
@@ -1254,9 +1253,8 @@ stages:
     casing_mass_method:
       v: kibbey_medium
       u: '-'
-      d: book_steel | book_composite | kibbey_high | kibbey_medium | kibbey_low | zandbergen_* | star_motor | mass_fraction | user_mass
-      s: 'Kibbey (NASA MSFC, NTRS 20190027424) Table 3 nominal technology, size-dependent f_i = 0.075 + 0.0030 (m_p/4536)^(-2/3). Default for a composite case since v0.26: mean absolute stage-inert error 23 % and median bias
-        -8 % over the 16 published solid stages, against 51 % and +52 % for Edberg & Costa''s flat composite constant'
+      d: in_range | book_steel | book_composite | kibbey_high | kibbey_medium | kibbey_low | zandbergen_* | star_motor | mass_fraction | user_mass
+      s: Kibbey (NASA MSFC, NTRS 20190027424) Table 3 nominal technology, size-dependent f_i = 0.075 + 0.0030 (m_p/4536)^(-2/3). The default for a composite case; measured beside the alternatives in docs/SOLID_RELATIONS_DATA.md
       t: reference
     casing_mass_fraction:
       v: null

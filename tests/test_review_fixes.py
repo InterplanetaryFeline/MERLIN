@@ -326,8 +326,10 @@ def test_a_strap_on_thrust_outside_the_burn_range_offers_the_designs_own_burn_ti
 def test_a_nozzle_just_wider_than_its_stage_shows_the_difference():
     """C6: "2.50 m across, does not fit in 2.50 m": M-V's computed exit is 2.5047 m. That is with its adapter cone kept on the
     upper stage (fairing.boattail = stage, the model until 2026-12-24); with the default boattail M-V is 2.2 % lighter and its
-    nozzle fits, so the cone is put back here to keep the message's case."""
-    r = _size(os.path.join(ROOT, "validation", "m_v.yaml"), {"fairing.boattail": "stage"})
+    nozzle fits, so the cone is put back here to keep the message's case. The split is pinned at the one the case had when
+    this was written (0.205 / 0.315 / 0.480; re-derived since by tools/derive_splits.py), which is what makes the nozzle 2.5047 m."""
+    r = _size(os.path.join(ROOT, "validation", "m_v.yaml"), {"fairing.boattail": "stage",
+                                                             "vehicle.dv_fractions": [0.205, 0.315, 0.480]})
     msg = next(i.message for i in r.issues if i.code == "ENGFIT" and i.level == "ERROR")
     assert "2.505 m across" in msg and "2.500 m" in msg, msg
 
@@ -1775,7 +1777,10 @@ def test_r32_a_sizing_that_diverges_offers_the_undo_that_sizes():
     import tempfile
     from launch_vehicle import webgui
     atlas = os.path.join(ROOT, "validation", "atlas5_551.yaml")
-    ov = {"mission.orbit.type": "GEO_DIRECT", "mission.orbit.inclination_deg": 45.0, "mission.payload_mass_kg": 15991.9}
+    # the split is pinned at the one the case had when this was written (0.703 / 0.297; re-derived since by
+    # tools/derive_splits.py): with it this orbit and payload diverge, which is the case the test needs
+    ov = {"mission.orbit.type": "GEO_DIRECT", "mission.orbit.inclination_deg": 45.0, "mission.payload_mass_kg": 15991.9,
+          "vehicle.dv_fractions": [0.703, 0.297]}
     out = webgui.run_sizing(atlas, ASSUMP, ov, tempfile.mkdtemp(), "r32")
     conv = next(i for i in out["issues"] if i.get("code") == "CONV")
     assert conv["options"] and all("checked: it sizes" in o["note"] for o in conv["options"]), conv

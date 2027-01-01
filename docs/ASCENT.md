@@ -93,11 +93,11 @@ have a likely reason that can be named:
 
 * **M-V <!--v:asc.m_v-->+958<!--/v-->**: the published masses are the motors; 5.6 t of the lift-off mass is in none of them.
 * **Vega <!--v:asc.vega-->+546<!--/v-->**: the published AVUM empty mass is 131 kg, and its successor's is 695.
-* **Soyuz <!--v:asc.soyuz2_1b-->+520<!--/v-->, H-IIA <!--v:asc.h2a_202-->+393<!--/v-->, Atlas V <!--v:asc.atlas5_551-->+374<!--/v-->, Minotaur I <!--v:asc.minotaur1-->+263<!--/v-->, Saturn V
+* **Soyuz <!--v:asc.soyuz2_1b-->+520<!--/v-->, H-IIA <!--v:asc.h2a_202-->+360<!--/v-->, Atlas V <!--v:asc.atlas5_551-->+374<!--/v-->, Minotaur I <!--v:asc.minotaur1-->+262<!--/v-->, Saturn V
   <!--v:asc.saturn5-->+199<!--/v-->**: incomplete hardware in the published masses (Saturn
   V's instrument unit, escape tower and interstages; H-IIA's assumed second-stage empty mass), cores that really throttle, and
   this tool's own fairing and adapter masses.
-* **Scout <!--v:asc.scout_g1-->-572<!--/v-->, Electron <!--v:asc.electron-->-261<!--/v-->**: Scout's published masses and Isp give 8,879 m/s in total for a polar 555 km orbit; Electron's
+* **Scout <!--v:asc.scout_g1-->-573<!--/v-->, Electron <!--v:asc.electron-->-261<!--/v-->**: Scout's published masses and Isp give 8,879 m/s in total for a polar 555 km orbit; Electron's
   masses are a community wiki's.
 * **Delta IV Heavy** does not fly. It is flown with the RS-68A, the core throttle-down and the strap-on cutoff of ULA's Delta IV
   user's guide (2013), and those need about 212 t of propellant per core where the published load is 200,400 kg: about 250 m/s

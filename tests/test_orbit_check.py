@@ -34,10 +34,14 @@ def test_a_split_that_cannot_fly_is_reported_as_not_reaching_orbit():
 
 
 def test_the_optimiser_refuses_an_optimum_that_does_not_reach_orbit_and_offers_fixes():
+    # where no split stepped back towards the design's own both flies and is lighter (the step-back is tested in
+    # tests/test_review_round63.py, which applies it on this design)
+    from unittest import mock
     from launch_vehicle.config_io import load_design
-    from launch_vehicle.optimization import apply_optimum
+    from launch_vehicle import optimization
     spec = load_design(TRI, A)
-    s, note = apply_optimum(spec)
+    with mock.patch.object(optimization, "_flying_step_back", return_value=None):
+        s, note = optimization.apply_optimum(spec)
     assert note["applied"] is False and s is spec
     assert note["flight"]["reached"] is False
     assert "does not reach orbit" in note["why"]

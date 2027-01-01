@@ -27,14 +27,15 @@ from .descriptions import describe
 def _casing_choices():
     """Solid casing/inert methods, drawn from solid_inert so the GUI and the validator cannot drift.
 
-    Edberg & Costa's four come first because they are the defaults; the published stage-level regressions follow,
-    each labelled with the mass it predicts so nobody picks one expecting a casing mass (R18).
+    Edberg & Costa's four come first, then the in-range rule (2027-01-01), then the published relations, each labelled
+    with the mass it predicts so nobody picks one expecting a casing mass (R18).
     """
     from . import solid_inert
     out = [("book_steel", "Edberg & Costa relation, steel case (motor only)"),
            ("book_composite", "Edberg & Costa relation, composite case (motor only)"),
            ("mass_fraction", "Fraction of propellant (motor only)"),
-           ("user_mass", "Mass I give (motor only)")]
+           ("user_mass", "Mass I give (motor only)"),
+           (solid_inert.IN_RANGE, solid_inert.IN_RANGE_LABEL)]
     for key, rel in solid_inert.RELATIONS.items():
         scope = "whole stage" if rel.predicts == "stage" else "motor only"
         out.append((key, f"{rel.label} ({scope})"))

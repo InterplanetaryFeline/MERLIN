@@ -159,7 +159,8 @@ _STAGE = {
                                     "values you give.",
     "motor.embed_fraction": "Fraction of the nozzle submerged inside the aft dome; the rest protrudes.",
     "motor.casing_mass_method": "How the casing (inert) mass is found: one of Edberg & Costa's or published relations, a "
-                                "fraction of the propellant, or a mass you give.",
+                                "fraction of the propellant, or a mass you give. in_range uses each published relation inside the "
+                                "propellant range it was fitted to.",
     "motor.casing_mass_fraction": "Casing mass divided by propellant mass, used when the casing method is a mass "
                                   "fraction.",
     "motor.casing_mass_kg": "Casing mass, used when the casing method is a mass you give.",

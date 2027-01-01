@@ -300,7 +300,7 @@ Set `stage_type: solid`, give `propellant` (a key into `solid_propellants`) and 
 | `expansion_ratio`, `chamber_pressure_Pa`, `cstar_mps` | Nozzle sizing inputs (Eq. 8:28). |
 | `nozzle_geometry_method` | `book_mer` (only the protruding diverging cone is computed, Edberg & Costa p.490) or `user` with `nozzle_length_m` and `exit_diameter_m`. |
 | `embed_fraction` | How much of the nozzle is submerged in the aft dome/skirt. |
-| `casing_mass_method` | **`kibbey_medium` is the default for a composite case** (size-dependent, f = 0.075 + 0.0030 (m_p/4536)^(-2/3), predicts the WHOLE stage inert). Also `book_steel` (k = 0.135 — keep this for a steel case, where Kibbey is 45–49 % light), `book_composite` (k = 0.1154, flat and scale-free), `star_motor` (size-dependent, fitted to 55 STAR motors, upper-stage class only), `mass_fraction` (`casing_mass_fraction`), `user_mass` (`casing_mass_kg`), or any `solid_inert` stage-level relation. See §7.3 on which to pick - the Edberg & Costa constant is 26-51 % high for an upper-stage motor. |
+| `casing_mass_method` | **`kibbey_medium` is the default for a composite case** (size-dependent, f = 0.075 + 0.0030 (m_p/4536)^(-2/3), predicts the WHOLE stage inert). Also `book_steel` (k = 0.135 — keep this for a steel case, where Kibbey is 45–49 % light), `book_composite` (k = 0.1154, flat and scale-free), `star_motor` (size-dependent, fitted to 55 STAR motors, upper-stage class only), `mass_fraction` (`casing_mass_fraction`), `user_mass` (`casing_mass_kg`), `in_range` (each relation inside its fitted propellant range: `star_motor` within its fitted range, `kibbey_medium` above, handed over smoothly), or any `solid_inert` stage-level relation. See §7.3 on which to pick, and [`ACCURACY.md`](ACCURACY.md) §6 for how they measure - the Edberg & Costa constant is 26-51 % high for an upper-stage motor. |
 | `casing_volume_factor` | Casing volume / grain volume; Edberg & Costa Eq. 8:24 uses **1.12** (10 % grain openings + 2 % insulation and igniter). |
 | `dome_aspect_ratio` | 1.0 (hemispherical) is Edberg & Costa's recommendation; shallower domes are allowed and warned about. |
 | `wall_thickness_assumed_m` | For internal/external geometry only. |
@@ -531,8 +531,10 @@ only the total ascent time, the lift-off acceleration and the mean Isp. They can
 steeply the vehicle is still climbing then, so the search can favour a split that closes the delta-v budget but cannot
 fly. On TRISTAGE-LOX-RP1-10t-LEO it gave stage 1 6 % of the delta-v, a 38 s burn, and stage 2 lit a few kilometres up at
 a thrust-to-weight of 1.0 and came back down. With these loss models the optimum is now sized and flown (about 2 s more).
-If it does not reach orbit and your own split does, your own split is sized, and the Summary says why, with two
-one-click fixes: *Optimise on losses from the simulated flight* (every split the search tries is flown; about a
+If it does not reach orbit and your own split does, the split is stepped back along the line from the optimum
+towards your own: four flights, by bisection, find the lightest split on that line that reaches orbit, and it is used
+when it is lighter than your own; the Summary says it stepped back and why. Only when no split tried is both is your
+own split sized, and the Summary says why, with two one-click fixes: *Optimise on losses from the simulated flight* (every split the search tries is flown; about a
 minute on a three-stage vehicle, and on this example it chose 34 / 25 / 41 % and a lighter vehicle than the formula's
 optimum) or *Keep your own split, no optimisation*.
 
@@ -944,13 +946,14 @@ unsaved draft that you name with *Save*.
 |---|---|
 | **Where a new stage comes from** | The uppermost stage of the shipped example of the same type, grafted whole with its own units, descriptions, sources and provenance. Not a template written into the GUI — so an added stage is annotated exactly as if you had started from that example, and there is no second set of numbers to drift out of step with Edberg & Costa. The donor's *upper* stage is used, not its first: a first stage carries a sea-level nozzle and a first-stage thrust-to-weight, which above the atmosphere would quietly cost you delta-v. |
 | **Where it goes** | On top. A stage is added above the ones you have and removed from the top, so your first stage is never silently re-plumbed. It takes the cross-section of the stage below it, because a stacked vehicle usually shares one. |
-| **What moves with it** | The delta-v split gets one entry per stage, with the stages you already had keeping their split *in proportion* and an added stage taking an equal share — so a 44/56 decision stays a 44/56 decision. It is re-tagged `assumed`, because whatever you chose, it was not this. The fairing jettison stage and `last_ascent_stage` are pulled back inside the new count, and the fairing is widened if removing a stage left it narrower than the new top stage. Every one of these is named in the note you are shown. |
+| **What moves with it** | The delta-v split gets one entry per stage. An added stage shares the job of the stage it sits on: the top stage's share is split in half between the two, and every stage below keeps its own share, so the first stage still does the work it was designed for. A removed stage's share is spread over the rest. The split is re-tagged `assumed`, because whatever you chose, it was not this. The fairing jettison stage and `last_ascent_stage` are pulled back inside the new count, and the fairing is widened if removing a stage left it narrower than the new top stage. Every one of these is named in the note you are shown. |
 | **Two to six** | A single-stage vehicle is not supported: a design with one stage is refused ("Life is not Kerbal Space Program buddy. Select at least a two stage rocket") with a one-click fix that adds a second stage. Six is not a modelling limit — the sizing loop and the trajectory integrate any number — but a conceptual-design guard. Past six stages the staging optimum is flat and the per-stage inert masses dominate. Write the YAML if you really want more. |
 
 Two honest consequences, both guided rather than hidden. A stage added on top starts as wide as the stage
 below it, and a stage carrying a fraction of the delta-v may not have enough propellant to fill a tank that
-wide — the end caps alone can exceed the volume needed. Sizing says so and offers the narrower tank diameter
-to apply in one click. And if you ask for **one** stage to orbit, the tool will tell you the stage has been
+wide — the end caps alone can exceed the volume needed. The draft is sized once as it is made, optimisers off,
+and where that is why it does not size, the added stage's tanks are narrowed to the widest whose end caps still
+leave a barrel, tagged `assumed`, and the note says so. The stage's outer diameter stays that of the stage below. And if you ask for **one** stage to orbit, the tool will tell you the stage has been
 asked for more delta-v than any single stage of that structural fraction can give, what the ceiling is at that
 Isp, and that the delta-v needs spreading over more stages. That is the rocket equation, not a limitation of
 the model, and the message says so instead of reporting `mu*s >= 1`.
@@ -2393,7 +2396,7 @@ Modules in `src/launch_vehicle/`: `aerodynamics` · `architecture` · `ascent` �
 * **Edberg & Costa's loss methods do not see the ascent.** They charge losses from the ascent time, the lift-off
   acceleration and the mean Isp, so a closed mass budget does not mean the vehicle flies. Every sizing in the GUI is
   therefore flown once, and the Summary says when the vehicle does not reach its orbit; the stage-split optimiser flies
-  its optimum and refuses one that cannot reach orbit. An optional loss method sizes the vehicle with the losses of its
+  its optimum and steps back from one that cannot reach orbit towards your own split. An optional loss method sizes the vehicle with the losses of its
   own simulated flight ([`ASCENT.md`](ASCENT.md)).
 * **Shared-core families are biased.** The sizer never carries a core oversized for the mission being flown, so
   a family's smaller variants come out too light when sized alone, and over-predict payload when the core is

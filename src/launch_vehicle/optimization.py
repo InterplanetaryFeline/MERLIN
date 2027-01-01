@@ -715,6 +715,12 @@ def apply_optimum(spec, verify: bool = True, **kw):
     neither = ""
     if refused and refused.get("neither"):
         neither, refused = refused["neither"], None
+    if refused and objective == "glom":
+        back = _flying_step_back(spec, idx, out, tw_was)
+        if back is not None:
+            s, out, fly_note = back
+            step_note = ". ".join(x for x in (step_note, fly_note) if x)
+            refused = None
     if refused:
         return spec, dict(refused, objective=objective)
     gain = out.get("improvement_rel")
@@ -797,6 +803,60 @@ def _flight_refusal(spec, s, out, pct):
                                  "slower (about a minute on a three-stage vehicle)"},
                         {"label": "Keep your own split, no optimisation", "path": "vehicle.optimise_dv_split",
                          "value": False}]}
+
+
+#: flights spent stepping back from an optimum that does not fly towards the design's own split, which does
+FLY_HALVINGS = 4
+
+
+def _flying_step_back(spec, idx, out, tw_was, halvings: int = FLY_HALVINGS):
+    """The lightest split on the line from the design's own split (which flies) to the optimum (which does not) that
+    reaches orbit and is lighter than the design's own, found by bisection; None when no point tried is both.
+
+    The 3-stage example's optimum on Edberg & Costa's loss regression, 5.8 / 42.1 / 52.1 %, was refused on every Size,
+    about 20 s spent to size the vehicle's own 25 / 30 / 45 % (review round 58, N13). Stepping back keeps what the search
+    found where the vehicle can fly it. Returns (spec_to_size, out, note)."""
+    from . import trajectory as _tj
+    own_fr = list(spec.dv_fractions) if spec.dv_fractions else None
+    base = out.get("baseline_glom_kg")
+    if not own_fr or len(own_fr) != len(out["fractions"]) or not base:
+        return None
+    a = (own_fr, list(tw_was) if tw_was else None, {})
+    b = (list(out["fractions"]), out.get("tw"), dict(out.get("structure_factors") or {}))
+
+    def at(t):
+        fr = [(1 - t) * x + t * y for x, y in zip(a[0], b[0])]
+        fr = [x / sum(fr) for x in fr]
+        tw = [(1 - t) * x + t * y for x, y in zip(a[1], b[1])] if (a[1] and b[1]) else (b[1] if t > 0 else a[1])
+        sf = {k: (1 - t) * a[2].get(k, 1.0) + t * b[2].get(k, 1.0) for k in set(a[2]) | set(b[2])}
+        return fr, tw, sf
+
+    lo, hi, best = 0.0, 1.0, None                     # t = 0 flies (own split), t = 1 does not (the optimum)
+    for _ in range(halvings):
+        t = 0.5 * (lo + hi)
+        fr, tw, sf = at(t)
+        s = _spec_at(spec, idx, fr, tw, sf)
+        try:
+            r = size_vehicle(s, keep_history=False)
+            ok = r.converged and _tj.orbit_check(r)["reached"]
+        except (InputError, SizingError):
+            ok = False
+        if ok:
+            lo, best = t, (s, fr, tw, sf, r)
+        else:
+            hi = t
+    if best is None or best[4].glom_kg >= base:
+        return None
+    s, fr, tw, sf, r = best
+    pct = lambda f: " / ".join(f"{100 * x:.1f} %" for x in f)                              # noqa: E731
+    fr0 = list(out["fractions"])
+    out = dict(out, fractions=list(fr), tw=list(tw) if tw else out.get("tw"), structure_factors=sf or None,
+               glom_kg=r.glom_kg, objective_value=r.glom_kg, improvement_rel=(base - r.glom_kg) / base,
+               stepped_back_from=fr0, flight_stepped_back=True)
+    note = (f"The search's optimum, {pct(fr0)}, sizes but does not reach orbit when the vehicle is flown: the loss "
+            "estimate it was optimised on is a formula that cannot see when each stage lights. The split was stepped "
+            "back towards your own to the lightest one tried that does reach orbit")
+    return s, out, note
 
 
 def _spec_at(spec, idx, fractions, tw, factors):

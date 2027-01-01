@@ -33,6 +33,7 @@ CASES = [
  (D, "DIAM", {"stages[1].diameter_m": 0}),
  (D, "RESID", {"stages[0].residual_fraction": -0.1}),
  (D, "LMARG", {"stages[0].loading_margin_fraction": -0.1}),
+ (D, "IMARG", {"stages[0].inert_mass_margin_fraction": -1.5}),
  (D, "OF", {"stages[0].mixture_ratio_OF": 0}),
  (D, "THRUST", {"stages[0].engine.thrust_vac_per_engine_N": 1.0e6}),
  (D, "ENGGEO", {"stages[0].engine.geometry_method": "x"}),

@@ -390,12 +390,13 @@ vehicle:
     t: user
   dv_fractions:
     v:
-    - 0.205
-    - 0.315
-    - 0.48
+    - 0.208
+    - 0.316
+    - 0.476
     u: '-'
     d: What share of the total delta-v each stage provides. This is the staging decision - it sets how big each stage is. Entered as a percentage per stage in the GUI, and normalised to 100 % if it does not add up
-    s: 'DERIVED from the published stage masses: ideal delta-v per stage over their sum, 9,772 m/s in total. M-V puts nearly half its delta-v on the third stage, which an assumed split does not guess. The runner also re-optimises'
+    s: 'DERIVED by tools/derive_splits.py (re-derived 2027-01-01; was 0.205 / 0.315 / 0.480) from the published stage masses: ideal delta-v per stage over their sum, 9,543 m/s in total. M-V puts nearly half its delta-v on
+      the third stage, which an assumed split does not guess. The runner also re-optimises'
     t: reference
   dv_fixed_mps:
     v: null
@@ -688,7 +689,7 @@ stages:
     casing_mass_method:
       v: book_composite
       u: '-'
-      d: book_steel | book_composite | kibbey_high | kibbey_medium | kibbey_low | zandbergen_* | star_motor | mass_fraction | user_mass
+      d: in_range | book_steel | book_composite | kibbey_high | kibbey_medium | kibbey_low | zandbergen_* | star_motor | mass_fraction | user_mass
       s: 'Edberg & Costa Eq. 8:18 / p.490: k = 0.1154 for graphite-epoxy. A flat fraction with no scale term, so it predicts the same inert fraction for a 141 t P120C as for a 215 kg Altair; measured +52 % median stage-inert
         bias over the 16 published solid stages'
       t: reference
@@ -977,7 +978,7 @@ stages:
     casing_mass_method:
       v: book_composite
       u: '-'
-      d: book_steel | book_composite | kibbey_high | kibbey_medium | kibbey_low | zandbergen_* | star_motor | mass_fraction | user_mass
+      d: in_range | book_steel | book_composite | kibbey_high | kibbey_medium | kibbey_low | zandbergen_* | star_motor | mass_fraction | user_mass
       s: 'Edberg & Costa Eq. 8:18 / p.490: k = 0.1154 for graphite-epoxy. A flat fraction with no scale term, so it predicts the same inert fraction for a 141 t P120C as for a 215 kg Altair; measured +52 % median stage-inert
         bias over the 16 published solid stages'
       t: reference
@@ -1266,7 +1267,7 @@ stages:
     casing_mass_method:
       v: book_composite
       u: '-'
-      d: book_steel | book_composite | kibbey_high | kibbey_medium | kibbey_low | zandbergen_* | star_motor | mass_fraction | user_mass
+      d: in_range | book_steel | book_composite | kibbey_high | kibbey_medium | kibbey_low | zandbergen_* | star_motor | mass_fraction | user_mass
       s: 'Edberg & Costa Eq. 8:18 / p.490: k = 0.1154 for graphite-epoxy. A flat fraction with no scale term, so it predicts the same inert fraction for a 141 t P120C as for a 215 kg Altair; measured +52 % median stage-inert
         bias over the 16 published solid stages'
       t: reference

@@ -43,8 +43,8 @@ NOTES = {
     "delta4_heavy": "flown with the RS-68A and throttle timeline of ULA's Delta IV user's guide (2013). Those need "
                     "about 212 t of propellant per core; with the published 200,400 kg it is about 250 m/s short, and with "
                     "212 t it reaches orbit with the guide's core cutoff (327 s, 5.92 km/s) but lifts off at 780 t, not 733 t",
-    "h2a_202": "the second stage's empty mass is assumed in the reference table; with JAXA's 10 t payload (was 11 t) "
-               "it has about 430 m/s in hand",
+    "h2a_202": "the second stage's mass is Edberg & Costa's structural mass (Table 5.2), which includes its residuals; "
+               "the payload is JAXA's 10 t",
     "ariane5_eca": "real GTO ascents go straight in, with one burn of an engine that cannot restart",
     "saturn5": "flown to the orbit of the design file; the S-IVB does both burns",
     "soyuz2_1b": "the core is lit on the ground and burns through, as in the design file",
@@ -253,7 +253,9 @@ def write_doc(rows, sized, peg, flown):
     after = [verdict(r, o) for _, _, r, o in sized]
     L += ["## 4. The 24 validation vehicles, as this tool sizes them", "",
           "These are not the real vehicles: their masses are this tool's, and several carry far too much propellant in an "
-          "upper stage (see `docs/ACCURACY.md`).", "",
+          "upper stage (see `docs/ACCURACY.md`). Each is sized on the delta-v split its file gives, without the split "
+          "optimiser; the GUI applies the optimiser the design files turn on, so it can size and fly a different vehicle "
+          "from the same file.", "",
           "| Vehicle | Ascent | Orbit flown [km] | Speed in hand [m/s] | Losses of the flight / sized with [m/s] |",
           "|---|---|---|---|---|"]
     for k, title, r, o in sized:

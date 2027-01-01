@@ -219,7 +219,7 @@ stage_common(st[1], "Electron stage 2", 1.2, 1, F_vac=25800.0, isp_vac=343.0, mo
 S(st[1], "diameter_m", 1.2, "rocketlabusa.com/electron: diameter 1.2 m", "reference")   # stage_common cites the engine source for it (review round 43, P1)
 S(st[1]["engine"], "thrust_to_weight_ignition", None, "fixed thrust mode", "user")
 S(st[0]["engine"], "thrust_to_weight_ignition", None, "fixed thrust mode", "user")
-S(r, "vehicle.dv_fractions", [0.429, 0.571], "DERIVED from the published stage masses (2026-12-16, re-derived 2026-12-17 for the 200 kg payload; was 0.428 / 0.572 with 300 kg): ideal delta-v per stage over their sum, 9,098 m/s in total (about 3,900 / 5,200), stage 1 Isp weighted 1/3 sea level (Edberg & Costa Eq. 4:18), from the stage masses and payload of CAP in tools/run_validation.py. Was an assumed starting split, 0.42 / 0.58, which the app sizes whenever it refuses the optimum", "reference")
+S(r, "vehicle.dv_fractions", [0.416, 0.584], "DERIVED by tools/derive_splits.py (re-derived 2027-01-01; was 0.429 / 0.571) from the published stage masses (2026-12-16, re-derived 2026-12-17 for the 200 kg payload; was 0.428 / 0.572 with 300 kg): ideal delta-v per stage over their sum, 9,462 m/s in total (tools/derive_splits.py prints each stage's), stage 1 Isp weighted 1/3 sea level (Edberg & Costa Eq. 4:18), from the stage masses and payload of REF in tools/run_validation.py. Was an assumed starting split, 0.42 / 0.58, which the app sizes whenever it refuses the optimum", "reference")
 S(r, "vehicle.payload_adapter_method", "auto", "Edberg & Costa 1st-ed. errata p.443: use m_PAF = 0.15 m_PL for smaller payloads (the Table 8.8 MER's +50 kg constant does not scale down)", "reference")
 S(r, "constraints.min_tw_liftoff", 1.2, "Assumed", "assumed"); S(r, "constraints.max_vehicle_length_m", 30.0, "User", "user")
 cases["electron"] = (r, dict(name="VAL-Electron", description="Rocket Lab Electron (LOX/RP-1, carbon composite), 200 kg to a 500 km SSO - the real one delivers it with a Kick Stage this case does not model"))
@@ -233,7 +233,7 @@ S(r, "mission.orbit.perigee_altitude_km", 200.0, "Assumed typical reference orbi
 S(r, "mission.orbit.inclination_deg", 28.5, "Assumed (Cape Canaveral)", "assumed")
 S(r, "fairing.diameter_m", 3.7, "Model limitation: v1 requires fairing D = upper-stage D (real: 5.2 m, 13 m long per nextspaceflight)", "assumed")
 S(r, "fairing.nose_length_over_D", 1.2, "Assumed", "assumed")
-S(r, "vehicle.dv_fractions", [0.434, 0.566], "DERIVED from the published stage masses (2026-12-16): ideal delta-v per stage over their sum, 9,031 m/s in total (3,920 / 5,111), stage 1 Isp weighted 1/3 sea level (Edberg & Costa Eq. 4:18), from the stage masses and payload of CAP in tools/run_validation.py (stage 2 propellant 92,670 kg, wevolver). Was an assumed starting split, 0.40 / 0.60, which the app sizes whenever it refuses the optimum", "reference")
+S(r, "vehicle.dv_fractions", [0.439, 0.561], "DERIVED by tools/derive_splits.py (re-derived 2027-01-01; was 0.434 / 0.566) from the published stage masses (2026-12-16): ideal delta-v per stage over their sum, 8,805 m/s in total (tools/derive_splits.py prints each stage's), stage 1 Isp weighted 1/3 sea level (Edberg & Costa Eq. 4:18), from the stage masses and payload of REF in tools/run_validation.py (stage 2 propellant 92,670 kg, wevolver). Was an assumed starting split, 0.40 / 0.60, which the app sizes whenever it refuses the optimum", "reference")
 st = r["stages"]
 for i in (0, 1):
     S(st[i], "mixture_ratio_OF", 2.4, "Assumed LOX/RP-1 O/F (not in sources)", "assumed")
@@ -271,7 +271,7 @@ S(r, "mission.orbit.apogee_altitude_km", 272.0, "thisdayinaviation: Gemini VIII 
 S(r, "mission.orbit.inclination_deg", 28.9, "Assumed (Gemini VIII ~28.9 deg)", "assumed")
 S(r, "fairing.diameter_m", 3.05, "Titan II diameter 3.05 m (Wikipedia)")
 S(r, "fairing.nose_length_over_D", 0.5, "Assumed (Gemini was not under a conventional fairing)", "assumed")
-S(r, "vehicle.dv_fractions", [0.406, 0.594], "DERIVED from the published stage masses (2026-12-16): ideal delta-v per stage over their sum, 9,201 m/s in total (3,734 / 5,467), stage 1 Isp weighted 1/3 sea level (Edberg & Costa Eq. 4:18), from the stage masses and payload of CAP in tools/run_validation.py. Was an assumed starting split, 0.38 / 0.62, which the app sizes whenever it refuses the optimum", "reference")
+S(r, "vehicle.dv_fractions", [0.408, 0.592], "DERIVED by tools/derive_splits.py (re-derived 2027-01-01; was 0.406 / 0.594) from the published stage masses (2026-12-16): ideal delta-v per stage over their sum, 9,008 m/s in total (tools/derive_splits.py prints each stage's), stage 1 Isp weighted 1/3 sea level (Edberg & Costa Eq. 4:18), from the stage masses and payload of REF in tools/run_validation.py. Was an assumed starting split, 0.38 / 0.62, which the app sizes whenever it refuses the optimum", "reference")
 S(r, "constraints.min_tw_liftoff", 1.1, "Assumed", "assumed")
 st = r["stages"]
 for i in (0, 1):
@@ -415,7 +415,7 @@ def L(v, u, d, s, t):
 
 #: Where each casing relation's authority comes from. This replaced a single hardcoded "Edberg & Costa Eq. 8:18"
 #: string, which was wrong the moment any case stopped using Edberg & Costa's constant.
-CASING_DESC = ("book_steel | book_composite | kibbey_high | kibbey_medium | kibbey_low | zandbergen_* | "
+CASING_DESC = ("in_range | book_steel | book_composite | kibbey_high | kibbey_medium | kibbey_low | zandbergen_* | "
                "star_motor | mass_fraction | user_mass")
 CASING_SRC = {
     "book_steel": ("Edberg & Costa Eq. 8:18 / Table 8.6 p.494: k_SRM = 0.135 for a steel case. Kept for steel cases "
@@ -424,10 +424,14 @@ CASING_SRC = {
     "book_composite": ("Edberg & Costa Eq. 8:18 / p.490: k = 0.1154 for graphite-epoxy. A flat fraction with no scale "
                        "term, so it predicts the same inert fraction for a 141 t P120C as for a 215 kg "
                        "Altair; measured +52 % median stage-inert bias over the 16 published solid stages"),
+    "in_range": ("Each relation inside the propellant range it was fitted to: the STAR-motor fit (motor only, with "
+                 "MERLIN's skirts and equipment added) within its "
+                 + "-".join(f"{x:,.0f}" for x in __import__("launch_vehicle.solid_inert", fromlist=["x"]).STAR_VALID_KG)
+                 + " kg range, Kibbey's nominal relation (NTRS 20190027424 Table 3, the whole stage) above. Measured in "
+                 "docs/SOLID_RELATIONS_DATA.md"),
     "kibbey_medium": ("Kibbey (NASA MSFC, NTRS 20190027424) Table 3 nominal technology, size-dependent "
-                      "f_i = 0.075 + 0.0030 (m_p/4536)^(-2/3). Default for a composite case since v0.26: "
-                      "mean absolute stage-inert error 23 % and median bias -8 % over the 16 published "
-                      "solid stages, against 51 % and +52 % for Edberg & Costa's flat composite constant"),
+                      "f_i = 0.075 + 0.0030 (m_p/4536)^(-2/3). The default for a composite case; measured beside the "
+                      "alternatives in docs/SOLID_RELATIONS_DATA.md"),
     "kibbey_high": ("Kibbey (NASA MSFC, NTRS 20190027424) Table 3 conservative technology: "
                     "f_i = 0.111 + 0.0052 (m_p/4536)^(-2/3)"),
     "kibbey_low": ("Kibbey (NASA MSFC, NTRS 20190027424) Table 3 advanced technology: "
@@ -761,7 +765,7 @@ S(r, "fairing.diameter_m", 1.07, SC + ": heatshield 1.07 m diameter, 1.56 m high
 S(r, "fairing.nose_length_over_D", 1.2, "Assumed", "assumed")
 S(r, "fairing.material", "metal", "Assumed; the Scout heatshield is a fibreglass/metal shell", "assumed")
 S(r, "fairing.jettison_at_stage_start", 3, "Assumed", "assumed")
-S(r, "vehicle.dv_fractions", [0.238, 0.224, 0.317, 0.221], "DERIVED from the published stage masses (2026-12-16): ideal delta-v per stage over their sum, 9,087 m/s in total (2,166 / 2,035 / 2,878 / 2,008), stage 1 Isp weighted 1/3 sea level (Edberg & Costa Eq. 4:18), from the stage masses and payload of CAP in tools/run_validation.py. Was an assumed starting split, 0.33 / 0.28 / 0.25 / 0.14, which made the as-published run +41 %, which the app sizes whenever it refuses the optimum", "reference")
+S(r, "vehicle.dv_fractions", [0.244, 0.225, 0.321, 0.210], "DERIVED by tools/derive_splits.py (re-derived 2027-01-01; was 0.238 / 0.224 / 0.317 / 0.221) from the published stage masses (2026-12-16): ideal delta-v per stage over their sum, 8,787 m/s in total (tools/derive_splits.py prints each stage's), stage 1 Isp weighted 1/3 sea level (Edberg & Costa Eq. 4:18), from the stage masses and payload of REF in tools/run_validation.py. Was an assumed starting split, 0.33 / 0.28 / 0.25 / 0.14, which made the as-published run +41 %, which the app sizes whenever it refuses the optimum", "reference")
 S(r, "constraints.max_vehicle_length_m", 60.0, "User (lenient; compared against the published 22.90 m). It has to be this loose because the tool runs long on solids - see docs/ACCURACY.md section 4.6", "user")
 S(r, "constraints.min_tw_liftoff", 1.2, "Assumed", "assumed")
 S(r, "constraints.max_accel_g", 15.0, "Assumed (a small solid stack pulls high burnout g)", "assumed")
@@ -831,9 +835,9 @@ S(r, "fairing.nose_length_over_D", 1.2, "Assumed", "assumed")
 S(r, "fairing.material", "composite", M_VC + ", Fig. 1.4.1.a: 'Sandwich panels CFRP sheets and aluminum honeycomb'")
 S(r, "fairing.jettison_at_stage_start", 3, M_VC + ", Table 2.3.1.a: fairing jettisoned at 254 s, just after Z9 "
   "ignition at 249 s. Was an assumed AVUM+ ignition until 2026-12-24")
-S(r, "vehicle.dv_fractions", [0.292, 0.305, 0.335, 0.067],
-  "DERIVED from the published stage masses: ideal delta-v per stage over their sum, which comes to "
-  "10,237 m/s in total. The runner also re-optimises", "reference")
+S(r, "vehicle.dv_fractions", [0.296, 0.302, 0.336, 0.066],
+  "DERIVED by tools/derive_splits.py (re-derived 2027-01-01; was 0.292 / 0.305 / 0.335 / 0.067) from the published stage masses: ideal delta-v per stage over their sum, which comes to "
+  "9,998 m/s in total. The runner also re-optimises", "reference")
 r["mission"]["losses"]["ascent_time_override_s"] = L(
     360.0, "s", "Ascent time used by the loss regression",
     "P120C 135.7 s + Zefiro 40 92.9 s + Zefiro 9 119.6 s + separations (AVUM+ burns after a coast and is "
@@ -919,8 +923,8 @@ S(r, "fairing.diameter_m", 2.5, "Assumed equal to the first two stages' 2.5 m di
 S(r, "fairing.nose_length_over_D", 1.2, "Assumed", "assumed")
 S(r, "fairing.material", "composite", "Assumed", "assumed")
 S(r, "fairing.jettison_at_stage_start", 3, "Assumed", "assumed")
-S(r, "vehicle.dv_fractions", [0.205, 0.315, 0.480],
-  "DERIVED from the published stage masses: ideal delta-v per stage over their sum, 9,772 m/s in total. "
+S(r, "vehicle.dv_fractions", [0.208, 0.316, 0.476],
+  "DERIVED by tools/derive_splits.py (re-derived 2027-01-01; was 0.205 / 0.315 / 0.480) from the published stage masses: ideal delta-v per stage over their sum, 9,543 m/s in total. "
   "M-V puts nearly half its delta-v on the third stage, which an assumed split does not guess. The runner "
   "also re-optimises", "reference")
 S(r, "constraints.max_vehicle_length_m", 50.0, "User (lenient; compared against the published 30.8 m)", "user")
@@ -1067,7 +1071,7 @@ S(r, "mission.launch_site.latitude_deg", 28.5, "Cape Canaveral SLC-41")
 S(r, "fairing.diameter_m", 5.4, AV + ": 5.4 m fairing on the 5xx series")
 S(r, "fairing.nose_length_over_D", 1.0, "Assumed", "assumed")
 S(r, "fairing.material", "composite", AV + ": 5 m composite fairing", "reference")
-S(r, "vehicle.dv_fractions", [0.703, 0.297], "DERIVED from the published stage and strap-on masses (2026-12-16): ideal delta-v of each burn of the vehicle tools/validate_ascent.py builds from them (core and strap-ons together while both burn, Edberg & Costa Eq. 5:66 mass-averaged Isp, stage 1 weighted 1/3 sea level), summed per stage, 9,099 m/s in total. Was an assumed starting split, 0.58 / 0.42, which gave the Centaur 82 t of propellant against 20.8 t, too heavy to fly at T/W 0.17", "reference")
+S(r, "vehicle.dv_fractions", [0.689, 0.311], "DERIVED by tools/derive_splits.py (re-derived 2027-01-01; was 0.703 / 0.297) from the published stage and strap-on masses (2026-12-16): ideal delta-v of each burn of the vehicle tools/validate_ascent.py builds from them (core and strap-ons together while both burn, Edberg & Costa Eq. 5:66 mass-averaged Isp, stage 1 weighted 1/3 sea level), summed per stage, 9,287 m/s in total. Was an assumed starting split, 0.58 / 0.42, which gave the Centaur 82 t of propellant against 20.8 t, too heavy to fly at T/W 0.17", "reference")
 r["mission"]["losses"]["ascent_time_override_s"] = L(950.0, "s", "Ascent time used by the loss regression",
     "ASSUMED: CCB about 253 s plus a direct-ascent Centaur burn of about 700 s; the sized burn time of an "
     "over-sized stage must not drive the regression", "assumed")
@@ -1191,7 +1195,7 @@ S(r, "mission.orbit.inclination_deg", 28.7, UG + ", Fig. 2-9: 28.7 deg (was an a
 S(r, "mission.launch_site.latitude_deg", 28.5, "Cape Canaveral SLC-37B")
 S(r, "fairing.diameter_m", 5.1, D4 + ": 5 m class fairing on the 5.1 m core")
 S(r, "fairing.material", "composite", "Assumed (the 5 m composite fairing)", "assumed")
-S(r, "vehicle.dv_fractions", [0.734, 0.266], "DERIVED from the published stage and strap-on masses: ideal delta-v of each burn of the vehicle tools/validate_ascent.py builds from them (core and strap-ons together while both burn, Edberg & Costa Eq. 5:66 mass-averaged Isp, stage 1 weighted 1/3 sea level), summed per stage, 9,522 m/s in total, with the user's guide RS-68A and throttle (re-derived 2026-12-17; 0.732 / 0.268 at 9,464 m/s with the old burn-averaged core). Was an assumed starting split, 0.70 / 0.30, until 2026-12-16, which is what the app sizes whenever it refuses the optimum", "reference")
+S(r, "vehicle.dv_fractions", [0.723, 0.277], "DERIVED by tools/derive_splits.py (re-derived 2027-01-01; was 0.734 / 0.266) from the published stage and strap-on masses: ideal delta-v of each burn of the vehicle tools/validate_ascent.py builds from them (core and strap-ons together while both burn, Edberg & Costa Eq. 5:66 mass-averaged Isp, stage 1 weighted 1/3 sea level), summed per stage, 9,667 m/s in total, with the user's guide RS-68A and throttle (re-derived 2026-12-17; 0.732 / 0.268 at 9,464 m/s with the old burn-averaged core). Was an assumed starting split, 0.70 / 0.30, until 2026-12-16, which is what the app sizes whenever it refuses the optimum", "reference")
 r["mission"]["losses"]["ascent_time_override_s"] = L(850.0, "s", "Ascent time used by the loss regression",
     "ASSUMED: CBC 334 s plus a first DCSS burn to the parking orbit. The RL10B-2 is low-thrust enough that "
     "Edberg & Costa's loss regression diverges without this, and the tool says so rather than extrapolating", "assumed")
@@ -1289,7 +1293,7 @@ S(r, "mission.orbit.inclination_deg", 30.4, "JAXA H-IIA brochure (Oct 2015) / AI
 S(r, "mission.launch_site.latitude_deg", 30.4, "Tanegashima Space Center 30.4 deg N")
 S(r, "fairing.diameter_m", 4.0, H2 + ": 4 m core and fairing")
 S(r, "fairing.material", "composite", "Assumed", "assumed")
-S(r, "vehicle.dv_fractions", [0.669, 0.331], "DERIVED from the published stage and strap-on masses (2026-12-16): ideal delta-v of each burn of the vehicle tools/validate_ascent.py builds from them (core and strap-ons together while both burn, Edberg & Costa Eq. 5:66 mass-averaged Isp, stage 1 weighted 1/3 sea level), summed per stage, 9,297 m/s in total. Was an assumed starting split, 0.66 / 0.34, which is what the app sizes whenever it refuses the optimum", "reference")
+S(r, "vehicle.dv_fractions", [0.644, 0.356], "DERIVED by tools/derive_splits.py (re-derived 2027-01-01; was 0.669 / 0.331) from the published stage and strap-on masses (2026-12-16): ideal delta-v of each burn of the vehicle tools/validate_ascent.py builds from them (core and strap-ons together while both burn, Edberg & Costa Eq. 5:66 mass-averaged Isp, stage 1 weighted 1/3 sea level), summed per stage, 9,703 m/s in total. Was an assumed starting split, 0.66 / 0.34, which is what the app sizes whenever it refuses the optimum", "reference")
 r["mission"]["losses"]["ascent_time_override_s"] = L(920.0, "s", "Ascent time used by the loss regression",
     "ASSUMED: first stage 390 s plus a first LE-5B burn to the parking orbit, well short of its 530 s "
     "nominal. The LE-5B is low-thrust enough that the loss regression diverges without this", "assumed")
@@ -1358,7 +1362,7 @@ S(r, "mission.orbit.inclination_deg", 51.6, "ASSUMED standard Baikonur inclinati
 S(r, "mission.launch_site.latitude_deg", 45.6, "Baikonur 45.6 deg N")
 S(r, "fairing.diameter_m", 4.1, "ASSUMED: the ST-type fairing is 4.1 m", "assumed")
 S(r, "fairing.material", "composite", "Assumed", "assumed")
-S(r, "vehicle.dv_fractions", [0.570, 0.430], "DERIVED from the published stage and strap-on masses (2026-12-16): ideal delta-v of each burn of the vehicle tools/validate_ascent.py builds from them (core and strap-ons together while both burn, Edberg & Costa Eq. 5:66 mass-averaged Isp, stage 1 weighted 1/3 sea level), summed per stage, 9,266 m/s in total. Was an assumed starting split, 0.72 / 0.28, which put too little on Blok I and made the as-published run +16 %", "reference")
+S(r, "vehicle.dv_fractions", [0.553, 0.447], "DERIVED by tools/derive_splits.py (re-derived 2027-01-01; was 0.570 / 0.430) from the published stage and strap-on masses (2026-12-16): ideal delta-v of each burn of the vehicle tools/validate_ascent.py builds from them (core and strap-ons together while both burn, Edberg & Costa Eq. 5:66 mass-averaged Isp, stage 1 weighted 1/3 sea level), summed per stage, 9,530 m/s in total. Was an assumed starting split, 0.72 / 0.28, which put too little on Blok I and made the as-published run +16 %", "reference")
 r["mission"]["losses"]["ascent_time_override_s"] = L(560.0, "s", "Ascent time used by the loss regression",
     "Core 280 s plus the 230 s RD-0124 burn, plus staging delays (" + SZ + ")", "reference")
 S(r, "constraints.max_vehicle_length_m", 55.0, "User (lenient; published 46.1 m)", "user")
@@ -1461,7 +1465,7 @@ S(r, "fairing.nose_length_over_D", 1.2, "Assumed", "assumed")
 S(r, "fairing.material", "composite", M_MI + ", Sec. 5.1: 'two graphite composite halves'. Was an assumed metal until "
   "2026-12-24")
 S(r, "fairing.jettison_at_stage_start", 3, "Assumed", "assumed")
-S(r, "vehicle.dv_fractions", [0.252, 0.216, 0.342, 0.190], "DERIVED from the published stage masses (2026-12-16): ideal delta-v per stage over their sum, 8,424 m/s in total (2,124 / 1,821 / 2,878 / 1,602), stage 1 Isp weighted 1/3 sea level (Edberg & Costa Eq. 4:18), from the stage masses and payload of CAP in tools/run_validation.py. Was an assumed starting split, 0.24 / 0.21 / 0.34 / 0.21, which the app sizes whenever it refuses the optimum", "reference")
+S(r, "vehicle.dv_fractions", [0.242, 0.208, 0.346, 0.204], "DERIVED by tools/derive_splits.py (re-derived 2027-01-01; was 0.252 / 0.216 / 0.342 / 0.190) from the published stage masses (2026-12-16): ideal delta-v per stage over their sum, 8,776 m/s in total (tools/derive_splits.py prints each stage's), stage 1 Isp weighted 1/3 sea level (Edberg & Costa Eq. 4:18), from the stage masses and payload of REF in tools/run_validation.py. Was an assumed starting split, 0.24 / 0.21 / 0.34 / 0.21, which the app sizes whenever it refuses the optimum", "reference")
 S(r, "constraints.max_vehicle_length_m", 60.0,
   "User (lenient; compared against the published 19.21 m). Loose because the tool runs long on solids - "
   "see docs/ACCURACY.md section 4.6", "user")

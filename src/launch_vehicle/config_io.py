@@ -8,6 +8,7 @@ Any bare scalar input raises ConfigError, so no input can be undocumented. The l
 """
 from __future__ import annotations
 import copy
+import math
 import os
 import re
 import yaml
@@ -392,8 +393,17 @@ def deep_set(d: dict, dotted: str, value):
                                   f"stages[0] to stages[{nst - 1}]" if nst else f"unknown parameter path '{dotted}'") from None
             raise ConfigError(f"unknown parameter path '{dotted}': this design has no '{have}' block") from None
     last = keys[-1]
+    if not isinstance(cur, (dict, list)):
+        # earth_model.mu_m3_s2 and mission.payload_mass_kg.extra went on past a single value and crashed with an
+        # AttributeError or a TypeError (review round 59, L1)
+        have = re.sub(r"\.(\d+)(?=\.|$)", r"[\1]", ".".join(keys[:-1]))
+        raise ConfigError(f"unknown parameter path '{dotted}': '{have}' is a single value, not a block", field=have)
     if isinstance(cur, list):
-        cur[int(last)] = value
+        try:
+            cur[int(last)] = value
+        except (ValueError, IndexError):
+            raise ConfigError(f"unknown parameter path '{dotted}'") from None
+        return
     else:
         if last not in cur and not creatable_leaf(keys):
             kind = cur.get("stage_type")
@@ -739,7 +749,7 @@ def build_spec(design: dict, assump: dict, reg: list | None = None, name: str = 
             throttle_min=e.get("throttle_min_fraction", 1.0),
             geometry_method=e.get("geometry_method", "user"), cstar_mps=e.get("cstar_mps"),
             cycle=e.get("cycle"), db_entry=e.get("from_database"),
-            use_upper_engine=bool(e.get("use_upper_stage_engine", False)),
+            use_upper_engine=_flag(e, "use_upper_stage_engine", False, ctx + ".engine.use_upper_stage_engine"),
             feed_system=str(e.get("feed_system") or "pump"))
         lay = _need(sd, "layout", ctx)
         stages.append(StageSpec(
@@ -778,15 +788,15 @@ def build_spec(design: dict, assump: dict, reg: list | None = None, name: str = 
                           "user" if m.get("payload_adapter_mass_kg") is not None else "mer"),
         fairing=fairing, stages=stages, dv_mode=_need(vh, "dv_allocation_mode", "vehicle"),
         dv_fractions=vh.get("dv_fractions"), dv_fixed=vh.get("dv_fixed_mps"),
-        optimise_dv=bool(vh.get("optimise_dv_split", False)),
+        optimise_dv=_flag(vh, "optimise_dv_split", False, "vehicle.optimise_dv_split"),
         optimise_objective=str(vh.get("optimise_objective") or "glom"),
-        optimise_tw=bool(vh.get("optimise_thrust_to_weight", False)),
+        optimise_tw=_flag(vh, "optimise_thrust_to_weight", False, "vehicle.optimise_thrust_to_weight"),
         tw_liftoff_range=tuple(vh["tw_liftoff_range"]) if vh.get("tw_liftoff_range") else None,
         tw_upper_range=tuple(vh["tw_upper_range"]) if vh.get("tw_upper_range") else None,
         tw_bind=tuple(k for k in ("acceleration", "dynamic_pressure", "q_alpha", "structure")
                       if vh.get(f"tw_bind_{k}", True) is not False),
         earth_model=_need(assump, "earth_model", "assumptions"), mer=_need(assump, "mer", "assumptions"),
-        propellants=props, convergence=ConvergenceSettings(cv["tol"], int(cv["max_iter"]), cv["relax"]),
+        propellants=props, convergence=ConvergenceSettings(cv["tol"], _whole_or_as_is(cv["max_iter"]), cv["relax"]),
         constraints=design.get("constraints", {}), inputs_register=reg or [],
         mer_scatter=assump.get("mer_scatter", {}),
         solid_propellants=solid_props,
@@ -857,6 +867,120 @@ def _numbers(design: dict, own: list, overrides: dict, design_path) -> None:
         except ValueError:
             raise ConfigError(f"{r['path']} is '{v}' in {Path(design_path).name}: it is a number{unit(units)}. Correct it "
                               "in the file, in any text editor", field=r["path"]) from None
+    # NaN and infinity pass every comparison the checks make (NaN <= 0 is False), so a payload of NaN reached the optimiser,
+    # which tried 201 splits and reported the vehicle as diverged without saying the input was not a number (review
+    # round 57, M2). Refused here, naming the input, whether it came from the file or was typed.
+    own_rows = {r["path"]: r for r in own}
+
+    def leaves(node, path):
+        if isinstance(node, dict):
+            for k, x in node.items():
+                yield from leaves(x, f"{path}.{k}" if path else str(k))
+        elif isinstance(node, list):
+            for i, x in enumerate(node):
+                yield from leaves(x, f"{path}[{i}]")
+        elif isinstance(node, float) and not math.isfinite(node):
+            yield path, node
+
+    for path, x in leaves(design, ""):
+        base = re.sub(r"\[\d+\]$", "", path)         # an element of a list input, such as the delta-v split
+        at = path if path in own_rows or path in seen else base
+        r, typed = own_rows.get(at), (path in seen or base in seen)
+        units = str(r["units"]).strip() if r else "-"
+        own_v = r["value"] if r else None
+        finite = (_is_number(own_v) and math.isfinite(float(own_v))) if not isinstance(own_v, list) else \
+            all(_is_number(e) and math.isfinite(float(e)) for e in own_v)
+        ex = ConfigError(f"{path} is {x}: it must be a finite number{unit(units)}" +
+                         ("" if typed else f". Correct it in {Path(design_path).name}, in any text editor"), field=at)
+        shown = ", ".join(f"{float(e):g}" for e in own_v) if isinstance(own_v, list) else (f"{float(own_v):g}" if finite else "")
+        ex.options = ([{"label": f"Put back the design's own value, {shown}", "path": at, "value": own_v,
+                        "note": "the value in the design file"}] if typed and r and finite else [])
+        raise ex
+
+
+#: a typed assumption whose name ends in one of these is a physical amount that cannot be below zero when its shipped value
+#: is above it: avionics of -50 kg and a payload-adapter threshold of -1 kg were taken without a word (review round 58, A2)
+_NONNEGATIVE_SUFFIXES = ("_kg", "_m", "_kg_m3", "_s", "_N", "_pa", "_m2", "_m3", "_fraction", "_share")
+#: assumption blocks whose entries the validation checks itself (LIBVAL), offering the shipped value
+_LIBRARY_ENTRY_BLOCKS = ("propellants", "propellant_combinations", "solid_propellants", "tank_materials")
+
+
+def _flag(block: dict, key: str, default: bool, path: str) -> bool:
+    """An on/off input as a bool, refusing anything else by name: bool('maybe') read optimise_dv_split: 'maybe' as on
+    (review round 62). 'true' and 'false' typed as text are read as the words say."""
+    v = block.get(key, default)
+    if v is None:
+        return default
+    if isinstance(v, bool):
+        return v
+    if type(v) is int and v in (0, 1):
+        return bool(v)
+    if isinstance(v, str) and v.strip().lower() in ("true", "false"):
+        return v.strip().lower() == "true"
+    ex = ConfigError(f"{path} is '{v}': it is on or off (true or false)", field=path)
+    ex.options = [{"label": "Turn it off", "path": path, "value": False, "note": "false"},
+                  {"label": "Turn it on", "path": path, "value": True, "note": "true"}]
+    if isinstance(default, bool):
+        ex.options.sort(key=lambda o: o["value"] is not default)
+    raise ex
+
+
+def _whole_or_as_is(v):
+    """A whole number as an int; anything else as it is, for the validation to refuse: int() cut an iteration limit of
+    2.5 to 2 where the check says it is a whole number (review round 60)."""
+    return int(v) if _is_number(v) and math.isfinite(v) and float(v).is_integer() else v
+
+
+def _assumption_numbers(assump: dict, rows: list, overrides: dict) -> None:
+    """The check _numbers makes on the design's own values, made on the TYPED assumption and library values: a string
+    such as '350' sent for assumptions.mer.avionics_large_kg reached the sizing and came back as a TypeError with a
+    traceback, and NaN was accepted (review round 58, A1). A number typed as text is read as the number."""
+    from . import user_library as _ul
+    by_path = {r["path"]: r for r in rows}
+    for k, v in overrides.items():
+        if k.startswith("assumptions."):
+            path = k[len("assumptions."):]
+        elif re.split(r"[.\[]", k, maxsplit=1)[0] in _ul.ASSUMPTION_BLOCKS:
+            path = k
+        else:
+            continue
+        path = re.sub(r"\.(\d+)(?=\.|$)", r"[\1]", path)
+        if path.split(".", 1)[0] in _LIBRARY_ENTRY_BLOCKS:
+            continue                  # library entries are checked by the validation's LIBVAL, with their own fixes
+        r = by_path.get(path)
+        if r is None or not _is_number(r["value"]):
+            continue
+        shipped, units = r["value"], str(r["units"]).strip()
+        back = [{"label": f"Put back the shipped value, {shipped:g}" + (f" {units}" if units not in ("-", "") else ""),
+                 "path": k, "value": shipped, "note": "the value in the assumptions"}]
+        x = v
+        if isinstance(v, str):
+            try:
+                x = float(v.strip())
+            except ValueError:
+                ex = ConfigError(f"{k} is '{v}': it is a number" + (f", in {units}" if units not in ("-", "") else ""), field=k)
+                ex.options = back
+                raise ex from None
+        elif not _is_number(v):
+            ex = ConfigError(f"{k} is {v!r}: it is a number", field=k)
+            ex.options = back
+            raise ex
+        if not math.isfinite(x):
+            ex = ConfigError(f"{k} is {x}: it must be a finite number", field=k)
+            ex.options = back
+            raise ex
+        if path.endswith("_share") and not 0 <= x <= 1 and 0 <= shipped <= 1:
+            # a share above 1 left the other stages negative avionics: 1.7 gave -245 kg (review round 59, L3)
+            ex = ConfigError(f"{k} is {x:g}: a share is from 0 to 1", field=k)
+            ex.options = back
+            raise ex
+        if x < 0 <= shipped and path.endswith(_NONNEGATIVE_SUFFIXES):
+            ex = ConfigError(f"{k} is {x:g}: it cannot be below zero" + (f" (it is in {units})" if units not in ("-", "") else ""),
+                             field=k)
+            ex.options = back + [{"label": "Set it to 0", "path": k, "value": 0.0, "note": "the lowest legal value"}]
+            raise ex
+        if x is not v:
+            deep_set(assump, path, int(x) if isinstance(shipped, int) and x.is_integer() else x)
 
 
 def load_design(design_path, assumptions_path, overrides: dict | None = None) -> VehicleSpec:
@@ -879,6 +1003,7 @@ def load_design(design_path, assumptions_path, overrides: dict | None = None) ->
             else:
                 deep_set(design, k, v)
     _numbers(design, own, overrides or {}, design_path)
+    _assumption_numbers(assump, reg[len(own):], overrides or {})
     # real engines and motors, if the design names any: fills only what the design left out, and records every
     # filled value in the input register with the database row's own source (see engine_db)
     # the engine database and the propellant-combination library are resolved inside build_spec

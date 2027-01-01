@@ -102,12 +102,14 @@ def _set_val(block: dict, key: str, value):
 
 
 def _rebalance_dv(doc: dict, old_n: int, new_n: int) -> str | None:
-    """Give `vehicle.dv_fractions` one entry per stage, keeping the existing stages' split in proportion.
+    """Give `vehicle.dv_fractions` one entry per stage.
 
-    Adding a stage: the new one takes an equal share, 1/N, and the stages that were already there keep their
-    RATIOS to each other, scaled down to fill what is left. That preserves the staging decision the user
-    made - a 44/56 split stays a 44/56 split between those two stages - instead of resetting it to equal.
-    Removing a stage: its share is dropped and the rest renormalise the same way.
+    Adding a stage on top: it shares the job of the stage it sits on, so the top stage's share is split in half
+    between the two, and every stage below keeps its own share. A stage added on top does the top stage's work,
+    not the first stage's: the default design's 44 / 56 became 29.3 / 37.3 / 33.3 when the new stage took 1/N and
+    the others kept their ratios, and that vehicle did not reach orbit (283 x 400 km against 400 x 400 km) where
+    44 / 28 / 28 does; the optimiser then settled on a split that did not fly either (review round 60, M1).
+    Removing a stage: its share is dropped and the rest renormalise.
 
     The result is tagged `assumed`, because whatever the user chose it was not this, and the source line says
     what happened so the provenance column does not claim the split is theirs.
@@ -126,9 +128,9 @@ def _rebalance_dv(doc: dict, old_n: int, new_n: int) -> str | None:
 
     if new_n > old_n:
         for _ in range(new_n - len(fr)):
-            share = 1.0 / (len(fr) + 1)
-            fr = [f * (1.0 - share) for f in fr] + [share]
-        how = f"the added stage{'s' if new_n - old_n > 1 else ''} given an equal share"
+            fr = fr[:-1] + [fr[-1] / 2.0, fr[-1] / 2.0]
+        how = (f"the top stage's share split with the added stage{'s' if new_n - old_n > 1 else ''}, "
+               "each halving the share of the stage it sits on")
     else:
         fr = fr[:new_n]
         how = "the removed stage's share spread over the rest"
@@ -157,7 +159,7 @@ def _rebalance_dv(doc: dict, old_n: int, new_n: int) -> str | None:
     if isinstance(leaf, dict):
         leaf["v"] = fr
         leaf["s"] = (f"Set when the stage count changed from {old_n} to {new_n}: {how}, "
-                     "existing stages kept in proportion. Set it to whatever the staging should be")
+                     "the stages below kept their shares. Set it to whatever the staging should be")
         leaf["t"] = "assumed"
     else:
         vh["dv_fractions"] = _leaf(fr, "-", "Share of the total delta-v each stage provides",
@@ -222,6 +224,49 @@ def _name_stage(stage: dict, number: int):
                               "user")
 
 
+#: times the added stages' tanks are narrowed and the draft sized again before it is handed back as it stands
+FIT_TRIES = 4
+
+
+def fit_added_tanks(doc: dict, old_n: int, size_draft) -> list:
+    """Narrow the added stages' tanks, in place, until the draft sizes with its own split; the notes of what changed.
+
+    An added stage takes the cross-section of the stage below it, and a stage carrying a share of the delta-v often
+    has too little propellant to fill a tank that wide: the default design at three stages was refused ("the tank is
+    too wide for what it holds") before it sized at all, and the split optimiser then picked a split that sized and
+    did not fly (review round 60, M1). The narrower diameter that refusal offers as its fix is applied here instead,
+    for the added stages only, so the draft the user is handed sizes. `size_draft(doc)` sizes the document with the
+    optimiser off and raises the sizing's refusal, with its options, when it does not size."""
+    import re as _re
+    notes = []
+    for _ in range(FIT_TRIES):
+        try:
+            size_draft(doc)
+            return notes
+        except Exception as ex:                          # noqa: BLE001 - a refusal of any kind: only its fix is read
+            fix = {}
+            for o in getattr(ex, "options", None) or []:
+                s = o.get("set") or ({o["path"]: o["value"]} if o.get("path") and o.get("value") is not None else {})
+                keys = [_re.fullmatch(r"stages\[(\d+)\]\.tank\.diameter_m", str(k)) for k in s]
+                if s and all(m and int(m.group(1)) >= old_n for m in keys):
+                    fix = {int(m.group(1)): float(v) for m, v in zip(keys, s.values())}
+                    break
+            if not fix:
+                return notes
+            for i, d in fix.items():
+                tank = doc["stages"][i].setdefault("tank", {})
+                leaf = tank.get("diameter_m")
+                src = (f"Set when stage {i + 1} was added: the widest tank whose end caps still leave a barrel at "
+                       "this stage's share of the delta-v")
+                if isinstance(leaf, dict):
+                    leaf.update(v=d, s=src, t="assumed")
+                else:
+                    tank["diameter_m"] = _leaf(d, "m", "Tank diameter", src, "assumed")
+                notes.append(f"stage {i + 1}'s tanks narrowed to {d:g} m, the widest whose end caps leave a barrel "
+                             "at its share of the delta-v")
+    return notes
+
+
 def set_count(doc: dict, n: int, donor_path: str | None = None) -> dict:
     """Make the annotated design `doc` have `n` stages, in place. Returns a note describing every change.
 
@@ -229,8 +274,11 @@ def set_count(doc: dict, n: int, donor_path: str | None = None) -> dict:
     from, and every count-dependent field that had to move with them. Nothing here is silent.
     """
     try:
+        # 2.5 was cut to 2 by int() and answered "already has 2 stages" (review round 57, N10): only a whole number is taken
+        if isinstance(n, bool) or (isinstance(n, float) and not n.is_integer()):
+            raise ValueError(n)
         n = int(n)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         raise StageCountError(f"the number of stages must be a whole number, not {n!r}", "stage_count")
     if n == 1:
         raise StageCountError(SINGLE_STAGE_MESSAGE, "stage_count")

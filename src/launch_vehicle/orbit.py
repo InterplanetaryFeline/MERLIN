@@ -141,7 +141,7 @@ def launch_azimuth_deg(inclination_deg: float, latitude_deg: float) -> float:
                       "note": ("the most retrograde" if retro else "the lowest") + " a direct ascent from this site reaches"},
                      # an SSO works its inclination out from the orbit and does not read that input, so the fix above
                      # was refused again word for word (review/REVIEW_21.md B2): the site can move instead
-                     {"label": f"Launch from {math.floor(min(inclination_deg, 180.0 - inclination_deg) * 10) / 10:.1f} deg "
+                     {"label": f"Launch from {abs(math.floor(min(inclination_deg, 180.0 - inclination_deg) * 10) / 10):.1f} deg "
                                f"{'S' if latitude_deg < 0 else 'N'}",
                       "path": "mission.launch_site.latitude_deg",
                       "value": math.copysign(math.floor(min(inclination_deg, 180.0 - inclination_deg) * 10) / 10,

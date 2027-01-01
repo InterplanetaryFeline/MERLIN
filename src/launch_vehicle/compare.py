@@ -344,6 +344,9 @@ class ComparisonExists(ValueError):
 def save(name, config: dict, replace: bool = False) -> str:
     """Keep a comparison (its designs, groups and parameters) as JSON in designs/comparisons/. One of the same name is
     replaced only when asked: a second save with no designs emptied the first without a word (review round 42, N2)."""
+    if isinstance(name, str) and ("/" in name or "\\" in name):
+        # "../../evil" was kept as the name, though the file was safe; a group name refuses it (review round 58, N14)
+        raise ValueError(f"a comparison name cannot contain / or \\: call it '{_safe(name)}' instead")
     path = os.path.join(_store(), _safe(name) + ".json")
     if os.path.exists(path) and _stored_name(path) not in (None, str(name)):
         # another name that comes to the same file name: it gets a file of its own, not the other one's (round 44, U2)

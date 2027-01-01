@@ -57,6 +57,9 @@ def shell_of_revolution(m, z: np.ndarray, r: np.ndarray):
     rm, zm = 0.5 * (r[1:] + r[:-1]), 0.5 * (z[1:] + z[:-1])
     dA = 2 * math.pi * rm * ds
     A = dA.sum()
+    if not m or not A:
+        # a part with no mass (a casing given as 0 kg) or no area: 0/0 printed a RuntimeWarning (review round 57, N12)
+        return float(zm.mean()) if len(zm) else 0.0, 0.0, 0.0
     w = m / A
     zc = float((w * dA * zm).sum() / m)
     j_roll = float((w * dA * rm ** 2).sum())

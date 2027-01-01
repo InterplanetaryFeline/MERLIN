@@ -683,7 +683,7 @@ stages:
     casing_mass_method:
       v: mass_fraction
       u: '-'
-      d: book_steel | book_composite | kibbey_high | kibbey_medium | kibbey_low | zandbergen_* | star_motor | mass_fraction | user_mass
+      d: in_range | book_steel | book_composite | kibbey_high | kibbey_medium | kibbey_low | zandbergen_* | star_motor | mass_fraction | user_mass
       s: The published inert-to-propellant ratio of the P80FW from the engine database, in place of the kibbey_medium casing estimate
       t: reference
     casing_mass_fraction:
@@ -973,7 +973,7 @@ stages:
     casing_mass_method:
       v: mass_fraction
       u: '-'
-      d: book_steel | book_composite | kibbey_high | kibbey_medium | kibbey_low | zandbergen_* | star_motor | mass_fraction | user_mass
+      d: in_range | book_steel | book_composite | kibbey_high | kibbey_medium | kibbey_low | zandbergen_* | star_motor | mass_fraction | user_mass
       s: The published inert-to-propellant ratio of the Zefiro 23 from the engine database, in place of the kibbey_medium casing estimate
       t: reference
     casing_mass_fraction:
@@ -1263,9 +1263,8 @@ stages:
     casing_mass_method:
       v: kibbey_medium
       u: '-'
-      d: book_steel | book_composite | kibbey_high | kibbey_medium | kibbey_low | zandbergen_* | star_motor | mass_fraction | user_mass
-      s: 'Kibbey (NASA MSFC, NTRS 20190027424) Table 3 nominal technology, size-dependent f_i = 0.075 + 0.0030 (m_p/4536)^(-2/3). Default for a composite case since v0.26: mean absolute stage-inert error 23 % and median bias
-        -8 % over the 16 published solid stages, against 51 % and +52 % for Edberg & Costa''s flat composite constant'
+      d: in_range | book_steel | book_composite | kibbey_high | kibbey_medium | kibbey_low | zandbergen_* | star_motor | mass_fraction | user_mass
+      s: Kibbey (NASA MSFC, NTRS 20190027424) Table 3 nominal technology, size-dependent f_i = 0.075 + 0.0030 (m_p/4536)^(-2/3). The default for a composite case; measured beside the alternatives in docs/SOLID_RELATIONS_DATA.md
       t: reference
     casing_mass_fraction:
       v: null
