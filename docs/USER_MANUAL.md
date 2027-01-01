@@ -946,14 +946,16 @@ unsaved draft that you name with *Save*.
 |---|---|
 | **Where a new stage comes from** | The uppermost stage of the shipped example of the same type, grafted whole with its own units, descriptions, sources and provenance. Not a template written into the GUI — so an added stage is annotated exactly as if you had started from that example, and there is no second set of numbers to drift out of step with Edberg & Costa. The donor's *upper* stage is used, not its first: a first stage carries a sea-level nozzle and a first-stage thrust-to-weight, which above the atmosphere would quietly cost you delta-v. |
 | **Where it goes** | On top. A stage is added above the ones you have and removed from the top, so your first stage is never silently re-plumbed. It takes the cross-section of the stage below it, because a stacked vehicle usually shares one. |
-| **What moves with it** | The delta-v split gets one entry per stage. An added stage shares the job of the stage it sits on: the top stage's share is split in half between the two, and every stage below keeps its own share, so the first stage still does the work it was designed for. A removed stage's share is spread over the rest. The split is re-tagged `assumed`, because whatever you chose, it was not this. The fairing jettison stage and `last_ascent_stage` are pulled back inside the new count, and the fairing is widened if removing a stage left it narrower than the new top stage. Every one of these is named in the note you are shown. |
+| **What moves with it** | The delta-v split gets one entry per stage. An added stage shares the job of the stage it sits on: the top stage's share is split in half between the two, and every stage below keeps its own share, so the first stage still does the work it was designed for. A removed stage's share goes back to the stage it now tops out on, so adding a stage and removing it again gives back the split you started from. The split is re-tagged `assumed`, because whatever you chose, it was not this. The fairing jettison stage and `last_ascent_stage` are pulled back inside the new count, and the fairing is widened if removing a stage left it narrower than the new top stage. Every one of these is named in the note you are shown. |
 | **Two to six** | A single-stage vehicle is not supported: a design with one stage is refused ("Life is not Kerbal Space Program buddy. Select at least a two stage rocket") with a one-click fix that adds a second stage. Six is not a modelling limit — the sizing loop and the trajectory integrate any number — but a conceptual-design guard. Past six stages the staging optimum is flat and the per-stage inert masses dominate. Write the YAML if you really want more. |
 
 Two honest consequences, both guided rather than hidden. A stage added on top starts as wide as the stage
 below it, and a stage carrying a fraction of the delta-v may not have enough propellant to fill a tank that
 wide — the end caps alone can exceed the volume needed. The draft is sized once as it is made, optimisers off,
 and where that is why it does not size, the added stage's tanks are narrowed to the widest whose end caps still
-leave a barrel, tagged `assumed`, and the note says so. The stage's outer diameter stays that of the stage below. And if you ask for **one** stage to orbit, the tool will tell you the stage has been
+leave a barrel, tagged `assumed`, and the note says so. A tank narrowed this way by an earlier change of the count
+is fitted again with the rest, so three stages reached by way of four, or four by way of three, are the same
+vehicle as the count reached in one step. The stage's outer diameter stays that of the stage below. And if you ask for **one** stage to orbit, the tool will tell you the stage has been
 asked for more delta-v than any single stage of that structural fraction can give, what the ceiling is at that
 Isp, and that the delta-v needs spreading over more stages. That is the rocket equation, not a limitation of
 the model, and the message says so instead of reporting `mu*s >= 1`.
@@ -2293,13 +2295,13 @@ thrust modes specified at once, …) raise before any sizing runs, with a messag
 `docs/ACCURACY.md` measures the tool against 24 real vehicles and attributes each error to its cause. The short
 version:
 
-* **Vehicles with liquid core stages** have a median absolute gross-mass error of <!--v:appsum.formula.liquid.median-->9.2 %<!--/v-->, over
+* **Vehicles with liquid core stages** have a median absolute gross-mass error of <!--v:appsum.formula.liquid.median-->11.3 %<!--/v-->, over
   <!--v:appsum.formula.liquid.sized-->17<!--/v--> vehicles, as the Size button sizes them with Edberg & Costa's losses.
 * **Composite solid stages default to `kibbey_medium`**, a size-dependent NASA relation, because Edberg &
   Costa's casing MER is a flat fraction with no scale term at all — the same inert fraction for a 141-tonne P120C
-  as for a 215 kg Altair. As sized today, the solid group's median is **<!--v:appsum.formula.solid.median-->10.8 %<!--/v-->** over
-  <!--v:appsum.formula.solid.sized-->7<!--/v--> vehicles, with Vega at <!--v:app.vega.formula-->+37.7 %<!--/v--> and Vega C at
-  <!--v:app.vega_c.formula-->-10.8 %<!--/v--> (`docs/ACCURACY.md` explains Vega).
+  as for a 215 kg Altair. As sized today, the solid group's median is **<!--v:appsum.formula.solid.median-->16.1 %<!--/v-->** over
+  <!--v:appsum.formula.solid.sized-->7<!--/v--> vehicles, with Vega at <!--v:app.vega.formula-->+16.6 %<!--/v--> and Vega C at
+  <!--v:app.vega_c.formula-->-14.1 %<!--/v--> (`docs/ACCURACY.md` explains Vega).
 
   Two consequences to carry into a design. **Solid estimates are not reliably conservative** — Scout
   G-1, Pegasus XL and Epsilon come out <!--v:app.scout_g1.formula-->-10.8 %<!--/v-->, <!--v:app.pegasus_xl.formula-->-16.1 %<!--/v-->

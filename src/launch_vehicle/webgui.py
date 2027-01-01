@@ -2720,6 +2720,13 @@ def run_sizing(design_path, assump_path, overrides, workdir, token, studies=(), 
             for it in out["issues"]:
                 if it.get("code") == "CONV" and not it.get("options"):
                     it["options"] = _undo_fixes(design_path, assump_path, overrides) or None
+        # an error with a fix goes before one with none: a 1,000,000 kg payload led with a length limit that offered
+        # nothing ("see CONV") above the CONV that offered the undo, and Falcon Heavy as shipped led with an ORBITMISS
+        # with no fix above ALLFROZEN's "Set the payload to 47,050 kg" (review round 63, M2). The errors keep their
+        # places among the warnings, and their own order otherwise
+        at = [k for k, i in enumerate(out["issues"]) if i.get("level") == "ERROR"]
+        for k, it in zip(at, sorted((out["issues"][k] for k in at), key=lambda i: not i.get("options"))):
+            out["issues"][k] = it
         from . import trust
         out["trust"] = trust.assess(res, os.path.splitext(os.path.basename(design_path))[0])
         # the page needs the applied split so the panel can show the numbers the result was actually
@@ -3506,7 +3513,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not note["changed"]:
                     return self._send(200, {"path": b.get("path"), "note": note, "draft": False,
                                             "keep_overrides": blanks})
-                if note["added"] and not blanks:
+                if not blanks:
                     fitted = _sc.fit_added_tanks(doc, note["was"], _size_draft_doc)
                     if fitted:
                         note["side_effects"] = [s for s in note["side_effects"] if "cross-section" not in s] + fitted

@@ -109,7 +109,9 @@ def _rebalance_dv(doc: dict, old_n: int, new_n: int) -> str | None:
     not the first stage's: the default design's 44 / 56 became 29.3 / 37.3 / 33.3 when the new stage took 1/N and
     the others kept their ratios, and that vehicle did not reach orbit (283 x 400 km against 400 x 400 km) where
     44 / 28 / 28 does; the optimiser then settled on a split that did not fly either (review round 60, M1).
-    Removing a stage: its share is dropped and the rest renormalise.
+    Removing a stage gives its share back to the stage it now tops out on, the inverse of the halving, so 2 -> 3 -> 2
+    comes back to the split it started from: spreading it over the rest turned 44 / 56 into 61.1 / 38.9 (review
+    round 63, L1).
 
     The result is tagged `assumed`, because whatever the user chose it was not this, and the source line says
     what happened so the provenance column does not claim the split is theirs.
@@ -132,8 +134,9 @@ def _rebalance_dv(doc: dict, old_n: int, new_n: int) -> str | None:
         how = (f"the top stage's share split with the added stage{'s' if new_n - old_n > 1 else ''}, "
                "each halving the share of the stage it sits on")
     else:
-        fr = fr[:new_n]
-        how = "the removed stage's share spread over the rest"
+        fr = fr[:new_n - 1] + [sum(fr[new_n - 1:])]
+        how = ("the removed stages' shares" if old_n - new_n > 1 else "the removed stage's share") + \
+            " given back to the new top stage"
 
     # A design whose fractions were already the wrong length - hand-edited, or written by an older version -
     # must not come out of here still wrong, so the length is made exact before it is normalised rather than
@@ -228,8 +231,18 @@ def _name_stage(stage: dict, number: int):
 FIT_TRIES = 4
 
 
+#: words in the source line of a tank diameter this module set, by which a later count change finds it to fit again
+FITTED_MARK = "the widest tank whose end caps still leave a barrel"
+
+
 def fit_added_tanks(doc: dict, old_n: int, size_draft) -> list:
     """Narrow the added stages' tanks, in place, until the draft sizes with its own split; the notes of what changed.
+
+    A tank an earlier count change narrowed is put back to fill its stage first and fitted again with the rest, so the
+    vehicle depends on the count and not on the way there: 2 -> 3 -> 4 kept stage 3's tank at the 2.487 m it had been
+    fitted for a 28 % share and left stage 4 at the full 3 m, which sized, so nothing was narrowed, and did not reach
+    orbit, where 2 -> 4 narrowed both and did (review round 63, H1). Removing stages fits the new top stage again in
+    the same way, when an earlier count change set its tank.
 
     An added stage takes the cross-section of the stage below it, and a stage carrying a share of the delta-v often
     has too little propellant to fill a tank that wide: the default design at three stages was refused ("the tank is
@@ -239,31 +252,48 @@ def fit_added_tanks(doc: dict, old_n: int, size_draft) -> list:
     optimiser off and raises the sizing's refusal, with its options, when it does not size."""
     import re as _re
     notes = []
+    stages = doc.get("stages") or []
+    allowed = set(range(old_n, len(stages)))
+    reset = {}
+    for i, st in enumerate(stages):
+        leaf = (st.get("tank") or {}).get("diameter_m") if isinstance(st, dict) else None
+        if isinstance(leaf, dict) and FITTED_MARK in str(leaf.get("s") or "") and leaf.get("v") is not None:
+            reset[i] = leaf["v"]
+            leaf.update(v=None, s="Left to fill the stage diameter when the stage count changed", t="assumed")
+            allowed.add(i)
+    if not allowed:
+        return notes
+    fitted = {}
     for _ in range(FIT_TRIES):
         try:
             size_draft(doc)
-            return notes
+            break
         except Exception as ex:                          # noqa: BLE001 - a refusal of any kind: only its fix is read
             fix = {}
             for o in getattr(ex, "options", None) or []:
                 s = o.get("set") or ({o["path"]: o["value"]} if o.get("path") and o.get("value") is not None else {})
                 keys = [_re.fullmatch(r"stages\[(\d+)\]\.tank\.diameter_m", str(k)) for k in s]
-                if s and all(m and int(m.group(1)) >= old_n for m in keys):
+                if s and all(m and int(m.group(1)) in allowed for m in keys):
                     fix = {int(m.group(1)): float(v) for m, v in zip(keys, s.values())}
                     break
             if not fix:
-                return notes
+                break
             for i, d in fix.items():
+                fitted[i] = d
                 tank = doc["stages"][i].setdefault("tank", {})
                 leaf = tank.get("diameter_m")
-                src = (f"Set when stage {i + 1} was added: the widest tank whose end caps still leave a barrel at "
-                       "this stage's share of the delta-v")
+                src = (f"Set when the stage count changed: {FITTED_MARK} at this stage's share of the delta-v")
                 if isinstance(leaf, dict):
                     leaf.update(v=d, s=src, t="assumed")
                 else:
                     tank["diameter_m"] = _leaf(d, "m", "Tank diameter", src, "assumed")
-                notes.append(f"stage {i + 1}'s tanks narrowed to {d:g} m, the widest whose end caps leave a barrel "
-                             "at its share of the delta-v")
+    for i in sorted(set(fitted) | set(reset)):
+        d = fitted.get(i)
+        if d is None:
+            notes.append(f"stage {i + 1}'s tanks fill the stage diameter again, as its new share of the delta-v allows")
+        elif d != reset.get(i):
+            notes.append(f"stage {i + 1}'s tanks narrowed to {d:g} m, the widest whose end caps leave a barrel "
+                         "at its share of the delta-v")
     return notes
 
 

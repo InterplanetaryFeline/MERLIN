@@ -168,8 +168,8 @@ and some of the smallest errors in the optimised column are among them, so the c
 spot, not the mass model. At their own split <!--v:sim.own.fly-->16<!--/v--> of the <!--v:sim.own.sized-->24<!--/v--> reach orbit. A vehicle that flies at its own split
 and not at the optimum shows the failure reported on TRISTAGE-LOX-RP1-10t-LEO: the regression sees only the ascent time, the
 lift-off acceleration and the mean Isp, so moving delta-v off a low-Isp lower stage looks free, and the stage above then
-lights low and steep at a low thrust-to-weight. The GUI's optimiser flies its optimum and refuses one that does not reach
-orbit when the design's own split does (`optimization.apply_optimum`). Counting only the vehicles that reach orbit hardly moves
+lights low and steep at a low thrust-to-weight. The GUI's optimiser flies its optimum and, when it does not reach orbit
+and the design's own split does, steps back towards the design's own split (`optimization.apply_optimum`). Counting only the vehicles that reach orbit hardly moves
 the summary statistic: median <!--v:sim.opt.median.all-->13.8 %<!--/v--> over all <!--v:sim.opt.sized-->24<!--/v--> optimised vehicles, <!--v:sim.opt.median.fly-->13.3 %<!--/v--> over the <!--v:sim.opt.fly-->10<!--/v--> that
 fly. The individual rows move, not the median.
 

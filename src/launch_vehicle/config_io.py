@@ -908,16 +908,19 @@ _LIBRARY_ENTRY_BLOCKS = ("propellants", "propellant_combinations", "solid_propel
 def _flag(block: dict, key: str, default: bool, path: str) -> bool:
     """An on/off input as a bool, refusing anything else by name: bool('maybe') read optimise_dv_split: 'maybe' as on
     (review round 62). 'true' and 'false' typed as text are read as the words say."""
-    v = block.get(key, default)
-    if v is None:
+    if key not in block:
         return default
+    v = block[key]
     if isinstance(v, bool):
         return v
     if type(v) is int and v in (0, 1):
         return bool(v)
     if isinstance(v, str) and v.strip().lower() in ("true", "false"):
         return v.strip().lower() == "true"
-    ex = ConfigError(f"{path} is '{v}': it is on or off (true or false)", field=path)
+    # a blank typed over the design's own true was read as the default, off, with no word (review round 63, L2):
+    # left out of the file, the switch takes its default; written in and blank, it is asked for
+    said = "blank" if v is None or (isinstance(v, str) and not v.strip()) else f"'{v}'"
+    ex = ConfigError(f"{path} is {said}: it is on or off (true or false)", field=path)
     ex.options = [{"label": "Turn it off", "path": path, "value": False, "note": "false"},
                   {"label": "Turn it on", "path": path, "value": True, "note": "true"}]
     if isinstance(default, bool):
