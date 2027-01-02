@@ -578,10 +578,11 @@ def _frozen_core_burn(bd: dict, stages) -> float | None:
 
 def _build_boosters(bd: dict, core_burn_s: float | None = None) -> BoosterSpec:
     c = "boosters"
-    n = int(_need(bd, "n_total", c))
+    n = _whole_count(_need(bd, "n_total", c), "boosters.n_total", "booster")
     return BoosterSpec(
-        name=_need(bd, "name", c), n_total=n, n_ground_lit=int(bd.get("n_ground_lit", n)),
-        kind=_need(bd, "type", c), attach_stage=int(bd.get("attach_stage", 1)),
+        name=_need(bd, "name", c), n_total=n,
+        n_ground_lit=_whole_count(bd.get("n_ground_lit", n), "boosters.n_ground_lit", "booster", least=0),
+        kind=_need(bd, "type", c), attach_stage=_whole_count(bd.get("attach_stage", 1), "boosters.attach_stage", "stage"),
         propellant=bd.get("propellant"), fuel=bd.get("fuel"), oxidizer=bd.get("oxidizer"),
         of_ratio=bd.get("mixture_ratio_OF"), isp_vac_s=_need(bd, "isp_vac_s", c), isp_sl_s=bd.get("isp_sl_s"),
         isp_mode=_need(bd, "isp_effective_mode", c), isp_weight_sl=bd.get("isp_sl_weight", 1.0 / 3.0),
@@ -959,6 +960,18 @@ def _engine_count(n, ctx):
     ex = ConfigError(f"{path} is {n!r}: a stage has a whole number of engines, at least 1", field=path)
     near = max(1, round(float(n))) if not isinstance(n, bool) and _is_number(n) and math.isfinite(n) else 1
     ex.options = [{"label": f"{near} engine{'s' if near != 1 else ''}", "path": path, "value": near}]
+    raise ex
+
+
+def _whole_count(n, path, noun, least=1):
+    """A count read as a whole number: int() cut a booster count of 2.5 to 2 and a ground-lit count of 1.5 to 1 with no
+    word (review round 68, M2), as it had an engine count (round 65). Range checks are left to the validation."""
+    if not isinstance(n, bool) and _is_number(n) and math.isfinite(n) and float(n).is_integer():
+        return int(n)
+    ex = ConfigError(f"{path} is {n!r}: it is a whole number of {noun}s", field=path)
+    if not isinstance(n, bool) and _is_number(n) and math.isfinite(n):
+        opts = sorted({max(least, math.floor(n)), max(least, math.ceil(n))})
+        ex.options = [{"label": f"{k} {noun}{'s' if k != 1 else ''}", "path": path, "value": k} for k in opts]
     raise ex
 
 

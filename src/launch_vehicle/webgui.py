@@ -1481,7 +1481,10 @@ def _asked(typed, saved) -> str:
 _MISSION_KEYS = ("mission.payload_mass_kg", "mission.orbit")
 #: the same for the user's own choice of a real engine or of a landing: the first fix threw away Merlin 1C x 9 and an
 #: RTLS landing ahead of fixes that kept them (review round 64, M3)
-_CHOICE_KEYS = __import__("re").compile(r"(stages\[\d+\]|boosters)\.((engine|motor)\.from_database|recovery\.mode)$")
+# a thrust the user typed is a choice too: after "Keep the thrust per engine, clear the T/W" the next refusal's first fix
+# was "Undo your change to stages[0].engine ...", which dropped that thrust again (review round 68, L4)
+_CHOICE_KEYS = __import__("re").compile(r"(stages\[\d+\]|boosters)\.((engine|motor)\.(from_database|thrust_vac_per_engine_N)"
+                                        r"|engine\.thrust_to_weight_ignition|thrust_vac_each_N|recovery\.mode)$")
 
 
 def _mission_undo_last(options):
@@ -1490,8 +1493,12 @@ def _mission_undo_last(options):
     # the group put-back of the mission block too: an SSO at 3,000 km offered "Put back every mission input you changed"
     # first, which also turned SSO back into LEO (review round 62, G2)
     def mission_undo(o):
-        return isinstance(o, dict) and str(o.get("label", "")).startswith(("Undo", "Put back every")) and \
-            any(str(k).startswith(_MISSION_KEYS) or _CHOICE_KEYS.search(str(k)) for k in (o.get("set") or {}))
+        # "Change the orbit type to LEO" is a mission undo whatever its label: a bare GTO's first fix turned it into LEO
+        # once its apogee fix was found to need a second click (review round 68, L3)
+        return isinstance(o, dict) and (
+            (str(o.get("label", "")).startswith(("Undo", "Put back every")) and
+             any(str(k).startswith(_MISSION_KEYS) or _CHOICE_KEYS.search(str(k)) for k in (o.get("set") or {})))
+            or (o.get("path") == "mission.orbit.type" and str(o.get("label", "")).startswith("Change the orbit type")))
     rest = [o for o in options if not mission_undo(o)]
     if not any(isinstance(o, dict) and not o.get("refused") for o in rest):
         return options
@@ -1736,6 +1743,9 @@ def _start_sensitivity(b) -> dict:
                 rows = _sens.standard_studies(p, assump, base, ov, tick=tick)
                 comp = _sens.configuration_comparison(p, assump, base, ov, tick=tick)
             job["done"] = job["started"]
+            if st is not None and st.get("res") is base:
+                # kept for the workbook, whose Sensitivity sheet stayed empty after the study had run (review round 68, L2)
+                st["sens_rows"], st["comp_rows"] = rows, comp
             job["result"] = {"baseline_glom_kg": base.glom_kg, "token": b.get("token") if st else None,
                              "studies": rows, "configurations": comp}
             job["state"] = "done"
@@ -3291,7 +3301,8 @@ class Handler(BaseHTTPRequestHandler):
                 p = os.path.join(st["dir"], "launch_vehicle_sizing_workbook.xlsx")
                 reporting.write_workbook(st["res"], p, st["figs"], design_path=st["design"],
                                          loads=ex.get("loads"), ascent_opt=ex.get("ascent_optimum"),
-                                         structure=ex.get("structure"))
+                                         structure=ex.get("structure"), uncertainty=ex.get("uncertainty"),
+                                         sens_rows=st.get("sens_rows"), comp_rows=st.get("comp_rows"))
                 with open(p, "rb") as f:
                     return self._send(200, f.read(),
                                       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

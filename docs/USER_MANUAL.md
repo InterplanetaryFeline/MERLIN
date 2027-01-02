@@ -208,7 +208,7 @@ Overrides on the command line and in code use dotted paths into the *unwrapped* 
 | `payload_adapter_mass_kg` | PAF mass, read when `vehicle.payload_adapter_method` is `user` (*Mass I give*); under `mer`, `fraction` or `auto` it is not read. A file that gives a mass and names no method is read as `user`. In the GUI it is in the *Payload adapter* fold of Vehicle & fairing, with the method and the height. |
 | `payload_envelope_diameter_m`, `payload_envelope_length_m` | Static envelope; must fit inside the fairing with the radial clearance. |
 | `delta_v_override_mps` | Replaces the whole budget with one number (study/testing only). |
-| `orbit.type` | `LEO`, `SSO`, `GTO`, `GEO_VIA_GTO`, `GEO_DIRECT`, `CUSTOM`. |
+| `orbit.type` | `LEO`, `SSO`, `GTO`, `GEO_VIA_GTO`, `GEO_DIRECT`, `CUSTOM`. `GEO_VIA_GTO` sizes the vehicle to the transfer orbit, as `GTO` does; the spacecraft's own burn to geostationary orbit is not in it (an INFO note gives that burn), where `GEO_DIRECT` adds the burn to the upper stage. Only bound orbits are sized: an eccentricity of 1 or more (escape) is refused. |
 | `orbit.perigee_altitude_km`, `apogee_altitude_km`, `eccentricity` | Injection orbit. LEO/SSO are circular. |
 | `orbit.inclination_deg` | Target inclination; computed from J2 for `SSO`. Must be ≥ the launch-site latitude (no dog-legs). |
 | `launch_site.site` | A site from `config/launch_sites.yaml` (30 sites, by name, listed in the GUI under their continent; one is a suborbital-only range and one a proposed site whose coordinate is a stand-in, and both say so when picked). Fills `latitude_deg` (and the longitude, which the sizing does not use and the GUI does not show) when you leave it `null`; if you state a latitude as well, **yours wins** and the disagreement is reported. `null` = Custom, use your own latitude. The library holds no pad altitudes rather than guessing them. |
@@ -739,7 +739,8 @@ them in *Analyses…*.
 
 Workbook sheets: `README`, `Results_Dashboard`, `Mission_Inputs`, `Vehicle_Inputs`, `Stage_Inputs`,
 `DeltaV_Budget`, `Stage_Sizing`, `Parallel_Burn` (only with strap-ons), `Mass_Breakdown`, `Tank_Sizing`,
-`Geometry`, `Mass_Properties`, `Sensitivity`, `Engineering_References`.
+`Geometry`, `Mass_Properties`, `Sensitivity` (filled once the studies have run on that result), `Uncertainty` (only after
+a Monte Carlo run), `Engineering_References`.
 
 **Grey cells are live Excel formulas** that recompute a Python result independently — the rocket equation, mass
 closure, tank/casing volume, phase delta-v, and the centre of mass and pitch inertia via `SUMPRODUCT` over the

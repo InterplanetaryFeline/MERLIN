@@ -86,9 +86,18 @@ def orbit_from_altitudes(earth: EarthModel, perigee_alt_m: float, apogee_alt_m: 
                                        "note": "the apogee altitude then sets the orbit on its own"}])
     if apogee_alt_m is None:
         if not (0 <= eccentricity < 1):
-            raise OrbitError("eccentricity must satisfy 0 <= e < 1", field="mission.orbit.eccentricity",
-                             options=[{"label": "Make it circular (eccentricity 0)", "path": "mission.orbit.eccentricity",
-                                       "value": 0.0}])
+            circ = {"label": "Make it circular (eccentricity 0)", "path": "mission.orbit.eccentricity", "value": 0.0}
+            opts = [circ]
+            if eccentricity >= 1:
+                # an escape request's only fix was a 400 km circle, far from what was asked (review round 68, L7).
+                # MERLIN has no escape or C3 mission; a 400,000 km apogee (about the Moon's distance, ASSUMED) is the
+                # nearest bound orbit it sizes
+                opts = [{"label": "Use a 400,000 km apogee instead (escape is not modelled)",
+                         "set": {"mission.orbit.eccentricity": None, "mission.orbit.apogee_altitude_km": 400000.0},
+                         "note": "an apogee near the Moon's distance (assumed); MERLIN sizes bound orbits only"}, circ]
+            raise OrbitError("eccentricity must satisfy 0 <= e < 1" + (
+                ": an eccentricity of 1 or more is an escape orbit, which MERLIN does not size" if eccentricity >= 1 else ""),
+                field="mission.orbit.eccentricity", options=opts)
         ra = rp * (1 + eccentricity) / (1 - eccentricity)
         apogee_alt_m = ra - R
     ra = R + apogee_alt_m

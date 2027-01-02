@@ -695,6 +695,7 @@ def validate_spec(spec) -> list:
           options=([_set(f"Use {same}", "mission.orbit.type", same)]       # 'sso' was offered LEO (review round 65)
                    if same in ("LEO", "SSO", "GTO", "GEO_VIA_GTO", "GEO_DIRECT", "CUSTOM") and same != "LEO" else [])
           + [_set("Use a low Earth orbit (LEO)", "mission.orbit.type", "LEO"), _go("Pick the orbit type", "mission.orbit.type")])
+    _geo_via_gto_note(spec, warns)
     if spec.mission["site_altitude_m"]:
         W("SITEALT", "launch-site altitude is recorded but not used by the v1 performance model")
     _check_launch_site(spec, warns, W)
@@ -1838,6 +1839,30 @@ def _engine_thrust_checks(res) -> list:
                          f"{e.mass_user_kg:,.0f} kg: that is not the engine named",
                          field=f"stages[{i}].engine.n_engines", options=opts))
     return out
+
+
+def _geo_via_gto_note(spec, out) -> None:
+    """GEO_VIA_GTO sizes the vehicle to the transfer orbit, the same vehicle as GTO, and nothing said the spacecraft makes
+    its own burn to geostationary orbit (review round 68, L6). The burn quoted is the ideal vector-difference burn at
+    apogee that GEO_DIRECT adds to its budget (supplementary), for this orbit and inclination."""
+    if spec.mission.get("orbit_type") != "GEO_VIA_GTO":
+        return
+    from . import orbit as orb
+    from .units import EARTH_MODELS
+    m = spec.mission
+    try:
+        earth = EARTH_MODELS[spec.earth_model]
+        el = orb.orbit_from_altitudes(earth, m["perigee_altitude_m"], m.get("apogee_altitude_m"), m.get("eccentricity"))
+        v_c, v_a = orb.circular_speed(el.r_a_m, earth.mu_m3s2), el.v_apogee_ms
+        di = math.radians(abs(float(m["inclination_deg"])))
+        dv = math.sqrt(v_a ** 2 + v_c ** 2 - 2 * v_a * v_c * math.cos(di))
+        burn = f" (about {dv / 1e3:.1f} km/s, ideal, from {abs(float(m['inclination_deg'])):.1f} deg)"
+    except Exception:
+        burn = ""
+    out.append(Issue("INFO", "GEOVIAGTO",
+                     "geostationary via GTO: the vehicle is sized to deliver the payload to the transfer orbit, the same "
+                     "vehicle as GTO. The spacecraft's own burn to geostationary orbit" + burn + " is not in this vehicle; "
+                     "use GEO_DIRECT to have the upper stage make it"))
 
 
 def check_result(res) -> list:

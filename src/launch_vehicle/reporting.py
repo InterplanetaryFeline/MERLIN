@@ -138,7 +138,8 @@ def _inputs_sheet(wb, name, title, reg, prefixes):
     return ws
 
 
-def write_workbook(res, path, figures: dict | None = None, sens_rows=None, comp_rows=None, opt=None, design_path="", loads=None, ascent_opt=None, structure=None):
+def write_workbook(res, path, figures: dict | None = None, sens_rows=None, comp_rows=None, opt=None, design_path="", loads=None, ascent_opt=None, structure=None,
+                   uncertainty=None):
     figures = figures or {}
     wb = Workbook()
     spec, geom = res.spec, res.geometry
@@ -148,7 +149,7 @@ def write_workbook(res, path, figures: dict | None = None, sens_rows=None, comp_
     _title(ws, "MERLIN - Engineering Workbook", f"Design: {spec.name} | generated {datetime.datetime.now():%Y-%m-%d %H:%M} | software v{__version__}")
     lines = ["PURPOSE: report inputs, intermediate calculations and results of the Python sizing engine (authoritative). Editing this file does NOT re-run the model.",
              f"SOURCE OF TRUTH: configuration file {design_path or '(see config/)'} - edit it and rerun: python -m launch_vehicle.main run --design <file>",
-             "SHEETS: Mission_Inputs, Vehicle_Inputs, Stage_Inputs, DeltaV_Budget, Stage_Sizing, Parallel_Burn (only with strap-ons), Mass_Breakdown, Tank_Sizing, Geometry, Mass_Properties, Results_Dashboard, Sensitivity, Engineering_References.",
+             "SHEETS: Mission_Inputs, Vehicle_Inputs, Stage_Inputs, DeltaV_Budget, Stage_Sizing, Parallel_Burn (only with strap-ons), Mass_Breakdown, Tank_Sizing, Geometry, Mass_Properties, Results_Dashboard, Sensitivity, Uncertainty (only after a Monte Carlo run), Engineering_References.",
              "COLOUR CODE: blue = user input, green = reference-based, amber = assumed, grey = live Excel formula (audit cross-check of the Python value).",
              # the old line said no trajectory, loads, stability, recovery or throttling, all of which MERLIN now has as
              # optional studies or inputs (review round 43, W1)
@@ -461,6 +462,30 @@ def write_workbook(res, path, figures: dict | None = None, sens_rows=None, comp_
     ws.row_dimensions[4].height = 45
     _widths(ws, [44, 44, 14] + [14] * (len(cols) - 3))
     ws.freeze_panes = "C5"
+    if not allrows:
+        ws.cell(row=4, column=1, value="Not run for this workbook: run the studies on the GUI's Sensitivity tab and download the "
+                                       "workbook again (the command line's run fills it unless --no-sensitivity is given).").font = Font(name=FONT, italic=True)
+    if uncertainty:
+        # the Monte Carlo percentiles were in the report and in no cell of the workbook (review round 68, L2)
+        from .uncertainty import failed_note
+        wu = wb.create_sheet("Uncertainty")
+        _title(wu, "Uncertainty (Monte Carlo on the MER coefficients)", "Each sample re-sizes the vehicle with every MER coefficient drawn "
+               "from its assumed scatter; the percentiles leave failed samples out.")
+        nom = uncertainty.get("nominal_glom_kg")
+        rows_u = [("Nominal GLOM [kg]", nom), ("Median of the samples [kg]", uncertainty.get("p50")),
+                  ("5th percentile [kg]", uncertainty.get("p05")), ("95th percentile [kg]", uncertainty.get("p95")),
+                  ("Standard deviation [kg]", uncertainty.get("sd_glom_kg")),
+                  ("Samples requested", uncertainty.get("n_requested")), ("Samples converged", uncertainty.get("n_converged")),
+                  ("Samples failed", uncertainty.get("n_failed"))]
+        if failed_note(uncertainty):
+            rows_u.append(("Note", failed_note(uncertainty)))
+        _hdr(wu, 4, ["Quantity", "Value"])
+        for i, (k, v) in enumerate(rows_u):
+            wu.cell(row=5 + i, column=1, value=k).font = Font(name=FONT, size=10)
+            c = wu.cell(row=5 + i, column=2, value=v)
+            if isinstance(v, float):
+                c.number_format = "#,##0"
+        _widths(wu, [34, 20])
     if opt:
         r = (l if allrows else 4) + 3
         ws.cell(row=r, column=1, value="Optimisation (separate mode): GLOM-minimising stage dv allocation").font = Font(name=FONT, bold=True)
@@ -489,6 +514,10 @@ def write_workbook(res, path, figures: dict | None = None, sens_rows=None, comp_
         kp += [(f"Stage {rq['stage']} recovery", {"ship": "lands on a ship", "rtls": "flies back to the launch site"}.get(rq["mode"], rq["mode"])),
                ("Descent propellant kept for landing [kg]", rq["descent_propellant_kg"]),
                ("Recovery hardware [kg]", rq["hardware_kg"])]
+    for s in res.stages:
+        # the de-orbit propellant was folded into the stage's residual in the workbook alone (review round 68, L1)
+        if (getattr(s, "m_deorbit_prop_kg", 0.0) or 0.0) > 0:
+            kp += [(f"Stage {s.index} de-orbit propellant kept [kg]", s.m_deorbit_prop_kg)]
     bq = getattr(res, "booster_recovery", None)
     if bq:
         kp += [("Strap-on recovery", f"{bq['n']} x {bq['name']}, {bq['mode']}"),
@@ -731,6 +760,8 @@ def write_workbook(res, path, figures: dict | None = None, sens_rows=None, comp_
         order.insert(order.index("Results_Dashboard"), "Structure")
     if res.boosters is not None:
         order.insert(order.index("Mass_Breakdown"), "Parallel_Burn")
+    if uncertainty:
+        order.insert(order.index("Engineering_References"), "Uncertainty")
     wb._sheets = [wb[n] for n in order]
     wb.save(path)
     return path

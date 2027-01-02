@@ -95,6 +95,20 @@ def _e(x) -> str:
     return html.escape("" if x is None else str(x), quote=True)
 
 
+def _apogee_km(spec):
+    """The apogee altitude of the target orbit, km, or None: the summary gave only the perigee, 'a 400 km GTO orbit',
+    where the poster gives both (review round 68, L5)."""
+    from . import orbit
+    from .units import EARTH_MODELS
+    m = spec.mission
+    try:
+        o = orbit.orbit_from_altitudes(EARTH_MODELS[spec.earth_model], m["perigee_altitude_m"], m.get("apogee_altitude_m"),
+                                       m.get("eccentricity"))
+        return (o.r_a_m - EARTH_MODELS[spec.earth_model].radius_m) / 1e3
+    except Exception:
+        return None
+
+
 def _f(x, nd=0, dash="-"):
     if x is None:
         return dash
@@ -267,7 +281,9 @@ def _summary(res, extras, figures):
     orbit = m.get("orbit_type", "-")
     h_km = m.get("perigee_altitude_m", 0.0) / 1e3
     inc = m.get("inclination_deg")
-    mission = (f"{_f(res.payload_mass_kg)} kg to a {h_km:,.0f} km {_e(orbit)} orbit"
+    ha_km = _apogee_km(spec)
+    alt = f"{h_km:,.0f} km" if ha_km is None or abs(ha_km - h_km) < 0.5 else f"{h_km:,.0f} \u00d7 {ha_km:,.0f} km"
+    mission = (f"{_f(res.payload_mass_kg)} kg to a {alt} {_e(orbit)} orbit"
                + (f" at {inc:.1f}\u00b0" if inc is not None else "")
                + f", from {m.get('site_latitude_deg', 0.0):.1f}\u00b0 latitude.")
 

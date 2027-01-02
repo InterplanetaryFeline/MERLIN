@@ -373,7 +373,7 @@ def run(design, assump, outdir, with_sens=True, with_opt=False, verbose=True, wi
     extras = _studies(design, assump, spec, res, outdir, figs, set(studies), n_mc, verbose,
                       applied_opt=(opt_note or {}).get("result")) if studies else {}
     wb_path = os.path.join(outdir, "launch_vehicle_sizing_workbook.xlsx")
-    reporting.write_workbook(res, wb_path, figs, sens, comp, opt, design_path=design, loads=extras.get("loads"), ascent_opt=extras.get("ascent_optimum"), structure=extras.get("structure"))
+    reporting.write_workbook(res, wb_path, figs, sens, comp, opt, design_path=design, loads=extras.get("loads"), ascent_opt=extras.get("ascent_optimum"), structure=extras.get("structure"), uncertainty=extras.get("uncertainty"))
     rep = {}
     if with_report:
         rep = report_mod.write_report(res, os.path.join(outdir, "design_report.html"), figs,
