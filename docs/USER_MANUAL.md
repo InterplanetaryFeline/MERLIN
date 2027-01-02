@@ -682,10 +682,10 @@ Edberg & Costa's losses. Measured on the default design (10 t to LEO), 6 g and 4
 <!-- generated: docs/MANUAL_EXAMPLES_DATA.md#Thrust-to-weight_optimisation_on_the_default_design (tools/doc_tables.py; edit the data, not this table) -->
 | | Split only | Split and T/W | Lift-off / stage 2 T/W | Search time |
 |---|---:|---:|---|---:|
-| Edberg & Costa losses, Edberg & Costa engines | 396,672 kg | 377,394 kg | 1.98 / 0.83 | 16 s |
-| Edberg & Costa losses, calibrated engines | - | 391,470 kg | 1.94 / 0.77 | 14 s |
-| Simulated losses, Edberg & Costa engines | 348,865 kg | 332,022 kg | 1.40 / 0.95 | 56 s |
-| Simulated losses, engines throttling to 60 % | - | 331,763 kg | 1.42 / 0.96 | 54 s |
+| Edberg & Costa losses, Edberg & Costa engines | 396,672 kg | 377,394 kg | 1.98 / 0.83 | 21 s |
+| Edberg & Costa losses, calibrated engines | - | 391,470 kg | 1.94 / 0.77 | 18 s |
+| Simulated losses, Edberg & Costa engines | 348,865 kg | 332,022 kg | 1.40 / 0.95 | 76 s |
+| Simulated losses, engines throttling to 60 % | - | 331,763 kg | 1.42 / 0.96 | 73 s |
 <!-- end generated -->
 
 With the vehicle flown, the air loads in the winds are what hold the lift-off T/W down, to
@@ -966,10 +966,16 @@ The consequence was that picking an engine on a stage that already had its own I
 pick writes the figures that engine provides (Isp, expansion ratio, chamber pressure, mass, cycle and the rest) into
 the fields as changes you can see and revert one by one, and says which it could not fill. A stage that sets its thrust
 from a thrust-to-weight ratio keeps its ratio and its engine count, so the engine's own thrust is not applied: clear the
-ratio and type the thrust to fly it. On the shipped default, which sizes to
+ratio and type the thrust to fly it. Its published mass is applied, so where the ratio asks each engine for a thrust more
+than half as much again as the engine's own, or less than two thirds of it, the engine flown is not the one named and the
+sizing is refused (ENGDBTW). An engine that publishes only its sea-level thrust is compared at sea level. The fixes: as
+many of that engine as give the thrust near its published figure (where that changes the count, by at most four times);
+for an engine stronger than the ratio asks, flying its own published thrust instead of the ratio; or a scaled engine, with
+the mass Edberg & Costa's relation gives for the thrust flown and the engine's name taken off. On the shipped default, which sizes to
 <!--v:cell:docs/MANUAL_EXAMPLES_DATA.md#Picking a real engine on the default design|As shipped (its own engines)|Lift-off mass-->396,672 kg<!--/v-->, putting stage 1 on Merlin 1D gives
-<!--v:cell:docs/MANUAL_EXAMPLES_DATA.md#Picking a real engine on the default design|Stage 1 on Merlin 1D|Lift-off mass-->367,914 kg<!--/v-->, and on RD-180 <!--v:cell:docs/MANUAL_EXAMPLES_DATA.md#Picking a real engine on the default design|Stage 1 on RD-180|Lift-off mass-->460,914 kg<!--/v-->: its six
-RD-180s, each of the published mass, are far heavier than the engines the relation gives it.
+<!--v:cell:docs/MANUAL_EXAMPLES_DATA.md#Picking a real engine on the default design|Stage 1 on Merlin 1D|Lift-off mass-->367,914 kg<!--/v-->. On RD-180 it comes out at <!--v:cell:docs/MANUAL_EXAMPLES_DATA.md#Picking a real engine on the default design|Stage 1 on RD-180|Lift-off mass-->460,914 kg<!--/v--> and is refused: six
+engines of the published mass each, where the ratio asks each for far less than its own thrust. Its first fix, one RD-180, sizes at
+<!--v:cell:docs/MANUAL_EXAMPLES_DATA.md#Picking a real engine on the default design|Stage 1 on RD-180, then "Use one RD-180, near its published thrust"|Lift-off mass-->335,388 kg<!--/v-->.
 
 **An ascent that does not close says so first.** When no steering brings the vehicle level at its insertion altitude, the
 Trajectory tab leads with a red banner and the reason: usually an upper stage with too little thrust, which falls faster

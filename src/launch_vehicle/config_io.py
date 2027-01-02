@@ -261,7 +261,7 @@ def _boattail(f: dict) -> str:
 def _read_frozen(sd: dict, ctx: str):
     """The stage's frozen hardware as the sizing reads it, or None when the stage is not frozen."""
     fz = sd.get("frozen")
-    if not isinstance(fz, dict) or not fz.get("enabled"):
+    if not isinstance(fz, dict) or not _flag(fz, "enabled", False, f"{ctx}.frozen.enabled", blank_ok=True):
         return None
     out = {}
     for key, name in (("propellant_mass_kg", "m_prop_kg"), ("dry_mass_kg", "m_dry_kg"), ("thrust_vac_N", "thrust_vac_N")):
@@ -653,7 +653,10 @@ def build_spec(design: dict, assump: dict, reg: list | None = None, name: str = 
         site_longitude_deg=site.get("longitude_deg"),
         site_altitude_m=site.get("altitude_m"),
         launch_azimuth_deg=site.get("azimuth_deg"),
-        include_earth_rotation=_need(site, "include_earth_rotation", "mission.launch_site"),
+        # 'false' typed as text read as on, here and in the inputs below (review round 64, M1): every on/off input is read
+        # by _flag; the optional ones take their default when blank, as they do when left out
+        include_earth_rotation=(_need(site, "include_earth_rotation", "mission.launch_site"),
+                                _flag(site, "include_earth_rotation", True, "mission.launch_site.include_earth_rotation"))[1],
         loss_model=_need(loss, "model", "mission.losses"),
         gravity_loss_mps=loss.get("gravity_mps"),
         drag_loss_mps=loss.get("drag_mps"),
@@ -673,7 +676,7 @@ def build_spec(design: dict, assump: dict, reg: list | None = None, name: str = 
         ascent_profile=m.get("ascent_profile"), parking_altitude_m=m.get("parking_altitude_m"),
         # the Chapter 9 load cases read this; optional, defaults to a vehicle standing on the ground
         pad_height_m=m.get("pad_height_m"), wind=m.get("wind"),
-        deorbit_last_stage=m.get("deorbit_last_stage"), deorbit_perigee_m=m.get("deorbit_perigee_m"),
+        deorbit_last_stage=_flag(m, "deorbit_last_stage", False, "mission.deorbit_last_stage", blank_ok=True), deorbit_perigee_m=m.get("deorbit_perigee_m"),
         # Chapter 17 cost model
         cost_year=m.get("cost_year"), cost=m.get("cost"),
     )
@@ -730,11 +733,13 @@ def build_spec(design: dict, assump: dict, reg: list | None = None, name: str = 
                                   poisson=mat.get("poisson", 0.31),
                                   t_min_structural_m=mat.get("t_min_structural_m", 0.0005)),
             load_temperature_K=_need(tk, "load_temperature_K", ctx + ".tank"),
-            insulated=dict(fuel=_need(tk, "insulated_fuel", ctx + ".tank"), oxidizer=_need(tk, "insulated_oxidizer", ctx + ".tank")),
+            insulated={role: (_need(tk, f"insulated_{role}", ctx + ".tank"),
+                              _flag(tk, f"insulated_{role}", False, f"{ctx}.tank.insulated_{role}"))[1]
+                       for role in ("fuel", "oxidizer")},
             diameter_m=tk.get("diameter_m"), construction=tk.get("construction"), each=tk.get("tanks_per_propellant"))
         e = _need(sd, "engine", ctx)
         eng = EngineSpec(
-            name=_need(e, "name", ctx + ".engine"), n_engines=int(_need(e, "n_engines", ctx + ".engine")),
+            name=_need(e, "name", ctx + ".engine"), n_engines=_engine_count(_need(e, "n_engines", ctx + ".engine"), ctx),
             thrust_vac_per_engine_N=e.get("thrust_vac_per_engine_N"), tw_ignition=e.get("thrust_to_weight_ignition"),
             isp_vac_s=_need(e, "isp_vac_s", ctx + ".engine"), isp_sl_s=e.get("isp_sl_s"),
             isp_mode=_need(e, "isp_effective_mode", ctx + ".engine"), isp_weight_sl=e.get("isp_sl_weight", 1.0 / 3.0),
@@ -794,8 +799,8 @@ def build_spec(design: dict, assump: dict, reg: list | None = None, name: str = 
         tw_liftoff_range=tuple(vh["tw_liftoff_range"]) if vh.get("tw_liftoff_range") else None,
         tw_upper_range=tuple(vh["tw_upper_range"]) if vh.get("tw_upper_range") else None,
         tw_bind=tuple(k for k in ("acceleration", "dynamic_pressure", "q_alpha", "structure")
-                      if vh.get(f"tw_bind_{k}", True) is not False),
-        earth_model=_need(assump, "earth_model", "assumptions"), mer=_need(assump, "mer", "assumptions"),
+                      if _flag(vh, f"tw_bind_{k}", True, f"vehicle.tw_bind_{k}", blank_ok=True)),
+        earth_model=_need(assump, "earth_model", "assumptions"), mer=_mer_flags(_need(assump, "mer", "assumptions")),
         propellants=props, convergence=ConvergenceSettings(cv["tol"], _whole_or_as_is(cv["max_iter"]), cv["relax"]),
         constraints=design.get("constraints", {}), inputs_register=reg or [],
         mer_scatter=assump.get("mer_scatter", {}),
@@ -833,17 +838,34 @@ def _numbers(design: dict, own: list, overrides: dict, design_path) -> None:
         return f", in {units}" if units not in ("-", "") else ""
 
     def comma(v, path):
+        # '7,000' was offered "Set it to 7" (review round 65): a comma before groups of three digits reads first as the
+        # thousands separator, and the decimal comma second
+        out = []
+        if re.fullmatch(r"\s*-?\d{1,3}(,\d{3})+(\.\d+)?\s*", v):
+            n = float(v.replace(",", ""))
+            out.append({"label": f"Set it to {n:,g}", "path": path, "value": n, "note": "the comma read as a thousands separator"})
         try:
-            n = float(v.replace(",", ".")) if "," in v and "." not in v else None
+            n = float(v.replace(",", ".")) if v.count(",") == 1 and "." not in v else None
         except ValueError:
-            return []
-        return [] if n is None else [{"label": f"Set it to {n:g}", "path": path, "value": n, "note": "the decimal comma read as a point"}]
+            n = None
+        if n is not None:
+            out.append({"label": f"Set it to {n:g}", "path": path, "value": n, "note": "the decimal comma read as a point"})
+        return out
 
     seen = set()
     for k, v in overrides.items():
         path = re.sub(r"\.(\d+)(?=\.|$)", r"[\1]", str(k))
         seen.add(path)
         r = rows.get(path)
+        if isinstance(v, bool) and r is not None and (_is_number(r["value"]) or str(r["units"]).strip() not in ("-", "")):
+            # True read as 1 kg of payload (review round 65), and as an O/F of 1 or 100 % ullage on inputs with no units
+            # or left blank in the file (review round 66, M3)
+            u = str(r["units"]).strip()
+            ex = ConfigError(f"{path} is {v}: it is a number" + (f", in {u}" if u not in ("-", "") else ""), field=path)
+            ex.options = ([{"label": f"Put back the design's own value, {r['value']:g}", "path": path, "value": r["value"],
+                            "note": "the value in the design file"}] if _is_number(r["value"]) else
+                          [{"label": "Leave it blank", "path": path, "value": None, "note": "as the design file has it"}])
+            raise ex
         if not isinstance(v, str) or r is None:
             continue
         units = str(r["units"]).strip()
@@ -905,10 +927,10 @@ _NONNEGATIVE_SUFFIXES = ("_kg", "_m", "_kg_m3", "_s", "_N", "_pa", "_m2", "_m3",
 _LIBRARY_ENTRY_BLOCKS = ("propellants", "propellant_combinations", "solid_propellants", "tank_materials")
 
 
-def _flag(block: dict, key: str, default: bool, path: str) -> bool:
+def _flag(block: dict, key: str, default: bool, path: str, blank_ok: bool = False) -> bool:
     """An on/off input as a bool, refusing anything else by name: bool('maybe') read optimise_dv_split: 'maybe' as on
     (review round 62). 'true' and 'false' typed as text are read as the words say."""
-    if key not in block:
+    if key not in block or (blank_ok and block[key] is None):
         return default
     v = block[key]
     if isinstance(v, bool):
@@ -926,6 +948,26 @@ def _flag(block: dict, key: str, default: bool, path: str) -> bool:
     if isinstance(default, bool):
         ex.options.sort(key=lambda o: o["value"] is not default)
     raise ex
+
+
+def _engine_count(n, ctx):
+    """A stage's engine count as a whole number: int() cut 9.5 to 9 and read True as 1 (review round 65). Below one is left to
+    the validation's NENG, which says so with its own fix."""
+    if not isinstance(n, bool) and _is_number(n) and math.isfinite(n) and float(n).is_integer():
+        return int(n)
+    path = f"{ctx}.engine.n_engines"
+    ex = ConfigError(f"{path} is {n!r}: a stage has a whole number of engines, at least 1", field=path)
+    near = max(1, round(float(n))) if not isinstance(n, bool) and _is_number(n) and math.isfinite(n) else 1
+    ex.options = [{"label": f"{near} engine{'s' if near != 1 else ''}", "path": path, "value": near}]
+    raise ex
+
+
+def _mer_flags(mer):
+    """The mass relations' one on/off setting read as on or off: geometry read mer.nested_stacking with bool(), so 'false'
+    typed as text nested Falcon 9's stages (review round 65, M2)."""
+    if isinstance(mer, dict) and "nested_stacking" in mer:
+        mer["nested_stacking"] = _flag(mer, "nested_stacking", True, "assumptions.mer.nested_stacking")
+    return mer
 
 
 def _whole_or_as_is(v):

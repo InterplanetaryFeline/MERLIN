@@ -147,9 +147,10 @@ given its mission, its published engine data, diameters and propellants, and MER
 | The vehicle's own simulated flight | All 24 | 19 | 18 | 14.5 % | 7 | 15 |
 <!-- end generated -->
 
-So expect a liquid launcher within about 20 %, and treat an all-solid one with more caution: the worst cases are Vega,
-<!--v:app.vega.formula-->+16.6 %<!--/v--> with Edberg & Costa's losses, and Epsilon, <!--v:app.epsilon.formula-->-27.8 %<!--/v-->. Among those with liquid core stages Ariane 62 is the
-lightest, <!--v:app.ariane62.formula-->-24.7 %<!--/v-->, and Falcon 9 the heaviest, <!--v:app.falcon9.formula-->+14.2 %<!--/v-->. The Summary shows these errors beside
+So treat an all-solid launcher with more caution than one with liquid core stages. With Edberg & Costa's losses
+the all-solid vehicle furthest under its published mass is <!--v:ext.formula.solid.lightest.name-->Epsilon<!--/v-->, <!--v:ext.formula.solid.lightest.error-->-27.8 %<!--/v-->, and the one furthest
+over is <!--v:ext.formula.solid.heaviest.name-->Vega<!--/v-->, <!--v:ext.formula.solid.heaviest.error-->+16.6 %<!--/v-->; among those with liquid core stages they are
+<!--v:ext.formula.liquid.lightest.name-->Ariane 62<!--/v-->, <!--v:ext.formula.liquid.lightest.error-->-24.7 %<!--/v-->, and <!--v:ext.formula.liquid.heaviest.name-->Rocket Lab Electron<!--/v-->, <!--v:ext.formula.liquid.heaviest.error-->+16.8 %<!--/v-->. The Summary shows these errors beside
 every result, for the vehicles most like yours. [`docs/ACCURACY.md`](docs/ACCURACY.md) names the vehicles that size without reaching
 orbit and the ones that do not size with simulated losses, and attributes each error to its cause; its tables and this one
 are written from `config/accuracy_record.json` by `tools/doc_tables.py`. No input was tuned to match a vehicle.

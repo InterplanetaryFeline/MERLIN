@@ -516,6 +516,14 @@ def main(argv=None):
     xp.add_argument("--size-core", action="store_true",
                     help="the other direction: re-size the core for each count instead of pinning it")
     a = ap.parse_args(argv)
+    # the GUI refuses these two up front and the command line ran on and exited 0 (review round 64, L3)
+    if a.cmd == "run" and (a.uncertainty or a.all_studies) and a.mc_samples < 3:
+        print(f"ERROR: --mc-samples {a.mc_samples}: the uncertainty study needs at least 3 samples (200 is the default)",
+              file=sys.stderr)
+        return 2
+    if a.cmd == "compare" and len(a.designs) < 2:
+        print("ERROR: compare needs two or more designs (--designs A.yaml B.yaml)", file=sys.stderr)
+        return 2
     try:
         if a.cmd == "run":
             want = {k for k in ("performance", "uncertainty", "staging", "trajectory", "loads",

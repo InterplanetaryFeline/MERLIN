@@ -103,8 +103,8 @@ def write(rows, picks, staging, arch_rows=()):
         "",
         "## Picking a real engine on the default design",
         "",
-        "| | Lift-off mass |",
-        "|---|---:|",
+        "| | Lift-off mass | Errors |",
+        "|---|---:|---|",
         *picks,
         "",
         "## Staging optimum on the default design",
@@ -140,11 +140,20 @@ def main():
         print(rows[-1], flush=True)
         write(rows, [], [])
     own = sized({})[0]
-    picks = [f"| As shipped (its own engines) | {kg(own.glom_kg)} |"]
+    def errs(r):
+        return ", ".join(i.code for i in r.issues if i.level == "ERROR") or "none"
+    picks = [f"| As shipped (its own engines) | {kg(own.glom_kg)} | {errs(own)} |"]
     for name in PICKS:
-        r = sized(pick(0, name))[0]
-        picks.append(f"| Stage 1 on {name} | {kg(r.glom_kg)} |")
+        ov = pick(0, name)
+        r = sized(ov)[0]
+        picks.append(f"| Stage 1 on {name} | {kg(r.glom_kg)} | {errs(r)} |")
         print(picks[-1], flush=True)
+        # an engine whose published thrust the T/W does not ask of it is refused (ENGDBTW, review round 64): its first fix
+        fix = next((i.options[0] for i in r.issues if i.code == "ENGDBTW" and i.options), None)
+        if fix:
+            r2 = sized({**ov, fix["path"]: fix["value"]})[0]
+            picks.append(f"| Stage 1 on {name}, then \"{fix['label']}\" | {kg(r2.glom_kg)} | {errs(r2)} |")
+            print(picks[-1], flush=True)
         write(rows, picks, [])
     an = analytical_optimum_from_result(own)
     closed = glom_for_fractions(own.spec, an["fractions"])

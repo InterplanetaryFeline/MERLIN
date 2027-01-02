@@ -199,6 +199,7 @@ def value(name: str) -> str:
     """The text of one inline value. Names: opt.KEY (the optimised split's GLOM error), app.KEY.formula|simulated (as the
     Size button sizes it), len.KEY.published|formula|simulated[.error] (its length), attr.KEY.dv|bias|sens, sensrange.liquid|solid, optsum.liquid|solid.n|median|mean,
     appsum.formula|simulated.all|liquid|solid.sized|reach|median|mean|w10|w20, measured, asc.KEY,
+    ext.formula|simulated.all|liquid|solid.heaviest|lightest.name|error (the case furthest over or under its published mass),
     asc.summary.closed|flights|median|within|of, sim.NAME (docs/SIMULATED_LOSSES_DATA.md),
     cea.change.median|under5|n, cea.stage.lh2|other.median|n, cea.engine.lh2|other.min|max|median,
     cell:FILE#HEADING|ROW|COLUMN (any generated table; HEADING@N for its Nth table) and re:FILE|PATTERN (its first group). KEY is the case file's name."""
@@ -239,6 +240,12 @@ def value(name: str) -> str:
     if part[0] == "optsum":
         e = _opt_errors(part[1] == "solid")
         return str(len(e)) if part[2] == "n" else _p(statistics.median(e) if part[2] == "median" else statistics.mean(e))
+    if part[0] == "ext":
+        # "the worst cases are Vega and Epsilon" and "Falcon 9 the heaviest" were typed by hand and went stale when the
+        # record moved: Minotaur I came out further off than Vega, and Electron heavier than Falcon 9 (review round 64)
+        sized = [v for v in dict(_groups())[part[2]] if (v.get(part[1]) or {}).get("glom") is not None]
+        v = (max if part[3] == "heaviest" else min)(sized, key=lambda v: v[part[1]]["glom"])
+        return v["title"].split("(")[0].strip() if part[4] == "name" else _pct(v[part[1]]["glom"])
     if part[0] == "appsum":
         s = _stats(dict(_groups())[part[2]], part[1])
         return _p(s[part[3]]) if part[3] in ("median", "mean") else str(s[part[3]])

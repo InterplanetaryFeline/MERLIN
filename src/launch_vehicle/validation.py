@@ -276,6 +276,15 @@ def _reach_lat(spec, lat) -> float:
     return math.copysign(round(top, 1), float(lat))
 
 
+def _float_or_nan(v) -> float:
+    """A number typed as text read as the number, and anything else as NaN, which every range check refuses: 'low' for the
+    de-orbit perigee answered a bare ValueError (review round 64, M2)."""
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return float("nan")
+
+
 def _set(label, path, value, note=None):
     """One one-click fix: set `path` to `value`. Every refusal offers one wherever a value can be worked out (owner's
     standing rule, 2026-12-09); where none can, the field is named so the page offers "Go to" and "Put back"."""
@@ -351,6 +360,16 @@ def _check_library(spec, E) -> None:
             E("LIBVAL", f"the density of {name} is {v!r}: a propellant's density is a number above 0 and at most "
                         f"{DENSITY_MAX:,.0f} kg/m^3", field=path,
               options=[_set(f"Put back the shipped {ship:g} kg/m^3", path, ship)] if ship else None)
+        # the propellant's other numbers: 'abc' for the insulation or the tank relation's reference density answered a bare
+        # TypeError, and True was read as 1 (review round 66, M3 and M4)
+        for key in ("boiling_K", "insulation_kg_m2", "tank_mer_per_kg", "tank_mer_ref_density"):
+            v = getattr(p, key, None) if p is not None else None
+            if p is None or v is None or _finite(v):
+                continue
+            path = f"propellants.{name}.{key}"
+            ship = _shipped("propellants", name, key)
+            E("LIBVAL", f"{path} is {v!r}: it is a number", field=path,
+              options=[_set(f"Put back the shipped {ship:g}", path, ship)] if _finite(ship) else None)
     seen = set()
     for st in spec.stages:
         mat = getattr(getattr(st, "tank", None), "material", None)
@@ -671,9 +690,11 @@ def validate_spec(spec) -> list:
                         "the highest the payload-against-altitude sweep goes"),
                    _set("Use a transfer orbit to GEO (GTO)", "mission.orbit.type", "GTO")])
     if spec.mission["orbit_type"] not in ("LEO", "SSO", "GTO", "GEO_VIA_GTO", "GEO_DIRECT", "CUSTOM"):
+        same = str(spec.mission["orbit_type"]).strip().upper()
         E("ORBIT", f"unsupported orbit type {spec.mission['orbit_type']}", field="mission.orbit.type",
-          options=[_set("Use a low Earth orbit (LEO)", "mission.orbit.type", "LEO"),
-                   _go("Pick the orbit type", "mission.orbit.type")])
+          options=([_set(f"Use {same}", "mission.orbit.type", same)]       # 'sso' was offered LEO (review round 65)
+                   if same in ("LEO", "SSO", "GTO", "GEO_VIA_GTO", "GEO_DIRECT", "CUSTOM") and same != "LEO" else [])
+          + [_set("Use a low Earth orbit (LEO)", "mission.orbit.type", "LEO"), _go("Pick the orbit type", "mission.orbit.type")])
     if spec.mission["site_altitude_m"]:
         W("SITEALT", "launch-site altitude is recorded but not used by the v1 performance model")
     _check_launch_site(spec, warns, W)
@@ -733,8 +754,11 @@ def validate_spec(spec) -> list:
                       "not used", field="vehicle.optimise_dv_split",
           options=[_set("Use my fixed values (optimiser off)", "vehicle.optimise_dv_split", False)])
     if spec.dv_mode not in ("fractions", "fixed"):
+        # 'FIXED' was offered fractions (review round 65): a choice typed in another case is offered as the choice it is
+        same = str(spec.dv_mode).strip().lower()
         E("DVMODE", "dv_allocation_mode must be 'fractions' or 'fixed'", field="vehicle.dv_allocation_mode",
-          options=[_set("Split the delta-v by fractions", "vehicle.dv_allocation_mode", "fractions")])
+          options=([_set(f"Use '{same}'", "vehicle.dv_allocation_mode", same)] if same in ("fractions", "fixed") else [])
+          + ([_set("Split the delta-v by fractions", "vehicle.dv_allocation_mode", "fractions")] if same != "fractions" else []))
     f = spec.fairing
     if not 2 <= f.jettison_stage <= N + 1:
         E("FAIRJET", "fairing jettison stage must be 2..N (jettisoned at start of that stage's burn) or N+1 (carried to burnout, conservative)", field="fairing.jettison_at_stage_start", options=[{"label": f"Jettison at the start of stage {min(max(int(f.jettison_stage), 2), N + 1)}", "path": "fairing.jettison_at_stage_start", "value": min(max(int(f.jettison_stage), 2), N + 1), "note": f"the nearest legal stage for a {N}-stage vehicle"}])
@@ -913,7 +937,7 @@ def validate_spec(spec) -> list:
             E("DEORBIT", f"stage {last.index} is sized by one structural factor, which already holds everything it weighs at burnout, so "
                          "de-orbit propellant cannot be added to it", field=f"stages[{last.index - 1}].structure_mode",
               options=[_set("Build the stage up from its components", f"stages[{last.index - 1}].structure_mode", "bottom_up"), off])
-        elif not (20e3 <= float(spec.mission.get("deorbit_perigee_m") or _down.PERIGEE_M) <= 120e3):
+        elif not (20e3 <= _float_or_nan(spec.mission.get("deorbit_perigee_m") or _down.PERIGEE_M) <= 120e3):
             E("DEORBIT", "the perigee the de-orbit burn aims for must be between 20 and 120 km: higher, and the stage stays in orbit",
               field="mission.deorbit_perigee_m", options=[_set("Use 50 km", "mission.deorbit_perigee_m", _down.PERIGEE_M)])
         else:
@@ -1165,8 +1189,20 @@ def validate_spec(spec) -> list:
                   options=[_set(f"Set the chamber pressure to {edge / 1e5:,.0f} bar", f"{fp}.engine.chamber_pressure_Pa", edge,
                                 "the nearest edge of the band; the Isp at a different pressure is yours to update")])
         if e.db_entry:
-            W("ENGDB", f"{p}: engine data filled from the database entry '{e.db_entry}'. These are public "
-                       f"figures, not Edberg & Costa data, and not verified beyond the cited source")
+            # "filled" was said when the design already stated every field the row supplies, so nothing was: RD-0124 named
+            # through an override flew the generic engine (review round 64, L1)
+            _note = next((n for n in getattr(spec, "engine_db_notes", []) or []
+                          if n.get("context") == fp.replace("[", ".").replace("]", "") + ".engine"), None)
+            said = ""
+            if _note is not None:
+                fl = list(_note.get("filled") or [])
+                kept = [o["field"] for o in _note.get("overridden") or []]
+                unused = "mass_user_per_engine_kg" in fl and getattr(e, "mass_method", None) != "user"
+                said = ((f" Filled: {', '.join(fl)}" if fl else " Nothing was filled: the design states every value it supplies")
+                        + (" (the mass is not used while the engine mass method is not 'user')" if unused else "")
+                        + (f"; the design keeps its own {', '.join(kept)}" if kept else "") + ".")
+            W("ENGDB", f"{p}: engine data from the database entry '{e.db_entry}'.{said} These are public figures, not "
+                       f"Edberg & Costa data, and not verified beyond the cited source")
         if st.structure_mode not in ("bottom_up", "aggregate_s"):
             E("STRUCT", f"{p}: unknown structure_mode", field=f"{fp}.structure_mode",
               options=[_set("Build the structure up from components", f"{fp}.structure_mode", "bottom_up")])
@@ -1175,7 +1211,11 @@ def validate_spec(spec) -> list:
               options=[_set("Build the structure up from components instead", f"{fp}.structure_mode", "bottom_up")])
         if st.tank.arrangement == "side_by_side":
             each = st.tank.each if st.tank.each is not None else 2
-            if each != int(each) or not 2 <= each <= 6:
+            try:                                         # 'two' answered a bare ValueError from int() (review round 64, M2)
+                each = float(each)
+            except (TypeError, ValueError):
+                each = None
+            if each is None or not math.isfinite(each) or each != int(each) or not 2 <= each <= 6:
                 E("TANKARR", f"{p}: side-by-side tanks need 2 to 6 tanks per propellant (a single one would leave the stage "
                              "unbalanced)", field=f"{fp}.tank.tanks_per_propellant",
                   options=[_set("Two per propellant", f"{fp}.tank.tanks_per_propellant", 2)])
@@ -1723,6 +1763,83 @@ def _raise_limit(spec, L, path):
                 "a different split and the mass can change" if opt else None)
 
 
+#: how far the thrust a T/W gives each engine may stray from the named engine's published thrust, as a ratio, before the
+#: engine's published mass no longer belongs to it
+ENGINE_THRUST_RATIO = 1.5
+
+
+def _engine_thrust_checks(res) -> list:
+    """A database engine on a stage sized by thrust-to-weight: the T/W sets each engine's thrust and the row its mass.
+
+    Rutherford x 9 on the default design's first stage was sized to 484 kN an engine, against its published 26 kN, and
+    still weighed its published 35 kg: the vehicle came out 22 % light with warnings only (review round 64, H1). Past a
+    ratio of ENGINE_THRUST_RATIO either way the engine is not the one named, so it is an error. An engine that publishes
+    only its sea-level thrust (F-1, RS-68, BE-4) is compared at sea level: reading only the vacuum figure let F-1 x 6 fly
+    at a fifth of its thrust, 38 % heavy, with no error (review round 65, H1).
+
+    Two fixes. As many of the named engine as give the thrust near its published figure, rounded away from the count the
+    stage has (fewer engines make the vehicle lighter, so each is asked for less again), offered only where that changes
+    the count and stays within four times it: "Use one Vulcain 2" on a stage that had one changed nothing, and 167
+    Rutherfords asked for a 65 m stage (review round 65, H2 and M3). And a scaled engine: the relation's mass for the
+    thrust flown, with the engine's name taken off, so it is not flown under a name it no longer is (round 65, M1)."""
+    from . import engine_db as _edb
+    out = []
+    spec = res.spec
+    for s in res.stages:
+        i = s.index - 1
+        st = spec.stages[i]
+        e = getattr(st, "engine", None)
+        if st.is_solid or e is None or not getattr(e, "db_entry", None) or getattr(e, "mass_method", None) != "user":
+            continue
+        if getattr(e, "tw_ignition", None) is None:
+            continue                                     # the stage flies a thrust, not a ratio
+        try:
+            row = _edb.find(e.db_entry)
+        except Exception:                                # noqa: BLE001 - an unknown name is refused elsewhere
+            continue
+        n = max(int(getattr(e, "n_engines", 1) or 1), 1)
+        T_vac, T_sl = row.get("thrust_vac_N"), row.get("thrust_sl_N")
+        if T_vac:
+            T_pub, T_each, where = float(T_vac), (s.thrust_vac_N or 0.0) / n, "vacuum"
+        elif T_sl and s.thrust_sl_N:
+            T_pub, T_each, where = float(T_sl), s.thrust_sl_N / n, "sea-level"
+        elif T_sl:
+            T_pub, T_each, where = float(T_sl), (s.thrust_vac_N or 0.0) / n, "sea-level"
+        else:
+            continue
+        if not T_each:
+            continue
+        r = T_each / T_pub
+        if 1.0 / ENGINE_THRUST_RATIO <= r <= ENGINE_THRUST_RATIO:
+            continue
+        name = e.db_entry
+        opts = []
+        k = max(1, math.floor(n * r) if r < 1 else math.ceil(n * r))
+        if k != n and k <= 4 * n:
+            opts.append(_set((f"Use {k:,} {name} engines, each near its published thrust" if k != 1 else
+                              f"Use one {name}, near its published thrust"), f"stages[{i}].engine.n_engines", k,
+                             f"the thrust-to-weight then asks about {T_each * n / k / 1e3:,.0f} kN {where} of each, "
+                             f"against the published {T_pub / 1e3:,.0f} kN"))
+        if T_vac and r < 1:
+            # an engine stronger than the ratio asks can simply fly its own thrust: the stage's T/W rises, the engine is
+            # the one named (a single Vulcain 2 or J-2 on a second stage, review round 65, H2)
+            opts.append({"label": f"Fly the {name}'s own thrust, {float(T_vac) / 1e3:,.0f} kN, instead of a thrust-to-weight",
+                         "set": {f"stages[{i}].engine.thrust_to_weight_ignition": None,
+                                 f"stages[{i}].engine.thrust_vac_per_engine_N": float(T_vac)},
+                         "note": "the stage's thrust-to-weight then follows from the engine"})
+        opts.append({"label": "Fly it as a scaled engine: the MER's mass for its thrust, no longer named " + name,
+                     "set": {f"stages[{i}].engine.mass_method": "mer", f"stages[{i}].engine.from_database": None,
+                             # the name stayed, and the report read "6 x Rutherford" (review round 66, L1)
+                             f"stages[{i}].engine.name": f"Scaled engine ({name} Isp)"},
+                     "note": "Edberg & Costa Table 8.9 row 1, at the thrust the T/W asks for; the Isp stays as it is"})
+        out.append(Issue("ERROR", "ENGDBTW",
+                         f"stage {s.index}: the thrust-to-weight gives each {name} {T_each / 1e3:,.0f} kN {where}, "
+                         f"{r:.1f} times its published {T_pub / 1e3:,.0f} kN, but it keeps the published "
+                         f"{e.mass_user_kg:,.0f} kg: that is not the engine named",
+                         field=f"stages[{i}].engine.n_engines", options=opts))
+    return out
+
+
 def check_result(res) -> list:
     """Post-sizing consistency checks and engineering warnings/infeasibility flags."""
     spec = res.spec
@@ -1741,6 +1858,7 @@ def check_result(res) -> list:
             and not all(st.frozen for st in spec.stages)):
         iss.append(Issue("ERROR", "DVSUM", f"the stages' delta-v adds up to {res.dv_achieved_mps:,.1f} m/s, not the "
                                            f"{res.dv_required_mps:,.1f} m/s required"))
+    iss.extend(_engine_thrust_checks(res))
     for s in res.stages:
         st = spec.stages[s.index - 1]
         if s.index == 1 and s.tw_ignition < c.get("min_tw_liftoff", 1.0):

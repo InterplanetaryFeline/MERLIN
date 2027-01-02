@@ -54,10 +54,10 @@
   "made": "2026-12-31 23:20"
  },
  "docs/MANUAL_EXAMPLES_DATA.md": {
-  "stamp": "3183f83dd74153176f9601fd5b312d95b0ef44db63fb704d250214a58c45d902",
-  "file": "1b85bfc53dbb7de60e55faf427d524e4ed4b26a1b879244e3021ee21f6c5f15c",
+  "stamp": "98e77a0be495be45c4c16fed2c85db6e7033bb6a09b16a14b44cc76a805532d3",
+  "file": "7999e75f982d81327e0d3655ee867a3c8fee23c15d92af06a3ec2487c89f5e90",
   "tool": "tools/measure_manual_examples.py",
-  "made": "2026-12-31 21:38"
+  "made": "2027-01-02 04:44"
  },
  "docs/PINNED_ARCHITECTURE_DATA.md": {
   "stamp": "3940580190e4b400a517018f064e5ee5e6bd10b88a32c0e7f96129d41171bf97",

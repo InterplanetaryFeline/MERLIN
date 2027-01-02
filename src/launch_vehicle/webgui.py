@@ -1479,6 +1479,9 @@ def _asked(typed, saved) -> str:
 #: an undo of these throws away what the user asked the vehicle to do, so it is never the first button while any other fix
 #: is offered that is not known to be refused: V10 and V11 "sized" at the saved 10 t instead of 300 kg and 20 t (round 60, H1)
 _MISSION_KEYS = ("mission.payload_mass_kg", "mission.orbit")
+#: the same for the user's own choice of a real engine or of a landing: the first fix threw away Merlin 1C x 9 and an
+#: RTLS landing ahead of fixes that kept them (review round 64, M3)
+_CHOICE_KEYS = __import__("re").compile(r"(stages\[\d+\]|boosters)\.((engine|motor)\.from_database|recovery\.mode)$")
 
 
 def _mission_undo_last(options):
@@ -1488,7 +1491,7 @@ def _mission_undo_last(options):
     # first, which also turned SSO back into LEO (review round 62, G2)
     def mission_undo(o):
         return isinstance(o, dict) and str(o.get("label", "")).startswith(("Undo", "Put back every")) and \
-            any(str(k).startswith(_MISSION_KEYS) for k in (o.get("set") or {}))
+            any(str(k).startswith(_MISSION_KEYS) or _CHOICE_KEYS.search(str(k)) for k in (o.get("set") or {}))
     rest = [o for o in options if not mission_undo(o)]
     if not any(isinstance(o, dict) and not o.get("refused") for o in rest):
         return options
@@ -1502,6 +1505,8 @@ def uncertainty_min() -> int:
 
 def _undo_words(path: str, value: str) -> str:
     name = path.rsplit(".", 1)[-1]
+    if path.endswith("recovery.mode") and value == "not set":
+        return "no landing"                          # "mode not set" on a design with no recovery block (review round 64)
     name = _re.sub(r"\[(\d+)\]$", lambda m: f" {int(m.group(1)) + 1}", name)
     for suf, unit in _KEY_UNITS:
         if name.endswith(suf) and len(name) > len(suf):

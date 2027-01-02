@@ -1,23 +1,24 @@
 # Worked numbers of the user manual
 
-Measured 2026-12-31 by `tools/measure_manual_examples.py` on `config/default_design.yaml`, each sized as the Size button sizes it. `docs/USER_MANUAL.md` shows these through `tools/doc_tables.py`; re-run the tool after a change that moves the sizing. Search times are this machine's.
+Measured 2027-01-02 by `tools/measure_manual_examples.py` on `config/default_design.yaml`, each sized as the Size button sizes it. `docs/USER_MANUAL.md` shows these through `tools/doc_tables.py`; re-run the tool after a change that moves the sizing. Search times are this machine's.
 
 ## Thrust-to-weight optimisation on the default design
 
 | | Split only | Split and T/W | Lift-off / stage 2 T/W | Search time |
 |---|---:|---:|---|---:|
-| Edberg & Costa losses, Edberg & Costa engines | 396,672 kg | 377,394 kg | 1.98 / 0.83 | 16 s |
-| Edberg & Costa losses, calibrated engines | - | 391,470 kg | 1.94 / 0.77 | 14 s |
-| Simulated losses, Edberg & Costa engines | 348,865 kg | 332,022 kg | 1.40 / 0.95 | 56 s |
-| Simulated losses, engines throttling to 60 % | - | 331,763 kg | 1.42 / 0.96 | 54 s |
+| Edberg & Costa losses, Edberg & Costa engines | 396,672 kg | 377,394 kg | 1.98 / 0.83 | 21 s |
+| Edberg & Costa losses, calibrated engines | - | 391,470 kg | 1.94 / 0.77 | 18 s |
+| Simulated losses, Edberg & Costa engines | 348,865 kg | 332,022 kg | 1.40 / 0.95 | 76 s |
+| Simulated losses, engines throttling to 60 % | - | 331,763 kg | 1.42 / 0.96 | 73 s |
 
 ## Picking a real engine on the default design
 
-| | Lift-off mass |
-|---|---:|
-| As shipped (its own engines) | 396,672 kg |
-| Stage 1 on Merlin 1D | 367,914 kg |
-| Stage 1 on RD-180 | 460,914 kg |
+| | Lift-off mass | Errors |
+|---|---:|---|
+| As shipped (its own engines) | 396,672 kg | none |
+| Stage 1 on Merlin 1D | 367,914 kg | none |
+| Stage 1 on RD-180 | 460,914 kg | ENGDBTW |
+| Stage 1 on RD-180, then "Use one RD-180, near its published thrust" | 335,388 kg | none |
 
 ## Staging optimum on the default design
 

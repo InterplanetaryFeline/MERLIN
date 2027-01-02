@@ -641,7 +641,10 @@ def apply_optimum(spec, verify: bool = True, **kw):
     try:
         validate_spec(spec)
     except _IE as ex:
-        if any(not str(f).startswith("vehicle.dv_") for f in (getattr(ex, "fields", None) or [getattr(ex, "field", None)])):
+        # the allocation mode is not the split: 'FIXED' was passed to the search, which set it to 'fractions', so it sized
+        # without a word (review round 66)
+        if any(not str(f).startswith("vehicle.dv_") or str(f) == "vehicle.dv_allocation_mode"
+               for f in (getattr(ex, "fields", None) or [getattr(ex, "field", None)])):
             return spec, None
     from . import recovery
     if recovery.booster_needs_flight(spec):
